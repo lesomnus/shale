@@ -297,16 +297,20 @@ func TestPlaceMovesAManagedSetWithItsNetwork(t *testing.T) {
 	for kind, n := range map[string]int64{
 		"assignments": d.GetCameraAssignments(), "bindings": d.GetCameraBindings(), "jobs": d.GetCameraJobs(), "networks": d.GetCameraNetworks(),
 		"devices": d.GetCameraDevices(), "credentials": d.GetCameraCredentials(), "credential versions": d.GetCameraCredentialVersions(),
-		"policies": d.GetCameraPolicies(), "presets": d.GetCameraPresets(), "workers": d.GetCameraWorkers(),
+		"policies": d.GetCameraPolicies(), "workers": d.GetCameraWorkers(),
 	} {
 		require.Equal(t, int64(1), n, "the dry run's camera %s", kind)
 	}
+	require.Zero(t, d.GetCameraPresets(), "a preset in no site is the tenant's, and stays")
 	everyCamera(t, f.cameraSites(t, m), "")
 
 	got, err := f.place(false)
 	require.NoError(t, err)
 	site := mustId(f.site.GetId()).String()
-	everyCamera(t, f.cameraSites(t, m), site)
+	moved := f.cameraSites(t, m)
+	require.Equal(t, "", moved["preset"], "the tenant's preset is in no site still, and any site's cameras may use it")
+	delete(moved, "preset")
+	everyCamera(t, moved, site)
 	every(t, f.sites(t), site)
 	require.Equal(t, d.GetCameraDevices(), got.GetMoved().GetCameraDevices())
 	require.Equal(t, d.GetCameraWorkers(), got.GetMoved().GetCameraWorkers())
@@ -363,28 +367,88 @@ func TestPlaceRefusesANetworkOfTwoSets(t *testing.T) {
 	every(t, f.sites(t), "")
 }
 
-// A preset is of its site alone: one another network's policy also names
-// moves only with it, so the placing is refused, saying how many name it
-// and what an operator does; so is a set whose job is under way.
+// A preset in no site is the tenant's, and any site's cameras may use it:
+// one that another network's policy also names stays where it is, and the
+// set is placed. So two sets whose networks share the tenant's preset are
+// placed one after the other, which a deployment that set its cameras up
+// before it used sites needs: placing either was refused for the other.
+func TestPlaceLeavesTheTenantsPreset(t *testing.T) {
+	f := newPlaceFixture(t, newCapFixture(t))
+	m := f.managed(t, "yard", api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE)
+	ctx := t.Context()
+	lan := pdid.New(DomCameraNetwork)
+	_, err := f.sink.CameraNetwork().Add(ctx, api.CameraNetworkAddRequest_builder{Id: lan.Bytes(), Tenant: f.tenant, Alias: "barn-lan", Cidrs: []string{"10.0.1.0/24"}, Revision: 1}.Build())
+	require.NoError(t, err)
+	_, err = f.sink.CameraPolicy().Add(ctx, api.CameraPolicyAddRequest_builder{Tenant: f.tenant, Network: api.CameraNetworkRef_builder{Id: lan.Bytes()}.Build(),
+		Preset: api.CameraPresetRef_builder{Id: m.preset.Bytes()}.Build(), PolicyKey: "barn-policy", Revision: "1", Enrollment: &api.CameraEnrollmentPolicy{}}.Build())
+	require.NoError(t, err)
+
+	dry, err := f.place(true)
+	require.NoError(t, err)
+	require.Empty(t, dry.GetRefused(), "another network names the tenant's preset, and that refuses nothing")
+	require.Zero(t, dry.GetMoved().GetCameraPresets())
+
+	_, err = f.place(false)
+	require.NoError(t, err)
+	site := mustId(f.site.GetId()).String()
+	moved := f.cameraSites(t, m)
+	require.Equal(t, "", moved["preset"], "the preset stays the tenant's")
+	delete(moved, "preset")
+	everyCamera(t, moved, site)
+
+	// The other network, in no site still, goes on naming it; and the moved
+	// set's job passes the check of its preset in its new site.
+	other, err := f.client.CameraNetwork.Get(ctx, lan.Uuid())
+	require.NoError(t, err)
+	require.True(t, isZero(other.SiteId))
+	j, a, _, dev, err := f.core.cameraJobRows(f.person, api.CameraJobRef_builder{Id: m.job.Bytes()}.Build())
+	require.NoError(t, err)
+	_, err = f.core.cameraPinnedInputs(f.person, a, dev, j.GetInputs())
+	require.NoError(t, err, "a job in the site names the tenant's preset")
+}
+
+// A preset of a site is of that site alone: one another network's policy
+// also names moves only with it, so the placing is refused, saying how many
+// name it and what an operator does; so is a set whose job is under way.
 func TestPlaceRefusesWhatItsCamerasShare(t *testing.T) {
-	t.Run("a preset of another network", func(t *testing.T) {
+	t.Run("a site's preset of another network", func(t *testing.T) {
 		f := newPlaceFixture(t, newCapFixture(t))
 		m := f.managed(t, "yard", api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE)
 		ctx := t.Context()
-		lan := pdid.New(DomCameraNetwork)
-		_, err := f.sink.CameraNetwork().Add(ctx, api.CameraNetworkAddRequest_builder{Id: lan.Bytes(), Tenant: f.tenant, Alias: "barn-lan", Cidrs: []string{"10.0.1.0/24"}, Revision: 1}.Build())
+		// In a site first, with a preset of that site that the set's network
+		// and another network of the site both name.
+		_, err := f.place(false)
 		require.NoError(t, err)
-		_, err = f.sink.CameraPolicy().Add(ctx, api.CameraPolicyAddRequest_builder{Tenant: f.tenant, Network: api.CameraNetworkRef_builder{Id: lan.Bytes()}.Build(),
-			Preset: api.CameraPresetRef_builder{Id: m.preset.Bytes()}.Build(), PolicyKey: "barn-policy", Revision: "1", Enrollment: &api.CameraEnrollmentPolicy{}}.Build())
+		here := api.SiteRef_builder{Id: f.site.GetId()}.Build()
+		preset := pdid.New(DomCameraPreset)
+		_, err = f.sink.CameraPreset().Add(ctx, api.CameraPresetAddRequest_builder{Id: preset.Bytes(), Tenant: f.tenant, Site: here, PresetKey: "hall-preset", Revision: "1"}.Build())
+		require.NoError(t, err)
+		_, err = f.sink.CameraPolicy().Add(ctx, api.CameraPolicyAddRequest_builder{Tenant: f.tenant, Site: here, Network: api.CameraNetworkRef_builder{Id: m.network.Bytes()}.Build(),
+			Preset: api.CameraPresetRef_builder{Id: preset.Bytes()}.Build(), PolicyKey: "yard-policy-2", Revision: "1", Enrollment: &api.CameraEnrollmentPolicy{}}.Build())
+		require.NoError(t, err)
+		lan := pdid.New(DomCameraNetwork)
+		_, err = f.sink.CameraNetwork().Add(ctx, api.CameraNetworkAddRequest_builder{Id: lan.Bytes(), Tenant: f.tenant, Site: here, Alias: "barn-lan", Cidrs: []string{"10.0.1.0/24"}, Revision: 1}.Build())
+		require.NoError(t, err)
+		_, err = f.sink.CameraPolicy().Add(ctx, api.CameraPolicyAddRequest_builder{Tenant: f.tenant, Site: here, Network: api.CameraNetworkRef_builder{Id: lan.Bytes()}.Build(),
+			Preset: api.CameraPresetRef_builder{Id: preset.Bytes()}.Build(), PolicyKey: "barn-policy", Revision: "1", Enrollment: &api.CameraEnrollmentPolicy{}}.Build())
 		require.NoError(t, err)
 
-		dry, err := f.place(true)
+		yard, err := f.sink.Site().Add(ctx, api.SiteAddRequest_builder{Tenant: f.tenant, Alias: "yard-site"}.Build())
+		require.NoError(t, err)
+		to := func(dry bool) (*api.SetPlaceResponse, error) {
+			return f.core.Set().Place(f.person, api.SetPlaceRequest_builder{
+				Set: api.SetRef_builder{Id: f.set.GetId()}.Build(), Site: api.SiteRef_builder{Id: yard.GetId()}.Build(), DryRun: dry,
+			}.Build())
+		}
+		dry, err := to(true)
 		require.NoError(t, err)
 		require.Len(t, dry.GetRefused(), 1)
-		require.Contains(t, dry.GetRefused()[0], "camera preset yard-preset (revision 1) is also named by 1 policy(ies) of other camera networks")
-		_, err = f.place(false)
+		require.Contains(t, dry.GetRefused()[0], "camera preset hall-preset (revision 1) is also named by 1 policy(ies) of other camera networks")
+		_, err = to(false)
 		require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
-		everyCamera(t, f.cameraSites(t, m), "")
+		was, err := f.client.CameraNetwork.Get(ctx, m.network.Uuid())
+		require.NoError(t, err)
+		require.Equal(t, mustId(f.site.GetId()).Uuid(), was.SiteId, "nothing moved")
 	})
 	t.Run("a job under way", func(t *testing.T) {
 		f := newPlaceFixture(t, newCapFixture(t))

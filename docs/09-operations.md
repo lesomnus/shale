@@ -776,7 +776,14 @@ Measured on SQLite, on a small machine (4 CPUs), two attempts a lamina:
 | 200,000 | 400,000 | 2 s | 8 s |
 | 1,000,000 | 2,000,000 | 28 s | 62 s |
 
-PostgreSQL was not measured. A set that has recorded for months is
+On PostgreSQL, seen at a deployment that was recording meanwhile: a set
+of 20,000 laminae and 41,000 attempts was placed in 43 seconds. That is
+slower a row than SQLite above, since the rewrite waits on that set's
+writers and writes every index of each row again. **A call that names no
+deadline is given `server.timeout`, thirty seconds unless the
+configuration says otherwise, and a placing that runs past it is undone**:
+`shale set place` names thirty minutes itself, and a program that calls
+`SetService/Place` names what it needs. A set that has recorded for months is
 millions of laminae. On SQLite that is every write of the control plane
 waiting a minute or more, and a write that waits longer than the busy
 timeout (a minute unless the DSN says `busy_timeout`) is refused

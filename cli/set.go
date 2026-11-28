@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
@@ -52,7 +53,15 @@ func addSetCommands(t *pdcmd.Tree, c *cmd.Config) {
 			if err != nil {
 				return fmt.Errorf("SITE: %w", err)
 			}
-			resp, err := api.NewSetServiceClient(conn).Place(ctx, api.SetPlaceRequest_builder{
+			// A placing rewrites every row the set ever recorded in one
+			// transaction, which on a set of any age is longer than the
+			// thirty seconds the control plane gives a call that names no
+			// deadline (`server.timeout`); past it the transaction is undone
+			// and the command said `DeadlineExceeded` with nothing moved. A
+			// call that names one is left to it.
+			pctx, cancel := context.WithTimeout(ctx, placeWithin)
+			defer cancel()
+			resp, err := api.NewSetServiceClient(conn).Place(pctx, api.SetPlaceRequest_builder{
 				Set: set, Site: api.SiteRef_builder{Id: to.GetId()}.Build(), DryRun: dry,
 			}.Build())
 			if err != nil {
@@ -71,6 +80,10 @@ func addSetCommands(t *pdcmd.Tree, c *cmd.Config) {
 		}),
 	})
 }
+
+// placeWithin is how long `set place` gives the control plane to place a
+// set (§32.4): a set that has recorded for months is millions of rows.
+const placeWithin = 30 * time.Minute
 
 // placedLines is what `set place` says: where the set was and is, and how
 // many rows of each kind moved with it, or would have.
