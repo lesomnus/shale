@@ -112,7 +112,7 @@ and its producer. What ties each kind to the set:
 | `CameraCredentialVersion` | `credential` | every version of those credentials |
 | `CameraPolicy` | `network` | every policy of the network |
 | `CameraWorker` | named by a live assignment of the set (`worker_id`); its site is its adoption's | yes |
-| `CameraPreset` | the site alone; named by a policy of the network (`preset`) or by a job of the set (`inputs.preset`) | one in the site the set leaves, when nothing outside the network names it; one in no site while the set leaves a site is the tenant's, usable from any site, and stays |
+| `CameraPreset` | the site alone; named by a policy of the network (`preset`) or by a job of the set (`inputs.preset`) | one of the site the set leaves, when nothing outside the network names it; one in no site is the tenant's, usable from any site, and stays, whether the set leaves a site or none |
 
 What a placing refuses instead, writing nothing, in sentences the dry run
 answers too:
@@ -128,9 +128,10 @@ answers too:
 In a tenant whose managed sets each have a network of their own and were
 all added in no site, the policies are each network's own (a policy names
 its network), and so are the credentials (a credential names its device);
-a preset and a worker are of no site alone, and each moves with the one
-network that names it. That is told by what names each row, never by its
-site. A credential's sealed payload is bound to its tenant, device,
+a worker is of no site alone, and moves with the one network that names
+it; a preset in no site is the tenant's, stays in no site, and goes on
+serving every network that names it, in whatever site each then is. That
+is told by what names each row, never by its site. A credential's sealed payload is bound to its tenant, device,
 binding, credential, purpose and version, not to a site, so rewriting its
 row's site is the whole of moving it. Each credential delivered, and the
 catalogue, says the site the assignment is in when it is delivered; the

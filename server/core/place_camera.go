@@ -202,9 +202,15 @@ func (s Core) cameraPlanOf(ctx context.Context, set, tenant pdid.Id, from []byte
 		if err != nil {
 			return nil, err
 		}
-		if pr.SiteId != was {
-			// Not of the site the set leaves: a preset in no site, which
-			// any site's cameras may use, and which stays.
+		if isZero(pr.SiteId) || pr.SiteId != was {
+			// Not this move's. A preset in no site is the tenant's: any
+			// site's cameras may use it (cameraPresetScope), whoever else
+			// names it, so it stays where it is -- also when the set itself
+			// leaves no site, where "the site the set leaves" and "no site"
+			// are the same value and the preset was taken for the set's own:
+			// moved with it, or the placing refused because another network
+			// named it too. One of another site than the set leaves is not
+			// of this set either.
 			continue
 		}
 		elsewhere, err := db.CameraPolicy.Query().Where(camerapolicy.TenantIdEQ(t), camerapolicy.PresetIdEQ(id), camerapolicy.NetworkIdNotIn(p.networks...)).Count(ctx)
