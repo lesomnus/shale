@@ -28,7 +28,7 @@ func (b *sourceBroker) bind(ctx context.Context, session producer.SourceSession,
 	if factory != nil {
 		upstream, err = factory(ctx, session)
 	} else {
-		upstream, err = sourcecp.New(session.Conn, sourcecp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID})
+		upstream, err = sourcecp.New(session.Conn, sourcecp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SetID: session.SetID})
 	}
 	if err != nil {
 		return nil, err
@@ -58,8 +58,10 @@ func (r *replicaProvider) Snapshot(ctx context.Context) (source.Snapshot, error)
 	if err != nil {
 		return source.Snapshot{}, err
 	}
+	// Addressed to this producer, of its tenant and its set; its site is the
+	// control plane's to say (#337).
 	s := r.session
-	if v.Revision.AssignmentID == "" || v.Scope.ProducerID != s.ProducerID || v.Scope.TenantID != s.TenantID || v.Scope.SiteID != s.SiteID || v.Scope.SetID != s.SetID {
+	if v.Revision.AssignmentID == "" || v.Scope.ProducerID != s.ProducerID || v.Scope.TenantID != s.TenantID || v.Scope.SetID != s.SetID {
 		return source.Snapshot{}, source.ErrConflict
 	}
 	if err = r.memory.Publish(ctx, v); err != nil && !errors.Is(err, source.ErrStale) {

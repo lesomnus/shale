@@ -132,10 +132,13 @@ a preset and a worker are of no site alone, and each moves with the one
 network that names it. That is told by what names each row, never by its
 site. A credential's sealed payload is bound to its tenant, device,
 binding, credential, purpose and version, not to a site, so rewriting its
-row's site is the whole of moving it. The set's producer reads the site
-it records in once, when it starts: after a managed set is placed it is
-refused its cameras' next credential (each says the site it is delivered
-in) until it is restarted ([§32.4](09-operations.md#324-placing-a-set-in-a-site)).
+row's site is the whole of moving it. Each credential delivered, and the
+catalogue, says the site the assignment is in when it is delivered; the
+set's producer takes it as said, checking that what it is delivered is
+addressed to it and not which site it names, and goes on through a
+placing. A producer built before #353 read its set's site once, when it
+started: after a managed set is placed it is refused its cameras' next
+credential until it is restarted ([§32.4](09-operations.md#324-placing-a-set-in-a-site)).
 A worker reads its site and its assignments at each call and goes on.
 
 Nothing else carries the set's site because of the set:

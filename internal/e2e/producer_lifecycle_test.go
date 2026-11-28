@@ -273,7 +273,7 @@ func TestProducerLifecycleReconcilesActualMediaAndHistory(t *testing.T) {
 	var factories atomic.Int32
 	config.SourceProviderFactory = func(ctx context.Context, s producer.SourceSession) (catalog.Provider, error) {
 		factories.Add(1)
-		return catalogcp.New(s.Conn, catalogcp.Options{ProducerID: s.ProducerID, TenantID: s.TenantID, SiteID: s.SiteID, SetID: s.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: 2 * time.Second})
+		return catalogcp.New(s.Conn, catalogcp.Options{ProducerID: s.ProducerID, TenantID: s.TenantID, SetID: s.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: 2 * time.Second})
 	}
 	p, err := producer.New(config)
 	require.NoError(t, err)

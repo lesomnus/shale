@@ -48,7 +48,7 @@ func buildProducer(cfg producer.Config, broker *sourceBroker, options *CacheOpti
 			}
 			cache.set(streaming)
 		}
-		return credentialcp.New(s.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: camera.EnrollmentScope{TenantID: s.TenantID, SiteID: s.SiteID, SetID: s.SetID, ProducerID: s.ProducerID}, Cache: streaming})
+		return credentialcp.New(s.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: camera.EnrollmentScope{TenantID: s.TenantID, SetID: s.SetID, ProducerID: s.ProducerID}, Cache: streaming})
 	}
 	return producer.New(cfg)
 }

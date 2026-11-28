@@ -17,7 +17,10 @@ import (
 )
 
 type Options struct {
-	ProducerID, TenantID, SiteID, SetID string
+	// A snapshot is addressed to this producer, its tenant and its set. Not
+	// to a site: the site a snapshot names is the control plane's to say,
+	// the one its assignment is in now, and taken as it says (#337).
+	ProducerID, TenantID, SetID string
 	// AssignmentID optionally pins an explicit assignment. Otherwise the unique
 	// assignment of SetID is requested; no tenant-wide list or first-row pick.
 	AssignmentID string
@@ -59,13 +62,6 @@ func New(conn grpc.ClientConnInterface, options Options) (*Provider, error) {
 		}
 		*field.value = id.String()
 	}
-	if options.SiteID != "" {
-		id, err := identifier(options.SiteID, 19)
-		if err != nil {
-			return nil, err
-		}
-		options.SiteID = id.String()
-	}
 	set, _ := pdid.Parse(options.SetID)
 	ref := api.CameraAssignmentBySet(api.SetRef_builder{Id: set.Bytes()}.Build())
 	if options.AssignmentID != "" {
@@ -105,7 +101,7 @@ func (p *Provider) Snapshot(ctx context.Context) (source.Snapshot, error) {
 	if err != nil {
 		return source.Snapshot{}, err
 	}
-	if next.Scope.ProducerID != p.options.ProducerID || next.Scope.TenantID != p.options.TenantID || next.Scope.SetID != p.options.SetID || next.Scope.SiteID != p.options.SiteID || (p.options.AssignmentID != "" && next.Revision.AssignmentID != p.options.AssignmentID) {
+	if next.Scope.ProducerID != p.options.ProducerID || next.Scope.TenantID != p.options.TenantID || next.Scope.SetID != p.options.SetID || (p.options.AssignmentID != "" && next.Revision.AssignmentID != p.options.AssignmentID) {
 		return source.Snapshot{}, source.ErrConflict
 	}
 	if err := p.cache.Publish(ctx, next); err != nil {

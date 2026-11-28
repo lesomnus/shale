@@ -52,10 +52,10 @@ func TestEdgeRAMBudgetLimitsUnstoredMediaAndRecovers(t *testing.T) {
 		Buffer: budget, DrainTimeout: 5 * time.Second, Log: slog.New(slog.NewTextHandler(logs, nil)),
 		Upload: producer.UploadConfig{Client: &http.Client{Transport: fault}, ResumeTimeout: time.Second, RetryAfterCap: 100 * time.Millisecond, PlacementRetries: 1},
 		SourceProviderFactory: func(ctx context.Context, session producer.SourceSession) (source.Provider, error) {
-			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: time.Second})
+			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SetID: session.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: time.Second})
 		},
 		AuthProviderFactory: func(_ context.Context, session producer.SourceSession) (cameramodel.AuthProvider, error) {
-			return credentialcp.New(session.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: cameramodel.EnrollmentScope{TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, ProducerID: session.ProducerID}})
+			return credentialcp.New(session.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: cameramodel.EnrollmentScope{TenantID: session.TenantID, SetID: session.SetID, ProducerID: session.ProducerID}})
 		},
 	})
 	require.NoError(t, err)

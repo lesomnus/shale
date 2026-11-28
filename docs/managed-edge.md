@@ -57,7 +57,12 @@ explicit installed bootstrap compatibility profile. The
 independent of that vendor selection.
 
 A successful CP publication precedes the local memory hint. The Producer reads
-the full catalog with its own authenticated connection before accepting it;
+the full catalog with its own authenticated connection before accepting it, and
+accepts one addressed to its tenant, Set and own Producer row; the site the
+catalog names is the CP's to say, the one the assignment is in now, and is taken
+as it says (placing the Set,
+`SetService/Place`, changes it under a running
+Producer);
 periodic resnapshot also recovers a missing hint or process restart. Worker-only
 and Producer-only processes use the same central publication and catalog path.
 

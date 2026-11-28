@@ -428,7 +428,7 @@ function Placing(props: { set: Set; sites: Site[]; may: May; moved: () => void }
 				confirmThen(
 					`Put ${setName(set)} in ${siteName(target)}? ${kind.line} That is so for everything it ever recorded: ${counted(dry.moved)} move with it. ${left} It is so within ten seconds.` +
 						((dry.moved?.cameraAssignments ?? 0n) > 0n
-							? ' Restart its producer once it is moved: until then the producer is refused its cameras\' next credential, which names the site it started in.'
+							? ' Its camera network moves with it. A producer built before #353 is refused its cameras\' next credential until it is restarted; one built from it on needs nothing.'
 							: ''),
 					() =>
 						place

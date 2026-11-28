@@ -41,10 +41,15 @@ func (p *Memory) Publish(ctx context.Context, next Snapshot) error {
 	}
 	// Exclude assignment-generation counters from the payload comparison. A
 	// fenced assignment may advance without changing an existing source list.
+	// The site too: which site the set is in is the control plane's to say,
+	// and a placing (§7) changes it without moving the assignment's
+	// revision (#337). What is kept is what was published last, so its site
+	// is the one last said.
+	scope := siteless(v.Scope)
 	b, err := json.Marshal(struct {
 		Scope   Scope
 		Sources []Spec
-	}{v.Scope, v.Sources})
+	}{scope, v.Sources})
 	if err != nil {
 		return invalid("capture content")
 	}
@@ -55,7 +60,7 @@ func (p *Memory) Publish(ctx context.Context, next Snapshot) error {
 		return err
 	}
 	if old := p.snapshot; old != nil {
-		if old.Scope != v.Scope {
+		if siteless(old.Scope) != scope {
 			return ErrConflict
 		}
 		if err := compare(old.Revision, v.Revision); err != nil {
@@ -65,6 +70,10 @@ func (p *Memory) Publish(ctx context.Context, next Snapshot) error {
 			return ErrConflict
 		}
 		if old.Revision == v.Revision {
+			// Nothing a waiter waits for moved, so nobody is woken.
+			if old.Scope.SiteID != v.Scope.SiteID {
+				p.snapshot = &v
+			}
 			return nil
 		}
 	}
@@ -74,6 +83,11 @@ func (p *Memory) Publish(ctx context.Context, next Snapshot) error {
 	}
 	p.changed = make(chan struct{})
 	return nil
+}
+
+func siteless(v Scope) Scope {
+	v.SiteID = ""
+	return v
 }
 
 func (p *Memory) Snapshot(ctx context.Context) (Snapshot, error) {
