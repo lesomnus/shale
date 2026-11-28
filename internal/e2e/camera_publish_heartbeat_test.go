@@ -1,9 +1,9 @@
 package e2e_test
 
 import (
-	"context"
 	"fmt"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -31,23 +31,26 @@ func TestPublishWhileTheProducerHeartbeats(t *testing.T) {
 	pub, app, owner := liveEpochApply(t, c, admin, a, "beside")
 	source := pub.GetBinding().GetSource().GetId()
 
-	beating, stop := context.WithCancel(ctx)
+	// Stopped between two heartbeats and never inside one. Stopped by
+	// cancelling its call, the last heartbeat could be stored by the
+	// control plane and answered Canceled to this side, which then did not
+	// count it: the row said one second more than the test had counted,
+	// now and then, and that was this test's own miscount.
 	var (
-		wg     sync.WaitGroup
-		beats  int64
-		failed error
+		wg      sync.WaitGroup
+		stopped atomic.Bool
+		beats   int64
+		failed  error
 	)
+	stop := func() { stopped.Store(true) }
 	wg.Add(1)
 	go func() {
 		defer wg.Done()
 		producers := api.NewProducerServiceClient(owner)
-		for beating.Err() == nil {
-			_, err := producers.Heartbeat(beating, api.ProducerHeartbeatRequest_builder{Sources: []*api.SourceReport{
+		for !stopped.Load() {
+			_, err := producers.Heartbeat(ctx, api.ProducerHeartbeatRequest_builder{Sources: []*api.SourceReport{
 				api.SourceReport_builder{SourceId: source, CaptureEpoch: app.GetCaptureEpoch(), Episodes: 1, SecondsTotal: 1, InputUp: true}.Build(),
 			}}.Build())
-			if beating.Err() != nil {
-				return
-			}
 			if err != nil {
 				failed = err
 				return
