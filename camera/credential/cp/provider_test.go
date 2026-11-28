@@ -191,3 +191,79 @@ func TestWorkerUsesOnlyPinnedPurposeAndCurrentGrant(t *testing.T) {
 		t.Fatal("worker invented an unprepared purpose credential")
 	}
 }
+
+// A delivery names the site its assignment is in when the control plane
+// answers; a placing of the set (§7) makes that another than the one the
+// machine asked with, and it is taken (#337). What is not addressed to the
+// machine is still refused, whatever site it names.
+func TestDeliveryOfAnotherSiteIsTaken(t *testing.T) {
+	jobID := pdid.New(30)
+	for _, role := range []Role{Producer, Worker} {
+		t.Run(string(role), func(t *testing.T) {
+			resolver := func(response *api.CameraCredentialLease) *Provider {
+				t.Helper()
+				f := newProviderFixture(t)
+				opts := Options{Role: role, Scope: f.scope, Now: func() time.Time { return f.now }}
+				if role == Worker {
+					opts.Job = func(context.Context) (*api.CameraWorkerCheckJobRequest, error) {
+						return api.CameraWorkerCheckJobRequest_builder{Ref: api.CameraJobRef_builder{Id: jobID.Bytes()}.Build(), LeaseGeneration: 2, AssignmentGeneration: 1}.Build(), nil
+					}
+				}
+				p, err := NewResolver(func(context.Context, *api.CameraCredentialResolveRequest) (*api.CameraCredentialLease, error) {
+					return proto.Clone(response).(*api.CameraCredentialLease), nil
+				}, opts)
+				if err != nil {
+					t.Fatal(err)
+				}
+				return p
+			}
+			f := newProviderFixture(t)
+			if role == Worker {
+				f.response.GetDelivery().SetJobId(jobID.Bytes())
+				f.response.GetDelivery().SetLeaseGeneration(2)
+			}
+			was, now := pdid.New(19), pdid.New(19)
+			for name, sites := range map[string][2][]byte{
+				"moved":            {was.Bytes(), now.Bytes()},
+				"placed":           {nil, now.Bytes()},
+				"taken out of one": {was.Bytes(), nil},
+			} {
+				t.Run(name, func(t *testing.T) {
+					f := f
+					f.scope.SiteID, f.ref.Scope.SiteID = "", ""
+					if sites[0] != nil {
+						f.scope.SiteID = was.String()
+						f.ref.Scope.SiteID = was.String()
+					}
+					response := proto.Clone(f.response).(*api.CameraCredentialLease)
+					response.GetDelivery().SetSiteId(sites[1])
+					p := resolver(response)
+					p.opts.Scope = f.scope
+					lease, err := p.Acquire(t.Context(), f.request())
+					if err != nil {
+						t.Fatalf("a delivery of the site the set is in now: %v", err)
+					}
+					lease.Close()
+				})
+			}
+			for name, change := range map[string]func(*api.CameraCredentialDelivery){
+				"tenant":   func(d *api.CameraCredentialDelivery) { d.SetTenantId(pdid.New(1).Bytes()) },
+				"set":      func(d *api.CameraCredentialDelivery) { d.SetSetId(pdid.New(7).Bytes()) },
+				"producer": func(d *api.CameraCredentialDelivery) { d.SetProducerId(pdid.New(22).Bytes()) },
+				"network":  func(d *api.CameraCredentialDelivery) { d.SetNetworkId(pdid.New(26).Bytes()) },
+			} {
+				t.Run("another "+name, func(t *testing.T) {
+					response := proto.Clone(f.response).(*api.CameraCredentialLease)
+					response.GetDelivery().SetSiteId(now.Bytes())
+					change(response.GetDelivery())
+					p := resolver(response)
+					p.opts.Scope = f.scope
+					lease, err := p.Acquire(t.Context(), f.request())
+					if lease != nil || !errors.Is(err, ErrInvalidLease) {
+						t.Fatalf("a delivery of another %s: %v", name, err)
+					}
+				})
+			}
+		})
+	}
+}

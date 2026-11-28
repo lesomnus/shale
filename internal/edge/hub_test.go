@@ -290,3 +290,27 @@ func TestBrokerNewerMemoryDoesNotHideUpstreamErrorsOrConflicts(t *testing.T) {
 		})
 	}
 }
+
+// A placing of the set (§7) changes the site the control plane names; the
+// replica takes it and answers it (#337).
+func TestBrokerTakesTheSiteTheControlPlaneSays(t *testing.T) {
+	_, upstream, r, _, receipt := brokerFixture(t)
+	initial, err := r.Snapshot(t.Context())
+	require.NoError(t, err)
+	v := committedCatalog(r, receipt)
+	v.Scope = initial.Scope
+	upstream.set(v, nil)
+	_, err = r.Snapshot(t.Context())
+	require.NoError(t, err)
+	moved := v.Clone()
+	moved.Scope.SiteID = pdid.New(19).String()
+	upstream.set(moved, nil)
+	got, err := r.Snapshot(t.Context())
+	require.NoError(t, err)
+	require.Equal(t, moved.Scope.SiteID, got.Scope.SiteID)
+	foreign := moved.Clone()
+	foreign.Scope.SetID = pdid.New(7).String()
+	upstream.set(foreign, nil)
+	_, err = r.Snapshot(t.Context())
+	require.ErrorIs(t, err, source.ErrConflict)
+}

@@ -17,6 +17,10 @@ import (
 
 // SourceSession is supplied only after host authentication and Set assignment.
 // Conn follows certificate-renewal replacements for the lifetime of the Producer.
+// SiteID is the site the set was in when the producer read it, which a
+// placing (§7) changes while it runs: it fills the scope of a local source,
+// and nothing delivered is checked against it. A managed source's scope
+// takes its catalogue's, the site the control plane last said.
 type SourceSession struct {
 	Conn                                grpc.ClientConnInterface
 	ProducerID, TenantID, SiteID, SetID string
@@ -87,7 +91,10 @@ func (p *Producer) loadSourceCatalog(ctx context.Context) error {
 		return err
 	}
 	managed := v.Revision.AssignmentID != ""
-	if managed && (v.Scope.ProducerID != session.ProducerID || v.Scope.TenantID != session.TenantID || v.Scope.SetID != session.SetID || v.Scope.SiteID != session.SiteID) {
+	// Addressed to this producer, of its tenant and its set; the site is the
+	// control plane's to say, and may not be the one the set was in when
+	// this started (#337).
+	if managed && (v.Scope.ProducerID != session.ProducerID || v.Scope.TenantID != session.TenantID || v.Scope.SetID != session.SetID) {
 		return catalog.ErrConflict
 	}
 	if len(v.Sources) == 0 && !managed {
@@ -141,7 +148,13 @@ func (p *Producer) configForSpec(v catalog.Snapshot, spec catalog.Spec) SourceCo
 		}
 		cfg.MaxBitrate = spec.Profile.MaxBitrate
 	}
-	cfg.Scope = camera.EnrollmentScope{TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, ProducerID: session.ProducerID, NetworkID: v.Scope.NetworkID}
+	// The site is the catalogue's, what the control plane last said; for a
+	// catalogue of no assignment, the one the set was in at the start.
+	site := session.SiteID
+	if v.Revision.AssignmentID != "" {
+		site = v.Scope.SiteID
+	}
+	cfg.Scope = camera.EnrollmentScope{TenantID: session.TenantID, SiteID: site, SetID: session.SetID, ProducerID: session.ProducerID, NetworkID: v.Scope.NetworkID}
 	if cfg.Scope.NetworkID == "" {
 		cfg.Scope.NetworkID = "local"
 	}

@@ -83,7 +83,12 @@ execution before every resolve rather than trusting a snapshot.
 Producers resolve only streaming accounts for their own currently collecting
 Source, binding and desired credential/version/revision. Management/initial
 requests, unpublished sources, foreign Sets and replaced identities are rejected.
-The client binds a provider to each exact Source before capture. Leases default
+The client binds a provider to each exact Source before capture, and takes a
+delivery only when it is addressed to it: its tenant, Set, Producer and, where
+one is expected, network. The site a delivery names is not compared: it is the
+CP's statement of the site the assignment is in when it answers, which placing
+the Set (`SetService/Place`) changes while the
+Producer runs, and nothing the material is sealed to names a site. Leases default
 to 30 seconds, maximum 300, bounded by the job/machine grant. Existing camera RTSP
 connections do not close automatically when the lease expires or CP access ends.
 

@@ -139,8 +139,15 @@ func rank(value camera.AccessLevel) int {
 	return 0
 }
 
+// knownScope is whether what is asked for or delivered is addressed to this
+// machine: its tenant, its set, its producer, and its cameras' network where
+// one is expected. Not the site: a set is in one site at a time, the control
+// plane is the one that knows which, and it stamps a delivery with the site
+// the assignment is in when it answers, which a placing of the set (§7)
+// changes while this runs (#337). Nothing a credential is sealed to names a
+// site.
 func knownScope(expected, got camera.EnrollmentScope) bool {
-	return expected.TenantID == got.TenantID && expected.SiteID == got.SiteID && expected.SetID == got.SetID && expected.ProducerID == got.ProducerID && (expected.NetworkID == "" || expected.NetworkID == got.NetworkID)
+	return expected.TenantID == got.TenantID && expected.SetID == got.SetID && expected.ProducerID == got.ProducerID && (expected.NetworkID == "" || expected.NetworkID == got.NetworkID)
 }
 
 func id(raw []byte, domain pdid.Domain, optional bool) (string, error) {

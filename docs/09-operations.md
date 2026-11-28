@@ -645,7 +645,8 @@ What to do, so that nobody loses a camera they should keep:
   each one's kind**, add the people a `MEMBERS` one names, and **place the
   sets** in them (`set place`, [§32.4](#324-placing-a-set-in-a-site)),
   each with everything it ever recorded. A set whose cameras Shale manages
-  moves with its camera network, and its producer is restarted after it
+  moves with its camera network; a producer built before #353 is
+  restarted after it, one built from it on goes on
   ([§32.4](#324-placing-a-set-in-a-site)).
 
 ```sh
@@ -803,16 +804,24 @@ What a sink holds beside a lamina's bytes (its record,
 [§23.1](07-storage-node.md#231-self-describing-laminae)) says the site the
 set had when it was written: it is not rewritten, and a lamina rebuilt
 from it takes the set's site of the moment instead.
-**A set whose cameras Shale manages: restart its producer.** A producer
-reads the site its set is in once, when it starts, and its cameras'
-credentials are asked for in that site; Shale delivers one in the site the
-assignment is in. After the move, the producer is refused its cameras'
-next credential (a credential's lease lasts at most five minutes) until it
-is restarted, and a camera that needs one does not record meanwhile.
-Restart it right after the move. Its certificate names its row and nothing
-of a site, and is unchanged. The camera worker's certificate names its row
-alone too; it reads its site and its assignments at each call and goes on
-without a restart.
+**A set whose cameras Shale manages: its producer goes on, if it is new
+enough.** Shale delivers a camera's credential, and the producer's
+catalogue, in the site the assignment is in when it answers. A producer
+built from #353 on takes that site as it is delivered: what it checks is
+that a delivery is addressed to it (its tenant, its set, its own row and
+its cameras' network), and which site the set is in is the control
+plane's to say, so it goes on recording through the move with no restart.
+**A producer built before #353 is refused its cameras' next credential
+until it is restarted**: it read the site its set was in once, when it
+started, and refuses a delivery that names another. A credential is asked
+for each time a camera's capture connects, and a camera that has to
+connect again meanwhile does not record. The control plane cannot tell
+which build a producer is (its version is a commit, not an order), so
+restart a producer of an older build right after the move, or upgrade it
+first. Its certificate names its row and nothing of a site, and is
+unchanged. The camera worker's certificate names its row alone too; it
+reads its site and its assignments at each call and goes on without a
+restart.
 A credential's sealed payload is bound to its tenant, device, binding,
 credential, purpose and version, not to a site.
 

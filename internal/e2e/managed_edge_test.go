@@ -231,6 +231,30 @@ func managedEdgeEnrollsAndDecodes(t *testing.T, combined bool) {
 	require.True(t, proto.Equal(active.GetInputs(), rows.GetItems()[0].GetInputs()))
 	require.True(t, bytes.Equal(active.GetBinding().GetId(), rows.GetItems()[0].GetBinding().GetId()))
 
+	// Placed in a site while the edge runs (#337). The control plane names
+	// the site the assignment is in now in every credential it delivers and
+	// in the catalogue; the producer takes it, and its camera goes on being
+	// recorded with no restart. A lease is asked for when a capture
+	// connects, and the edge offers no knob for how long one lasts, so the
+	// camera drops its connection: the capture connects again, which asks
+	// for a lease of the moved set, and records.
+	site := siteOf(t, ctx, admin, "managed-edge-yard", api.SiteVisibility_SITE_VISIBILITY_EVERYBODY)
+	placed, err := placeSet(ctx, admin, api.SetRef_builder{Id: set.GetId()}.Build(), site, false)
+	require.NoError(t, err)
+	require.Equal(t, site.GetId(), placed.GetSet().GetSite().GetId())
+	require.Positive(t, placed.GetMoved().GetProducers())
+	movedAt, connections, logged := time.Now(), media.Connections(), len(logs.text())
+	media.Disconnect()
+	moved := lifecycleApplied(t, admin, binding, app.GetCaptureEpoch())
+	require.Greater(t, media.Connections(), connections, "the capture connected again")
+	movedCommitted := lifecycleCommitted(t, admin, moved, committed)
+	require.True(t, movedCommitted.GetDateStarted().AsTime().After(movedAt), "recorded after the move")
+	since := logs.text()[logged:]
+	require.NotContains(t, since, "source catalog rejected", "the catalogue of the moved set is taken")
+	require.NotContains(t, since, `retained accepted state" code=Unknown`, "the catalogue of the moved set is read")
+	app = moved.GetAppliedApplication()
+	binding, committed = moved, movedCommitted
+
 	// A normal same-state restart recovers both independently approved keys,
 	// catalog and pinned references. It starts NEW capture media; ACTIVE's old
 	// checkpoint is never used as evidence that the restarted live stream works.

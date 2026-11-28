@@ -189,3 +189,28 @@ func TestBoundedCallsCancellationAndSafeStatus(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.NotContains(t, err.Error(), "fixture-secret")
 }
+
+// The control plane answers the site the assignment is in now; a placing
+// of the set (§7) changes it under a running producer, which takes it
+// (#337).
+func TestSnapshotTakesTheSiteTheControlPlaneSays(t *testing.T) {
+	c, options := fixture()
+	options.Cache = &source.Memory{}
+	p, err := catalogcp.New(c, options)
+	require.NoError(t, err)
+	v, err := p.Snapshot(context.Background())
+	require.NoError(t, err)
+	require.Empty(t, v.Scope.SiteID)
+	for _, site := range []pdid.Id{pdid.New(19), pdid.New(19)} {
+		c.update(func(c *connection) { c.reply.GetAssignment().SetSite(api.Site_builder{Id: site.Bytes()}.Build()) })
+		v, err = p.Snapshot(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, site.String(), v.Scope.SiteID)
+		cached, err := options.Cache.Snapshot(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, site.String(), cached.Scope.SiteID)
+	}
+	c.update(func(c *connection) { c.reply.GetAssignment().SetSet(api.Set_builder{Id: pdid.New(7).Bytes()}.Build()) })
+	_, err = p.Snapshot(context.Background())
+	require.ErrorIs(t, err, source.ErrConflict, "another set's")
+}

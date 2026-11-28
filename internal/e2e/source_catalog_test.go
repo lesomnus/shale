@@ -281,7 +281,7 @@ func TestSourceCatalogProducerLoadsAfterAuthentication(t *testing.T) {
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}
-			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, CallTimeout: time.Second})
+			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SetID: session.SetID, CallTimeout: time.Second})
 		},
 	})
 	require.NoError(t, err)

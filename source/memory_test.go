@@ -193,3 +193,43 @@ func TestMemoryConcurrentConsumersAndPublication(t *testing.T) {
 		require.NoError(t, err)
 	}
 }
+
+// A placing of the set (§7) changes the site its assignment is in and not
+// the assignment's revision. The snapshot is taken, and answers the site
+// last said; another tenant, set, producer or network still conflicts
+// (#337).
+func TestMemoryTakesTheSiteItIsTold(t *testing.T) {
+	ctx := context.Background()
+	before := managed(2)
+	p, err := source.NewMemory(before)
+	require.NoError(t, err)
+	for _, site := range []string{pdid.New(19).String(), pdid.New(19).String(), ""} {
+		next := before.Clone()
+		next.Scope.SiteID = site
+		require.NoError(t, p.Publish(ctx, next))
+		current, err := p.Snapshot(ctx)
+		require.NoError(t, err)
+		require.Equal(t, next, current)
+	}
+	moved := before.Clone()
+	moved.Scope.SiteID = pdid.New(19).String()
+	moved.Revision.Catalog, moved.Sources[0].Revision = 3, 3
+	require.NoError(t, p.Publish(ctx, moved), "a newer catalogue of another site")
+	for name, edit := range map[string]func(*source.Scope){
+		"tenant":   func(v *source.Scope) { v.TenantID = pdid.New(1).String() },
+		"set":      func(v *source.Scope) { v.SetID = pdid.New(7).String() },
+		"producer": func(v *source.Scope) { v.ProducerID = pdid.New(22).String() },
+		"network":  func(v *source.Scope) { v.NetworkID = pdid.New(26).String() },
+	} {
+		t.Run(name, func(t *testing.T) {
+			next := moved.Clone()
+			next.Revision.Catalog, next.Sources[0].Revision = 4, 4
+			next.Scope.SiteID = pdid.New(19).String()
+			edit(&next.Scope)
+			require.ErrorIs(t, p.Publish(ctx, next), source.ErrConflict)
+			current, err := p.Snapshot(ctx)
+			require.NoError(t, err)
+			require.Equal(t, moved, current)
+		})
+	}
+}
