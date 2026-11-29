@@ -158,7 +158,7 @@ var stateViews = []stateView{
 			for _, v := range vs.GetItems() {
 				if v.GetHealth() == api.DeviceHealth_DEVICE_HEALTH_QUARANTINED || v.GetHealth() == api.DeviceHealth_DEVICE_HEALTH_SUSPECT {
 					q := v.GetQuarantine()
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), fmt.Sprintf("%s score %.1f: %s", v.GetHealth().String()[len("DEVICE_HEALTH_"):], v.GetFailureScore(), q.GetReason()), ts(q.GetDate())})
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), fmt.Sprintf("%s score %.1f: %s", v.GetHealth().String()[len("DEVICE_HEALTH_"):], v.GetFailureScore(), q.GetReason()), ts(q.GetDateHealthChanged())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {

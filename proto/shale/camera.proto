@@ -148,8 +148,8 @@ message CameraApplyTarget {
 }
 message CameraRuntimeMedia {
   CameraCaptureProfile profile = 1;
-  google.protobuf.Timestamp first_media_at = 2;
-  google.protobuf.Timestamp last_media_at = 3;
+  google.protobuf.Timestamp date_first_media = 2;
+  google.protobuf.Timestamp date_last_media = 3;
   int64 frames = 4;
   int64 keyframes = 5;
 }
@@ -166,8 +166,8 @@ message CameraApplication {
   // Frozen negotiated storage limits for this incarnation, including its
   // unallocated closed RAM segments after capture intent changes.
   SegmentProfile segment_profile = 10;
-  google.protobuf.Timestamp drain_cutoff = 11;
-  google.protobuf.Timestamp drain_deadline = 12;
+  google.protobuf.Timestamp date_drain_cutoff = 11;
+  google.protobuf.Timestamp date_drain_deadline = 12;
 }
 message CameraApplyState {
   CameraApplication starting = 1;
@@ -186,11 +186,11 @@ message CameraIdentityEvidence {
 message CameraObservedEndpoint {
   string uri = 1;
   string provenance = 2;
-  google.protobuf.Timestamp observed_at = 3;
+  google.protobuf.Timestamp date_observed = 3;
 }
 message CameraEnrollmentObservation {
   string code = 1;
-  google.protobuf.Timestamp observed_at = 2;
+  google.protobuf.Timestamp date_observed = 2;
   // A deduplication hint, never proof of authenticated ownership.
   string discovery_id = 3;
 }
@@ -210,14 +210,14 @@ message CameraClockObservation {
   // The POSIX TZ string the camera reported; empty when it reported none.
   string tz = 4;
   // When the Worker read it, on the Worker's clock.
-  google.protobuf.Timestamp observed_at = 5;
+  google.protobuf.Timestamp date_observed = 5;
 }
 message CameraMediaEvidence {
   CameraCaptureProfile profile = 1;
   bool decoded = 2;
   double duration_seconds = 3;
   int64 decoded_frames = 4;
-  google.protobuf.Timestamp observed_at = 5;
+  google.protobuf.Timestamp date_observed = 5;
 }
 message CameraWarning {
   string code = 1;
@@ -252,8 +252,8 @@ message CameraJobObservation {
   // The assigned observer's evidence, checked against the published revision
   // and new committed CP metadata. A Live URL alone is not this evidence.
   int64 live_decoded_frames = 5;
-  google.protobuf.Timestamp live_first_frame_at = 6;
-  google.protobuf.Timestamp live_last_frame_at = 7;
+  google.protobuf.Timestamp date_live_first_frame = 6;
+  google.protobuf.Timestamp date_live_last_frame = 7;
   // Execution acknowledgement, separate from media being available. #194 uses
   // an authorized operator report; #198/#199 correlate Producer runtime acks.
   int64 applied_revision = 8;
@@ -470,7 +470,7 @@ message CameraJob {
   int64 lease_generation = 16;
   int64 assignment_generation = 17;
   bytes lease_owner = 18 [(orm.field) = {type: TYPE_UUID nullable: true}];
-  google.protobuf.Timestamp lease_expires = 19 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_lease_expired = 19 [(orm.field) = {nullable: true}];
   CameraJobInputs inputs = 20 [(orm.field) = {immutable: true}];
   CameraJobObservation observed = 21;
   int64 published_revision = 22;

@@ -94,7 +94,7 @@ func (e *Execution) Step(ctx context.Context, operation func(context.Context, *a
 	if err != nil {
 		return err
 	}
-	expiry := work.GetJob().GetLeaseExpires()
+	expiry := work.GetJob().GetDateLeaseExpired()
 	if expiry == nil {
 		e.cancel()
 		return errors.New("camera worker lease is missing")

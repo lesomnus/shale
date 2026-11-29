@@ -239,7 +239,7 @@ func (s coreCameraPolicy) TrustFactoryTLS(ctx context.Context, r *api.CameraPoli
 		if err != nil {
 			return err
 		}
-		_, err = nx.CameraDevice().Patch(ctx, api.CameraDevicePatchRequest_builder{Ref: api.CameraDeviceRef_builder{Id: d.GetId()}.Build(), Enrollment: api.CameraEnrollmentObservation_builder{Code: code, ObservedAt: timestamppb.New(s.d.now()), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build(), DateUpdated: d.GetDateUpdated()}.Build())
+		_, err = nx.CameraDevice().Patch(ctx, api.CameraDevicePatchRequest_builder{Ref: api.CameraDeviceRef_builder{Id: d.GetId()}.Build(), Enrollment: api.CameraEnrollmentObservation_builder{Code: code, DateObserved: timestamppb.New(s.d.now()), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build(), DateUpdated: d.GetDateUpdated()}.Build())
 		if err != nil {
 			return err
 		}

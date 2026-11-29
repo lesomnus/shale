@@ -27,7 +27,9 @@ enum DeviceHealth {
 
 // DeviceQuarantine records why a device is where it is (§27).
 message DeviceQuarantine {
-  google.protobuf.Timestamp date = 1;
+  // When the device was put in the health it is in: quarantined, released,
+  // or moved by an operator. The cool-down is measured from it (§27).
+  google.protobuf.Timestamp date_health_changed = 1;
   string reason = 2;
   double score = 3;
   repeated string recent_errors = 4;

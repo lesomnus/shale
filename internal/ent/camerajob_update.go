@@ -168,23 +168,23 @@ func (_u *CameraJobUpdate) ClearLeaseOwner() *CameraJobUpdate {
 	return _u
 }
 
-// SetLeaseExpires sets the "lease_expires" field.
-func (_u *CameraJobUpdate) SetLeaseExpires(v time.Time) *CameraJobUpdate {
-	_u.mutation.SetLeaseExpires(v)
+// SetDateLeaseExpired sets the "date_lease_expired" field.
+func (_u *CameraJobUpdate) SetDateLeaseExpired(v time.Time) *CameraJobUpdate {
+	_u.mutation.SetDateLeaseExpired(v)
 	return _u
 }
 
-// SetNillableLeaseExpires sets the "lease_expires" field if the given value is not nil.
-func (_u *CameraJobUpdate) SetNillableLeaseExpires(v *time.Time) *CameraJobUpdate {
+// SetNillableDateLeaseExpired sets the "date_lease_expired" field if the given value is not nil.
+func (_u *CameraJobUpdate) SetNillableDateLeaseExpired(v *time.Time) *CameraJobUpdate {
 	if v != nil {
-		_u.SetLeaseExpires(*v)
+		_u.SetDateLeaseExpired(*v)
 	}
 	return _u
 }
 
-// ClearLeaseExpires clears the value of the "lease_expires" field.
-func (_u *CameraJobUpdate) ClearLeaseExpires() *CameraJobUpdate {
-	_u.mutation.ClearLeaseExpires()
+// ClearDateLeaseExpired clears the value of the "date_lease_expired" field.
+func (_u *CameraJobUpdate) ClearDateLeaseExpired() *CameraJobUpdate {
+	_u.mutation.ClearDateLeaseExpired()
 	return _u
 }
 
@@ -440,14 +440,14 @@ func (_u *CameraJobUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.LeaseOwnerCleared() {
 		_spec.ClearField(camerajob.FieldLeaseOwner, field.TypeUuid)
 	}
-	if value, ok := _u.mutation.LeaseExpires(); ok {
-		_spec.SetField(camerajob.FieldLeaseExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateLeaseExpired(); ok {
+		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseExpires); ok {
-		_spec.SetField(camerajob.FieldLeaseExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateLeaseExpired); ok {
+		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, e)
 	}
-	if _u.mutation.LeaseExpiresCleared() {
-		_spec.ClearField(camerajob.FieldLeaseExpires, field.TypeTime)
+	if _u.mutation.DateLeaseExpiredCleared() {
+		_spec.ClearField(camerajob.FieldDateLeaseExpired, field.TypeTime)
 	}
 	if _u.mutation.InputsCleared() {
 		_spec.ClearField(camerajob.FieldInputs, field.TypeJson)
@@ -694,23 +694,23 @@ func (_u *CameraJobUpdateOne) ClearLeaseOwner() *CameraJobUpdateOne {
 	return _u
 }
 
-// SetLeaseExpires sets the "lease_expires" field.
-func (_u *CameraJobUpdateOne) SetLeaseExpires(v time.Time) *CameraJobUpdateOne {
-	_u.mutation.SetLeaseExpires(v)
+// SetDateLeaseExpired sets the "date_lease_expired" field.
+func (_u *CameraJobUpdateOne) SetDateLeaseExpired(v time.Time) *CameraJobUpdateOne {
+	_u.mutation.SetDateLeaseExpired(v)
 	return _u
 }
 
-// SetNillableLeaseExpires sets the "lease_expires" field if the given value is not nil.
-func (_u *CameraJobUpdateOne) SetNillableLeaseExpires(v *time.Time) *CameraJobUpdateOne {
+// SetNillableDateLeaseExpired sets the "date_lease_expired" field if the given value is not nil.
+func (_u *CameraJobUpdateOne) SetNillableDateLeaseExpired(v *time.Time) *CameraJobUpdateOne {
 	if v != nil {
-		_u.SetLeaseExpires(*v)
+		_u.SetDateLeaseExpired(*v)
 	}
 	return _u
 }
 
-// ClearLeaseExpires clears the value of the "lease_expires" field.
-func (_u *CameraJobUpdateOne) ClearLeaseExpires() *CameraJobUpdateOne {
-	_u.mutation.ClearLeaseExpires()
+// ClearDateLeaseExpired clears the value of the "date_lease_expired" field.
+func (_u *CameraJobUpdateOne) ClearDateLeaseExpired() *CameraJobUpdateOne {
+	_u.mutation.ClearDateLeaseExpired()
 	return _u
 }
 
@@ -996,14 +996,14 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 	if _u.mutation.LeaseOwnerCleared() {
 		_spec.ClearField(camerajob.FieldLeaseOwner, field.TypeUuid)
 	}
-	if value, ok := _u.mutation.LeaseExpires(); ok {
-		_spec.SetField(camerajob.FieldLeaseExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateLeaseExpired(); ok {
+		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseExpires); ok {
-		_spec.SetField(camerajob.FieldLeaseExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateLeaseExpired); ok {
+		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, e)
 	}
-	if _u.mutation.LeaseExpiresCleared() {
-		_spec.ClearField(camerajob.FieldLeaseExpires, field.TypeTime)
+	if _u.mutation.DateLeaseExpiredCleared() {
+		_spec.ClearField(camerajob.FieldDateLeaseExpired, field.TypeTime)
 	}
 	if _u.mutation.InputsCleared() {
 		_spec.ClearField(camerajob.FieldInputs, field.TypeJson)

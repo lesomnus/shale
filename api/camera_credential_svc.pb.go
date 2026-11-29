@@ -2766,15 +2766,15 @@ func (b0 CameraCredentialResolveRequest_builder) Build() *CameraCredentialResolv
 }
 
 type CameraCredentialLease struct {
-	state                 protoimpl.MessageState     `protogen:"opaque.v1"`
-	xxx_hidden_Material   []byte                     `protobuf:"bytes,1,opt,name=material"`
-	xxx_hidden_Credential *CameraCredentialReference `protobuf:"bytes,2,opt,name=credential"`
-	xxx_hidden_Expires    *timestamppb.Timestamp     `protobuf:"bytes,3,opt,name=expires"`
-	xxx_hidden_Delivery   *CameraCredentialDelivery  `protobuf:"bytes,4,opt,name=delivery"`
-	xxx_hidden_CacheUntil *timestamppb.Timestamp     `protobuf:"bytes,5,opt,name=cache_until,json=cacheUntil"`
-	xxx_hidden_Access     string                     `protobuf:"bytes,6,opt,name=access"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                      protoimpl.MessageState     `protogen:"opaque.v1"`
+	xxx_hidden_Material        []byte                     `protobuf:"bytes,1,opt,name=material"`
+	xxx_hidden_Credential      *CameraCredentialReference `protobuf:"bytes,2,opt,name=credential"`
+	xxx_hidden_DateExpired     *timestamppb.Timestamp     `protobuf:"bytes,3,opt,name=date_expired,json=dateExpired"`
+	xxx_hidden_Delivery        *CameraCredentialDelivery  `protobuf:"bytes,4,opt,name=delivery"`
+	xxx_hidden_DateCachedUntil *timestamppb.Timestamp     `protobuf:"bytes,5,opt,name=date_cached_until,json=dateCachedUntil"`
+	xxx_hidden_Access          string                     `protobuf:"bytes,6,opt,name=access"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *CameraCredentialLease) Reset() {
@@ -2816,9 +2816,9 @@ func (x *CameraCredentialLease) GetCredential() *CameraCredentialReference {
 	return nil
 }
 
-func (x *CameraCredentialLease) GetExpires() *timestamppb.Timestamp {
+func (x *CameraCredentialLease) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_Expires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -2830,9 +2830,9 @@ func (x *CameraCredentialLease) GetDelivery() *CameraCredentialDelivery {
 	return nil
 }
 
-func (x *CameraCredentialLease) GetCacheUntil() *timestamppb.Timestamp {
+func (x *CameraCredentialLease) GetDateCachedUntil() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_CacheUntil
+		return x.xxx_hidden_DateCachedUntil
 	}
 	return nil
 }
@@ -2855,16 +2855,16 @@ func (x *CameraCredentialLease) SetCredential(v *CameraCredentialReference) {
 	x.xxx_hidden_Credential = v
 }
 
-func (x *CameraCredentialLease) SetExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_Expires = v
+func (x *CameraCredentialLease) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CameraCredentialLease) SetDelivery(v *CameraCredentialDelivery) {
 	x.xxx_hidden_Delivery = v
 }
 
-func (x *CameraCredentialLease) SetCacheUntil(v *timestamppb.Timestamp) {
-	x.xxx_hidden_CacheUntil = v
+func (x *CameraCredentialLease) SetDateCachedUntil(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCachedUntil = v
 }
 
 func (x *CameraCredentialLease) SetAccess(v string) {
@@ -2878,11 +2878,11 @@ func (x *CameraCredentialLease) HasCredential() bool {
 	return x.xxx_hidden_Credential != nil
 }
 
-func (x *CameraCredentialLease) HasExpires() bool {
+func (x *CameraCredentialLease) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_Expires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CameraCredentialLease) HasDelivery() bool {
@@ -2892,41 +2892,41 @@ func (x *CameraCredentialLease) HasDelivery() bool {
 	return x.xxx_hidden_Delivery != nil
 }
 
-func (x *CameraCredentialLease) HasCacheUntil() bool {
+func (x *CameraCredentialLease) HasDateCachedUntil() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_CacheUntil != nil
+	return x.xxx_hidden_DateCachedUntil != nil
 }
 
 func (x *CameraCredentialLease) ClearCredential() {
 	x.xxx_hidden_Credential = nil
 }
 
-func (x *CameraCredentialLease) ClearExpires() {
-	x.xxx_hidden_Expires = nil
+func (x *CameraCredentialLease) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CameraCredentialLease) ClearDelivery() {
 	x.xxx_hidden_Delivery = nil
 }
 
-func (x *CameraCredentialLease) ClearCacheUntil() {
-	x.xxx_hidden_CacheUntil = nil
+func (x *CameraCredentialLease) ClearDateCachedUntil() {
+	x.xxx_hidden_DateCachedUntil = nil
 }
 
 type CameraCredentialLease_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Plaintext only on this authenticated, explicitly requested transfer.
-	Material   []byte
-	Credential *CameraCredentialReference
-	Expires    *timestamppb.Timestamp
-	Delivery   *CameraCredentialDelivery
+	Material    []byte
+	Credential  *CameraCredentialReference
+	DateExpired *timestamppb.Timestamp
+	Delivery    *CameraCredentialDelivery
 	// A cache grant does not attest that capture applied the source. The client
 	// additionally requires its own matching applied-state acknowledgement.
-	CacheUntil *timestamppb.Timestamp
-	Access     string
+	DateCachedUntil *timestamppb.Timestamp
+	Access          string
 }
 
 func (b0 CameraCredentialLease_builder) Build() *CameraCredentialLease {
@@ -2935,9 +2935,9 @@ func (b0 CameraCredentialLease_builder) Build() *CameraCredentialLease {
 	_, _ = b, x
 	x.xxx_hidden_Material = b.Material
 	x.xxx_hidden_Credential = b.Credential
-	x.xxx_hidden_Expires = b.Expires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_Delivery = b.Delivery
-	x.xxx_hidden_CacheUntil = b.CacheUntil
+	x.xxx_hidden_DateCachedUntil = b.DateCachedUntil
 	x.xxx_hidden_Access = b.Access
 	return m0
 }
@@ -3590,16 +3590,15 @@ const file_shale_camera_credential_svc_g_proto_rawDesc = "" +
 	"\rcache_seconds\x18\x04 \x01(\x03B\x05\xaa\x01\x02\b\x02R\fcacheSeconds\x12*\n" +
 	"\rlease_seconds\x18\x05 \x01(\x03B\x05\xaa\x01\x02\b\x02R\fleaseSeconds\x12.\n" +
 	"\x0fsource_revision\x18\x06 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0esourceRevision\x12\x1d\n" +
-	"\x06access\x18\a \x01(\tB\x05\xaa\x01\x02\b\x02R\x06access\"\xcb\x02\n" +
+	"\x06access\x18\a \x01(\tB\x05\xaa\x01\x02\b\x02R\x06access\"\xdf\x02\n" +
 	"\x15CameraCredentialLease\x12!\n" +
 	"\bmaterial\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\bmaterial\x12@\n" +
 	"\n" +
 	"credential\x18\x02 \x01(\v2 .shale.CameraCredentialReferenceR\n" +
-	"credential\x124\n" +
-	"\aexpires\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\aexpires\x12;\n" +
-	"\bdelivery\x18\x04 \x01(\v2\x1f.shale.CameraCredentialDeliveryR\bdelivery\x12;\n" +
-	"\vcache_until\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"cacheUntil\x12\x1d\n" +
+	"credential\x12=\n" +
+	"\fdate_expired\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12;\n" +
+	"\bdelivery\x18\x04 \x01(\v2\x1f.shale.CameraCredentialDeliveryR\bdelivery\x12F\n" +
+	"\x11date_cached_until\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCachedUntil\x12\x1d\n" +
 	"\x06access\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06access\"\xda\x03\n" +
 	"\x18CameraCredentialDelivery\x12\x1b\n" +
 	"\ttenant_id\x18\x01 \x01(\fR\btenantId\x12\x17\n" +
@@ -3716,9 +3715,9 @@ var file_shale_camera_credential_svc_g_proto_depIdxs = []int32{
 	33, // 39: shale.CameraCredentialResolveRequest.job:type_name -> shale.CameraWorkerCheckJobRequest
 	34, // 40: shale.CameraCredentialResolveRequest.source:type_name -> shale.SourceRef
 	30, // 41: shale.CameraCredentialLease.credential:type_name -> shale.CameraCredentialReference
-	24, // 42: shale.CameraCredentialLease.expires:type_name -> google.protobuf.Timestamp
+	24, // 42: shale.CameraCredentialLease.date_expired:type_name -> google.protobuf.Timestamp
 	17, // 43: shale.CameraCredentialLease.delivery:type_name -> shale.CameraCredentialDelivery
-	24, // 44: shale.CameraCredentialLease.cache_until:type_name -> google.protobuf.Timestamp
+	24, // 44: shale.CameraCredentialLease.date_cached_until:type_name -> google.protobuf.Timestamp
 	30, // 45: shale.CameraCredentialRevokeRequest.credential:type_name -> shale.CameraCredentialReference
 	0,  // 46: shale.CameraCredentialService.Add:input_type -> shale.CameraCredentialAddRequest
 	1,  // 47: shale.CameraCredentialService.Get:input_type -> shale.CameraCredentialGetRequest

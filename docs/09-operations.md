@@ -392,7 +392,7 @@ not take a key.
 ```bash
 export SHALE_CLIENT_TOKEN=rt_…             # from a secret store, not the command line
 shale --addr https://shale.example:7400 source ls
-shale --addr https://shale.example:7400 lamina timeline '{"source":{"id":"<source>"},"from":"<t>","to":"<t>"}'
+shale --addr https://shale.example:7400 lamina timeline '{"source":{"id":"<source>"},"dateFrom":"<t>","dateTo":"<t>"}'
 ```
 
 A key is held to its own methods and to what its person may do, both: a
@@ -508,7 +508,7 @@ shale lamina reschedule <lamina> --expired <t> --deleted <t> --reason <text>
 shale lamina reschedule --set <set>|--source <source> --from <t> --to <t> --expired <t> --reason <text>
 shale lamina reschedule ... --delete-now --reason <text>   # both dates to now (§20.3)
                                          # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h)
-shale lamina timeline '{"set":{"id":"<set>"},"from":"<t>","to":"<t>","size":n,"after":"<cursor>"}'
+shale lamina timeline '{"set":{"id":"<set>"},"dateFrom":"<t>","dateTo":"<t>","size":n,"after":"<cursor>"}'
 shale live [--for d] <set>               # a WebRTC viewer per source, for a look (§39.4)
 ```
 
@@ -957,3 +957,79 @@ that reads `dateExpires` out of `lamina export`'s answer
 ([mp4-export](mp4-export.md)), a live source's or an attempt's reads no
 value. A request document for the `shale` command that names an old
 field is refused when it is read, and says which.
+
+### 32.7 Upgrading to every moment named `date_`
+
+The moments that were not `date_` fields at all are now, by the rule of
+[§32.6](#326-upgrading-to-moments-named-in-the-past-tense): `date_` and
+their event in the past tense. Numbers and types are as they were, and
+the carrying is §32.6's: the same migration, the same order, the same
+one transaction to a column and a thousand rows to a pass.
+
+Three columns are renamed, with what they hold: `camerajob.lease_expires`
+is `date_lease_expired`, and `delegation.recordings_from` and
+`recordings_to` are `date_recordings_from` and `date_recordings_to`. The
+camera part keeps most of its state as messages in columns
+(`cameradevice`, `camerabinding`, `camerajob`), and a device's
+quarantine is one too (`device.quarantine`): their members are rewritten
+under the new names, member by member, in every row that holds one.
+
+In JSON, as a request document or a script says them:
+
+| was | is | in |
+| --- | --- | --- |
+| `from`, `to` | `dateFrom`, `dateTo` | `LaminaService` `Export`, `Reschedule` and `Timeline`, a timeline's gaps |
+| `recordingsFrom`, `recordingsTo` | `dateRecordingsFrom`, `dateRecordingsTo` | `Delegation`, `DelegationService/Start` |
+| `now` | `dateNow` | `SetService/Allocate` |
+| `since` | `dateSince` | `NodeControl/Reconcile` |
+| `expires`, `cacheUntil` | `dateExpired`, `dateCachedUntil` | a camera credential's lease |
+| `leaseExpires` | `dateLeaseExpired` | `CameraJob` |
+| `observedAt` | `dateObserved` | a camera's endpoints, enrolment, clock and media evidence, a provisioning run's current and verified state |
+| `firstMediaAt`, `lastMediaAt` | `dateFirstMedia`, `dateLastMedia` | a camera application's media |
+| `drainCutoff`, `drainDeadline` | `dateDrainCutoff`, `dateDrainDeadline` | a camera application |
+| `liveFirstFrameAt`, `liveLastFrameAt` | `dateLiveFirstFrame`, `dateLiveLastFrame` | a camera job's observation |
+| `at` | `dateOccurred` | a provisioning run's evidence and events |
+| `deployedAt`, `committedAt` | `dateDeployed`, `dateCommitted` | a provisioning run's binding |
+| `createdAt`, `updatedAt` | `dateCreated`, `dateUpdated` | a provisioning run |
+| `exportFrom`, `exportTo` | `dateExportFrom`, `dateExportTo` | an export token's claims |
+| `readAt`, `sentAt` | `dateRead`, `dateSent` | a relay's ingest `Data` |
+| `date` | `dateHealthChanged` | a device's quarantine: when it was put in its health |
+
+A refusal names the field by its new name too (`date_from`,
+`date_recordings_to`, `clock.date_observed`). What stays: a version,
+which is a row's `date_updated` handed back to be compared
+(`expected_version`, `network_version`), the token's `exp` and `iat`
+beside `aud` (RFC 7519's words), and the flags (`--from`, `--to`).
+
+**Stop every control plane of the build before first**, as in §32.6. One
+still running fails every statement on `camerajob` and `delegation`, and
+goes on writing the old member names into the camera part's columns and
+a device's quarantine, which this build reads as without them until its
+next migration carries them: a quarantined device written then is not
+released after its cool-down, and a camera's application, observation or
+provisioning run reads as without the moments it is checked by.
+
+**Going back to the build before** takes the three columns back first,
+with the control planes of this build stopped, on PostgreSQL and on
+SQLite alike:
+
+```sql
+ALTER TABLE camerajob RENAME COLUMN date_lease_expired TO lease_expires;
+ALTER TABLE delegation RENAME COLUMN date_recordings_from TO recordings_from;
+ALTER TABLE delegation RENAME COLUMN date_recordings_to TO recordings_to;
+```
+
+The members, as in §32.6, have no statement and no build that takes them
+back, and the build before reads them as absent.
+
+**Who sees what.** A caller by binary protobuf sees nothing, of any
+build: producers, relays, satellites, storage nodes, camera workers,
+edges, readers and the `shale` command; a token signed before is read
+as it was, since its claims go by number. The console reads the new
+names after a reload. **A caller by JSON written for the build before
+must change first**: a `DelegationService/Start` that says
+`recordingsFrom` or `recordingsTo` is started without that bound, and
+the app may ask for recordings outside the range it meant; a timeline or
+an export that says `from` and `to` is refused for want of a range. A
+request document for the `shale` command that names an old field is
+refused when it is read.

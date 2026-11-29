@@ -16,7 +16,7 @@ message CameraProvisionEndpoint { string url = 1; string network_scope = 2; }
 message CameraProvisionEndpoints { repeated CameraProvisionEndpoint items = 1; }
 message CameraProvisionEvidence {
   string source = 1;
-  google.protobuf.Timestamp at = 2;
+  google.protobuf.Timestamp date_occurred = 2;
   string firmware = 3;
   bool authenticated = 4;
 }
@@ -101,7 +101,7 @@ message CameraProvisionMediaProfiles { repeated CameraProvisionMediaProfile item
 message CameraProvisionCurrentState {
   CameraProvisionMediaProfiles profiles = 1;
   string firmware = 2;
-  google.protobuf.Timestamp observed_at = 3;
+  google.protobuf.Timestamp date_observed = 3;
 }
 message CameraProvisionInspection {
   CameraProvisionDevice device = 1;
@@ -126,13 +126,13 @@ message CameraProvisionVerifiedState {
   bool decoded = 7;
   bool complete = 8;
   CameraProvisionEvidenceList evidence = 9;
-  google.protobuf.Timestamp observed_at = 10;
+  google.protobuf.Timestamp date_observed = 10;
   string firmware = 11;
   string profile_revision = 12;
   int64 decoded_frames = 13;
 }
 message CameraProvisionEvent {
-  google.protobuf.Timestamp at = 1;
+  google.protobuf.Timestamp date_occurred = 1;
   string stage = 2;
   string code = 3;
 }
@@ -149,11 +149,11 @@ message CameraProvisionBinding {
   string alias = 2;
   string source_id = 3;
   string deployment_id = 4;
-  google.protobuf.Timestamp deployed_at = 5;
+  google.protobuf.Timestamp date_deployed = 5;
   bool ingest = 6;
   bool live = 7;
   bool committed = 8;
-  google.protobuf.Timestamp committed_at = 9;
+  google.protobuf.Timestamp date_committed = 9;
 }
 message CameraProvisionSettings {
   CameraPresetSettings value = 1;
@@ -231,8 +231,8 @@ message CameraProvisionState {
   CameraProvisionRequest request = 2;
   string stage = 3;
   uint64 version = 4;
-  google.protobuf.Timestamp created_at = 5;
-  google.protobuf.Timestamp updated_at = 6;
+  google.protobuf.Timestamp date_created = 5;
+  google.protobuf.Timestamp date_updated = 6;
   CameraProvisionInspection inspection = 7;
   CameraProvisionChangePlan plan = 8;
   CameraProvisionVerifiedState verified = 9;

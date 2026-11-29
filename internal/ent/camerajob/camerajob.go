@@ -34,8 +34,8 @@ const (
 	FieldAssignmentGeneration = "assignment_generation"
 	// FieldLeaseOwner holds the string denoting the lease_owner field in the database.
 	FieldLeaseOwner = "lease_owner"
-	// FieldLeaseExpires holds the string denoting the lease_expires field in the database.
-	FieldLeaseExpires = "lease_expires"
+	// FieldDateLeaseExpired holds the string denoting the date_lease_expired field in the database.
+	FieldDateLeaseExpired = "date_lease_expired"
 	// FieldInputs holds the string denoting the inputs field in the database.
 	FieldInputs = "inputs"
 	// FieldObserved holds the string denoting the observed field in the database.
@@ -117,7 +117,7 @@ var Columns = []string{
 	FieldLeaseGeneration,
 	FieldAssignmentGeneration,
 	FieldLeaseOwner,
-	FieldLeaseExpires,
+	FieldDateLeaseExpired,
 	FieldInputs,
 	FieldObserved,
 	FieldPublishedRevision,
@@ -201,9 +201,9 @@ func ByLeaseOwner(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldLeaseOwner, opts...).ToFunc()
 }
 
-// ByLeaseExpires orders the results by the lease_expires field.
-func ByLeaseExpires(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldLeaseExpires, opts...).ToFunc()
+// ByDateLeaseExpired orders the results by the date_lease_expired field.
+func ByDateLeaseExpired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateLeaseExpired, opts...).ToFunc()
 }
 
 // ByPublishedRevision orders the results by the published_revision field.

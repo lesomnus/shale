@@ -248,7 +248,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	require.Greater(t, len(all.GetItems()), len(attempts.GetItems()), "the other camera's are there")
 
 	tl, err := laminae.Timeline(bearer(oneKey), api.LaminaTimelineRequest_builder{
-		Set: api.SetRef_builder{Id: yardSet.GetId()}.Build(), From: timestamppb.New(time.Now().Add(-time.Hour)), To: timestamppb.Now(),
+		Set: api.SetRef_builder{Id: yardSet.GetId()}.Build(), DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.Now(),
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), 1, "the set's timeline, of its camera alone")
@@ -257,7 +257,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 		require.True(t, doors[string(v.GetLaminaId())])
 	}
 	_, err = laminae.Timeline(bearer(oneKey), api.LaminaTimelineRequest_builder{
-		Source: api.SourceRef_builder{Id: yard.GetId()}.Build(), From: timestamppb.New(time.Now().Add(-time.Hour)), To: timestamppb.Now(),
+		Source: api.SourceRef_builder{Id: yard.GetId()}.Build(), DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.Now(),
 	}.Build())
 	require.Equal(t, codes.NotFound, status.Code(err))
 
@@ -277,7 +277,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	// Export: a ticket for its camera, and none for another.
 	export := func(token string, v *api.Source) error {
 		_, err := laminae.Export(bearer(token), api.LaminaExportRequest_builder{
-			Source: api.SourceRef_builder{Id: v.GetId()}.Build(), From: timestamppb.New(time.Now().Add(-time.Hour)), To: timestamppb.Now(),
+			Source: api.SourceRef_builder{Id: v.GetId()}.Build(), DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.Now(),
 		}.Build())
 		return err
 	}

@@ -23,27 +23,27 @@ const (
 )
 
 type DelegationAddRequest struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Id             []byte                 `protobuf:"bytes,1,opt,name=id"`
-	xxx_hidden_Tenant         *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Holder         *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
-	xxx_hidden_App            []byte                 `protobuf:"bytes,9,opt,name=app"`
-	xxx_hidden_ClientId       string                 `protobuf:"bytes,10,opt,name=client_id,json=clientId"`
-	xxx_hidden_SecretHash     []byte                 `protobuf:"bytes,11,opt,name=secret_hash,json=secretHash"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,12,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,16,opt,name=recordings"`
-	xxx_hidden_Sets           [][]byte               `protobuf:"bytes,17,rep,name=sets"`
-	xxx_hidden_Sources        [][]byte               `protobuf:"bytes,18,rep,name=sources"`
-	xxx_hidden_RecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnded      *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ended,json=dateEnded"`
-	xxx_hidden_DateRevoked    *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_revoked,json=dateRevoked"`
-	xxx_hidden_DateUsed       *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=date_used,json=dateUsed"`
-	xxx_hidden_DateCreated    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
-	XXX_presence              [1]uint32
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id                 []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Tenant             *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
+	xxx_hidden_Holder             *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
+	xxx_hidden_App                []byte                 `protobuf:"bytes,9,opt,name=app"`
+	xxx_hidden_ClientId           string                 `protobuf:"bytes,10,opt,name=client_id,json=clientId"`
+	xxx_hidden_SecretHash         []byte                 `protobuf:"bytes,11,opt,name=secret_hash,json=secretHash"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,12,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,16,opt,name=recordings"`
+	xxx_hidden_Sets               [][]byte               `protobuf:"bytes,17,rep,name=sets"`
+	xxx_hidden_Sources            [][]byte               `protobuf:"bytes,18,rep,name=sources"`
+	xxx_hidden_DateRecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ended,json=dateEnded"`
+	xxx_hidden_DateRevoked        *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_revoked,json=dateRevoked"`
+	xxx_hidden_DateUsed           *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=date_used,json=dateUsed"`
+	xxx_hidden_DateCreated        *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
+	XXX_raceDetectHookData        protoimpl.RaceDetectHookData
+	XXX_presence                  [1]uint32
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationAddRequest) Reset() {
@@ -141,16 +141,16 @@ func (x *DelegationAddRequest) GetSources() [][]byte {
 	return nil
 }
 
-func (x *DelegationAddRequest) GetRecordingsFrom() *timestamppb.Timestamp {
+func (x *DelegationAddRequest) GetDateRecordingsFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return nil
 }
 
-func (x *DelegationAddRequest) GetRecordingsTo() *timestamppb.Timestamp {
+func (x *DelegationAddRequest) GetDateRecordingsTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return nil
 }
@@ -233,12 +233,12 @@ func (x *DelegationAddRequest) SetSources(v [][]byte) {
 	x.xxx_hidden_Sources = v
 }
 
-func (x *DelegationAddRequest) SetRecordingsFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationAddRequest) SetDateRecordingsFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsFrom = v
 }
 
-func (x *DelegationAddRequest) SetRecordingsTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationAddRequest) SetDateRecordingsTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsTo = v
 }
 
 func (x *DelegationAddRequest) SetDateEnded(v *timestamppb.Timestamp) {
@@ -278,18 +278,18 @@ func (x *DelegationAddRequest) HasHolder() bool {
 	return x.xxx_hidden_Holder != nil
 }
 
-func (x *DelegationAddRequest) HasRecordingsFrom() bool {
+func (x *DelegationAddRequest) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsFrom != nil
+	return x.xxx_hidden_DateRecordingsFrom != nil
 }
 
-func (x *DelegationAddRequest) HasRecordingsTo() bool {
+func (x *DelegationAddRequest) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsTo != nil
+	return x.xxx_hidden_DateRecordingsTo != nil
 }
 
 func (x *DelegationAddRequest) HasDateEnded() bool {
@@ -333,12 +333,12 @@ func (x *DelegationAddRequest) ClearHolder() {
 	x.xxx_hidden_Holder = nil
 }
 
-func (x *DelegationAddRequest) ClearRecordingsFrom() {
-	x.xxx_hidden_RecordingsFrom = nil
+func (x *DelegationAddRequest) ClearDateRecordingsFrom() {
+	x.xxx_hidden_DateRecordingsFrom = nil
 }
 
-func (x *DelegationAddRequest) ClearRecordingsTo() {
-	x.xxx_hidden_RecordingsTo = nil
+func (x *DelegationAddRequest) ClearDateRecordingsTo() {
+	x.xxx_hidden_DateRecordingsTo = nil
 }
 
 func (x *DelegationAddRequest) ClearDateEnded() {
@@ -360,22 +360,22 @@ func (x *DelegationAddRequest) ClearDateCreated() {
 type DelegationAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Id             []byte
-	Tenant         *TenantRef
-	Holder         *HolderRef
-	App            []byte
-	ClientId       string
-	SecretHash     []byte
-	Live           bool
-	Recordings     bool
-	Sets           [][]byte
-	Sources        [][]byte
-	RecordingsFrom *timestamppb.Timestamp
-	RecordingsTo   *timestamppb.Timestamp
-	DateEnded      *timestamppb.Timestamp
-	DateRevoked    *timestamppb.Timestamp
-	DateUsed       *timestamppb.Timestamp
-	DateCreated    *timestamppb.Timestamp
+	Id                 []byte
+	Tenant             *TenantRef
+	Holder             *HolderRef
+	App                []byte
+	ClientId           string
+	SecretHash         []byte
+	Live               bool
+	Recordings         bool
+	Sets               [][]byte
+	Sources            [][]byte
+	DateRecordingsFrom *timestamppb.Timestamp
+	DateRecordingsTo   *timestamppb.Timestamp
+	DateEnded          *timestamppb.Timestamp
+	DateRevoked        *timestamppb.Timestamp
+	DateUsed           *timestamppb.Timestamp
+	DateCreated        *timestamppb.Timestamp
 }
 
 func (b0 DelegationAddRequest_builder) Build() *DelegationAddRequest {
@@ -395,8 +395,8 @@ func (b0 DelegationAddRequest_builder) Build() *DelegationAddRequest {
 	x.xxx_hidden_Recordings = b.Recordings
 	x.xxx_hidden_Sets = b.Sets
 	x.xxx_hidden_Sources = b.Sources
-	x.xxx_hidden_RecordingsFrom = b.RecordingsFrom
-	x.xxx_hidden_RecordingsTo = b.RecordingsTo
+	x.xxx_hidden_DateRecordingsFrom = b.DateRecordingsFrom
+	x.xxx_hidden_DateRecordingsTo = b.DateRecordingsTo
 	x.xxx_hidden_DateEnded = b.DateEnded
 	x.xxx_hidden_DateRevoked = b.DateRevoked
 	x.xxx_hidden_DateUsed = b.DateUsed
@@ -624,29 +624,29 @@ type delegationRef_Id struct {
 func (*delegationRef_Id) isDelegationRef_Key() {}
 
 type DelegationSelect struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_All            bool                   `protobuf:"varint,1,opt,name=all"`
-	xxx_hidden_Tenant         *TenantSelect          `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Holder         *HolderSelect          `protobuf:"bytes,8,opt,name=holder"`
-	xxx_hidden_App            bool                   `protobuf:"varint,9,opt,name=app"`
-	xxx_hidden_ClientId       bool                   `protobuf:"varint,10,opt,name=client_id,json=clientId"`
-	xxx_hidden_SecretHash     bool                   `protobuf:"varint,11,opt,name=secret_hash,json=secretHash"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,12,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,16,opt,name=recordings"`
-	xxx_hidden_Sets           bool                   `protobuf:"varint,17,opt,name=sets"`
-	xxx_hidden_Sources        bool                   `protobuf:"varint,18,opt,name=sources"`
-	xxx_hidden_RecordingsFrom bool                   `protobuf:"varint,19,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   bool                   `protobuf:"varint,20,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnded      bool                   `protobuf:"varint,21,opt,name=date_ended,json=dateEnded"`
-	xxx_hidden_DateRevoked    bool                   `protobuf:"varint,22,opt,name=date_revoked,json=dateRevoked"`
-	xxx_hidden_DateUsed       bool                   `protobuf:"varint,23,opt,name=date_used,json=dateUsed"`
-	xxx_hidden_DateUpdated    bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
-	xxx_hidden_DateErased     bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
-	xxx_hidden_DateCreated    bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
-	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
-	XXX_presence              [1]uint32
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_All                bool                   `protobuf:"varint,1,opt,name=all"`
+	xxx_hidden_Tenant             *TenantSelect          `protobuf:"bytes,2,opt,name=tenant"`
+	xxx_hidden_Holder             *HolderSelect          `protobuf:"bytes,8,opt,name=holder"`
+	xxx_hidden_App                bool                   `protobuf:"varint,9,opt,name=app"`
+	xxx_hidden_ClientId           bool                   `protobuf:"varint,10,opt,name=client_id,json=clientId"`
+	xxx_hidden_SecretHash         bool                   `protobuf:"varint,11,opt,name=secret_hash,json=secretHash"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,12,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,16,opt,name=recordings"`
+	xxx_hidden_Sets               bool                   `protobuf:"varint,17,opt,name=sets"`
+	xxx_hidden_Sources            bool                   `protobuf:"varint,18,opt,name=sources"`
+	xxx_hidden_DateRecordingsFrom bool                   `protobuf:"varint,19,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   bool                   `protobuf:"varint,20,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          bool                   `protobuf:"varint,21,opt,name=date_ended,json=dateEnded"`
+	xxx_hidden_DateRevoked        bool                   `protobuf:"varint,22,opt,name=date_revoked,json=dateRevoked"`
+	xxx_hidden_DateUsed           bool                   `protobuf:"varint,23,opt,name=date_used,json=dateUsed"`
+	xxx_hidden_DateUpdated        bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateErased         bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
+	xxx_hidden_DateCreated        bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
+	XXX_raceDetectHookData        protoimpl.RaceDetectHookData
+	XXX_presence                  [1]uint32
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationSelect) Reset() {
@@ -744,16 +744,16 @@ func (x *DelegationSelect) GetSources() bool {
 	return false
 }
 
-func (x *DelegationSelect) GetRecordingsFrom() bool {
+func (x *DelegationSelect) GetDateRecordingsFrom() bool {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return false
 }
 
-func (x *DelegationSelect) GetRecordingsTo() bool {
+func (x *DelegationSelect) GetDateRecordingsTo() bool {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return false
 }
@@ -848,13 +848,13 @@ func (x *DelegationSelect) SetSources(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 18)
 }
 
-func (x *DelegationSelect) SetRecordingsFrom(v bool) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationSelect) SetDateRecordingsFrom(v bool) {
+	x.xxx_hidden_DateRecordingsFrom = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 18)
 }
 
-func (x *DelegationSelect) SetRecordingsTo(v bool) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationSelect) SetDateRecordingsTo(v bool) {
+	x.xxx_hidden_DateRecordingsTo = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 18)
 }
 
@@ -958,14 +958,14 @@ func (x *DelegationSelect) HasSources() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
 }
 
-func (x *DelegationSelect) HasRecordingsFrom() bool {
+func (x *DelegationSelect) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 10)
 }
 
-func (x *DelegationSelect) HasRecordingsTo() bool {
+func (x *DelegationSelect) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
@@ -1062,14 +1062,14 @@ func (x *DelegationSelect) ClearSources() {
 	x.xxx_hidden_Sources = false
 }
 
-func (x *DelegationSelect) ClearRecordingsFrom() {
+func (x *DelegationSelect) ClearDateRecordingsFrom() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
-	x.xxx_hidden_RecordingsFrom = false
+	x.xxx_hidden_DateRecordingsFrom = false
 }
 
-func (x *DelegationSelect) ClearRecordingsTo() {
+func (x *DelegationSelect) ClearDateRecordingsTo() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 11)
-	x.xxx_hidden_RecordingsTo = false
+	x.xxx_hidden_DateRecordingsTo = false
 }
 
 func (x *DelegationSelect) ClearDateEnded() {
@@ -1105,24 +1105,24 @@ func (x *DelegationSelect) ClearDateCreated() {
 type DelegationSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	All            *bool
-	Tenant         *TenantSelect
-	Holder         *HolderSelect
-	App            *bool
-	ClientId       *bool
-	SecretHash     *bool
-	Live           *bool
-	Recordings     *bool
-	Sets           *bool
-	Sources        *bool
-	RecordingsFrom *bool
-	RecordingsTo   *bool
-	DateEnded      *bool
-	DateRevoked    *bool
-	DateUsed       *bool
-	DateUpdated    *bool
-	DateErased     *bool
-	DateCreated    *bool
+	All                *bool
+	Tenant             *TenantSelect
+	Holder             *HolderSelect
+	App                *bool
+	ClientId           *bool
+	SecretHash         *bool
+	Live               *bool
+	Recordings         *bool
+	Sets               *bool
+	Sources            *bool
+	DateRecordingsFrom *bool
+	DateRecordingsTo   *bool
+	DateEnded          *bool
+	DateRevoked        *bool
+	DateUsed           *bool
+	DateUpdated        *bool
+	DateErased         *bool
+	DateCreated        *bool
 }
 
 func (b0 DelegationSelect_builder) Build() *DelegationSelect {
@@ -1163,13 +1163,13 @@ func (b0 DelegationSelect_builder) Build() *DelegationSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 18)
 		x.xxx_hidden_Sources = *b.Sources
 	}
-	if b.RecordingsFrom != nil {
+	if b.DateRecordingsFrom != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 18)
-		x.xxx_hidden_RecordingsFrom = *b.RecordingsFrom
+		x.xxx_hidden_DateRecordingsFrom = *b.DateRecordingsFrom
 	}
-	if b.RecordingsTo != nil {
+	if b.DateRecordingsTo != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 18)
-		x.xxx_hidden_RecordingsTo = *b.RecordingsTo
+		x.xxx_hidden_DateRecordingsTo = *b.DateRecordingsTo
 	}
 	if b.DateEnded != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 18)
@@ -1454,17 +1454,17 @@ func (b0 DelegationPatchRequest_builder) Build() *DelegationPatchRequest {
 }
 
 type DelegationStartRequest struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_AccessToken    string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,2,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,3,opt,name=recordings"`
-	xxx_hidden_Sets           *[]*SetRef             `protobuf:"bytes,4,rep,name=sets"`
-	xxx_hidden_Sources        *[]*SourceRef          `protobuf:"bytes,5,rep,name=sources"`
-	xxx_hidden_RecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnded      *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_ended,json=dateEnded"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccessToken        string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,2,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,3,opt,name=recordings"`
+	xxx_hidden_Sets               *[]*SetRef             `protobuf:"bytes,4,rep,name=sets"`
+	xxx_hidden_Sources            *[]*SourceRef          `protobuf:"bytes,5,rep,name=sources"`
+	xxx_hidden_DateRecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_ended,json=dateEnded"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationStartRequest) Reset() {
@@ -1531,16 +1531,16 @@ func (x *DelegationStartRequest) GetSources() []*SourceRef {
 	return nil
 }
 
-func (x *DelegationStartRequest) GetRecordingsFrom() *timestamppb.Timestamp {
+func (x *DelegationStartRequest) GetDateRecordingsFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return nil
 }
 
-func (x *DelegationStartRequest) GetRecordingsTo() *timestamppb.Timestamp {
+func (x *DelegationStartRequest) GetDateRecordingsTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return nil
 }
@@ -1572,30 +1572,30 @@ func (x *DelegationStartRequest) SetSources(v []*SourceRef) {
 	x.xxx_hidden_Sources = &v
 }
 
-func (x *DelegationStartRequest) SetRecordingsFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationStartRequest) SetDateRecordingsFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsFrom = v
 }
 
-func (x *DelegationStartRequest) SetRecordingsTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationStartRequest) SetDateRecordingsTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsTo = v
 }
 
 func (x *DelegationStartRequest) SetDateEnded(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateEnded = v
 }
 
-func (x *DelegationStartRequest) HasRecordingsFrom() bool {
+func (x *DelegationStartRequest) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsFrom != nil
+	return x.xxx_hidden_DateRecordingsFrom != nil
 }
 
-func (x *DelegationStartRequest) HasRecordingsTo() bool {
+func (x *DelegationStartRequest) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsTo != nil
+	return x.xxx_hidden_DateRecordingsTo != nil
 }
 
 func (x *DelegationStartRequest) HasDateEnded() bool {
@@ -1605,12 +1605,12 @@ func (x *DelegationStartRequest) HasDateEnded() bool {
 	return x.xxx_hidden_DateEnded != nil
 }
 
-func (x *DelegationStartRequest) ClearRecordingsFrom() {
-	x.xxx_hidden_RecordingsFrom = nil
+func (x *DelegationStartRequest) ClearDateRecordingsFrom() {
+	x.xxx_hidden_DateRecordingsFrom = nil
 }
 
-func (x *DelegationStartRequest) ClearRecordingsTo() {
-	x.xxx_hidden_RecordingsTo = nil
+func (x *DelegationStartRequest) ClearDateRecordingsTo() {
+	x.xxx_hidden_DateRecordingsTo = nil
 }
 
 func (x *DelegationStartRequest) ClearDateEnded() {
@@ -1630,8 +1630,8 @@ type DelegationStartRequest_builder struct {
 	Sets    []*SetRef
 	Sources []*SourceRef
 	// Recordings from and to these times; unset is without that bound.
-	RecordingsFrom *timestamppb.Timestamp
-	RecordingsTo   *timestamppb.Timestamp
+	DateRecordingsFrom *timestamppb.Timestamp
+	DateRecordingsTo   *timestamppb.Timestamp
 	// When the app wants it to end, at most `delegation_max_ttl` from now;
 	// unset is that.
 	DateEnded *timestamppb.Timestamp
@@ -1646,8 +1646,8 @@ func (b0 DelegationStartRequest_builder) Build() *DelegationStartRequest {
 	x.xxx_hidden_Recordings = b.Recordings
 	x.xxx_hidden_Sets = &b.Sets
 	x.xxx_hidden_Sources = &b.Sources
-	x.xxx_hidden_RecordingsFrom = b.RecordingsFrom
-	x.xxx_hidden_RecordingsTo = b.RecordingsTo
+	x.xxx_hidden_DateRecordingsFrom = b.DateRecordingsFrom
+	x.xxx_hidden_DateRecordingsTo = b.DateRecordingsTo
 	x.xxx_hidden_DateEnded = b.DateEnded
 	return m0
 }
@@ -2682,7 +2682,7 @@ var File_shale_delegation_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1cshale/delegation_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x16shale/delegation.proto\x1a\x18shale/lamina_svc.g.proto\x1a\x1fshale/payday/holder_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x15shale/set_svc.g.proto\x1a\x10shale/site.proto\"\xcf\x05\n" +
+	"\x1cshale/delegation_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x16shale/delegation.proto\x1a\x18shale/lamina_svc.g.proto\x1a\x1fshale/payday/holder_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x15shale/set_svc.g.proto\x1a\x10shale/site.proto\"\xe1\x05\n" +
 	"\x14DelegationAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12(\n" +
@@ -2697,9 +2697,9 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x10 \x01(\bB\x05\xaa\x01\x02\b\x02R\n" +
 	"recordings\x12\x12\n" +
 	"\x04sets\x18\x11 \x03(\fR\x04sets\x12\x18\n" +
-	"\asources\x18\x12 \x03(\fR\asources\x12C\n" +
-	"\x0frecordings_from\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x0erecordingsFrom\x12?\n" +
-	"\rrecordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\frecordingsTo\x129\n" +
+	"\asources\x18\x12 \x03(\fR\asources\x12L\n" +
+	"\x14date_recordings_from\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateRecordingsFrom\x12H\n" +
+	"\x12date_recordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\x10dateRecordingsTo\x129\n" +
 	"\n" +
 	"date_ended\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\tdateEnded\x12=\n" +
 	"\fdate_revoked\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\vdateRevoked\x127\n" +
@@ -2710,7 +2710,7 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\x06select\x18\x02 \x01(\v2\x17.shale.DelegationSelectR\x06select\"0\n" +
 	"\rDelegationRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
-	"\x03key\"\xc4\x04\n" +
+	"\x03key\"\xd6\x04\n" +
 	"\x10DelegationSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12+\n" +
@@ -2725,9 +2725,9 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x10 \x01(\bR\n" +
 	"recordings\x12\x12\n" +
 	"\x04sets\x18\x11 \x01(\bR\x04sets\x12\x18\n" +
-	"\asources\x18\x12 \x01(\bR\asources\x12'\n" +
-	"\x0frecordings_from\x18\x13 \x01(\bR\x0erecordingsFrom\x12#\n" +
-	"\rrecordings_to\x18\x14 \x01(\bR\frecordingsTo\x12\x1d\n" +
+	"\asources\x18\x12 \x01(\bR\asources\x120\n" +
+	"\x14date_recordings_from\x18\x13 \x01(\bR\x12dateRecordingsFrom\x12,\n" +
+	"\x12date_recordings_to\x18\x14 \x01(\bR\x10dateRecordingsTo\x12\x1d\n" +
 	"\n" +
 	"date_ended\x18\x15 \x01(\bR\tdateEnded\x12!\n" +
 	"\fdate_revoked\x18\x16 \x01(\bR\vdateRevoked\x12\x1b\n" +
@@ -2743,7 +2743,7 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\tdate_used\x18. \x01(\v2\x1a.google.protobuf.TimestampR\bdateUsed\x12$\n" +
 	"\x0edate_used_null\x18/ \x01(\bR\fdateUsedNull\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
-	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"\x94\x03\n" +
+	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"\xa6\x03\n" +
 	"\x16DelegationStartRequest\x12(\n" +
 	"\faccess_token\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\vaccessToken\x12\x19\n" +
 	"\x04live\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\x04live\x12%\n" +
@@ -2751,9 +2751,9 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\n" +
 	"recordings\x12!\n" +
 	"\x04sets\x18\x04 \x03(\v2\r.shale.SetRefR\x04sets\x12*\n" +
-	"\asources\x18\x05 \x03(\v2\x10.shale.SourceRefR\asources\x12C\n" +
-	"\x0frecordings_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0erecordingsFrom\x12?\n" +
-	"\rrecordings_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\frecordingsTo\x129\n" +
+	"\asources\x18\x05 \x03(\v2\x10.shale.SourceRefR\asources\x12L\n" +
+	"\x14date_recordings_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateRecordingsFrom\x12H\n" +
+	"\x12date_recordings_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10dateRecordingsTo\x129\n" +
 	"\n" +
 	"date_ended\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tdateEnded\"k\n" +
 	"\x17DelegationStartResponse\x12\x1d\n" +
@@ -2859,8 +2859,8 @@ var file_shale_delegation_svc_g_proto_goTypes = []any{
 var file_shale_delegation_svc_g_proto_depIdxs = []int32{
 	19, // 0: shale.DelegationAddRequest.tenant:type_name -> shale.TenantRef
 	20, // 1: shale.DelegationAddRequest.holder:type_name -> shale.HolderRef
-	21, // 2: shale.DelegationAddRequest.recordings_from:type_name -> google.protobuf.Timestamp
-	21, // 3: shale.DelegationAddRequest.recordings_to:type_name -> google.protobuf.Timestamp
+	21, // 2: shale.DelegationAddRequest.date_recordings_from:type_name -> google.protobuf.Timestamp
+	21, // 3: shale.DelegationAddRequest.date_recordings_to:type_name -> google.protobuf.Timestamp
 	21, // 4: shale.DelegationAddRequest.date_ended:type_name -> google.protobuf.Timestamp
 	21, // 5: shale.DelegationAddRequest.date_revoked:type_name -> google.protobuf.Timestamp
 	21, // 6: shale.DelegationAddRequest.date_used:type_name -> google.protobuf.Timestamp
@@ -2875,8 +2875,8 @@ var file_shale_delegation_svc_g_proto_depIdxs = []int32{
 	21, // 15: shale.DelegationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	24, // 16: shale.DelegationStartRequest.sets:type_name -> shale.SetRef
 	25, // 17: shale.DelegationStartRequest.sources:type_name -> shale.SourceRef
-	21, // 18: shale.DelegationStartRequest.recordings_from:type_name -> google.protobuf.Timestamp
-	21, // 19: shale.DelegationStartRequest.recordings_to:type_name -> google.protobuf.Timestamp
+	21, // 18: shale.DelegationStartRequest.date_recordings_from:type_name -> google.protobuf.Timestamp
+	21, // 19: shale.DelegationStartRequest.date_recordings_to:type_name -> google.protobuf.Timestamp
 	21, // 20: shale.DelegationStartRequest.date_ended:type_name -> google.protobuf.Timestamp
 	26, // 21: shale.DelegationStartResponse.delegation:type_name -> shale.Delegation
 	24, // 22: shale.DelegationLiveRequest.set:type_name -> shale.SetRef

@@ -44,8 +44,8 @@ type CameraJob struct {
 	AssignmentGeneration int64 `json:"assignment_generation,omitempty"`
 	// LeaseOwner holds the value of the "lease_owner" field.
 	LeaseOwner *uuid.UUID `json:"lease_owner,omitempty"`
-	// LeaseExpires holds the value of the "lease_expires" field.
-	LeaseExpires *time.Time `json:"lease_expires,omitempty"`
+	// DateLeaseExpired holds the value of the "date_lease_expired" field.
+	DateLeaseExpired *time.Time `json:"date_lease_expired,omitempty"`
 	// Inputs holds the value of the "inputs" field.
 	Inputs *api.CameraJobInputs `json:"inputs,omitempty"`
 	// Observed holds the value of the "observed" field.
@@ -150,7 +150,7 @@ func (*CameraJob) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case camerajob.FieldAlias, camerajob.FieldName, camerajob.FieldDesc, camerajob.FieldRequestKey, camerajob.FieldLastOperationKey:
 			values[i] = new(sql.NullString)
-		case camerajob.FieldLeaseExpires, camerajob.FieldDatePublished, camerajob.FieldDateUpdated, camerajob.FieldDateErased, camerajob.FieldDateCreated:
+		case camerajob.FieldDateLeaseExpired, camerajob.FieldDatePublished, camerajob.FieldDateUpdated, camerajob.FieldDateErased, camerajob.FieldDateCreated:
 			values[i] = new(sql.NullTime)
 		case camerajob.FieldLeaseOwner, camerajob.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
@@ -249,12 +249,12 @@ func (_m *CameraJob) assignValues(columns []string, values []any) error {
 				_m.LeaseOwner = new(uuid.UUID)
 				*_m.LeaseOwner = value.V
 			}
-		case camerajob.FieldLeaseExpires:
+		case camerajob.FieldDateLeaseExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field lease_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_lease_expired", values[i])
 			} else if value.Valid {
-				_m.LeaseExpires = new(time.Time)
-				*_m.LeaseExpires = value.Time
+				_m.DateLeaseExpired = new(time.Time)
+				*_m.DateLeaseExpired = value.Time
 			}
 		case camerajob.FieldInputs:
 			if value, err := camerajob.ValueScanner.Inputs.FromValue(values[i]); err != nil {
@@ -430,8 +430,8 @@ func (_m *CameraJob) String() string {
 		builder.WriteString(fmt.Sprintf("%v", *v))
 	}
 	builder.WriteString(", ")
-	if v := _m.LeaseExpires; v != nil {
-		builder.WriteString("lease_expires=")
+	if v := _m.DateLeaseExpired; v != nil {
+		builder.WriteString("date_lease_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

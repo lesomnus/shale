@@ -167,8 +167,8 @@ function Strips(props: { set: Uint8Array }): ReactNode {
 	const from = to - HOUR
 	const tl = useQuery(LaminaService.method.timeline, {
 		set: byId(props.set),
-		from: timestampFromMs(from),
-		to: timestampFromMs(to),
+		dateFrom: timestampFromMs(from),
+		dateTo: timestampFromMs(to),
 		size: 1000,
 	})
 	if (tl.state === 'error') return <Err error={tl.error} />
@@ -241,8 +241,8 @@ function Strip(props: { source: TimelineSource; from: number; to: number }): Rea
 	const x = (ms: number): number => Math.max(0, Math.min(w, ((ms - props.from) / span) * w))
 	const rects: ReactNode[] = []
 	for (const g of props.source.gaps) {
-		const a = date(g.from)?.getTime()
-		const b = date(g.to)?.getTime()
+		const a = date(g.dateFrom)?.getTime()
+		const b = date(g.dateTo)?.getTime()
 		if (a === undefined || b === undefined) continue
 		rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={22} />)
 	}

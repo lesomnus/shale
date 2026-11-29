@@ -273,7 +273,7 @@ func discoveryRequests(v *api.CameraWorkerAssignment, scope camera.DiscoveryScop
 					return nil, false, camera.ErrInvalid
 				}
 			}
-			endpoints = append(endpoints, api.CameraObservedEndpoint_builder{Uri: endpoint.URL, Provenance: "discovery", ObservedAt: at}.Build())
+			endpoints = append(endpoints, api.CameraObservedEndpoint_builder{Uri: endpoint.URL, Provenance: "discovery", DateObserved: at}.Build())
 		}
 		key := discoveryIdentity(observation.Device)
 		if key == "" {

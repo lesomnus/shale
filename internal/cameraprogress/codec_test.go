@@ -264,7 +264,7 @@ func TestCheckpointRejectsMalformedWireWithoutPartialState(t *testing.T) {
 		}},
 		{"unknown-state-field", func(v *api.CameraProvisionState) { v.ProtoReflect().SetUnknown([]byte{0xf8, 0x07, 0x01}) }},
 		{"unknown-nested-field", func(v *api.CameraProvisionState) { v.GetPlan().ProtoReflect().SetUnknown([]byte{0xf8, 0x07, 0x01}) }},
-		{"timestamp", func(v *api.CameraProvisionState) { v.SetCreatedAt(&timestamppb.Timestamp{Seconds: 253402300800}) }},
+		{"timestamp", func(v *api.CameraProvisionState) { v.SetDateCreated(&timestamppb.Timestamp{Seconds: 253402300800}) }},
 		{"nan", func(v *api.CameraProvisionState) { v.GetVerified().SetArrivalFps(math.NaN()) }},
 		{"invalid-utf8", func(v *api.CameraProvisionState) { v.GetRequest().SetName(string([]byte{0xff})) }},
 		{"negative", func(v *api.CameraProvisionState) { v.GetPlan().GetAfter().SetWidth(-1) }},

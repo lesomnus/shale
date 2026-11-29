@@ -29,7 +29,7 @@ func checkpointFixture(t *testing.T) (*Execution, *api.CameraWorkerWork) {
 	ref := func(purpose string) *api.CameraCredentialReference {
 		return api.CameraCredentialReference_builder{Provider: "cp", Id: "credential-" + purpose, Version: "version-1", Purpose: purpose}.Build()
 	}
-	j := api.CameraJob_builder{Id: id(30), Assignment: a, Binding: b, Inputs: api.CameraJobInputs_builder{AllowActivation: true, InitialCredential: ref("initial_admin"), ManagementCredential: ref("management"), StreamingCredential: ref("streaming")}.Build(), LeaseGeneration: 3, AssignmentGeneration: 2, LeaseExpires: timestamppb.New(time.Now().Add(time.Minute)), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_CLAIMED}.Build()
+	j := api.CameraJob_builder{Id: id(30), Assignment: a, Binding: b, Inputs: api.CameraJobInputs_builder{AllowActivation: true, InitialCredential: ref("initial_admin"), ManagementCredential: ref("management"), StreamingCredential: ref("streaming")}.Build(), LeaseGeneration: 3, AssignmentGeneration: 2, DateLeaseExpired: timestamppb.New(time.Now().Add(time.Minute)), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_CLAIMED}.Build()
 	w := api.CameraWorkerWork_builder{Job: j, Assignment: a, Device: d, Binding: b, Network: a.GetNetwork()}.Build()
 	e := &Execution{life: ctx, cancel: cancel, work: proto.Clone(w).(*api.CameraWorkerWork)}
 	e.workers = workerClient{check: func(context.Context, *api.CameraWorkerCheckJobRequest) (*api.CameraWorkerWork, error) {

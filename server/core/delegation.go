@@ -322,8 +322,8 @@ func (s coreDelegation) Start(ctx context.Context, req *api.DelegationStartReque
 	if !req.GetLive() && !req.GetRecordings() {
 		return nil, invalid("live", "say what the app will ask for: live, recordings, or both")
 	}
-	if t := req.GetRecordingsFrom(); t != nil && req.GetRecordingsTo() != nil && !req.GetRecordingsTo().AsTime().After(t.AsTime()) {
-		return nil, invalid("recordings_to", "must be after recordings_from")
+	if t := req.GetDateRecordingsFrom(); t != nil && req.GetDateRecordingsTo() != nil && !req.GetDateRecordingsTo().AsTime().After(t.AsTime()) {
+		return nil, invalid("date_recordings_to", "must be after date_recordings_from")
 	}
 
 	// The person, by their token.
@@ -409,19 +409,19 @@ func (s coreDelegation) Start(ctx context.Context, req *api.DelegationStartReque
 	id := pdid.New(DomDelegation)
 	// Written as the person, so the trail says whose it was.
 	row, err := s.own(ctx).Delegation().Add(frame.Into(ctx, frame.New(mustId(holder.GetId()), tenant, frame.Grant{})), api.DelegationAddRequest_builder{
-		Id:             id.Bytes(),
-		Tenant:         tenantRef(tenant),
-		Holder:         api.HolderRef_builder{Id: holder.GetId()}.Build(),
-		App:            app.Bytes(),
-		ClientId:       client,
-		SecretHash:     hash[:],
-		Live:           req.GetLive(),
-		Recordings:     req.GetRecordings(),
-		Sets:           sets,
-		Sources:        sources,
-		RecordingsFrom: req.GetRecordingsFrom(),
-		RecordingsTo:   req.GetRecordingsTo(),
-		DateEnded:      timestamppb.New(ends),
+		Id:                 id.Bytes(),
+		Tenant:             tenantRef(tenant),
+		Holder:             api.HolderRef_builder{Id: holder.GetId()}.Build(),
+		App:                app.Bytes(),
+		ClientId:           client,
+		SecretHash:         hash[:],
+		Live:               req.GetLive(),
+		Recordings:         req.GetRecordings(),
+		Sets:               sets,
+		Sources:            sources,
+		DateRecordingsFrom: req.GetDateRecordingsFrom(),
+		DateRecordingsTo:   req.GetDateRecordingsTo(),
+		DateEnded:          timestamppb.New(ends),
 	}.Build())
 	if err != nil {
 		return nil, err
@@ -626,18 +626,18 @@ func (s coreDelegation) Timeline(ctx context.Context, req *api.DelegationTimelin
 		return nil, err
 	}
 	tl := proto.CloneOf(req.GetTimeline())
-	if tl == nil || tl.GetFrom() == nil || tl.GetTo() == nil {
+	if tl == nil || tl.GetDateFrom() == nil || tl.GetDateTo() == nil {
 		return nil, invalid("timeline", "a timeline request with a time range")
 	}
 	// Narrowed to the delegation's window: a lamina overlapping its edge
 	// comes whole, since a lamina is what a token reads.
-	if t := row.RecordingsFrom; t != nil && tl.GetFrom().AsTime().Before(*t) {
-		tl.SetFrom(timestamppb.New(*t))
+	if t := row.DateRecordingsFrom; t != nil && tl.GetDateFrom().AsTime().Before(*t) {
+		tl.SetDateFrom(timestamppb.New(*t))
 	}
-	if t := row.RecordingsTo; t != nil && tl.GetTo().AsTime().After(*t) {
-		tl.SetTo(timestamppb.New(*t))
+	if t := row.DateRecordingsTo; t != nil && tl.GetDateTo().AsTime().After(*t) {
+		tl.SetDateTo(timestamppb.New(*t))
 	}
-	if !tl.GetTo().AsTime().After(tl.GetFrom().AsTime()) {
+	if !tl.GetDateTo().AsTime().After(tl.GetDateFrom().AsTime()) {
 		return nil, denied(delegatedTimeline, "a time this delegation does not reach")
 	}
 	var set []byte

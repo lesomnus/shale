@@ -115,7 +115,7 @@ func TestCameraWorkerReportsCameraClock(t *testing.T) {
 	require.Equal(t, "GMT0GMT", b.GetTz())
 	require.GreaterOrEqual(t, b.GetRttMs(), int64(0))
 	require.Less(t, b.GetRttMs(), int64(2000))
-	require.WithinDuration(t, time.Now(), b.GetObservedAt().AsTime(), time.Minute, "on the Worker's clock, which is this host's")
+	require.WithinDuration(t, time.Now(), b.GetDateObserved().AsTime(), time.Minute, "on the Worker's clock, which is this host's")
 	a := clockOf(ahead)
 	requireOffset(t, 13*time.Second, a)
 	require.Empty(t, a.GetMode(), "a camera that does not say its mode is unknown")
@@ -158,7 +158,7 @@ func TestCameraWorkerClockReadingIsChecked(t *testing.T) {
 	device := observed.GetDevice()
 	require.Nil(t, device.GetClock(), "an observation carries no clock: a Worker that reads none leaves it absent")
 
-	reading := api.CameraClockObservation_builder{OffsetMs: -147*day.Milliseconds() + 250, RttMs: 3, Mode: "NTP", Tz: "GMT0GMT", ObservedAt: timestamppb.Now()}.Build()
+	reading := api.CameraClockObservation_builder{OffsetMs: -147*day.Milliseconds() + 250, RttMs: 3, Mode: "NTP", Tz: "GMT0GMT", DateObserved: timestamppb.Now()}.Build()
 	request := api.CameraPolicyObserveClockRequest_builder{Assignment: api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build(), AssignmentGeneration: assignment.GetGeneration(), Device: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), Endpoint: endpoint, Clock: reading}.Build()
 	got, err := machine.ObserveClock(ctx, request)
 	require.NoError(t, err)
@@ -174,7 +174,7 @@ func TestCameraWorkerClockReadingIsChecked(t *testing.T) {
 	refused := func(code codes.Code, client api.CameraPolicyServiceClient, edit func(*api.CameraPolicyObserveClockRequest)) {
 		t.Helper()
 		r := proto.Clone(request).(*api.CameraPolicyObserveClockRequest)
-		r.GetClock().SetObservedAt(timestamppb.Now())
+		r.GetClock().SetDateObserved(timestamppb.Now())
 		r.GetClock().SetOffsetMs(1)
 		edit(r)
 		_, err := client.ObserveClock(ctx, r)
@@ -184,8 +184,12 @@ func TestCameraWorkerClockReadingIsChecked(t *testing.T) {
 	refused(codes.PermissionDenied, api.NewCameraPolicyServiceClient(other), same)
 	refused(codes.PermissionDenied, api.NewCameraPolicyServiceClient(producerConn), same)
 	refused(codes.PermissionDenied, api.NewCameraPolicyServiceClient(admin), same)
-	refused(codes.Aborted, machine, func(r *api.CameraPolicyObserveClockRequest) { r.SetAssignmentGeneration(r.GetAssignmentGeneration() + 1) })
-	refused(codes.Aborted, machine, func(r *api.CameraPolicyObserveClockRequest) { r.SetEndpoint("http://192.0.2.20:2020/onvif/device_service") })
+	refused(codes.Aborted, machine, func(r *api.CameraPolicyObserveClockRequest) {
+		r.SetAssignmentGeneration(r.GetAssignmentGeneration() + 1)
+	})
+	refused(codes.Aborted, machine, func(r *api.CameraPolicyObserveClockRequest) {
+		r.SetEndpoint("http://192.0.2.20:2020/onvif/device_service")
+	})
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) { r.SetEndpoint("rtsp://192.0.2.10:554/stream1") })
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) { r.SetDevice(nil) })
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) { r.SetClock(nil) })
@@ -194,7 +198,7 @@ func TestCameraWorkerClockReadingIsChecked(t *testing.T) {
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) { r.GetClock().SetRttMs(-1) })
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) { r.GetClock().SetOffsetMs(1 << 62) })
 	refused(codes.InvalidArgument, machine, func(r *api.CameraPolicyObserveClockRequest) {
-		r.GetClock().SetObservedAt(timestamppb.New(time.Now().Add(-time.Hour)))
+		r.GetClock().SetDateObserved(timestamppb.New(time.Now().Add(-time.Hour)))
 	})
 	stored, err = api.NewCameraDeviceServiceClient(admin).Get(ctx, api.CameraDeviceGetRequest_builder{Ref: api.CameraDeviceRef_builder{Id: device.GetId()}.Build()}.Build())
 	require.NoError(t, err)

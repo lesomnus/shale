@@ -28,8 +28,8 @@ message AttachRequest {
     // handed it to this stream (t2), on the producer's clock (§39.3). The
     // relay measures the producer's queue and the uplink from them; a
     // producer that predates them sends neither.
-    google.protobuf.Timestamp read_at = 4;
-    google.protobuf.Timestamp sent_at = 5;
+    google.protobuf.Timestamp date_read = 4;
+    google.protobuf.Timestamp date_sent = 5;
   }
   // Reliable source control, independent of the bounded lossy media queue.
   message Reset {

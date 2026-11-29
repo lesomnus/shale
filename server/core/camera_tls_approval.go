@@ -148,7 +148,7 @@ func (s coreCameraPolicy) ApproveTLS(ctx context.Context, r *api.CameraPolicyApp
 		}
 		// The stopped job's pin is immutable and can never be met again. It
 		// is settled so its successor may hold the device.
-		if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), LeaseExpires: timestamppb.New(c.d.now()), DateUpdated: j.GetDateUpdated()}.Build()); err != nil {
+		if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), DateLeaseExpired: timestamppb.New(c.d.now()), DateUpdated: j.GetDateUpdated()}.Build()); err != nil {
 			return err
 		}
 		// The successor keeps the stopped job's exact credential versions and

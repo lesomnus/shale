@@ -429,11 +429,11 @@ becomes `CameraDevice.clock`:
 | `rtt_ms` | The round trip, connection included, rounded up. The offset is right to within half of it and half a second. |
 | `mode` | The camera's `DateTimeType`: `Manual` or `NTP`; empty when it said neither. |
 | `tz` | The POSIX TZ string the camera reported; empty when it reported none. |
-| `observed_at` | The Worker's clock at the midpoint. |
+| `date_observed` | The Worker's clock at the midpoint. |
 
 The CP records it only from the assigned Worker, under the current assignment
 generation, for a device of that network whose endpoints still include the
-one read, and within bounds: `observed_at` within five minutes of the CP's
+one read, and within bounds: `date_observed` within five minutes of the CP's
 clock, since a Worker further off measures every camera against a wrong
 clock; a camera clock between 1970 and 9999 at that time; `rtt_ms` from zero
 to thirty seconds; one of the three modes; and a TZ of at most 64 printable

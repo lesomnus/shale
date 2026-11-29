@@ -170,8 +170,8 @@ func TestProducerRecords(t *testing.T) {
 	from := committed[0].GetDateStarted().AsTime().Add(-time.Second)
 	to := time.Now().Add(time.Minute)
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Source: api.SourceRef_builder{Id: src.GetId()}.Build(),
-		From:   timestamppb.New(from), To: timestamppb.New(to),
+		Source:   api.SourceRef_builder{Id: src.GetId()}.Build(),
+		DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to),
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), 1)

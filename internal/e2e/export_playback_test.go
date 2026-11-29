@@ -281,9 +281,9 @@ func TestNativeExportPlaybackAcrossRemuxRestarts(t *testing.T) {
 		}, 10*time.Second, 100*time.Millisecond, "the independently restarted recording committed")
 	}
 	req := api.LaminaExportRequest_builder{
-		Source: api.SourceRef_builder{Id: src.GetId()}.Build(),
-		From:   timestamppb.New(start.Add(2500 * time.Millisecond)),
-		To:     timestamppb.New(start.Add(13200 * time.Millisecond)),
+		Source:   api.SourceRef_builder{Id: src.GetId()}.Build(),
+		DateFrom: timestamppb.New(start.Add(2500 * time.Millisecond)),
+		DateTo:   timestamppb.New(start.Add(13200 * time.Millisecond)),
 	}.Build()
 	out, err := api.NewLaminaServiceClient(exportReader(t, c, admin)).Export(ctx, req)
 	require.NoError(t, err)

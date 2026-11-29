@@ -84,7 +84,7 @@ func (s Core) cameraObserveDevice(ctx context.Context, a *api.CameraAssignment, 
 	// Discovery hints never promote authentication or replace authenticated
 	// identity. Device operations journal authenticated inspection separately.
 	identity.SetAuthenticated(false)
-	observation := api.CameraEnrollmentObservation_builder{Code: "observed", ObservedAt: timestamppb.New(s.d.now()), DiscoveryId: r.GetDiscoveryId()}.Build()
+	observation := api.CameraEnrollmentObservation_builder{Code: "observed", DateObserved: timestamppb.New(s.d.now()), DiscoveryId: r.GetDiscoveryId()}.Build()
 	key, keys, mac, err := cameraObservationKeys(r)
 	if err != nil {
 		return nil, nil, err
@@ -387,7 +387,7 @@ func (s coreCameraPolicy) Observe(ctx context.Context, r *api.CameraPolicyObserv
 			// A candidate's hints are not the device's evidence.
 			discovery = current.GetEnrollment().GetDiscoveryId()
 		}
-		_, err = nx.CameraDevice().Patch(ctx, api.CameraDevicePatchRequest_builder{Ref: api.CameraDeviceRef_builder{Id: d.GetId()}.Build(), Enrollment: api.CameraEnrollmentObservation_builder{Code: out.GetCode(), ObservedAt: timestamppb.New(s.d.now()), DiscoveryId: discovery}.Build(), DateUpdated: current.GetDateUpdated()}.Build())
+		_, err = nx.CameraDevice().Patch(ctx, api.CameraDevicePatchRequest_builder{Ref: api.CameraDeviceRef_builder{Id: d.GetId()}.Build(), Enrollment: api.CameraEnrollmentObservation_builder{Code: out.GetCode(), DateObserved: timestamppb.New(s.d.now()), DiscoveryId: discovery}.Build(), DateUpdated: current.GetDateUpdated()}.Build())
 		if err != nil {
 			return err
 		}

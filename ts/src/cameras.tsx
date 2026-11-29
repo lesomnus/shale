@@ -544,7 +544,7 @@ function CameraClock(props: { clock: CameraClockObservation | undefined }): Reac
 			{clockOffset(c.offsetMs)} · {c.mode === '' ? 'mode unknown' : c.mode} · {c.tz === '' ? 'TZ unknown' : c.tz}
 			<span className="dim">
 				{' '}
-				· read <Ago at={c.observedAt} />
+				· read <Ago at={c.dateObserved} />
 			</span>
 		</dd>
 	)

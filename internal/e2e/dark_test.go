@@ -181,10 +181,10 @@ func TestDarkSkip(t *testing.T) {
 
 	// The timeline names the dark span for what it was.
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set:  api.SetRef_builder{Id: set.GetId()}.Build(),
-		From: timestamppb.New(time.Now().Add(-10 * time.Minute)),
-		To:   timestamppb.New(time.Now().Add(time.Minute)),
-		Size: 500,
+		Set:      api.SetRef_builder{Id: set.GetId()}.Build(),
+		DateFrom: timestamppb.New(time.Now().Add(-10 * time.Minute)),
+		DateTo:   timestamppb.New(time.Now().Add(time.Minute)),
+		Size:     500,
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), 1)
@@ -192,7 +192,7 @@ func TestDarkSkip(t *testing.T) {
 	for _, g := range tl.GetSources()[0].GetGaps() {
 		if g.GetReason() == api.GapReason_GAP_REASON_DARK {
 			darkGaps++
-			require.True(t, g.GetTo().AsTime().After(g.GetFrom().AsTime()))
+			require.True(t, g.GetDateTo().AsTime().After(g.GetDateFrom().AsTime()))
 		}
 	}
 	require.GreaterOrEqual(t, darkGaps, 1, "the skipped span is a DARK gap: %v", tl.GetSources()[0].GetGaps())

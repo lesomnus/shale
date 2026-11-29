@@ -270,7 +270,7 @@ func (p *Provider) Acquire(ctx context.Context, request camera.AuthRequest) (cam
 			_ = p.opts.Cache.InvalidateSource(p.opts.SourceID)
 		}
 	}()
-	if response == nil || response.GetCredential() == nil || response.GetExpires() == nil || response.GetExpires().CheckValid() != nil || !response.GetExpires().AsTime().After(p.opts.Now()) || response.GetExpires().AsTime().After(p.opts.Now().Add(300*time.Second)) {
+	if response == nil || response.GetCredential() == nil || response.GetDateExpired() == nil || response.GetDateExpired().CheckValid() != nil || !response.GetDateExpired().AsTime().After(p.opts.Now()) || response.GetDateExpired().AsTime().After(p.opts.Now().Add(300*time.Second)) {
 		return nil, ErrInvalidLease
 	}
 	r := response.GetCredential()
@@ -308,7 +308,7 @@ func (p *Provider) Acquire(ctx context.Context, request camera.AuthRequest) (cam
 	}
 	var lease camera.CredentialLease
 	err = decoded.Use(ctx, func(value camera.CredentialMaterial) error {
-		lease = camera.NewCredentialLease(ref, value, response.GetExpires().AsTime())
+		lease = camera.NewCredentialLease(ref, value, response.GetDateExpired().AsTime())
 		return nil
 	})
 	if err != nil {

@@ -81,7 +81,7 @@ func TestObserveClockReportsTheCamerasOffsetAtItsAuthorizedEndpoint(t *testing.T
 	require.Equal(t, int64(4), c.GetRttMs(), "the round trip is rounded up")
 	require.Equal(t, "NTP", c.GetMode())
 	require.Equal(t, "GMT0GMT", c.GetTz())
-	require.WithinDuration(t, time.Now(), c.GetObservedAt().AsTime(), time.Minute)
+	require.WithinDuration(t, time.Now(), c.GetDateObserved().AsTime(), time.Minute)
 
 	// The same camera is not read again within the interval, even by a
 	// later scan; another camera is.

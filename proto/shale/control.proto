@@ -94,7 +94,7 @@ message NodeGcResponse {
 
 message NodeReconcileRequest {
   bytes sink_id = 1;
-  google.protobuf.Timestamp since = 2;
+  google.protobuf.Timestamp date_since = 2;
   repeated string deleting = 3;
 }
 

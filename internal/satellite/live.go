@@ -576,7 +576,7 @@ func (l *feedLink) attach(ctx context.Context, ra *api.RelayAssignment) (up bool
 			case <-l.controls:
 			case q := <-l.send:
 				// t2 (§39.3), as the producer's tee stamps it.
-				q.msg.GetData().SetSentAt(timestamppb.Now())
+				q.msg.GetData().SetDateSent(timestamppb.Now())
 				if err := stream.Send(q.msg); err != nil {
 					errs <- err
 					return
@@ -815,7 +815,7 @@ func (l *feedLink) unitLocked(fs *feedSource, u *fmp4.Unit) {
 // behind: never waits.
 func (l *feedLink) queueLocked(fs *feedSource, b []byte) {
 	now := time.Now()
-	msg := api.AttachRequest_builder{Data: api.AttachRequest_Data_builder{SourceId: fs.id.Bytes(), CaptureEpoch: fs.epoch, Payload: b, ReadAt: timestamppb.New(now)}.Build()}.Build()
+	msg := api.AttachRequest_builder{Data: api.AttachRequest_Data_builder{SourceId: fs.id.Bytes(), CaptureEpoch: fs.epoch, Payload: b, DateRead: timestamppb.New(now)}.Build()}.Build()
 	select {
 	case l.send <- queued{msg: msg, at: now}:
 	default:

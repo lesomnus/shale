@@ -3065,8 +3065,8 @@ func (st CameraJobServiceServer) create(ctx context.Context, req *api.CameraJobA
 			q.SetLeaseOwner(v)
 		}
 	}
-	if req.HasLeaseExpires() {
-		q.SetLeaseExpires(written(req.GetLeaseExpires().AsTime()))
+	if req.HasDateLeaseExpired() {
+		q.SetDateLeaseExpired(written(req.GetDateLeaseExpired().AsTime()))
 	}
 	if req.HasInputs() {
 		q.SetInputs(req.GetInputs())
@@ -3254,8 +3254,8 @@ func CameraJobSelectedFields(m *api.CameraJobSelect) []string {
 	if m.GetLeaseOwner() {
 		vs = append(vs, camerajob.FieldLeaseOwner)
 	}
-	if m.GetLeaseExpires() {
-		vs = append(vs, camerajob.FieldLeaseExpires)
+	if m.GetDateLeaseExpired() {
+		vs = append(vs, camerajob.FieldDateLeaseExpired)
 	}
 	if m.GetInputs() {
 		vs = append(vs, camerajob.FieldInputs)
@@ -3422,7 +3422,7 @@ func CameraJobGetKey(ctx context.Context, db *ent.Client, ref *api.CameraJobRef)
 var cameraJobOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraJob")
 
 var cameraJobPatchColumns = entpatch.Columns{
-	1: camerajob.FieldId, 2: camerajob.TenantColumn, 3: camerajob.SiteColumn, 4: camerajob.FieldAlias, 5: camerajob.FieldName, 6: camerajob.FieldDesc, 7: camerajob.FieldLabels, 8: camerajob.BindingColumn, 9: camerajob.AssignmentColumn, 10: camerajob.FieldRequestKey, 11: camerajob.FieldRequestHash, 12: camerajob.FieldStage, 16: camerajob.FieldLeaseGeneration, 17: camerajob.FieldAssignmentGeneration, 18: camerajob.FieldLeaseOwner, 19: camerajob.FieldLeaseExpires, 20: camerajob.FieldInputs, 21: camerajob.FieldObserved, 22: camerajob.FieldPublishedRevision, 23: camerajob.FieldDatePublished, 24: camerajob.FieldLastOperationKey, 25: camerajob.FieldLastOperationHash, 26: camerajob.FieldPinnedPreset, 13: camerajob.FieldDateUpdated, 14: camerajob.FieldDateErased, 15: camerajob.FieldDateCreated}
+	1: camerajob.FieldId, 2: camerajob.TenantColumn, 3: camerajob.SiteColumn, 4: camerajob.FieldAlias, 5: camerajob.FieldName, 6: camerajob.FieldDesc, 7: camerajob.FieldLabels, 8: camerajob.BindingColumn, 9: camerajob.AssignmentColumn, 10: camerajob.FieldRequestKey, 11: camerajob.FieldRequestHash, 12: camerajob.FieldStage, 16: camerajob.FieldLeaseGeneration, 17: camerajob.FieldAssignmentGeneration, 18: camerajob.FieldLeaseOwner, 19: camerajob.FieldDateLeaseExpired, 20: camerajob.FieldInputs, 21: camerajob.FieldObserved, 22: camerajob.FieldPublishedRevision, 23: camerajob.FieldDatePublished, 24: camerajob.FieldLastOperationKey, 25: camerajob.FieldLastOperationHash, 26: camerajob.FieldPinnedPreset, 13: camerajob.FieldDateUpdated, 14: camerajob.FieldDateErased, 15: camerajob.FieldDateCreated}
 
 func (s CameraJobServiceServer) apply(ctx context.Context, ref *api.CameraJobRef, doc *patchpb.Patch, by string) (*api.CameraJob, error) {
 	plan := &ormpatch.Plan{Entity: cameraJobOrmEntity}

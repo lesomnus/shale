@@ -53,7 +53,7 @@ func looseRecording(t *testing.T, admin *grpc.ClientConn, alias string) (*api.Se
 		return err == nil && v.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED
 	}, 10*time.Second, 100*time.Millisecond, "the recording committed")
 
-	return set, src, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: src.GetId()}.Build(), From: timestamppb.New(from), To: timestamppb.New(to)}.Build()
+	return set, src, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to)}.Build()
 }
 
 func placeSet(ctx context.Context, conn *grpc.ClientConn, set *api.SetRef, site *api.SiteRef, dry bool) (*api.SetPlaceResponse, error) {
@@ -168,7 +168,7 @@ func TestPlaceASet(t *testing.T) {
 	require.Eventually(t, func() bool { return setSeen(ctx, asBob, yard) == nil }, sitesSeenWithin, 200*time.Millisecond, "the set")
 	_, err = api.NewSourceServiceClient(asBob).Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: yardCam.GetId()}.Build()}.Build())
 	require.NoError(t, err, "its camera")
-	tl, err := api.NewLaminaServiceClient(asBob).Timeline(ctx, api.LaminaTimelineRequest_builder{Source: ex.GetSource(), From: ex.GetFrom(), To: ex.GetTo(), Size: 10}.Build())
+	tl, err := api.NewLaminaServiceClient(asBob).Timeline(ctx, api.LaminaTimelineRequest_builder{Source: ex.GetSource(), DateFrom: ex.GetDateFrom(), DateTo: ex.GetDateTo(), Size: 10}.Build())
 	require.NoError(t, err, "its timeline")
 	require.NotEmpty(t, tl.GetSources())
 	_, err = api.NewSetServiceClient(asBob).Live(ctx, api.SetLiveRequest_builder{Ref: yard}.Build())

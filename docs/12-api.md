@@ -201,7 +201,7 @@ Reader           hardware_id, hostname, state, certificate serial,
                  date_adopted, date_seen; sites through SiteMember
 Delegation       holder (the person), app (its holder at roster), client_id,
                  secret_hash, live, recordings, sets, sources,
-                 recordings_from/to, date_ended, date_revoked, date_used
+                 date_recordings_from/to, date_ended, date_revoked, date_used
                  (§33.8)
 Reach            name, holder (its person), cameras (sites, sources): a
                  person's own list of cameras, which a key may carry
@@ -600,7 +600,7 @@ service NodeControl {
   rpc Locate(NodeLocateRequest) returns (NodeLocateResponse);
   // Run a GC round on a sink now (`shale gc run`).
   rpc Gc(NodeGcRequest) returns (NodeGcResponse);
-  // Records of every complete file on a sink newer than `since`, streamed,
+  // Records of every complete file on a sink newer than `date_since`, streamed,
   // and which of the given DELETING keys are absent (§34.9, §29).
   rpc Reconcile(NodeReconcileRequest) returns (stream NodeReconcileResponse);
   // A new certificate chain for the node's current key (§33.5).
@@ -625,7 +625,7 @@ service RelayIngest {
   rpc Attach(stream AttachRequest) returns (stream AttachResponse);
 }
 // AttachRequest:  Hello {publish_token} once, then Data {source, bytes,
-//                 read_at, sent_at}, one init segment or one whole fragment,
+//                 date_read, date_sent}, one init segment or one whole fragment,
 //                 for every source the relay has started, with when the
 //                 producer had it and sent it (§39.3); Reset {source,
 //                 capture_epoch, stopped}; and from a satellite, Feed

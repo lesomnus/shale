@@ -4527,21 +4527,21 @@ func (m *CameraJobMutation) OldLeaseOwner(ctx context.Context) (v *uuid.UUID, er
 	return oldValue.LeaseOwner, nil
 }
 
-// OldLeaseExpires returns the old "lease_expires" field's value of the CameraJob entity.
+// OldDateLeaseExpired returns the old "date_lease_expired" field's value of the CameraJob entity.
 // If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CameraJobMutation) OldLeaseExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *CameraJobMutation) OldDateLeaseExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldLeaseExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateLeaseExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldLeaseExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateLeaseExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLeaseExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateLeaseExpired: %w", err)
 	}
-	return oldValue.LeaseExpires, nil
+	return oldValue.DateLeaseExpired, nil
 }
 
 // OldInputs returns the old "inputs" field's value of the CameraJob entity.
@@ -4807,8 +4807,8 @@ func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAssignmentGeneration(ctx)
 	case camerajob.FieldLeaseOwner:
 		return m.OldLeaseOwner(ctx)
-	case camerajob.FieldLeaseExpires:
-		return m.OldLeaseExpires(ctx)
+	case camerajob.FieldDateLeaseExpired:
+		return m.OldDateLeaseExpired(ctx)
 	case camerajob.FieldInputs:
 		return m.OldInputs(ctx)
 	case camerajob.FieldObserved:
@@ -7134,38 +7134,38 @@ func (m *DelegationMutation) OldSources(ctx context.Context) (v [][]uint8, err e
 	return oldValue.Sources, nil
 }
 
-// OldRecordingsFrom returns the old "recordings_from" field's value of the Delegation entity.
+// OldDateRecordingsFrom returns the old "date_recordings_from" field's value of the Delegation entity.
 // If the Delegation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DelegationMutation) OldRecordingsFrom(ctx context.Context) (v *time.Time, err error) {
+func (m *DelegationMutation) OldDateRecordingsFrom(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldRecordingsFrom is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateRecordingsFrom is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldRecordingsFrom requires an Id field in the mutation")
+		return v, errors.New("OldDateRecordingsFrom requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRecordingsFrom: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateRecordingsFrom: %w", err)
 	}
-	return oldValue.RecordingsFrom, nil
+	return oldValue.DateRecordingsFrom, nil
 }
 
-// OldRecordingsTo returns the old "recordings_to" field's value of the Delegation entity.
+// OldDateRecordingsTo returns the old "date_recordings_to" field's value of the Delegation entity.
 // If the Delegation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DelegationMutation) OldRecordingsTo(ctx context.Context) (v *time.Time, err error) {
+func (m *DelegationMutation) OldDateRecordingsTo(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldRecordingsTo is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateRecordingsTo is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldRecordingsTo requires an Id field in the mutation")
+		return v, errors.New("OldDateRecordingsTo requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRecordingsTo: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateRecordingsTo: %w", err)
 	}
-	return oldValue.RecordingsTo, nil
+	return oldValue.DateRecordingsTo, nil
 }
 
 // OldDateEnded returns the old "date_ended" field's value of the Delegation entity.
@@ -7323,10 +7323,10 @@ func (m *DelegationMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldSets(ctx)
 	case delegation.FieldSources:
 		return m.OldSources(ctx)
-	case delegation.FieldRecordingsFrom:
-		return m.OldRecordingsFrom(ctx)
-	case delegation.FieldRecordingsTo:
-		return m.OldRecordingsTo(ctx)
+	case delegation.FieldDateRecordingsFrom:
+		return m.OldDateRecordingsFrom(ctx)
+	case delegation.FieldDateRecordingsTo:
+		return m.OldDateRecordingsTo(ctx)
 	case delegation.FieldDateEnded:
 		return m.OldDateEnded(ctx)
 	case delegation.FieldDateRevoked:

@@ -11986,7 +11986,7 @@ type CameraJobAddRequest struct {
 	xxx_hidden_LeaseGeneration      int64                  `protobuf:"varint,16,opt,name=lease_generation,json=leaseGeneration"`
 	xxx_hidden_AssignmentGeneration int64                  `protobuf:"varint,17,opt,name=assignment_generation,json=assignmentGeneration"`
 	xxx_hidden_LeaseOwner           []byte                 `protobuf:"bytes,18,opt,name=lease_owner,json=leaseOwner"`
-	xxx_hidden_LeaseExpires         *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=lease_expires,json=leaseExpires"`
+	xxx_hidden_DateLeaseExpired     *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_lease_expired,json=dateLeaseExpired"`
 	xxx_hidden_Inputs               *CameraJobInputs       `protobuf:"bytes,20,opt,name=inputs"`
 	xxx_hidden_Observed             *CameraJobObservation  `protobuf:"bytes,21,opt,name=observed"`
 	xxx_hidden_PublishedRevision    int64                  `protobuf:"varint,22,opt,name=published_revision,json=publishedRevision"`
@@ -12131,9 +12131,9 @@ func (x *CameraJobAddRequest) GetLeaseOwner() []byte {
 	return nil
 }
 
-func (x *CameraJobAddRequest) GetLeaseExpires() *timestamppb.Timestamp {
+func (x *CameraJobAddRequest) GetDateLeaseExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LeaseExpires
+		return x.xxx_hidden_DateLeaseExpired
 	}
 	return nil
 }
@@ -12265,8 +12265,8 @@ func (x *CameraJobAddRequest) SetLeaseOwner(v []byte) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 24)
 }
 
-func (x *CameraJobAddRequest) SetLeaseExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LeaseExpires = v
+func (x *CameraJobAddRequest) SetDateLeaseExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLeaseExpired = v
 }
 
 func (x *CameraJobAddRequest) SetInputs(v *CameraJobInputs) {
@@ -12347,11 +12347,11 @@ func (x *CameraJobAddRequest) HasLeaseOwner() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 14)
 }
 
-func (x *CameraJobAddRequest) HasLeaseExpires() bool {
+func (x *CameraJobAddRequest) HasDateLeaseExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LeaseExpires != nil
+	return x.xxx_hidden_DateLeaseExpired != nil
 }
 
 func (x *CameraJobAddRequest) HasInputs() bool {
@@ -12422,8 +12422,8 @@ func (x *CameraJobAddRequest) ClearLeaseOwner() {
 	x.xxx_hidden_LeaseOwner = nil
 }
 
-func (x *CameraJobAddRequest) ClearLeaseExpires() {
-	x.xxx_hidden_LeaseExpires = nil
+func (x *CameraJobAddRequest) ClearDateLeaseExpired() {
+	x.xxx_hidden_DateLeaseExpired = nil
 }
 
 func (x *CameraJobAddRequest) ClearInputs() {
@@ -12469,7 +12469,7 @@ type CameraJobAddRequest_builder struct {
 	LeaseGeneration      int64
 	AssignmentGeneration int64
 	LeaseOwner           []byte
-	LeaseExpires         *timestamppb.Timestamp
+	DateLeaseExpired     *timestamppb.Timestamp
 	Inputs               *CameraJobInputs
 	Observed             *CameraJobObservation
 	PublishedRevision    int64
@@ -12505,7 +12505,7 @@ func (b0 CameraJobAddRequest_builder) Build() *CameraJobAddRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 24)
 		x.xxx_hidden_LeaseOwner = b.LeaseOwner
 	}
-	x.xxx_hidden_LeaseExpires = b.LeaseExpires
+	x.xxx_hidden_DateLeaseExpired = b.DateLeaseExpired
 	x.xxx_hidden_Inputs = b.Inputs
 	x.xxx_hidden_Observed = b.Observed
 	x.xxx_hidden_PublishedRevision = b.PublishedRevision
@@ -12903,7 +12903,7 @@ type CameraJobSelect struct {
 	xxx_hidden_LeaseGeneration      bool                    `protobuf:"varint,16,opt,name=lease_generation,json=leaseGeneration"`
 	xxx_hidden_AssignmentGeneration bool                    `protobuf:"varint,17,opt,name=assignment_generation,json=assignmentGeneration"`
 	xxx_hidden_LeaseOwner           bool                    `protobuf:"varint,18,opt,name=lease_owner,json=leaseOwner"`
-	xxx_hidden_LeaseExpires         bool                    `protobuf:"varint,19,opt,name=lease_expires,json=leaseExpires"`
+	xxx_hidden_DateLeaseExpired     bool                    `protobuf:"varint,19,opt,name=date_lease_expired,json=dateLeaseExpired"`
 	xxx_hidden_Inputs               bool                    `protobuf:"varint,20,opt,name=inputs"`
 	xxx_hidden_Observed             bool                    `protobuf:"varint,21,opt,name=observed"`
 	xxx_hidden_PublishedRevision    bool                    `protobuf:"varint,22,opt,name=published_revision,json=publishedRevision"`
@@ -13050,9 +13050,9 @@ func (x *CameraJobSelect) GetLeaseOwner() bool {
 	return false
 }
 
-func (x *CameraJobSelect) GetLeaseExpires() bool {
+func (x *CameraJobSelect) GetDateLeaseExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_LeaseExpires
+		return x.xxx_hidden_DateLeaseExpired
 	}
 	return false
 }
@@ -13198,8 +13198,8 @@ func (x *CameraJobSelect) SetLeaseOwner(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 26)
 }
 
-func (x *CameraJobSelect) SetLeaseExpires(v bool) {
-	x.xxx_hidden_LeaseExpires = v
+func (x *CameraJobSelect) SetDateLeaseExpired(v bool) {
+	x.xxx_hidden_DateLeaseExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 26)
 }
 
@@ -13358,7 +13358,7 @@ func (x *CameraJobSelect) HasLeaseOwner() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 14)
 }
 
-func (x *CameraJobSelect) HasLeaseExpires() bool {
+func (x *CameraJobSelect) HasDateLeaseExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -13506,9 +13506,9 @@ func (x *CameraJobSelect) ClearLeaseOwner() {
 	x.xxx_hidden_LeaseOwner = false
 }
 
-func (x *CameraJobSelect) ClearLeaseExpires() {
+func (x *CameraJobSelect) ClearDateLeaseExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 15)
-	x.xxx_hidden_LeaseExpires = false
+	x.xxx_hidden_DateLeaseExpired = false
 }
 
 func (x *CameraJobSelect) ClearInputs() {
@@ -13579,7 +13579,7 @@ type CameraJobSelect_builder struct {
 	LeaseGeneration      *bool
 	AssignmentGeneration *bool
 	LeaseOwner           *bool
-	LeaseExpires         *bool
+	DateLeaseExpired     *bool
 	Inputs               *bool
 	Observed             *bool
 	PublishedRevision    *bool
@@ -13644,9 +13644,9 @@ func (b0 CameraJobSelect_builder) Build() *CameraJobSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 26)
 		x.xxx_hidden_LeaseOwner = *b.LeaseOwner
 	}
-	if b.LeaseExpires != nil {
+	if b.DateLeaseExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 26)
-		x.xxx_hidden_LeaseExpires = *b.LeaseExpires
+		x.xxx_hidden_DateLeaseExpired = *b.DateLeaseExpired
 	}
 	if b.Inputs != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
@@ -13703,8 +13703,8 @@ type CameraJobPatchRequest struct {
 	xxx_hidden_AssignmentGeneration  int64                  `protobuf:"varint,34,opt,name=assignment_generation,json=assignmentGeneration"`
 	xxx_hidden_LeaseOwner            []byte                 `protobuf:"bytes,36,opt,name=lease_owner,json=leaseOwner"`
 	xxx_hidden_LeaseOwnerNull        bool                   `protobuf:"varint,37,opt,name=lease_owner_null,json=leaseOwnerNull"`
-	xxx_hidden_LeaseExpires          *timestamppb.Timestamp `protobuf:"bytes,38,opt,name=lease_expires,json=leaseExpires"`
-	xxx_hidden_LeaseExpiresNull      bool                   `protobuf:"varint,39,opt,name=lease_expires_null,json=leaseExpiresNull"`
+	xxx_hidden_DateLeaseExpired      *timestamppb.Timestamp `protobuf:"bytes,38,opt,name=date_lease_expired,json=dateLeaseExpired"`
+	xxx_hidden_DateLeaseExpiredNull  bool                   `protobuf:"varint,39,opt,name=date_lease_expired_null,json=dateLeaseExpiredNull"`
 	xxx_hidden_Observed              *CameraJobObservation  `protobuf:"bytes,42,opt,name=observed"`
 	xxx_hidden_ObservedNull          bool                   `protobuf:"varint,43,opt,name=observed_null,json=observedNull"`
 	xxx_hidden_PublishedRevision     int64                  `protobuf:"varint,44,opt,name=published_revision,json=publishedRevision"`
@@ -13829,16 +13829,16 @@ func (x *CameraJobPatchRequest) GetLeaseOwnerNull() bool {
 	return false
 }
 
-func (x *CameraJobPatchRequest) GetLeaseExpires() *timestamppb.Timestamp {
+func (x *CameraJobPatchRequest) GetDateLeaseExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LeaseExpires
+		return x.xxx_hidden_DateLeaseExpired
 	}
 	return nil
 }
 
-func (x *CameraJobPatchRequest) GetLeaseExpiresNull() bool {
+func (x *CameraJobPatchRequest) GetDateLeaseExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_LeaseExpiresNull
+		return x.xxx_hidden_DateLeaseExpiredNull
 	}
 	return false
 }
@@ -13981,12 +13981,12 @@ func (x *CameraJobPatchRequest) SetLeaseOwnerNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 24)
 }
 
-func (x *CameraJobPatchRequest) SetLeaseExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LeaseExpires = v
+func (x *CameraJobPatchRequest) SetDateLeaseExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLeaseExpired = v
 }
 
-func (x *CameraJobPatchRequest) SetLeaseExpiresNull(v bool) {
-	x.xxx_hidden_LeaseExpiresNull = v
+func (x *CameraJobPatchRequest) SetDateLeaseExpiredNull(v bool) {
+	x.xxx_hidden_DateLeaseExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 24)
 }
 
@@ -14112,14 +14112,14 @@ func (x *CameraJobPatchRequest) HasLeaseOwnerNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
 }
 
-func (x *CameraJobPatchRequest) HasLeaseExpires() bool {
+func (x *CameraJobPatchRequest) HasDateLeaseExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LeaseExpires != nil
+	return x.xxx_hidden_DateLeaseExpired != nil
 }
 
-func (x *CameraJobPatchRequest) HasLeaseExpiresNull() bool {
+func (x *CameraJobPatchRequest) HasDateLeaseExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -14254,13 +14254,13 @@ func (x *CameraJobPatchRequest) ClearLeaseOwnerNull() {
 	x.xxx_hidden_LeaseOwnerNull = false
 }
 
-func (x *CameraJobPatchRequest) ClearLeaseExpires() {
-	x.xxx_hidden_LeaseExpires = nil
+func (x *CameraJobPatchRequest) ClearDateLeaseExpired() {
+	x.xxx_hidden_DateLeaseExpired = nil
 }
 
-func (x *CameraJobPatchRequest) ClearLeaseExpiresNull() {
+func (x *CameraJobPatchRequest) ClearDateLeaseExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 11)
-	x.xxx_hidden_LeaseExpiresNull = false
+	x.xxx_hidden_DateLeaseExpiredNull = false
 }
 
 func (x *CameraJobPatchRequest) ClearObserved() {
@@ -14335,14 +14335,14 @@ type CameraJobPatchRequest_builder struct {
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and lease_owner clears.
-	LeaseOwnerNull *bool
-	LeaseExpires   *timestamppb.Timestamp
-	// Clear lease_expires instead of writing it.
+	LeaseOwnerNull   *bool
+	DateLeaseExpired *timestamppb.Timestamp
+	// Clear date_lease_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and lease_expires clears.
-	LeaseExpiresNull *bool
-	Observed         *CameraJobObservation
+	// outright: setting both this and date_lease_expired clears.
+	DateLeaseExpiredNull *bool
+	Observed             *CameraJobObservation
 	// Clear observed instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
@@ -14422,10 +14422,10 @@ func (b0 CameraJobPatchRequest_builder) Build() *CameraJobPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 24)
 		x.xxx_hidden_LeaseOwnerNull = *b.LeaseOwnerNull
 	}
-	x.xxx_hidden_LeaseExpires = b.LeaseExpires
-	if b.LeaseExpiresNull != nil {
+	x.xxx_hidden_DateLeaseExpired = b.DateLeaseExpired
+	if b.DateLeaseExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 24)
-		x.xxx_hidden_LeaseExpiresNull = *b.LeaseExpiresNull
+		x.xxx_hidden_DateLeaseExpiredNull = *b.DateLeaseExpiredNull
 	}
 	x.xxx_hidden_Observed = b.Observed
 	if b.ObservedNull != nil {
@@ -16351,7 +16351,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x1eCameraBindingSetCollectRequest\x12)\n" +
 	"\x03ref\x18\x01 \x01(\v2\x17.shale.CameraBindingRefR\x03ref\x12E\n" +
 	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12\x1f\n" +
-	"\acollect\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\acollect\"\xde\t\n" +
+	"\acollect\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\acollect\"\xe7\t\n" +
 	"\x13CameraJobAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -16372,8 +16372,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x10lease_generation\x18\x10 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0fleaseGeneration\x12:\n" +
 	"\x15assignment_generation\x18\x11 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x14assignmentGeneration\x12'\n" +
 	"\vlease_owner\x18\x12 \x01(\fB\x06\xea\x82\x16\x02\x10@R\n" +
-	"leaseOwner\x12?\n" +
-	"\rlease_expires\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\fleaseExpires\x12.\n" +
+	"leaseOwner\x12H\n" +
+	"\x12date_lease_expired\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x10dateLeaseExpired\x12.\n" +
 	"\x06inputs\x18\x14 \x01(\v2\x16.shale.CameraJobInputsR\x06inputs\x127\n" +
 	"\bobserved\x18\x15 \x01(\v2\x1b.shale.CameraJobObservationR\bobserved\x124\n" +
 	"\x12published_revision\x18\x16 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x11publishedRevision\x12A\n" +
@@ -16396,7 +16396,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\x1f\n" +
 	"\vrequest_key\x18\n" +
 	" \x01(\tR\n" +
-	"requestKey\"\xb6\a\n" +
+	"requestKey\"\xbf\a\n" +
 	"\x0fCameraJobSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -16417,8 +16417,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x10lease_generation\x18\x10 \x01(\bR\x0fleaseGeneration\x123\n" +
 	"\x15assignment_generation\x18\x11 \x01(\bR\x14assignmentGeneration\x12\x1f\n" +
 	"\vlease_owner\x18\x12 \x01(\bR\n" +
-	"leaseOwner\x12#\n" +
-	"\rlease_expires\x18\x13 \x01(\bR\fleaseExpires\x12\x16\n" +
+	"leaseOwner\x12,\n" +
+	"\x12date_lease_expired\x18\x13 \x01(\bR\x10dateLeaseExpired\x12\x16\n" +
 	"\x06inputs\x18\x14 \x01(\bR\x06inputs\x12\x1a\n" +
 	"\bobserved\x18\x15 \x01(\bR\bobserved\x12-\n" +
 	"\x12published_revision\x18\x16 \x01(\bR\x11publishedRevision\x12%\n" +
@@ -16429,7 +16429,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
-	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xbc\t\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xce\t\n" +
 	"\x15CameraJobPatchRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x12\n" +
@@ -16442,9 +16442,9 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x15assignment_generation\x18\" \x01(\x03R\x14assignmentGeneration\x12'\n" +
 	"\vlease_owner\x18$ \x01(\fB\x06\xea\x82\x16\x02\x10@R\n" +
 	"leaseOwner\x12(\n" +
-	"\x10lease_owner_null\x18% \x01(\bR\x0eleaseOwnerNull\x12?\n" +
-	"\rlease_expires\x18& \x01(\v2\x1a.google.protobuf.TimestampR\fleaseExpires\x12,\n" +
-	"\x12lease_expires_null\x18' \x01(\bR\x10leaseExpiresNull\x127\n" +
+	"\x10lease_owner_null\x18% \x01(\bR\x0eleaseOwnerNull\x12H\n" +
+	"\x12date_lease_expired\x18& \x01(\v2\x1a.google.protobuf.TimestampR\x10dateLeaseExpired\x125\n" +
+	"\x17date_lease_expired_null\x18' \x01(\bR\x14dateLeaseExpiredNull\x127\n" +
 	"\bobserved\x18* \x01(\v2\x1b.shale.CameraJobObservationR\bobserved\x12#\n" +
 	"\robserved_null\x18+ \x01(\bR\fobservedNull\x12-\n" +
 	"\x12published_revision\x18, \x01(\x03R\x11publishedRevision\x12A\n" +
@@ -16858,7 +16858,7 @@ var file_shale_camera_svc_g_proto_depIdxs = []int32{
 	47,  // 167: shale.CameraJobAddRequest.binding:type_name -> shale.CameraBindingRef
 	28,  // 168: shale.CameraJobAddRequest.assignment:type_name -> shale.CameraAssignmentRef
 	115, // 169: shale.CameraJobAddRequest.stage:type_name -> shale.CameraJobStage
-	89,  // 170: shale.CameraJobAddRequest.lease_expires:type_name -> google.protobuf.Timestamp
+	89,  // 170: shale.CameraJobAddRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
 	116, // 171: shale.CameraJobAddRequest.inputs:type_name -> shale.CameraJobInputs
 	111, // 172: shale.CameraJobAddRequest.observed:type_name -> shale.CameraJobObservation
 	89,  // 173: shale.CameraJobAddRequest.date_published:type_name -> google.protobuf.Timestamp
@@ -16875,7 +16875,7 @@ var file_shale_camera_svc_g_proto_depIdxs = []int32{
 	62,  // 184: shale.CameraJobPatchRequest.ref:type_name -> shale.CameraJobRef
 	86,  // 185: shale.CameraJobPatchRequest.labels:type_name -> shale.CameraJobPatchRequest.LabelsEntry
 	115, // 186: shale.CameraJobPatchRequest.stage:type_name -> shale.CameraJobStage
-	89,  // 187: shale.CameraJobPatchRequest.lease_expires:type_name -> google.protobuf.Timestamp
+	89,  // 187: shale.CameraJobPatchRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
 	111, // 188: shale.CameraJobPatchRequest.observed:type_name -> shale.CameraJobObservation
 	89,  // 189: shale.CameraJobPatchRequest.date_published:type_name -> google.protobuf.Timestamp
 	117, // 190: shale.CameraJobPatchRequest.pinned_preset:type_name -> shale.CameraResolvedPreset

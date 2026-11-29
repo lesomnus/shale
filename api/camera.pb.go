@@ -1929,14 +1929,14 @@ func (b0 CameraApplyTarget_builder) Build() *CameraApplyTarget {
 }
 
 type CameraRuntimeMedia struct {
-	state                   protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Profile      *CameraCaptureProfile  `protobuf:"bytes,1,opt,name=profile"`
-	xxx_hidden_FirstMediaAt *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=first_media_at,json=firstMediaAt"`
-	xxx_hidden_LastMediaAt  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=last_media_at,json=lastMediaAt"`
-	xxx_hidden_Frames       int64                  `protobuf:"varint,4,opt,name=frames"`
-	xxx_hidden_Keyframes    int64                  `protobuf:"varint,5,opt,name=keyframes"`
-	unknownFields           protoimpl.UnknownFields
-	sizeCache               protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Profile        *CameraCaptureProfile  `protobuf:"bytes,1,opt,name=profile"`
+	xxx_hidden_DateFirstMedia *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_first_media,json=dateFirstMedia"`
+	xxx_hidden_DateLastMedia  *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_last_media,json=dateLastMedia"`
+	xxx_hidden_Frames         int64                  `protobuf:"varint,4,opt,name=frames"`
+	xxx_hidden_Keyframes      int64                  `protobuf:"varint,5,opt,name=keyframes"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *CameraRuntimeMedia) Reset() {
@@ -1971,16 +1971,16 @@ func (x *CameraRuntimeMedia) GetProfile() *CameraCaptureProfile {
 	return nil
 }
 
-func (x *CameraRuntimeMedia) GetFirstMediaAt() *timestamppb.Timestamp {
+func (x *CameraRuntimeMedia) GetDateFirstMedia() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_FirstMediaAt
+		return x.xxx_hidden_DateFirstMedia
 	}
 	return nil
 }
 
-func (x *CameraRuntimeMedia) GetLastMediaAt() *timestamppb.Timestamp {
+func (x *CameraRuntimeMedia) GetDateLastMedia() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LastMediaAt
+		return x.xxx_hidden_DateLastMedia
 	}
 	return nil
 }
@@ -2003,12 +2003,12 @@ func (x *CameraRuntimeMedia) SetProfile(v *CameraCaptureProfile) {
 	x.xxx_hidden_Profile = v
 }
 
-func (x *CameraRuntimeMedia) SetFirstMediaAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_FirstMediaAt = v
+func (x *CameraRuntimeMedia) SetDateFirstMedia(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateFirstMedia = v
 }
 
-func (x *CameraRuntimeMedia) SetLastMediaAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LastMediaAt = v
+func (x *CameraRuntimeMedia) SetDateLastMedia(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLastMedia = v
 }
 
 func (x *CameraRuntimeMedia) SetFrames(v int64) {
@@ -2026,40 +2026,40 @@ func (x *CameraRuntimeMedia) HasProfile() bool {
 	return x.xxx_hidden_Profile != nil
 }
 
-func (x *CameraRuntimeMedia) HasFirstMediaAt() bool {
+func (x *CameraRuntimeMedia) HasDateFirstMedia() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_FirstMediaAt != nil
+	return x.xxx_hidden_DateFirstMedia != nil
 }
 
-func (x *CameraRuntimeMedia) HasLastMediaAt() bool {
+func (x *CameraRuntimeMedia) HasDateLastMedia() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LastMediaAt != nil
+	return x.xxx_hidden_DateLastMedia != nil
 }
 
 func (x *CameraRuntimeMedia) ClearProfile() {
 	x.xxx_hidden_Profile = nil
 }
 
-func (x *CameraRuntimeMedia) ClearFirstMediaAt() {
-	x.xxx_hidden_FirstMediaAt = nil
+func (x *CameraRuntimeMedia) ClearDateFirstMedia() {
+	x.xxx_hidden_DateFirstMedia = nil
 }
 
-func (x *CameraRuntimeMedia) ClearLastMediaAt() {
-	x.xxx_hidden_LastMediaAt = nil
+func (x *CameraRuntimeMedia) ClearDateLastMedia() {
+	x.xxx_hidden_DateLastMedia = nil
 }
 
 type CameraRuntimeMedia_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Profile      *CameraCaptureProfile
-	FirstMediaAt *timestamppb.Timestamp
-	LastMediaAt  *timestamppb.Timestamp
-	Frames       int64
-	Keyframes    int64
+	Profile        *CameraCaptureProfile
+	DateFirstMedia *timestamppb.Timestamp
+	DateLastMedia  *timestamppb.Timestamp
+	Frames         int64
+	Keyframes      int64
 }
 
 func (b0 CameraRuntimeMedia_builder) Build() *CameraRuntimeMedia {
@@ -2067,29 +2067,29 @@ func (b0 CameraRuntimeMedia_builder) Build() *CameraRuntimeMedia {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Profile = b.Profile
-	x.xxx_hidden_FirstMediaAt = b.FirstMediaAt
-	x.xxx_hidden_LastMediaAt = b.LastMediaAt
+	x.xxx_hidden_DateFirstMedia = b.DateFirstMedia
+	x.xxx_hidden_DateLastMedia = b.DateLastMedia
 	x.xxx_hidden_Frames = b.Frames
 	x.xxx_hidden_Keyframes = b.Keyframes
 	return m0
 }
 
 type CameraApplication struct {
-	state                     protoimpl.MessageState     `protogen:"opaque.v1"`
-	xxx_hidden_Target         *CameraApplyTarget         `protobuf:"bytes,1,opt,name=target"`
-	xxx_hidden_Sequence       int64                      `protobuf:"varint,2,opt,name=sequence"`
-	xxx_hidden_CaptureEpoch   string                     `protobuf:"bytes,3,opt,name=capture_epoch,json=captureEpoch"`
-	xxx_hidden_IntentKey      string                     `protobuf:"bytes,4,opt,name=intent_key,json=intentKey"`
-	xxx_hidden_DateStarted    *timestamppb.Timestamp     `protobuf:"bytes,5,opt,name=date_started,json=dateStarted"`
-	xxx_hidden_DateApplied    *timestamppb.Timestamp     `protobuf:"bytes,6,opt,name=date_applied,json=dateApplied"`
-	xxx_hidden_Media          *CameraRuntimeMedia        `protobuf:"bytes,7,opt,name=media"`
-	xxx_hidden_UsedCredential *CameraCredentialReference `protobuf:"bytes,8,opt,name=used_credential,json=usedCredential"`
-	xxx_hidden_ProducerId     []byte                     `protobuf:"bytes,9,opt,name=producer_id,json=producerId"`
-	xxx_hidden_SegmentProfile *SegmentProfile            `protobuf:"bytes,10,opt,name=segment_profile,json=segmentProfile"`
-	xxx_hidden_DrainCutoff    *timestamppb.Timestamp     `protobuf:"bytes,11,opt,name=drain_cutoff,json=drainCutoff"`
-	xxx_hidden_DrainDeadline  *timestamppb.Timestamp     `protobuf:"bytes,12,opt,name=drain_deadline,json=drainDeadline"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                        protoimpl.MessageState     `protogen:"opaque.v1"`
+	xxx_hidden_Target            *CameraApplyTarget         `protobuf:"bytes,1,opt,name=target"`
+	xxx_hidden_Sequence          int64                      `protobuf:"varint,2,opt,name=sequence"`
+	xxx_hidden_CaptureEpoch      string                     `protobuf:"bytes,3,opt,name=capture_epoch,json=captureEpoch"`
+	xxx_hidden_IntentKey         string                     `protobuf:"bytes,4,opt,name=intent_key,json=intentKey"`
+	xxx_hidden_DateStarted       *timestamppb.Timestamp     `protobuf:"bytes,5,opt,name=date_started,json=dateStarted"`
+	xxx_hidden_DateApplied       *timestamppb.Timestamp     `protobuf:"bytes,6,opt,name=date_applied,json=dateApplied"`
+	xxx_hidden_Media             *CameraRuntimeMedia        `protobuf:"bytes,7,opt,name=media"`
+	xxx_hidden_UsedCredential    *CameraCredentialReference `protobuf:"bytes,8,opt,name=used_credential,json=usedCredential"`
+	xxx_hidden_ProducerId        []byte                     `protobuf:"bytes,9,opt,name=producer_id,json=producerId"`
+	xxx_hidden_SegmentProfile    *SegmentProfile            `protobuf:"bytes,10,opt,name=segment_profile,json=segmentProfile"`
+	xxx_hidden_DateDrainCutoff   *timestamppb.Timestamp     `protobuf:"bytes,11,opt,name=date_drain_cutoff,json=dateDrainCutoff"`
+	xxx_hidden_DateDrainDeadline *timestamppb.Timestamp     `protobuf:"bytes,12,opt,name=date_drain_deadline,json=dateDrainDeadline"`
+	unknownFields                protoimpl.UnknownFields
+	sizeCache                    protoimpl.SizeCache
 }
 
 func (x *CameraApplication) Reset() {
@@ -2187,16 +2187,16 @@ func (x *CameraApplication) GetSegmentProfile() *SegmentProfile {
 	return nil
 }
 
-func (x *CameraApplication) GetDrainCutoff() *timestamppb.Timestamp {
+func (x *CameraApplication) GetDateDrainCutoff() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DrainCutoff
+		return x.xxx_hidden_DateDrainCutoff
 	}
 	return nil
 }
 
-func (x *CameraApplication) GetDrainDeadline() *timestamppb.Timestamp {
+func (x *CameraApplication) GetDateDrainDeadline() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DrainDeadline
+		return x.xxx_hidden_DateDrainDeadline
 	}
 	return nil
 }
@@ -2244,12 +2244,12 @@ func (x *CameraApplication) SetSegmentProfile(v *SegmentProfile) {
 	x.xxx_hidden_SegmentProfile = v
 }
 
-func (x *CameraApplication) SetDrainCutoff(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DrainCutoff = v
+func (x *CameraApplication) SetDateDrainCutoff(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateDrainCutoff = v
 }
 
-func (x *CameraApplication) SetDrainDeadline(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DrainDeadline = v
+func (x *CameraApplication) SetDateDrainDeadline(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateDrainDeadline = v
 }
 
 func (x *CameraApplication) HasTarget() bool {
@@ -2294,18 +2294,18 @@ func (x *CameraApplication) HasSegmentProfile() bool {
 	return x.xxx_hidden_SegmentProfile != nil
 }
 
-func (x *CameraApplication) HasDrainCutoff() bool {
+func (x *CameraApplication) HasDateDrainCutoff() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DrainCutoff != nil
+	return x.xxx_hidden_DateDrainCutoff != nil
 }
 
-func (x *CameraApplication) HasDrainDeadline() bool {
+func (x *CameraApplication) HasDateDrainDeadline() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DrainDeadline != nil
+	return x.xxx_hidden_DateDrainDeadline != nil
 }
 
 func (x *CameraApplication) ClearTarget() {
@@ -2332,12 +2332,12 @@ func (x *CameraApplication) ClearSegmentProfile() {
 	x.xxx_hidden_SegmentProfile = nil
 }
 
-func (x *CameraApplication) ClearDrainCutoff() {
-	x.xxx_hidden_DrainCutoff = nil
+func (x *CameraApplication) ClearDateDrainCutoff() {
+	x.xxx_hidden_DateDrainCutoff = nil
 }
 
-func (x *CameraApplication) ClearDrainDeadline() {
-	x.xxx_hidden_DrainDeadline = nil
+func (x *CameraApplication) ClearDateDrainDeadline() {
+	x.xxx_hidden_DateDrainDeadline = nil
 }
 
 type CameraApplication_builder struct {
@@ -2354,9 +2354,9 @@ type CameraApplication_builder struct {
 	ProducerId     []byte
 	// Frozen negotiated storage limits for this incarnation, including its
 	// unallocated closed RAM segments after capture intent changes.
-	SegmentProfile *SegmentProfile
-	DrainCutoff    *timestamppb.Timestamp
-	DrainDeadline  *timestamppb.Timestamp
+	SegmentProfile    *SegmentProfile
+	DateDrainCutoff   *timestamppb.Timestamp
+	DateDrainDeadline *timestamppb.Timestamp
 }
 
 func (b0 CameraApplication_builder) Build() *CameraApplication {
@@ -2373,8 +2373,8 @@ func (b0 CameraApplication_builder) Build() *CameraApplication {
 	x.xxx_hidden_UsedCredential = b.UsedCredential
 	x.xxx_hidden_ProducerId = b.ProducerId
 	x.xxx_hidden_SegmentProfile = b.SegmentProfile
-	x.xxx_hidden_DrainCutoff = b.DrainCutoff
-	x.xxx_hidden_DrainDeadline = b.DrainDeadline
+	x.xxx_hidden_DateDrainCutoff = b.DateDrainCutoff
+	x.xxx_hidden_DateDrainDeadline = b.DateDrainDeadline
 	return m0
 }
 
@@ -2613,12 +2613,12 @@ func (b0 CameraIdentityEvidence_builder) Build() *CameraIdentityEvidence {
 }
 
 type CameraObservedEndpoint struct {
-	state                 protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Uri        string                 `protobuf:"bytes,1,opt,name=uri"`
-	xxx_hidden_Provenance string                 `protobuf:"bytes,2,opt,name=provenance"`
-	xxx_hidden_ObservedAt *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=observed_at,json=observedAt"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Uri          string                 `protobuf:"bytes,1,opt,name=uri"`
+	xxx_hidden_Provenance   string                 `protobuf:"bytes,2,opt,name=provenance"`
+	xxx_hidden_DateObserved *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_observed,json=dateObserved"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *CameraObservedEndpoint) Reset() {
@@ -2660,9 +2660,9 @@ func (x *CameraObservedEndpoint) GetProvenance() string {
 	return ""
 }
 
-func (x *CameraObservedEndpoint) GetObservedAt() *timestamppb.Timestamp {
+func (x *CameraObservedEndpoint) GetDateObserved() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ObservedAt
+		return x.xxx_hidden_DateObserved
 	}
 	return nil
 }
@@ -2675,27 +2675,27 @@ func (x *CameraObservedEndpoint) SetProvenance(v string) {
 	x.xxx_hidden_Provenance = v
 }
 
-func (x *CameraObservedEndpoint) SetObservedAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ObservedAt = v
+func (x *CameraObservedEndpoint) SetDateObserved(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateObserved = v
 }
 
-func (x *CameraObservedEndpoint) HasObservedAt() bool {
+func (x *CameraObservedEndpoint) HasDateObserved() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ObservedAt != nil
+	return x.xxx_hidden_DateObserved != nil
 }
 
-func (x *CameraObservedEndpoint) ClearObservedAt() {
-	x.xxx_hidden_ObservedAt = nil
+func (x *CameraObservedEndpoint) ClearDateObserved() {
+	x.xxx_hidden_DateObserved = nil
 }
 
 type CameraObservedEndpoint_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Uri        string
-	Provenance string
-	ObservedAt *timestamppb.Timestamp
+	Uri          string
+	Provenance   string
+	DateObserved *timestamppb.Timestamp
 }
 
 func (b0 CameraObservedEndpoint_builder) Build() *CameraObservedEndpoint {
@@ -2704,17 +2704,17 @@ func (b0 CameraObservedEndpoint_builder) Build() *CameraObservedEndpoint {
 	_, _ = b, x
 	x.xxx_hidden_Uri = b.Uri
 	x.xxx_hidden_Provenance = b.Provenance
-	x.xxx_hidden_ObservedAt = b.ObservedAt
+	x.xxx_hidden_DateObserved = b.DateObserved
 	return m0
 }
 
 type CameraEnrollmentObservation struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Code        string                 `protobuf:"bytes,1,opt,name=code"`
-	xxx_hidden_ObservedAt  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=observed_at,json=observedAt"`
-	xxx_hidden_DiscoveryId string                 `protobuf:"bytes,3,opt,name=discovery_id,json=discoveryId"`
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Code         string                 `protobuf:"bytes,1,opt,name=code"`
+	xxx_hidden_DateObserved *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_observed,json=dateObserved"`
+	xxx_hidden_DiscoveryId  string                 `protobuf:"bytes,3,opt,name=discovery_id,json=discoveryId"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *CameraEnrollmentObservation) Reset() {
@@ -2749,9 +2749,9 @@ func (x *CameraEnrollmentObservation) GetCode() string {
 	return ""
 }
 
-func (x *CameraEnrollmentObservation) GetObservedAt() *timestamppb.Timestamp {
+func (x *CameraEnrollmentObservation) GetDateObserved() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ObservedAt
+		return x.xxx_hidden_DateObserved
 	}
 	return nil
 }
@@ -2767,30 +2767,30 @@ func (x *CameraEnrollmentObservation) SetCode(v string) {
 	x.xxx_hidden_Code = v
 }
 
-func (x *CameraEnrollmentObservation) SetObservedAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ObservedAt = v
+func (x *CameraEnrollmentObservation) SetDateObserved(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateObserved = v
 }
 
 func (x *CameraEnrollmentObservation) SetDiscoveryId(v string) {
 	x.xxx_hidden_DiscoveryId = v
 }
 
-func (x *CameraEnrollmentObservation) HasObservedAt() bool {
+func (x *CameraEnrollmentObservation) HasDateObserved() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ObservedAt != nil
+	return x.xxx_hidden_DateObserved != nil
 }
 
-func (x *CameraEnrollmentObservation) ClearObservedAt() {
-	x.xxx_hidden_ObservedAt = nil
+func (x *CameraEnrollmentObservation) ClearDateObserved() {
+	x.xxx_hidden_DateObserved = nil
 }
 
 type CameraEnrollmentObservation_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Code       string
-	ObservedAt *timestamppb.Timestamp
+	Code         string
+	DateObserved *timestamppb.Timestamp
 	// A deduplication hint, never proof of authenticated ownership.
 	DiscoveryId string
 }
@@ -2800,7 +2800,7 @@ func (b0 CameraEnrollmentObservation_builder) Build() *CameraEnrollmentObservati
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Code = b.Code
-	x.xxx_hidden_ObservedAt = b.ObservedAt
+	x.xxx_hidden_DateObserved = b.DateObserved
 	x.xxx_hidden_DiscoveryId = b.DiscoveryId
 	return m0
 }
@@ -2810,14 +2810,14 @@ func (b0 CameraEnrollmentObservation_builder) Build() *CameraEnrollmentObservati
 // authorized endpoints. An observation only; nothing in Shale sets a camera's
 // clock (docs/camera-worker.md, "Camera clocks").
 type CameraClockObservation struct {
-	state                 protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_OffsetMs   int64                  `protobuf:"varint,1,opt,name=offset_ms,json=offsetMs"`
-	xxx_hidden_RttMs      int64                  `protobuf:"varint,2,opt,name=rtt_ms,json=rttMs"`
-	xxx_hidden_Mode       string                 `protobuf:"bytes,3,opt,name=mode"`
-	xxx_hidden_Tz         string                 `protobuf:"bytes,4,opt,name=tz"`
-	xxx_hidden_ObservedAt *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=observed_at,json=observedAt"`
-	unknownFields         protoimpl.UnknownFields
-	sizeCache             protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_OffsetMs     int64                  `protobuf:"varint,1,opt,name=offset_ms,json=offsetMs"`
+	xxx_hidden_RttMs        int64                  `protobuf:"varint,2,opt,name=rtt_ms,json=rttMs"`
+	xxx_hidden_Mode         string                 `protobuf:"bytes,3,opt,name=mode"`
+	xxx_hidden_Tz           string                 `protobuf:"bytes,4,opt,name=tz"`
+	xxx_hidden_DateObserved *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_observed,json=dateObserved"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *CameraClockObservation) Reset() {
@@ -2873,9 +2873,9 @@ func (x *CameraClockObservation) GetTz() string {
 	return ""
 }
 
-func (x *CameraClockObservation) GetObservedAt() *timestamppb.Timestamp {
+func (x *CameraClockObservation) GetDateObserved() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ObservedAt
+		return x.xxx_hidden_DateObserved
 	}
 	return nil
 }
@@ -2896,19 +2896,19 @@ func (x *CameraClockObservation) SetTz(v string) {
 	x.xxx_hidden_Tz = v
 }
 
-func (x *CameraClockObservation) SetObservedAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ObservedAt = v
+func (x *CameraClockObservation) SetDateObserved(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateObserved = v
 }
 
-func (x *CameraClockObservation) HasObservedAt() bool {
+func (x *CameraClockObservation) HasDateObserved() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ObservedAt != nil
+	return x.xxx_hidden_DateObserved != nil
 }
 
-func (x *CameraClockObservation) ClearObservedAt() {
-	x.xxx_hidden_ObservedAt = nil
+func (x *CameraClockObservation) ClearDateObserved() {
+	x.xxx_hidden_DateObserved = nil
 }
 
 type CameraClockObservation_builder struct {
@@ -2925,7 +2925,7 @@ type CameraClockObservation_builder struct {
 	// The POSIX TZ string the camera reported; empty when it reported none.
 	Tz string
 	// When the Worker read it, on the Worker's clock.
-	ObservedAt *timestamppb.Timestamp
+	DateObserved *timestamppb.Timestamp
 }
 
 func (b0 CameraClockObservation_builder) Build() *CameraClockObservation {
@@ -2936,7 +2936,7 @@ func (b0 CameraClockObservation_builder) Build() *CameraClockObservation {
 	x.xxx_hidden_RttMs = b.RttMs
 	x.xxx_hidden_Mode = b.Mode
 	x.xxx_hidden_Tz = b.Tz
-	x.xxx_hidden_ObservedAt = b.ObservedAt
+	x.xxx_hidden_DateObserved = b.DateObserved
 	return m0
 }
 
@@ -2946,7 +2946,7 @@ type CameraMediaEvidence struct {
 	xxx_hidden_Decoded         bool                   `protobuf:"varint,2,opt,name=decoded"`
 	xxx_hidden_DurationSeconds float64                `protobuf:"fixed64,3,opt,name=duration_seconds,json=durationSeconds"`
 	xxx_hidden_DecodedFrames   int64                  `protobuf:"varint,4,opt,name=decoded_frames,json=decodedFrames"`
-	xxx_hidden_ObservedAt      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=observed_at,json=observedAt"`
+	xxx_hidden_DateObserved    *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_observed,json=dateObserved"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -3004,9 +3004,9 @@ func (x *CameraMediaEvidence) GetDecodedFrames() int64 {
 	return 0
 }
 
-func (x *CameraMediaEvidence) GetObservedAt() *timestamppb.Timestamp {
+func (x *CameraMediaEvidence) GetDateObserved() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ObservedAt
+		return x.xxx_hidden_DateObserved
 	}
 	return nil
 }
@@ -3027,8 +3027,8 @@ func (x *CameraMediaEvidence) SetDecodedFrames(v int64) {
 	x.xxx_hidden_DecodedFrames = v
 }
 
-func (x *CameraMediaEvidence) SetObservedAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ObservedAt = v
+func (x *CameraMediaEvidence) SetDateObserved(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateObserved = v
 }
 
 func (x *CameraMediaEvidence) HasProfile() bool {
@@ -3038,19 +3038,19 @@ func (x *CameraMediaEvidence) HasProfile() bool {
 	return x.xxx_hidden_Profile != nil
 }
 
-func (x *CameraMediaEvidence) HasObservedAt() bool {
+func (x *CameraMediaEvidence) HasDateObserved() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ObservedAt != nil
+	return x.xxx_hidden_DateObserved != nil
 }
 
 func (x *CameraMediaEvidence) ClearProfile() {
 	x.xxx_hidden_Profile = nil
 }
 
-func (x *CameraMediaEvidence) ClearObservedAt() {
-	x.xxx_hidden_ObservedAt = nil
+func (x *CameraMediaEvidence) ClearDateObserved() {
+	x.xxx_hidden_DateObserved = nil
 }
 
 type CameraMediaEvidence_builder struct {
@@ -3060,7 +3060,7 @@ type CameraMediaEvidence_builder struct {
 	Decoded         bool
 	DurationSeconds float64
 	DecodedFrames   int64
-	ObservedAt      *timestamppb.Timestamp
+	DateObserved    *timestamppb.Timestamp
 }
 
 func (b0 CameraMediaEvidence_builder) Build() *CameraMediaEvidence {
@@ -3071,7 +3071,7 @@ func (b0 CameraMediaEvidence_builder) Build() *CameraMediaEvidence {
 	x.xxx_hidden_Decoded = b.Decoded
 	x.xxx_hidden_DurationSeconds = b.DurationSeconds
 	x.xxx_hidden_DecodedFrames = b.DecodedFrames
-	x.xxx_hidden_ObservedAt = b.ObservedAt
+	x.xxx_hidden_DateObserved = b.DateObserved
 	return m0
 }
 
@@ -3490,19 +3490,19 @@ func (b0 CameraJobInputs_builder) Build() *CameraJobInputs {
 }
 
 type CameraJobObservation struct {
-	state                        protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Effective         *CameraCaptureProfile  `protobuf:"bytes,1,opt,name=effective"`
-	xxx_hidden_Verified          *CameraMediaEvidence   `protobuf:"bytes,2,opt,name=verified"`
-	xxx_hidden_Warnings          *[]*CameraWarning      `protobuf:"bytes,3,rep,name=warnings"`
-	xxx_hidden_Code              string                 `protobuf:"bytes,4,opt,name=code"`
-	xxx_hidden_LiveDecodedFrames int64                  `protobuf:"varint,5,opt,name=live_decoded_frames,json=liveDecodedFrames"`
-	xxx_hidden_LiveFirstFrameAt  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=live_first_frame_at,json=liveFirstFrameAt"`
-	xxx_hidden_LiveLastFrameAt   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=live_last_frame_at,json=liveLastFrameAt"`
-	xxx_hidden_AppliedRevision   int64                  `protobuf:"varint,8,opt,name=applied_revision,json=appliedRevision"`
-	xxx_hidden_Progress          *CameraProvisionState  `protobuf:"bytes,9,opt,name=progress"`
-	xxx_hidden_LiveCaptureEpoch  string                 `protobuf:"bytes,10,opt,name=live_capture_epoch,json=liveCaptureEpoch"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Effective          *CameraCaptureProfile  `protobuf:"bytes,1,opt,name=effective"`
+	xxx_hidden_Verified           *CameraMediaEvidence   `protobuf:"bytes,2,opt,name=verified"`
+	xxx_hidden_Warnings           *[]*CameraWarning      `protobuf:"bytes,3,rep,name=warnings"`
+	xxx_hidden_Code               string                 `protobuf:"bytes,4,opt,name=code"`
+	xxx_hidden_LiveDecodedFrames  int64                  `protobuf:"varint,5,opt,name=live_decoded_frames,json=liveDecodedFrames"`
+	xxx_hidden_DateLiveFirstFrame *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_live_first_frame,json=dateLiveFirstFrame"`
+	xxx_hidden_DateLiveLastFrame  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_live_last_frame,json=dateLiveLastFrame"`
+	xxx_hidden_AppliedRevision    int64                  `protobuf:"varint,8,opt,name=applied_revision,json=appliedRevision"`
+	xxx_hidden_Progress           *CameraProvisionState  `protobuf:"bytes,9,opt,name=progress"`
+	xxx_hidden_LiveCaptureEpoch   string                 `protobuf:"bytes,10,opt,name=live_capture_epoch,json=liveCaptureEpoch"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *CameraJobObservation) Reset() {
@@ -3567,16 +3567,16 @@ func (x *CameraJobObservation) GetLiveDecodedFrames() int64 {
 	return 0
 }
 
-func (x *CameraJobObservation) GetLiveFirstFrameAt() *timestamppb.Timestamp {
+func (x *CameraJobObservation) GetDateLiveFirstFrame() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LiveFirstFrameAt
+		return x.xxx_hidden_DateLiveFirstFrame
 	}
 	return nil
 }
 
-func (x *CameraJobObservation) GetLiveLastFrameAt() *timestamppb.Timestamp {
+func (x *CameraJobObservation) GetDateLiveLastFrame() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LiveLastFrameAt
+		return x.xxx_hidden_DateLiveLastFrame
 	}
 	return nil
 }
@@ -3622,12 +3622,12 @@ func (x *CameraJobObservation) SetLiveDecodedFrames(v int64) {
 	x.xxx_hidden_LiveDecodedFrames = v
 }
 
-func (x *CameraJobObservation) SetLiveFirstFrameAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LiveFirstFrameAt = v
+func (x *CameraJobObservation) SetDateLiveFirstFrame(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLiveFirstFrame = v
 }
 
-func (x *CameraJobObservation) SetLiveLastFrameAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LiveLastFrameAt = v
+func (x *CameraJobObservation) SetDateLiveLastFrame(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLiveLastFrame = v
 }
 
 func (x *CameraJobObservation) SetAppliedRevision(v int64) {
@@ -3656,18 +3656,18 @@ func (x *CameraJobObservation) HasVerified() bool {
 	return x.xxx_hidden_Verified != nil
 }
 
-func (x *CameraJobObservation) HasLiveFirstFrameAt() bool {
+func (x *CameraJobObservation) HasDateLiveFirstFrame() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LiveFirstFrameAt != nil
+	return x.xxx_hidden_DateLiveFirstFrame != nil
 }
 
-func (x *CameraJobObservation) HasLiveLastFrameAt() bool {
+func (x *CameraJobObservation) HasDateLiveLastFrame() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LiveLastFrameAt != nil
+	return x.xxx_hidden_DateLiveLastFrame != nil
 }
 
 func (x *CameraJobObservation) HasProgress() bool {
@@ -3685,12 +3685,12 @@ func (x *CameraJobObservation) ClearVerified() {
 	x.xxx_hidden_Verified = nil
 }
 
-func (x *CameraJobObservation) ClearLiveFirstFrameAt() {
-	x.xxx_hidden_LiveFirstFrameAt = nil
+func (x *CameraJobObservation) ClearDateLiveFirstFrame() {
+	x.xxx_hidden_DateLiveFirstFrame = nil
 }
 
-func (x *CameraJobObservation) ClearLiveLastFrameAt() {
-	x.xxx_hidden_LiveLastFrameAt = nil
+func (x *CameraJobObservation) ClearDateLiveLastFrame() {
+	x.xxx_hidden_DateLiveLastFrame = nil
 }
 
 func (x *CameraJobObservation) ClearProgress() {
@@ -3706,9 +3706,9 @@ type CameraJobObservation_builder struct {
 	Code      string
 	// The assigned observer's evidence, checked against the published revision
 	// and new committed CP metadata. A Live URL alone is not this evidence.
-	LiveDecodedFrames int64
-	LiveFirstFrameAt  *timestamppb.Timestamp
-	LiveLastFrameAt   *timestamppb.Timestamp
+	LiveDecodedFrames  int64
+	DateLiveFirstFrame *timestamppb.Timestamp
+	DateLiveLastFrame  *timestamppb.Timestamp
 	// Execution acknowledgement, separate from media being available. #194 uses
 	// an authorized operator report; #198/#199 correlate Producer runtime acks.
 	AppliedRevision int64
@@ -3728,8 +3728,8 @@ func (b0 CameraJobObservation_builder) Build() *CameraJobObservation {
 	x.xxx_hidden_Warnings = &b.Warnings
 	x.xxx_hidden_Code = b.Code
 	x.xxx_hidden_LiveDecodedFrames = b.LiveDecodedFrames
-	x.xxx_hidden_LiveFirstFrameAt = b.LiveFirstFrameAt
-	x.xxx_hidden_LiveLastFrameAt = b.LiveLastFrameAt
+	x.xxx_hidden_DateLiveFirstFrame = b.DateLiveFirstFrame
+	x.xxx_hidden_DateLiveLastFrame = b.DateLiveLastFrame
 	x.xxx_hidden_AppliedRevision = b.AppliedRevision
 	x.xxx_hidden_Progress = b.Progress
 	x.xxx_hidden_LiveCaptureEpoch = b.LiveCaptureEpoch
@@ -5486,7 +5486,7 @@ type CameraJob struct {
 	xxx_hidden_LeaseGeneration      int64                  `protobuf:"varint,16,opt,name=lease_generation,json=leaseGeneration"`
 	xxx_hidden_AssignmentGeneration int64                  `protobuf:"varint,17,opt,name=assignment_generation,json=assignmentGeneration"`
 	xxx_hidden_LeaseOwner           []byte                 `protobuf:"bytes,18,opt,name=lease_owner,json=leaseOwner"`
-	xxx_hidden_LeaseExpires         *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=lease_expires,json=leaseExpires"`
+	xxx_hidden_DateLeaseExpired     *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_lease_expired,json=dateLeaseExpired"`
 	xxx_hidden_Inputs               *CameraJobInputs       `protobuf:"bytes,20,opt,name=inputs"`
 	xxx_hidden_Observed             *CameraJobObservation  `protobuf:"bytes,21,opt,name=observed"`
 	xxx_hidden_PublishedRevision    int64                  `protobuf:"varint,22,opt,name=published_revision,json=publishedRevision"`
@@ -5631,9 +5631,9 @@ func (x *CameraJob) GetLeaseOwner() []byte {
 	return nil
 }
 
-func (x *CameraJob) GetLeaseExpires() *timestamppb.Timestamp {
+func (x *CameraJob) GetDateLeaseExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_LeaseExpires
+		return x.xxx_hidden_DateLeaseExpired
 	}
 	return nil
 }
@@ -5777,8 +5777,8 @@ func (x *CameraJob) SetLeaseOwner(v []byte) {
 	x.xxx_hidden_LeaseOwner = v
 }
 
-func (x *CameraJob) SetLeaseExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_LeaseExpires = v
+func (x *CameraJob) SetDateLeaseExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLeaseExpired = v
 }
 
 func (x *CameraJob) SetInputs(v *CameraJobInputs) {
@@ -5852,11 +5852,11 @@ func (x *CameraJob) HasAssignment() bool {
 	return x.xxx_hidden_Assignment != nil
 }
 
-func (x *CameraJob) HasLeaseExpires() bool {
+func (x *CameraJob) HasDateLeaseExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_LeaseExpires != nil
+	return x.xxx_hidden_DateLeaseExpired != nil
 }
 
 func (x *CameraJob) HasInputs() bool {
@@ -5924,8 +5924,8 @@ func (x *CameraJob) ClearAssignment() {
 	x.xxx_hidden_Assignment = nil
 }
 
-func (x *CameraJob) ClearLeaseExpires() {
-	x.xxx_hidden_LeaseExpires = nil
+func (x *CameraJob) ClearDateLeaseExpired() {
+	x.xxx_hidden_DateLeaseExpired = nil
 }
 
 func (x *CameraJob) ClearInputs() {
@@ -5974,7 +5974,7 @@ type CameraJob_builder struct {
 	LeaseGeneration      int64
 	AssignmentGeneration int64
 	LeaseOwner           []byte
-	LeaseExpires         *timestamppb.Timestamp
+	DateLeaseExpired     *timestamppb.Timestamp
 	Inputs               *CameraJobInputs
 	Observed             *CameraJobObservation
 	PublishedRevision    int64
@@ -6009,7 +6009,7 @@ func (b0 CameraJob_builder) Build() *CameraJob {
 	x.xxx_hidden_LeaseGeneration = b.LeaseGeneration
 	x.xxx_hidden_AssignmentGeneration = b.AssignmentGeneration
 	x.xxx_hidden_LeaseOwner = b.LeaseOwner
-	x.xxx_hidden_LeaseExpires = b.LeaseExpires
+	x.xxx_hidden_DateLeaseExpired = b.DateLeaseExpired
 	x.xxx_hidden_Inputs = b.Inputs
 	x.xxx_hidden_Observed = b.Observed
 	x.xxx_hidden_PublishedRevision = b.PublishedRevision
@@ -6129,13 +6129,13 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\tsource_id\x18\x03 \x01(\fR\bsourceId\x123\n" +
 	"\x15assignment_generation\x18\x04 \x01(\x03R\x14assignmentGeneration\x12)\n" +
 	"\x10catalog_revision\x18\x05 \x01(\x03R\x0fcatalogRevision\x12#\n" +
-	"\rspec_revision\x18\x06 \x01(\x03R\fspecRevision\"\x83\x02\n" +
+	"\rspec_revision\x18\x06 \x01(\x03R\fspecRevision\"\x8b\x02\n" +
 	"\x12CameraRuntimeMedia\x125\n" +
-	"\aprofile\x18\x01 \x01(\v2\x1b.shale.CameraCaptureProfileR\aprofile\x12@\n" +
-	"\x0efirst_media_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\ffirstMediaAt\x12>\n" +
-	"\rlast_media_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vlastMediaAt\x12\x16\n" +
+	"\aprofile\x18\x01 \x01(\v2\x1b.shale.CameraCaptureProfileR\aprofile\x12D\n" +
+	"\x10date_first_media\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0edateFirstMedia\x12B\n" +
+	"\x0fdate_last_media\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\rdateLastMedia\x12\x16\n" +
 	"\x06frames\x18\x04 \x01(\x03R\x06frames\x12\x1c\n" +
-	"\tkeyframes\x18\x05 \x01(\x03R\tkeyframes\"\x82\x05\n" +
+	"\tkeyframes\x18\x05 \x01(\x03R\tkeyframes\"\x94\x05\n" +
 	"\x11CameraApplication\x120\n" +
 	"\x06target\x18\x01 \x01(\v2\x18.shale.CameraApplyTargetR\x06target\x12\x1a\n" +
 	"\bsequence\x18\x02 \x01(\x03R\bsequence\x12#\n" +
@@ -6149,9 +6149,9 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\vproducer_id\x18\t \x01(\fR\n" +
 	"producerId\x12>\n" +
 	"\x0fsegment_profile\x18\n" +
-	" \x01(\v2\x15.shale.SegmentProfileR\x0esegmentProfile\x12=\n" +
-	"\fdrain_cutoff\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\vdrainCutoff\x12A\n" +
-	"\x0edrain_deadline\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\rdrainDeadline\"|\n" +
+	" \x01(\v2\x15.shale.SegmentProfileR\x0esegmentProfile\x12F\n" +
+	"\x11date_drain_cutoff\x18\v \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateDrainCutoff\x12J\n" +
+	"\x13date_drain_deadline\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\x11dateDrainDeadline\"|\n" +
 	"\x10CameraApplyState\x124\n" +
 	"\bstarting\x18\x01 \x01(\v2\x18.shale.CameraApplicationR\bstarting\x122\n" +
 	"\aapplied\x18\x02 \x01(\v2\x18.shale.CameraApplicationR\aapplied\"\xdc\x01\n" +
@@ -6162,33 +6162,29 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\bfirmware\x18\x04 \x01(\tR\bfirmware\x12\x16\n" +
 	"\x06serial\x18\x05 \x01(\tR\x06serial\x12\x12\n" +
 	"\x04macs\x18\x06 \x03(\tR\x04macs\x12$\n" +
-	"\rauthenticated\x18\a \x01(\bR\rauthenticated\"\x87\x01\n" +
+	"\rauthenticated\x18\a \x01(\bR\rauthenticated\"\x8b\x01\n" +
 	"\x16CameraObservedEndpoint\x12\x10\n" +
 	"\x03uri\x18\x01 \x01(\tR\x03uri\x12\x1e\n" +
 	"\n" +
 	"provenance\x18\x02 \x01(\tR\n" +
-	"provenance\x12;\n" +
-	"\vobserved_at\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"observedAt\"\x91\x01\n" +
+	"provenance\x12?\n" +
+	"\rdate_observed\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\"\x95\x01\n" +
 	"\x1bCameraEnrollmentObservation\x12\x12\n" +
-	"\x04code\x18\x01 \x01(\tR\x04code\x12;\n" +
-	"\vobserved_at\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"observedAt\x12!\n" +
-	"\fdiscovery_id\x18\x03 \x01(\tR\vdiscoveryId\"\xad\x01\n" +
+	"\x04code\x18\x01 \x01(\tR\x04code\x12?\n" +
+	"\rdate_observed\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\x12!\n" +
+	"\fdiscovery_id\x18\x03 \x01(\tR\vdiscoveryId\"\xb1\x01\n" +
 	"\x16CameraClockObservation\x12\x1b\n" +
 	"\toffset_ms\x18\x01 \x01(\x03R\boffsetMs\x12\x15\n" +
 	"\x06rtt_ms\x18\x02 \x01(\x03R\x05rttMs\x12\x12\n" +
 	"\x04mode\x18\x03 \x01(\tR\x04mode\x12\x0e\n" +
-	"\x02tz\x18\x04 \x01(\tR\x02tz\x12;\n" +
-	"\vobserved_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"observedAt\"\xf5\x01\n" +
+	"\x02tz\x18\x04 \x01(\tR\x02tz\x12?\n" +
+	"\rdate_observed\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\"\xf9\x01\n" +
 	"\x13CameraMediaEvidence\x125\n" +
 	"\aprofile\x18\x01 \x01(\v2\x1b.shale.CameraCaptureProfileR\aprofile\x12\x18\n" +
 	"\adecoded\x18\x02 \x01(\bR\adecoded\x12)\n" +
 	"\x10duration_seconds\x18\x03 \x01(\x01R\x0fdurationSeconds\x12%\n" +
-	"\x0edecoded_frames\x18\x04 \x01(\x03R\rdecodedFrames\x12;\n" +
-	"\vobserved_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"observedAt\"\x89\x01\n" +
+	"\x0edecoded_frames\x18\x04 \x01(\x03R\rdecodedFrames\x12?\n" +
+	"\rdate_observed\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\"\x89\x01\n" +
 	"\rCameraWarning\x12\x12\n" +
 	"\x04code\x18\x01 \x01(\tR\x04code\x12\x14\n" +
 	"\x05field\x18\x02 \x01(\tR\x05field\x12\x1c\n" +
@@ -6207,15 +6203,15 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\tbootstrap\x18\t \x01(\v2\x1d.shale.CameraBootstrapProfileR\tbootstrap\x12N\n" +
 	"\x13device_tls_identity\x18\n" +
 	" \x01(\v2\x1e.shale.CameraDeviceTLSIdentityR\x11deviceTlsIdentity\x12)\n" +
-	"\x10tls_verification\x18\v \x01(\tR\x0ftlsVerification\"\xa5\x04\n" +
+	"\x10tls_verification\x18\v \x01(\tR\x0ftlsVerification\"\xad\x04\n" +
 	"\x14CameraJobObservation\x129\n" +
 	"\teffective\x18\x01 \x01(\v2\x1b.shale.CameraCaptureProfileR\teffective\x126\n" +
 	"\bverified\x18\x02 \x01(\v2\x1a.shale.CameraMediaEvidenceR\bverified\x120\n" +
 	"\bwarnings\x18\x03 \x03(\v2\x14.shale.CameraWarningR\bwarnings\x12\x12\n" +
 	"\x04code\x18\x04 \x01(\tR\x04code\x12.\n" +
-	"\x13live_decoded_frames\x18\x05 \x01(\x03R\x11liveDecodedFrames\x12I\n" +
-	"\x13live_first_frame_at\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x10liveFirstFrameAt\x12G\n" +
-	"\x12live_last_frame_at\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x0fliveLastFrameAt\x12)\n" +
+	"\x13live_decoded_frames\x18\x05 \x01(\x03R\x11liveDecodedFrames\x12M\n" +
+	"\x15date_live_first_frame\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateLiveFirstFrame\x12K\n" +
+	"\x14date_live_last_frame\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x11dateLiveLastFrame\x12)\n" +
 	"\x10applied_revision\x18\b \x01(\x03R\x0fappliedRevision\x127\n" +
 	"\bprogress\x18\t \x01(\v2\x1b.shale.CameraProvisionStateR\bprogress\x12,\n" +
 	"\x12live_capture_epoch\x18\n" +
@@ -6405,7 +6401,7 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\n" +
 	"assignment\x1a\b\n" +
 	"\x06device\x1a\b\n" +
-	"\x06source 2(\xf4\x03:\x00\"\xae\f\n" +
+	"\x06source 2(\xf4\x03:\x00\"\xb7\f\n" +
 	"\tCameraJob\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -6426,8 +6422,8 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\x10lease_generation\x18\x10 \x01(\x03R\x0fleaseGeneration\x123\n" +
 	"\x15assignment_generation\x18\x11 \x01(\x03R\x14assignmentGeneration\x12)\n" +
 	"\vlease_owner\x18\x12 \x01(\fB\b\xea\x82\x16\x04\x10@8\x01R\n" +
-	"leaseOwner\x12G\n" +
-	"\rlease_expires\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\fleaseExpires\x126\n" +
+	"leaseOwner\x12P\n" +
+	"\x12date_lease_expired\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x10dateLeaseExpired\x126\n" +
 	"\x06inputs\x18\x14 \x01(\v2\x16.shale.CameraJobInputsB\x06\xea\x82\x16\x02@\x01R\x06inputs\x127\n" +
 	"\bobserved\x18\x15 \x01(\v2\x1b.shale.CameraJobObservationR\bobserved\x12-\n" +
 	"\x12published_revision\x18\x16 \x01(\x03R\x11publishedRevision\x12I\n" +
@@ -6551,23 +6547,23 @@ var file_shale_camera_proto_depIdxs = []int32{
 	1,   // 23: shale.CameraCaptureSpec.credential:type_name -> shale.CameraCredentialReference
 	28,  // 24: shale.CameraCaptureSpec.labels:type_name -> shale.CameraCaptureSpec.LabelsEntry
 	9,   // 25: shale.CameraRuntimeMedia.profile:type_name -> shale.CameraCaptureProfile
-	35,  // 26: shale.CameraRuntimeMedia.first_media_at:type_name -> google.protobuf.Timestamp
-	35,  // 27: shale.CameraRuntimeMedia.last_media_at:type_name -> google.protobuf.Timestamp
+	35,  // 26: shale.CameraRuntimeMedia.date_first_media:type_name -> google.protobuf.Timestamp
+	35,  // 27: shale.CameraRuntimeMedia.date_last_media:type_name -> google.protobuf.Timestamp
 	11,  // 28: shale.CameraApplication.target:type_name -> shale.CameraApplyTarget
 	35,  // 29: shale.CameraApplication.date_started:type_name -> google.protobuf.Timestamp
 	35,  // 30: shale.CameraApplication.date_applied:type_name -> google.protobuf.Timestamp
 	12,  // 31: shale.CameraApplication.media:type_name -> shale.CameraRuntimeMedia
 	1,   // 32: shale.CameraApplication.used_credential:type_name -> shale.CameraCredentialReference
 	37,  // 33: shale.CameraApplication.segment_profile:type_name -> shale.SegmentProfile
-	35,  // 34: shale.CameraApplication.drain_cutoff:type_name -> google.protobuf.Timestamp
-	35,  // 35: shale.CameraApplication.drain_deadline:type_name -> google.protobuf.Timestamp
+	35,  // 34: shale.CameraApplication.date_drain_cutoff:type_name -> google.protobuf.Timestamp
+	35,  // 35: shale.CameraApplication.date_drain_deadline:type_name -> google.protobuf.Timestamp
 	13,  // 36: shale.CameraApplyState.starting:type_name -> shale.CameraApplication
 	13,  // 37: shale.CameraApplyState.applied:type_name -> shale.CameraApplication
-	35,  // 38: shale.CameraObservedEndpoint.observed_at:type_name -> google.protobuf.Timestamp
-	35,  // 39: shale.CameraEnrollmentObservation.observed_at:type_name -> google.protobuf.Timestamp
-	35,  // 40: shale.CameraClockObservation.observed_at:type_name -> google.protobuf.Timestamp
+	35,  // 38: shale.CameraObservedEndpoint.date_observed:type_name -> google.protobuf.Timestamp
+	35,  // 39: shale.CameraEnrollmentObservation.date_observed:type_name -> google.protobuf.Timestamp
+	35,  // 40: shale.CameraClockObservation.date_observed:type_name -> google.protobuf.Timestamp
 	9,   // 41: shale.CameraMediaEvidence.profile:type_name -> shale.CameraCaptureProfile
-	35,  // 42: shale.CameraMediaEvidence.observed_at:type_name -> google.protobuf.Timestamp
+	35,  // 42: shale.CameraMediaEvidence.date_observed:type_name -> google.protobuf.Timestamp
 	2,   // 43: shale.CameraJobInputs.policy:type_name -> shale.CameraRevisionReference
 	2,   // 44: shale.CameraJobInputs.preset:type_name -> shale.CameraRevisionReference
 	9,   // 45: shale.CameraJobInputs.desired:type_name -> shale.CameraCaptureProfile
@@ -6580,8 +6576,8 @@ var file_shale_camera_proto_depIdxs = []int32{
 	9,   // 52: shale.CameraJobObservation.effective:type_name -> shale.CameraCaptureProfile
 	19,  // 53: shale.CameraJobObservation.verified:type_name -> shale.CameraMediaEvidence
 	20,  // 54: shale.CameraJobObservation.warnings:type_name -> shale.CameraWarning
-	35,  // 55: shale.CameraJobObservation.live_first_frame_at:type_name -> google.protobuf.Timestamp
-	35,  // 56: shale.CameraJobObservation.live_last_frame_at:type_name -> google.protobuf.Timestamp
+	35,  // 55: shale.CameraJobObservation.date_live_first_frame:type_name -> google.protobuf.Timestamp
+	35,  // 56: shale.CameraJobObservation.date_live_last_frame:type_name -> google.protobuf.Timestamp
 	39,  // 57: shale.CameraJobObservation.progress:type_name -> shale.CameraProvisionState
 	40,  // 58: shale.CameraNetwork.tenant:type_name -> shale.Tenant
 	41,  // 59: shale.CameraNetwork.site:type_name -> shale.Site
@@ -6632,7 +6628,7 @@ var file_shale_camera_proto_depIdxs = []int32{
 	26,  // 104: shale.CameraJob.binding:type_name -> shale.CameraBinding
 	25,  // 105: shale.CameraJob.assignment:type_name -> shale.CameraAssignment
 	0,   // 106: shale.CameraJob.stage:type_name -> shale.CameraJobStage
-	35,  // 107: shale.CameraJob.lease_expires:type_name -> google.protobuf.Timestamp
+	35,  // 107: shale.CameraJob.date_lease_expired:type_name -> google.protobuf.Timestamp
 	21,  // 108: shale.CameraJob.inputs:type_name -> shale.CameraJobInputs
 	22,  // 109: shale.CameraJob.observed:type_name -> shale.CameraJobObservation
 	35,  // 110: shale.CameraJob.date_published:type_name -> google.protobuf.Timestamp

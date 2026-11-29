@@ -57,8 +57,8 @@ message DelegationAddRequest {
   bool recordings = 16 [features.field_presence = IMPLICIT];
   repeated bytes sets = 17;
   repeated bytes sources = 18;
-  google.protobuf.Timestamp recordings_from = 19;
-  google.protobuf.Timestamp recordings_to = 20;
+  google.protobuf.Timestamp date_recordings_from = 19;
+  google.protobuf.Timestamp date_recordings_to = 20;
   google.protobuf.Timestamp date_ended = 21;
   google.protobuf.Timestamp date_revoked = 22;
   google.protobuf.Timestamp date_used = 23;
@@ -87,8 +87,8 @@ message DelegationSelect {
   bool recordings = 16;
   bool sets = 17;
   bool sources = 18;
-  bool recordings_from = 19;
-  bool recordings_to = 20;
+  bool date_recordings_from = 19;
+  bool date_recordings_to = 20;
   bool date_ended = 21;
   bool date_revoked = 22;
   bool date_used = 23;
@@ -139,8 +139,8 @@ message DelegationStartRequest {
   repeated SetRef sets = 4;
   repeated SourceRef sources = 5;
   // Recordings from and to these times; unset is without that bound.
-  google.protobuf.Timestamp recordings_from = 6;
-  google.protobuf.Timestamp recordings_to = 7;
+  google.protobuf.Timestamp date_recordings_from = 6;
+  google.protobuf.Timestamp date_recordings_to = 7;
   // When the app wants it to end, at most `delegation_max_ttl` from now;
   // unset is that.
   google.protobuf.Timestamp date_ended = 8;

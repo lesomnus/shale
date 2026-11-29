@@ -4091,8 +4091,8 @@ type LaminaRescheduleRequest struct {
 	xxx_hidden_Ref         *LaminaRef             `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Set         *SetRef                `protobuf:"bytes,2,opt,name=set"`
 	xxx_hidden_Source      *SourceRef             `protobuf:"bytes,3,opt,name=source"`
-	xxx_hidden_From        *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=from"`
-	xxx_hidden_To          *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=to"`
+	xxx_hidden_DateFrom    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_from,json=dateFrom"`
+	xxx_hidden_DateTo      *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_to,json=dateTo"`
 	xxx_hidden_DateExpired *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateDeleted *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_deleted,json=dateDeleted"`
 	xxx_hidden_DeleteNow   bool                   `protobuf:"varint,8,opt,name=delete_now,json=deleteNow"`
@@ -4147,16 +4147,16 @@ func (x *LaminaRescheduleRequest) GetSource() *SourceRef {
 	return nil
 }
 
-func (x *LaminaRescheduleRequest) GetFrom() *timestamppb.Timestamp {
+func (x *LaminaRescheduleRequest) GetDateFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_From
+		return x.xxx_hidden_DateFrom
 	}
 	return nil
 }
 
-func (x *LaminaRescheduleRequest) GetTo() *timestamppb.Timestamp {
+func (x *LaminaRescheduleRequest) GetDateTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_To
+		return x.xxx_hidden_DateTo
 	}
 	return nil
 }
@@ -4201,12 +4201,12 @@ func (x *LaminaRescheduleRequest) SetSource(v *SourceRef) {
 	x.xxx_hidden_Source = v
 }
 
-func (x *LaminaRescheduleRequest) SetFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_From = v
+func (x *LaminaRescheduleRequest) SetDateFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateFrom = v
 }
 
-func (x *LaminaRescheduleRequest) SetTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_To = v
+func (x *LaminaRescheduleRequest) SetDateTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateTo = v
 }
 
 func (x *LaminaRescheduleRequest) SetDateExpired(v *timestamppb.Timestamp) {
@@ -4246,18 +4246,18 @@ func (x *LaminaRescheduleRequest) HasSource() bool {
 	return x.xxx_hidden_Source != nil
 }
 
-func (x *LaminaRescheduleRequest) HasFrom() bool {
+func (x *LaminaRescheduleRequest) HasDateFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_From != nil
+	return x.xxx_hidden_DateFrom != nil
 }
 
-func (x *LaminaRescheduleRequest) HasTo() bool {
+func (x *LaminaRescheduleRequest) HasDateTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_To != nil
+	return x.xxx_hidden_DateTo != nil
 }
 
 func (x *LaminaRescheduleRequest) HasDateExpired() bool {
@@ -4286,12 +4286,12 @@ func (x *LaminaRescheduleRequest) ClearSource() {
 	x.xxx_hidden_Source = nil
 }
 
-func (x *LaminaRescheduleRequest) ClearFrom() {
-	x.xxx_hidden_From = nil
+func (x *LaminaRescheduleRequest) ClearDateFrom() {
+	x.xxx_hidden_DateFrom = nil
 }
 
-func (x *LaminaRescheduleRequest) ClearTo() {
-	x.xxx_hidden_To = nil
+func (x *LaminaRescheduleRequest) ClearDateTo() {
+	x.xxx_hidden_DateTo = nil
 }
 
 func (x *LaminaRescheduleRequest) ClearDateExpired() {
@@ -4306,11 +4306,11 @@ type LaminaRescheduleRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Exactly one of ref, set, or source; set and source take the time range.
-	Ref    *LaminaRef
-	Set    *SetRef
-	Source *SourceRef
-	From   *timestamppb.Timestamp
-	To     *timestamppb.Timestamp
+	Ref      *LaminaRef
+	Set      *SetRef
+	Source   *SourceRef
+	DateFrom *timestamppb.Timestamp
+	DateTo   *timestamppb.Timestamp
 	// New dates; an absent one is left as it is. delete_now sets both to now.
 	DateExpired *timestamppb.Timestamp
 	DateDeleted *timestamppb.Timestamp
@@ -4325,8 +4325,8 @@ func (b0 LaminaRescheduleRequest_builder) Build() *LaminaRescheduleRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Set = b.Set
 	x.xxx_hidden_Source = b.Source
-	x.xxx_hidden_From = b.From
-	x.xxx_hidden_To = b.To
+	x.xxx_hidden_DateFrom = b.DateFrom
+	x.xxx_hidden_DateTo = b.DateTo
 	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateDeleted = b.DateDeleted
 	x.xxx_hidden_DeleteNow = b.DeleteNow
@@ -4409,15 +4409,15 @@ func (b0 LaminaRescheduleResponse_builder) Build() *LaminaRescheduleResponse {
 }
 
 type LaminaTimelineRequest struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Set    *SetRef                `protobuf:"bytes,1,opt,name=set"`
-	xxx_hidden_Source *SourceRef             `protobuf:"bytes,2,opt,name=source"`
-	xxx_hidden_From   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=from"`
-	xxx_hidden_To     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=to"`
-	xxx_hidden_Size   int32                  `protobuf:"varint,5,opt,name=size"`
-	xxx_hidden_After  string                 `protobuf:"bytes,6,opt,name=after"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Set      *SetRef                `protobuf:"bytes,1,opt,name=set"`
+	xxx_hidden_Source   *SourceRef             `protobuf:"bytes,2,opt,name=source"`
+	xxx_hidden_DateFrom *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_from,json=dateFrom"`
+	xxx_hidden_DateTo   *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_to,json=dateTo"`
+	xxx_hidden_Size     int32                  `protobuf:"varint,5,opt,name=size"`
+	xxx_hidden_After    string                 `protobuf:"bytes,6,opt,name=after"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *LaminaTimelineRequest) Reset() {
@@ -4459,16 +4459,16 @@ func (x *LaminaTimelineRequest) GetSource() *SourceRef {
 	return nil
 }
 
-func (x *LaminaTimelineRequest) GetFrom() *timestamppb.Timestamp {
+func (x *LaminaTimelineRequest) GetDateFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_From
+		return x.xxx_hidden_DateFrom
 	}
 	return nil
 }
 
-func (x *LaminaTimelineRequest) GetTo() *timestamppb.Timestamp {
+func (x *LaminaTimelineRequest) GetDateTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_To
+		return x.xxx_hidden_DateTo
 	}
 	return nil
 }
@@ -4495,12 +4495,12 @@ func (x *LaminaTimelineRequest) SetSource(v *SourceRef) {
 	x.xxx_hidden_Source = v
 }
 
-func (x *LaminaTimelineRequest) SetFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_From = v
+func (x *LaminaTimelineRequest) SetDateFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateFrom = v
 }
 
-func (x *LaminaTimelineRequest) SetTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_To = v
+func (x *LaminaTimelineRequest) SetDateTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateTo = v
 }
 
 func (x *LaminaTimelineRequest) SetSize(v int32) {
@@ -4525,18 +4525,18 @@ func (x *LaminaTimelineRequest) HasSource() bool {
 	return x.xxx_hidden_Source != nil
 }
 
-func (x *LaminaTimelineRequest) HasFrom() bool {
+func (x *LaminaTimelineRequest) HasDateFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_From != nil
+	return x.xxx_hidden_DateFrom != nil
 }
 
-func (x *LaminaTimelineRequest) HasTo() bool {
+func (x *LaminaTimelineRequest) HasDateTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_To != nil
+	return x.xxx_hidden_DateTo != nil
 }
 
 func (x *LaminaTimelineRequest) ClearSet() {
@@ -4547,22 +4547,22 @@ func (x *LaminaTimelineRequest) ClearSource() {
 	x.xxx_hidden_Source = nil
 }
 
-func (x *LaminaTimelineRequest) ClearFrom() {
-	x.xxx_hidden_From = nil
+func (x *LaminaTimelineRequest) ClearDateFrom() {
+	x.xxx_hidden_DateFrom = nil
 }
 
-func (x *LaminaTimelineRequest) ClearTo() {
-	x.xxx_hidden_To = nil
+func (x *LaminaTimelineRequest) ClearDateTo() {
+	x.xxx_hidden_DateTo = nil
 }
 
 type LaminaTimelineRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Exactly one of set or source.
-	Set    *SetRef
-	Source *SourceRef
-	From   *timestamppb.Timestamp
-	To     *timestamppb.Timestamp
+	Set      *SetRef
+	Source   *SourceRef
+	DateFrom *timestamppb.Timestamp
+	DateTo   *timestamppb.Timestamp
 	// At most timeline_page laminae per answer.
 	Size  int32
 	After string
@@ -4574,8 +4574,8 @@ func (b0 LaminaTimelineRequest_builder) Build() *LaminaTimelineRequest {
 	_, _ = b, x
 	x.xxx_hidden_Set = b.Set
 	x.xxx_hidden_Source = b.Source
-	x.xxx_hidden_From = b.From
-	x.xxx_hidden_To = b.To
+	x.xxx_hidden_DateFrom = b.DateFrom
+	x.xxx_hidden_DateTo = b.DateTo
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	return m0
@@ -5029,12 +5029,12 @@ func (b0 TimelineLamina_builder) Build() *TimelineLamina {
 }
 
 type TimelineGap struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_From   *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=from"`
-	xxx_hidden_To     *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=to"`
-	xxx_hidden_Reason GapReason              `protobuf:"varint,3,opt,name=reason,enum=shale.GapReason"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_DateFrom *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=date_from,json=dateFrom"`
+	xxx_hidden_DateTo   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_to,json=dateTo"`
+	xxx_hidden_Reason   GapReason              `protobuf:"varint,3,opt,name=reason,enum=shale.GapReason"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *TimelineGap) Reset() {
@@ -5062,16 +5062,16 @@ func (x *TimelineGap) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *TimelineGap) GetFrom() *timestamppb.Timestamp {
+func (x *TimelineGap) GetDateFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_From
+		return x.xxx_hidden_DateFrom
 	}
 	return nil
 }
 
-func (x *TimelineGap) GetTo() *timestamppb.Timestamp {
+func (x *TimelineGap) GetDateTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_To
+		return x.xxx_hidden_DateTo
 	}
 	return nil
 }
@@ -5083,65 +5083,65 @@ func (x *TimelineGap) GetReason() GapReason {
 	return GapReason_GAP_REASON_UNSPECIFIED
 }
 
-func (x *TimelineGap) SetFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_From = v
+func (x *TimelineGap) SetDateFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateFrom = v
 }
 
-func (x *TimelineGap) SetTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_To = v
+func (x *TimelineGap) SetDateTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateTo = v
 }
 
 func (x *TimelineGap) SetReason(v GapReason) {
 	x.xxx_hidden_Reason = v
 }
 
-func (x *TimelineGap) HasFrom() bool {
+func (x *TimelineGap) HasDateFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_From != nil
+	return x.xxx_hidden_DateFrom != nil
 }
 
-func (x *TimelineGap) HasTo() bool {
+func (x *TimelineGap) HasDateTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_To != nil
+	return x.xxx_hidden_DateTo != nil
 }
 
-func (x *TimelineGap) ClearFrom() {
-	x.xxx_hidden_From = nil
+func (x *TimelineGap) ClearDateFrom() {
+	x.xxx_hidden_DateFrom = nil
 }
 
-func (x *TimelineGap) ClearTo() {
-	x.xxx_hidden_To = nil
+func (x *TimelineGap) ClearDateTo() {
+	x.xxx_hidden_DateTo = nil
 }
 
 type TimelineGap_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	From   *timestamppb.Timestamp
-	To     *timestamppb.Timestamp
-	Reason GapReason
+	DateFrom *timestamppb.Timestamp
+	DateTo   *timestamppb.Timestamp
+	Reason   GapReason
 }
 
 func (b0 TimelineGap_builder) Build() *TimelineGap {
 	m0 := &TimelineGap{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_From = b.From
-	x.xxx_hidden_To = b.To
+	x.xxx_hidden_DateFrom = b.DateFrom
+	x.xxx_hidden_DateTo = b.DateTo
 	x.xxx_hidden_Reason = b.Reason
 	return m0
 }
 
 type LaminaExportRequest struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Source *SourceRef             `protobuf:"bytes,1,opt,name=source"`
-	xxx_hidden_From   *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=from"`
-	xxx_hidden_To     *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=to"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Source   *SourceRef             `protobuf:"bytes,1,opt,name=source"`
+	xxx_hidden_DateFrom *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_from,json=dateFrom"`
+	xxx_hidden_DateTo   *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_to,json=dateTo"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *LaminaExportRequest) Reset() {
@@ -5176,16 +5176,16 @@ func (x *LaminaExportRequest) GetSource() *SourceRef {
 	return nil
 }
 
-func (x *LaminaExportRequest) GetFrom() *timestamppb.Timestamp {
+func (x *LaminaExportRequest) GetDateFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_From
+		return x.xxx_hidden_DateFrom
 	}
 	return nil
 }
 
-func (x *LaminaExportRequest) GetTo() *timestamppb.Timestamp {
+func (x *LaminaExportRequest) GetDateTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_To
+		return x.xxx_hidden_DateTo
 	}
 	return nil
 }
@@ -5194,12 +5194,12 @@ func (x *LaminaExportRequest) SetSource(v *SourceRef) {
 	x.xxx_hidden_Source = v
 }
 
-func (x *LaminaExportRequest) SetFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_From = v
+func (x *LaminaExportRequest) SetDateFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateFrom = v
 }
 
-func (x *LaminaExportRequest) SetTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_To = v
+func (x *LaminaExportRequest) SetDateTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateTo = v
 }
 
 func (x *LaminaExportRequest) HasSource() bool {
@@ -5209,38 +5209,38 @@ func (x *LaminaExportRequest) HasSource() bool {
 	return x.xxx_hidden_Source != nil
 }
 
-func (x *LaminaExportRequest) HasFrom() bool {
+func (x *LaminaExportRequest) HasDateFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_From != nil
+	return x.xxx_hidden_DateFrom != nil
 }
 
-func (x *LaminaExportRequest) HasTo() bool {
+func (x *LaminaExportRequest) HasDateTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_To != nil
+	return x.xxx_hidden_DateTo != nil
 }
 
 func (x *LaminaExportRequest) ClearSource() {
 	x.xxx_hidden_Source = nil
 }
 
-func (x *LaminaExportRequest) ClearFrom() {
-	x.xxx_hidden_From = nil
+func (x *LaminaExportRequest) ClearDateFrom() {
+	x.xxx_hidden_DateFrom = nil
 }
 
-func (x *LaminaExportRequest) ClearTo() {
-	x.xxx_hidden_To = nil
+func (x *LaminaExportRequest) ClearDateTo() {
+	x.xxx_hidden_DateTo = nil
 }
 
 type LaminaExportRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Source *SourceRef
-	From   *timestamppb.Timestamp
-	To     *timestamppb.Timestamp
+	Source   *SourceRef
+	DateFrom *timestamppb.Timestamp
+	DateTo   *timestamppb.Timestamp
 }
 
 func (b0 LaminaExportRequest_builder) Build() *LaminaExportRequest {
@@ -5248,8 +5248,8 @@ func (b0 LaminaExportRequest_builder) Build() *LaminaExportRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Source = b.Source
-	x.xxx_hidden_From = b.From
-	x.xxx_hidden_To = b.To
+	x.xxx_hidden_DateFrom = b.DateFrom
+	x.xxx_hidden_DateTo = b.DateTo
 	return m0
 }
 
@@ -7087,13 +7087,13 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x129\n" +
 	"\n" +
 	"date_ended\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tdateEnded\x126\n" +
-	"\x06reason\x18\x03 \x01(\x0e2\x17.shale.LaminaSkipReasonB\x05\xaa\x01\x02\b\x02R\x06reason\"\xa7\x03\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x17.shale.LaminaSkipReasonB\x05\xaa\x01\x02\b\x02R\x06reason\"\xb9\x03\n" +
 	"\x17LaminaRescheduleRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x12\x1f\n" +
 	"\x03set\x18\x02 \x01(\v2\r.shale.SetRefR\x03set\x12(\n" +
-	"\x06source\x18\x03 \x01(\v2\x10.shale.SourceRefR\x06source\x12.\n" +
-	"\x04from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12=\n" +
+	"\x06source\x18\x03 \x01(\v2\x10.shale.SourceRefR\x06source\x127\n" +
+	"\tdate_from\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bdateFrom\x123\n" +
+	"\adate_to\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x06dateTo\x12=\n" +
 	"\fdate_expired\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12=\n" +
 	"\fdate_deleted\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateDeleted\x12$\n" +
 	"\n" +
@@ -7101,12 +7101,12 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x06reason\x18\t \x01(\tB\x05\xaa\x01\x02\b\x02R\x06reason\"`\n" +
 	"\x18LaminaRescheduleResponse\x12\x1f\n" +
 	"\achanged\x18\x01 \x01(\x03B\x05\xaa\x01\x02\b\x02R\achanged\x12#\n" +
-	"\tremaining\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\tremaining\"\xf6\x01\n" +
+	"\tremaining\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\tremaining\"\x88\x02\n" +
 	"\x15LaminaTimelineRequest\x12\x1f\n" +
 	"\x03set\x18\x01 \x01(\v2\r.shale.SetRefR\x03set\x12(\n" +
-	"\x06source\x18\x02 \x01(\v2\x10.shale.SourceRefR\x06source\x12.\n" +
-	"\x04from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12\x19\n" +
+	"\x06source\x18\x02 \x01(\v2\x10.shale.SourceRefR\x06source\x127\n" +
+	"\tdate_from\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\bdateFrom\x123\n" +
+	"\adate_to\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06dateTo\x12\x19\n" +
 	"\x04size\x18\x05 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\"d\n" +
 	"\x16LaminaTimelineResponse\x12/\n" +
@@ -7135,15 +7135,15 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	" \x03(\v2\x0f.shale.EndpointR\tendpoints\x12\x17\n" +
 	"\x03url\x18\v \x01(\tB\x05\xaa\x01\x02\b\x02R\x03url\x12\x1b\n" +
 	"\x05token\x18\f \x01(\tB\x05\xaa\x01\x02\b\x02R\x05token\x12H\n" +
-	"\x12date_token_expired\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x10dateTokenExpired\"\x9a\x01\n" +
-	"\vTimelineGap\x12.\n" +
-	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12/\n" +
-	"\x06reason\x18\x03 \x01(\x0e2\x10.shale.GapReasonB\x05\xaa\x01\x02\b\x02R\x06reason\"\x9b\x01\n" +
+	"\x12date_token_expired\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x10dateTokenExpired\"\xac\x01\n" +
+	"\vTimelineGap\x127\n" +
+	"\tdate_from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\bdateFrom\x123\n" +
+	"\adate_to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x06dateTo\x12/\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x10.shale.GapReasonB\x05\xaa\x01\x02\b\x02R\x06reason\"\xad\x01\n" +
 	"\x13LaminaExportRequest\x12(\n" +
-	"\x06source\x18\x01 \x01(\v2\x10.shale.SourceRefR\x06source\x12.\n" +
-	"\x04from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
-	"\x02to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"n\n" +
+	"\x06source\x18\x01 \x01(\v2\x10.shale.SourceRefR\x06source\x127\n" +
+	"\tdate_from\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\bdateFrom\x123\n" +
+	"\adate_to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x06dateTo\"n\n" +
 	"\x14LaminaExportResponse\x12\x17\n" +
 	"\x03url\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x03url\x12=\n" +
 	"\fdate_expired\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\"\xa5\x04\n" +
@@ -7370,14 +7370,14 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	4,   // 58: shale.LaminaRescheduleRequest.ref:type_name -> shale.LaminaRef
 	40,  // 59: shale.LaminaRescheduleRequest.set:type_name -> shale.SetRef
 	41,  // 60: shale.LaminaRescheduleRequest.source:type_name -> shale.SourceRef
-	44,  // 61: shale.LaminaRescheduleRequest.from:type_name -> google.protobuf.Timestamp
-	44,  // 62: shale.LaminaRescheduleRequest.to:type_name -> google.protobuf.Timestamp
+	44,  // 61: shale.LaminaRescheduleRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 62: shale.LaminaRescheduleRequest.date_to:type_name -> google.protobuf.Timestamp
 	44,  // 63: shale.LaminaRescheduleRequest.date_expired:type_name -> google.protobuf.Timestamp
 	44,  // 64: shale.LaminaRescheduleRequest.date_deleted:type_name -> google.protobuf.Timestamp
 	40,  // 65: shale.LaminaTimelineRequest.set:type_name -> shale.SetRef
 	41,  // 66: shale.LaminaTimelineRequest.source:type_name -> shale.SourceRef
-	44,  // 67: shale.LaminaTimelineRequest.from:type_name -> google.protobuf.Timestamp
-	44,  // 68: shale.LaminaTimelineRequest.to:type_name -> google.protobuf.Timestamp
+	44,  // 67: shale.LaminaTimelineRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 68: shale.LaminaTimelineRequest.date_to:type_name -> google.protobuf.Timestamp
 	25,  // 69: shale.LaminaTimelineResponse.sources:type_name -> shale.TimelineSource
 	26,  // 70: shale.TimelineSource.laminae:type_name -> shale.TimelineLamina
 	27,  // 71: shale.TimelineSource.gaps:type_name -> shale.TimelineGap
@@ -7386,12 +7386,12 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	0,   // 74: shale.TimelineLamina.state:type_name -> shale.ReadState
 	54,  // 75: shale.TimelineLamina.endpoints:type_name -> shale.Endpoint
 	44,  // 76: shale.TimelineLamina.date_token_expired:type_name -> google.protobuf.Timestamp
-	44,  // 77: shale.TimelineGap.from:type_name -> google.protobuf.Timestamp
-	44,  // 78: shale.TimelineGap.to:type_name -> google.protobuf.Timestamp
+	44,  // 77: shale.TimelineGap.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 78: shale.TimelineGap.date_to:type_name -> google.protobuf.Timestamp
 	1,   // 79: shale.TimelineGap.reason:type_name -> shale.GapReason
 	41,  // 80: shale.LaminaExportRequest.source:type_name -> shale.SourceRef
-	44,  // 81: shale.LaminaExportRequest.from:type_name -> google.protobuf.Timestamp
-	44,  // 82: shale.LaminaExportRequest.to:type_name -> google.protobuf.Timestamp
+	44,  // 81: shale.LaminaExportRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 82: shale.LaminaExportRequest.date_to:type_name -> google.protobuf.Timestamp
 	44,  // 83: shale.LaminaExportResponse.date_expired:type_name -> google.protobuf.Timestamp
 	38,  // 84: shale.AttemptAddRequest.tenant:type_name -> shale.TenantRef
 	39,  // 85: shale.AttemptAddRequest.site:type_name -> shale.SiteRef

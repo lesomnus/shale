@@ -58,7 +58,7 @@ func (s Core) cameraSourceReports(ctx context.Context, p *api.Producer, reports 
 			known := append([]*api.CameraApplication{b.GetStartingApplication()}, b.GetPreviousApplications()...)
 			retired := false
 			for _, app := range known {
-				if app.GetCaptureEpoch() == report.GetCaptureEpoch() && bytes.Equal(app.GetProducerId(), a.GetProducer().GetId()) && app.GetDrainDeadline() != nil && app.GetDrainDeadline().AsTime().After(s.d.now()) {
+				if app.GetCaptureEpoch() == report.GetCaptureEpoch() && bytes.Equal(app.GetProducerId(), a.GetProducer().GetId()) && app.GetDateDrainDeadline() != nil && app.GetDateDrainDeadline().AsTime().After(s.d.now()) {
 					retired = true
 					break
 				}

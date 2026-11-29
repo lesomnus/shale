@@ -150,7 +150,7 @@ func TestDelegatedViewing(t *testing.T) {
 
 	// What the handle is not for.
 	_, err = ds.Timeline(as(rd), api.DelegationTimelineRequest_builder{Handle: started.GetHandle(), Timeline: api.LaminaTimelineRequest_builder{
-		Set: byId, From: timestamppb.New(time.Now().Add(-time.Hour)), To: timestamppb.Now(),
+		Set: byId, DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.Now(),
 	}.Build()}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "live only")
 	_, err = start(rd, personToken(bob.Id.String(), portalClient, shaleApi), false, true)

@@ -37,11 +37,11 @@ func (Delegation) Fields() []ent.Field {
 		field.Json("sources", [][]byte{}).
 			Immutable().
 			Optional(),
-		field.Time("recordings_from").
+		field.Time("date_recordings_from").
 			Nillable().
 			Immutable().
 			Optional(),
-		field.Time("recordings_to").
+		field.Time("date_recordings_to").
 			Nillable().
 			Immutable().
 			Optional(),

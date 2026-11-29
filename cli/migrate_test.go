@@ -18,9 +18,11 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/lesomnus/payday/config"
 
+	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/ent"
 	entmigrate "github.com/lesomnus/shale/internal/ent/migrate"
@@ -94,34 +96,55 @@ func TestMigrateMovesAnIndexWhoseColumnsChanged(t *testing.T) {
 // #358 renamed: `date_expires`, `date_cert_expires`, `date_ends`.
 var oldMoment = regexp.MustCompile(`^date_(\w+_)?(expires|ends|lapses)$`)
 
+// isMomentName is payday's rule for the name of a column that holds a
+// moment: `date_` and its event, and not in the present tense. #360
+// renamed the columns that held one under another name.
+func isMomentName(name string) bool {
+	return strings.HasPrefix(name, "date_") && !oldMoment.MatchString(name)
+}
+
 // TestRenamedColumns holds the columns Migrate carries to the schema: each
 // is taken to a column this build declares on its table, from a name it
-// does not declare. And no column this schema declares is named for its
-// moment in the present tense, so a later one in that manner fails here.
+// does not declare and the rule refuses. And every column of a time this
+// schema declares is named by the rule, so that a later one written to
+// another habit, which this list would have to name, fails here.
 func TestRenamedColumns(t *testing.T) {
 	declared := map[string]map[string]bool{}
 	for _, tb := range entmigrate.Tables {
 		declared[tb.Name] = map[string]bool{}
 		for _, c := range tb.Columns {
 			declared[tb.Name][c.Name] = true
-			require.False(t, oldMoment.MatchString(c.Name), "%s.%s is a moment in the present tense; name it for its event in the past tense", tb.Name, c.Name)
+			if c.Type == field.TypeTime {
+				require.True(t, isMomentName(c.Name), "%s.%s holds a moment; name it date_ and its event in the past tense", tb.Name, c.Name)
+			}
 		}
 	}
 	for _, v := range renamed {
 		require.True(t, declared[v.Table][v.To], "%s.%s is no column this schema declares", v.Table, v.To)
 		require.False(t, declared[v.Table][v.From], "%s.%s is a column this schema declares", v.Table, v.From)
-		require.True(t, oldMoment.MatchString(v.From), "%s.%s is not of the manner the test above refuses", v.Table, v.From)
+		require.False(t, isMomentName(v.From), "%s.%s is a name the test above takes", v.Table, v.From)
 	}
 }
 
 // TestRenamedColumnsGoBack holds the operations page to the list: §32.6
-// gives the statement that takes each column back, for an operator who
-// returns to the build before.
+// and §32.7, the upgrade notes of the two changes, give the statement that
+// takes each column back, for an operator who returns to the build before.
 func TestRenamedColumnsGoBack(t *testing.T) {
 	b, err := os.ReadFile("../docs/09-operations.md")
 	require.NoError(t, err)
+	section := func(heading string) string {
+		_, after, ok := strings.Cut(string(b), "\n"+heading)
+		require.True(t, ok, "no %s", heading)
+		if i := strings.Index(after, "\n#"); i >= 0 {
+			after = after[:i]
+		}
+		require.NotEmpty(t, after, heading)
+
+		return after
+	}
+	notes := section("### 32.6 ") + section("### 32.7 ")
 	for _, v := range renamed {
-		require.Contains(t, string(b), fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s;", v.Table, v.To, v.From))
+		require.Contains(t, notes, fmt.Sprintf("ALTER TABLE %s RENAME COLUMN %s TO %s;", v.Table, v.To, v.From))
 	}
 }
 
@@ -164,7 +187,12 @@ var pgDb = dbCatalog{
 func shape(t *testing.T, ctx context.Context, s *cmd.Server, c dbCatalog) map[string][]string {
 	t.Helper()
 	out := map[string][]string{}
+	seen := map[string]bool{}
 	for _, v := range renamed {
+		if seen[v.Table] {
+			continue
+		}
+		seen[v.Table] = true
 		rows, err := s.Db.QueryContext(ctx, c.columns, v.Table)
 		require.NoError(t, err)
 		for rows.Next() {
@@ -295,7 +323,9 @@ func newKey(t *testing.T) string {
 // as the columns of `renamed`: each under its old name, and the node's
 // certificate's end both under its old name and under its new one beside
 // it, as a migration run without the rename leaves a table it does not
-// make again. An attempt and a node hold an end in the old column. Migrate
+// make again. An attempt and a node hold an end in the old column, a
+// camera job its lease's end, and a delegation both bounds of its
+// recordings. Migrate
 // takes each column to its new name with what it held, leaves every index
 // the schema declares over it, and changes nothing the second time.
 func requireMigrateCarriesRenamedColumns(t *testing.T, ctx context.Context, s *cmd.Server, c dbCatalog) {
@@ -312,8 +342,12 @@ func requireMigrateCarriesRenamedColumns(t *testing.T, ctx context.Context, s *c
 	attempt := insertRow(t, ctx, s, c, entmigrate.AttemptTable, made)
 	node := made["node"]
 	require.NotEmpty(t, node, "an attempt points at a node")
+	job := insertRow(t, ctx, s, c, entmigrate.CamerajobTable, made)
+	delegation := insertRow(t, ctx, s, c, entmigrate.DelegationTable, made)
 	ends := time.Date(2026, 11, 29, 9, 30, 15, 123456000, time.UTC)
 	certEnds := ends.Add(90 * 24 * time.Hour)
+	leaseEnds := ends.Add(time.Minute)
+	recordingsFrom, recordingsTo := ends.Add(-24*time.Hour), ends.Add(-time.Hour)
 	for _, q := range []struct {
 		sql string
 		at  time.Time
@@ -321,6 +355,9 @@ func requireMigrateCarriesRenamedColumns(t *testing.T, ctx context.Context, s *c
 	}{
 		{`UPDATE "attempt" SET "date_expires" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), ends, attempt},
 		{`UPDATE "node" SET "date_cert_expires" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), certEnds, node},
+		{`UPDATE "camerajob" SET "lease_expires" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), leaseEnds, job},
+		{`UPDATE "delegation" SET "recordings_from" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), recordingsFrom, delegation},
+		{`UPDATE "delegation" SET "recordings_to" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), recordingsTo, delegation},
 	} {
 		r, err := s.Db.ExecContext(ctx, q.sql, q.at, q.key)
 		require.NoError(t, err, q.sql)
@@ -341,6 +378,16 @@ func requireMigrateCarriesRenamedColumns(t *testing.T, ctx context.Context, s *c
 	require.NoError(t, err)
 	require.NotNil(t, n.DateCertExpired, "the node's certificate's end")
 	require.True(t, certEnds.Equal(*n.DateCertExpired), "the node's certificate's end: %s, written %s", *n.DateCertExpired, certEnds)
+	j, err := db.CameraJob.Query().Only(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, j.DateLeaseExpired, "the job's lease's end")
+	require.True(t, leaseEnds.Equal(*j.DateLeaseExpired), "the job's lease's end: %s, written %s", *j.DateLeaseExpired, leaseEnds)
+	dg, err := db.Delegation.Query().Only(ctx)
+	require.NoError(t, err)
+	require.NotNil(t, dg.DateRecordingsFrom, "the delegation's first bound")
+	require.NotNil(t, dg.DateRecordingsTo, "the delegation's last bound")
+	require.True(t, recordingsFrom.Equal(*dg.DateRecordingsFrom), "the delegation's first bound: %s, written %s", *dg.DateRecordingsFrom, recordingsFrom)
+	require.True(t, recordingsTo.Equal(*dg.DateRecordingsTo), "the delegation's last bound: %s, written %s", *dg.DateRecordingsTo, recordingsTo)
 
 	require.NoError(t, Migrate(ctx, s))
 	require.Equal(t, carried, shape(t, ctx, s, c), "the second migration changes nothing")
@@ -380,6 +427,42 @@ func TestMigrateOfThisBuildIsAsItWas(t *testing.T) {
 // oldMember is oldMoment as protobuf's JSON names it: `dateExpires`,
 // `dateProbationEnds`.
 var oldMember = regexp.MustCompile(`^date([A-Z][A-Za-z0-9]*)?(Expires|Ends|Lapses)$`)
+
+// isMomentMember is isMomentName as protobuf's JSON names it: `date`, a
+// word, and not in the present tense.
+func isMomentMember(name string) bool {
+	return regexp.MustCompile(`^date[A-Z]`).MatchString(name) && !oldMember.MatchString(name)
+}
+
+// notMoments are the fields of a time a message may name otherwise, each
+// for what it is for. A version is a row's date_updated handed back to be
+// compared, and is named for that; exp and iat are RFC 7519's registered
+// claims, in a message that keeps that vocabulary's aud beside them.
+var notMoments = map[string]string{
+	"expected_version":                  "a version: the row's date_updated, handed back to be compared",
+	"expected_network_version":          "a version: the network's date_updated, handed back to be compared",
+	"network_version":                   "a version: the network's date_updated, handed back to be compared",
+	string(tokenClaims.Name()) + ".exp": "RFC 7519's registered claim",
+	string(tokenClaims.Name()) + ".iat": "RFC 7519's registered claim",
+}
+
+var tokenClaims = (&api.TokenClaims{}).ProtoReflect().Descriptor()
+
+// requireMomentNamed is that a field of a time is named by the rule, or is
+// one of notMoments.
+func requireMomentNamed(t *testing.T, fd protoreflect.FieldDescriptor, at string) {
+	t.Helper()
+	if fd.Message() == nil || fd.Message().FullName() != "google.protobuf.Timestamp" {
+		return
+	}
+	if _, ok := notMoments[string(fd.Name())]; ok {
+		return
+	}
+	if _, ok := notMoments[string(fd.ContainingMessage().Name())+"."+string(fd.Name())]; ok {
+		return
+	}
+	require.True(t, isMomentMember(fd.JSONName()), "%s holds a moment; name it date_ and its event in the past tense, and list it for rename.Members where a column holds it", at)
+}
 
 // storedMessages is the message each column holds that keeps a message as
 // its protobuf JSON, by table and column, read off the generated entities:
@@ -422,8 +505,9 @@ func storedMessages(t *testing.T) map[string]map[string]protoreflect.MessageDesc
 // with a field of the new name and none of the old: payday's
 // rename.Members finds nothing on a path that names nothing, and says
 // nothing either. And no field of any message a column holds, however
-// deep, is named for its moment in the present tense, so a later one in
-// that manner, which this list would have to name, fails here.
+// deep, holds a moment under a name the rule refuses, so a later one
+// written to another habit, which this list would have to name, fails
+// here.
 func TestRenamedMembers(t *testing.T) {
 	stored := storedMessages(t)
 	declared := map[string]bool{}
@@ -465,7 +549,7 @@ func TestRenamedMembers(t *testing.T) {
 		require.Nil(t, mapped, "%s.%s %v: a map is gone into by *", v.Table, v.Column, v.Path)
 		require.NotNil(t, md.Fields().ByJSONName(v.To), "%s.%s %v: %s has no member %s", v.Table, v.Column, v.Path, md.FullName(), v.To)
 		require.Nil(t, md.Fields().ByJSONName(v.From), "%s.%s %v: %s still has %s", v.Table, v.Column, v.Path, md.FullName(), v.From)
-		require.True(t, oldMember.MatchString(v.From), "%s is not of the manner the walk below refuses", v.From)
+		require.False(t, isMomentMember(v.From), "%s is a name the walk below takes", v.From)
 	}
 
 	var walk func(md protoreflect.MessageDescriptor, at string, seen map[protoreflect.FullName]bool)
@@ -478,7 +562,7 @@ func TestRenamedMembers(t *testing.T) {
 		for i := range fs.Len() {
 			fd := fs.Get(i)
 			path := at + "." + fd.JSONName()
-			require.False(t, oldMember.MatchString(fd.JSONName()), "%s is a moment in the present tense; name it for its event in the past tense, and list it for rename.Members", path)
+			requireMomentNamed(t, fd, path)
 			if fd.IsMap() {
 				fd = fd.MapValue()
 				path += ".*"
@@ -495,18 +579,60 @@ func TestRenamedMembers(t *testing.T) {
 	}
 }
 
+// TestEveryMomentIsADate is the rule over every message of Shale's own,
+// stored or not: its requests and answers, its hosts' messages and what
+// it signs. A field of a time is named date_ and its event in the past
+// tense, but for notMoments. payday's entities, copied in under
+// shale/payday, are payday's to name.
+func TestEveryMomentIsADate(t *testing.T) {
+	n := 0
+	var walk func(ms protoreflect.MessageDescriptors)
+	walk = func(ms protoreflect.MessageDescriptors) {
+		for i := range ms.Len() {
+			md := ms.Get(i)
+			if md.IsMapEntry() {
+				continue
+			}
+			fs := md.Fields()
+			for j := range fs.Len() {
+				n++
+				requireMomentNamed(t, fs.Get(j), string(fs.Get(j).FullName()))
+			}
+			walk(md.Messages())
+		}
+	}
+	files := 0
+	protoregistry.GlobalFiles.RangeFiles(func(fd protoreflect.FileDescriptor) bool {
+		if strings.HasPrefix(fd.Path(), "shale/") && !strings.HasPrefix(fd.Path(), "shale/payday/") {
+			files++
+			walk(fd.Messages())
+		}
+
+		return true
+	})
+	require.NotZero(t, files, "Shale's files are registered")
+	require.NotZero(t, n)
+	require.Equal(t, tokenClaims.ParentFile().Path(), "shale/common.proto")
+}
+
 // requireMigrateCarriesRenamedMembers is a database an earlier build made,
-// as the three columns that hold a message whose members were renamed:
-// rows written by SQL as that build's protojson wrote them, a device's
-// quarantine with both of its ends, and a camera device's factory TLS plan
-// and transport state of two candidates, one with a grant. Migrate takes
-// each member to its new name, and the store reads each end as written;
-// the second time it changes nothing.
+// as columns that hold a message whose members were renamed: rows written
+// by SQL as that build's protojson wrote them, a device's quarantine with
+// the moment it was put there and both of its ends, a camera device's
+// factory TLS plan, transport state of two candidates, one with a grant
+// and an endpoint, its enrolment and clock observations, a camera
+// binding's applied application with its runtime's media, and a camera
+// job's observation with its live frames, its verification and a
+// provisioning run's moments. Migrate takes each member to its new name,
+// and the store reads each moment as written; the second time it changes
+// nothing.
 func requireMigrateCarriesRenamedMembers(t *testing.T, ctx context.Context, s *cmd.Server, c dbCatalog) {
 	require.NoError(t, Migrate(ctx, s))
 	made := map[string]string{}
 	device := insertRow(t, ctx, s, c, entmigrate.DeviceTable, made)
 	camera := insertRow(t, ctx, s, c, entmigrate.CameradeviceTable, made)
+	binding := insertRow(t, ctx, s, c, entmigrate.CamerabindingTable, made)
+	job := insertRow(t, ctx, s, c, entmigrate.CamerajobTable, made)
 
 	at := func(d time.Duration) time.Time {
 		return time.Date(2026, 11, 29, 9, 30, 15, 123456000, time.UTC).Add(d)
@@ -519,7 +645,20 @@ func requireMigrateCarriesRenamedMembers(t *testing.T, ctx context.Context, s *c
 	transport := `{"candidates":[` +
 		`{"id":"c1","state":"pending","dateObserved":"` + stamp(0) + `","dateExpires":"` + stamp(2*time.Minute) + `",` +
 		`"grant":{"candidateId":"c1","endpoint":"https://192.0.2.20:443","dateIssued":"` + stamp(0) + `","dateExpires":"` + stamp(3*time.Minute) + `"}},` +
-		`{"id":"c2","state":"operator_required","code":"key_mismatch","dateObserved":"` + stamp(time.Second) + `","dateExpires":"` + stamp(4*time.Minute) + `"}]}`
+		`{"id":"c2","state":"operator_required","code":"key_mismatch","dateObserved":"` + stamp(time.Second) + `","dateExpires":"` + stamp(4*time.Minute) + `",` +
+		`"endpoints":[{"uri":"rtsp://192.0.2.20/stream","provenance":"discovered","observedAt":"` + stamp(5*time.Second) + `"}]}]}`
+	enrollment := `{"code":"e1","observedAt":"` + stamp(6*time.Second) + `","discoveryId":"d1"}`
+	clock := `{"offsetMs":"-1500","rttMs":"40","mode":"NTP","observedAt":"` + stamp(7*time.Second) + `"}`
+	applied := `{"sequence":"2","captureEpoch":"e","dateStarted":"` + stamp(0) + `","dateApplied":"` + stamp(10*time.Second) + `",` +
+		`"media":{"profile":{"codec":"h264"},"firstMediaAt":"` + stamp(8*time.Second) + `","lastMediaAt":"` + stamp(9*time.Second) + `","frames":"10","keyframes":"1"},` +
+		`"drainCutoff":"` + stamp(11*time.Second) + `","drainDeadline":"` + stamp(12*time.Second) + `"}`
+	observed := `{"code":"ok","liveDecodedFrames":"30","liveFirstFrameAt":"` + stamp(13*time.Second) + `","liveLastFrameAt":"` + stamp(14*time.Second) + `",` +
+		`"verified":{"decoded":true,"observedAt":"` + stamp(15*time.Second) + `"},` +
+		`"progress":{"schemaVersion":1,"stage":"verified","version":"4","createdAt":"` + stamp(0) + `","updatedAt":"` + stamp(16*time.Second) + `",` +
+		`"inspection":{"device":{"id":"d","evidence":{"items":[{"source":"onvif","at":"` + stamp(17*time.Second) + `","authenticated":true}]}},` +
+		`"current":{"firmware":"1.0","observedAt":"` + stamp(18*time.Second) + `"}},` +
+		`"binding":{"bindingId":"b","deployedAt":"` + stamp(19*time.Second) + `","committed":true,"committedAt":"` + stamp(20*time.Second) + `"},` +
+		`"events":{"items":[{"at":"` + stamp(21*time.Second) + `","stage":"verified"}]}}}`
 	for _, q := range []struct {
 		sql string
 		v   string
@@ -528,6 +667,10 @@ func requireMigrateCarriesRenamedMembers(t *testing.T, ctx context.Context, s *c
 		{`UPDATE "device" SET "quarantine" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), quarantine, device},
 		{`UPDATE "cameradevice" SET "factory_tls" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), factory, camera},
 		{`UPDATE "cameradevice" SET "transport" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), transport, camera},
+		{`UPDATE "cameradevice" SET "enrollment" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), enrollment, camera},
+		{`UPDATE "cameradevice" SET "clock" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), clock, camera},
+		{`UPDATE "camerabinding" SET "applied_application" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), applied, binding},
+		{`UPDATE "camerajob" SET "observed" = ` + c.arg(1) + ` WHERE "id" = ` + c.arg(2), observed, job},
 	} {
 		r, err := s.Db.ExecContext(ctx, q.sql, q.v, q.key)
 		require.NoError(t, err, q.sql)
@@ -544,6 +687,7 @@ func requireMigrateCarriesRenamedMembers(t *testing.T, ctx context.Context, s *c
 	require.NotNil(t, q)
 	require.True(t, at(7*24*time.Hour).Equal(q.GetDateProbationEnded().AsTime()), "the probation's end: %v", q.GetDateProbationEnded())
 	require.True(t, at(24*time.Hour).Equal(q.GetDateCooldownEnded().AsTime()), "the cool-down's end: %v", q.GetDateCooldownEnded())
+	require.True(t, at(0).Equal(q.GetDateHealthChanged().AsTime()), "when it was put there: %v", q.GetDateHealthChanged())
 	require.Equal(t, "score 31.0", q.GetReason(), "the rest is as it was")
 	require.Len(t, q.GetRecentErrors(), 1)
 
@@ -560,16 +704,59 @@ func requireMigrateCarriesRenamedMembers(t *testing.T, ctx context.Context, s *c
 	require.True(t, at(4*time.Minute).Equal(cs[1].GetDateExpired().AsTime()), "the second candidate's end: %v", cs[1].GetDateExpired())
 	require.Nil(t, cs[1].GetGrant())
 	require.Equal(t, "key_mismatch", cs[1].GetCode())
+	require.Len(t, cs[1].GetEndpoints(), 1)
+	require.True(t, at(5*time.Second).Equal(cs[1].GetEndpoints()[0].GetDateObserved().AsTime()), "the candidate's endpoint: %v", cs[1].GetEndpoints()[0].GetDateObserved())
+	require.True(t, at(6*time.Second).Equal(cd.Enrollment.GetDateObserved().AsTime()), "the enrolment: %v", cd.Enrollment.GetDateObserved())
+	require.Equal(t, "d1", cd.Enrollment.GetDiscoveryId())
+	require.True(t, at(7*time.Second).Equal(cd.Clock.GetDateObserved().AsTime()), "the clock: %v", cd.Clock.GetDateObserved())
+	require.EqualValues(t, -1500, cd.Clock.GetOffsetMs())
+
+	cb, err := db.CameraBinding.Query().Only(ctx)
+	require.NoError(t, err)
+	app := cb.AppliedApplication
+	require.True(t, at(8*time.Second).Equal(app.GetMedia().GetDateFirstMedia().AsTime()), "the media's first: %v", app.GetMedia().GetDateFirstMedia())
+	require.True(t, at(9*time.Second).Equal(app.GetMedia().GetDateLastMedia().AsTime()), "the media's last: %v", app.GetMedia().GetDateLastMedia())
+	require.True(t, at(11*time.Second).Equal(app.GetDateDrainCutoff().AsTime()), "the drain's cut-off: %v", app.GetDateDrainCutoff())
+	require.True(t, at(12*time.Second).Equal(app.GetDateDrainDeadline().AsTime()), "the drain's deadline: %v", app.GetDateDrainDeadline())
+	require.True(t, at(10*time.Second).Equal(app.GetDateApplied().AsTime()), "the rest is as it was")
+	require.EqualValues(t, 10, app.GetMedia().GetFrames())
+
+	cj, err := db.CameraJob.Query().Only(ctx)
+	require.NoError(t, err)
+	o := cj.Observed
+	require.True(t, at(13*time.Second).Equal(o.GetDateLiveFirstFrame().AsTime()), "the first live frame: %v", o.GetDateLiveFirstFrame())
+	require.True(t, at(14*time.Second).Equal(o.GetDateLiveLastFrame().AsTime()), "the last live frame: %v", o.GetDateLiveLastFrame())
+	require.True(t, at(15*time.Second).Equal(o.GetVerified().GetDateObserved().AsTime()), "the verification: %v", o.GetVerified().GetDateObserved())
+	p := o.GetProgress()
+	require.True(t, at(0).Equal(p.GetDateCreated().AsTime()), "the run's start: %v", p.GetDateCreated())
+	require.True(t, at(16*time.Second).Equal(p.GetDateUpdated().AsTime()), "the run's last change: %v", p.GetDateUpdated())
+	require.Len(t, p.GetInspection().GetDevice().GetEvidence().GetItems(), 1)
+	require.True(t, at(17*time.Second).Equal(p.GetInspection().GetDevice().GetEvidence().GetItems()[0].GetDateOccurred().AsTime()), "the device's evidence")
+	require.True(t, at(18*time.Second).Equal(p.GetInspection().GetCurrent().GetDateObserved().AsTime()), "the current state")
+	require.True(t, at(19*time.Second).Equal(p.GetBinding().GetDateDeployed().AsTime()), "the deployment")
+	require.True(t, at(20*time.Second).Equal(p.GetBinding().GetDateCommitted().AsTime()), "the commit")
+	require.Len(t, p.GetEvents().GetItems(), 1)
+	require.True(t, at(21*time.Second).Equal(p.GetEvents().GetItems()[0].GetDateOccurred().AsTime()), "the event")
+	require.EqualValues(t, 4, p.GetVersion())
 
 	held := func() []string {
-		var a, b, c string
-		require.NoError(t, s.Db.QueryRowContext(ctx, `SELECT "quarantine" FROM "device"`).Scan(&a))
-		require.NoError(t, s.Db.QueryRowContext(ctx, `SELECT "factory_tls", "transport" FROM "cameradevice"`).Scan(&b, &c))
-		for _, v := range []string{a, b, c} {
-			require.NotRegexp(t, `"date[A-Za-z]*(Expires|Ends)"`, v, "an old name is left")
+		var out []string
+		for _, q := range []string{
+			`SELECT "quarantine" FROM "device"`,
+			`SELECT "factory_tls" FROM "cameradevice"`,
+			`SELECT "transport" FROM "cameradevice"`,
+			`SELECT "enrollment" FROM "cameradevice"`,
+			`SELECT "clock" FROM "cameradevice"`,
+			`SELECT "applied_application" FROM "camerabinding"`,
+			`SELECT "observed" FROM "camerajob"`,
+		} {
+			var v string
+			require.NoError(t, s.Db.QueryRowContext(ctx, q).Scan(&v), q)
+			require.NotRegexp(t, `"date[A-Za-z]*(Expires|Ends)"|"(date|at|[a-zA-Z]+At|drainCutoff|drainDeadline)"`, v, "an old name is left: %s", q)
+			out = append(out, v)
 		}
 
-		return []string{a, b, c}
+		return out
 	}
 	carried := held()
 	require.NoError(t, Migrate(ctx, s))

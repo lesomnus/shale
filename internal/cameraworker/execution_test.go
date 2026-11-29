@@ -37,7 +37,7 @@ func executionFixture(t *testing.T) (*Execution, context.Context) {
 	t.Helper()
 	life, cancel := context.WithCancel(context.Background())
 	t.Cleanup(cancel)
-	work := api.CameraWorkerWork_builder{Job: api.CameraJob_builder{Id: []byte("job"), LeaseGeneration: 7, AssignmentGeneration: 9, LeaseExpires: timestamppb.New(time.Now().Add(time.Minute)), Inputs: api.CameraJobInputs_builder{Preset: api.CameraRevisionReference_builder{Id: "camera-preset", Revision: "revision-1"}.Build()}.Build()}.Build()}.Build()
+	work := api.CameraWorkerWork_builder{Job: api.CameraJob_builder{Id: []byte("job"), LeaseGeneration: 7, AssignmentGeneration: 9, DateLeaseExpired: timestamppb.New(time.Now().Add(time.Minute)), Inputs: api.CameraJobInputs_builder{Preset: api.CameraRevisionReference_builder{Id: "camera-preset", Revision: "revision-1"}.Build()}.Build()}.Build()}.Build()
 	e := &Execution{life: life, work: work, cancel: cancel}
 	e.workers = workerClient{check: func(_ context.Context, r *api.CameraWorkerCheckJobRequest) (*api.CameraWorkerWork, error) {
 		require.Equal(t, int64(7), r.GetLeaseGeneration())
@@ -70,7 +70,7 @@ func TestStepKeepsFullPinnedInputsAndLeaseDeadline(t *testing.T) {
 		require.Equal(t, "revision-1", w.GetJob().GetInputs().GetPreset().GetRevision())
 		expiry, ok := ctx.Deadline()
 		require.True(t, ok)
-		require.Equal(t, w.GetJob().GetLeaseExpires().AsTime(), expiry)
+		require.Equal(t, w.GetJob().GetDateLeaseExpired().AsTime(), expiry)
 		e.cancel()
 		<-ctx.Done()
 		return ctx.Err()
@@ -80,7 +80,7 @@ func TestStepKeepsFullPinnedInputsAndLeaseDeadline(t *testing.T) {
 
 func TestGrantExpiringInTransitNeverStartsDeviceOperation(t *testing.T) {
 	e, life := executionFixture(t)
-	e.work.GetJob().SetLeaseExpires(timestamppb.New(time.Now().Add(-time.Second)))
+	e.work.GetJob().SetDateLeaseExpired(timestamppb.New(time.Now().Add(-time.Second)))
 	called := false
 	err := e.Step(life, func(context.Context, *api.CameraWorkerWork) error { called = true; return nil })
 	require.ErrorIs(t, err, context.DeadlineExceeded)

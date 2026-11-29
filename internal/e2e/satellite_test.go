@@ -267,8 +267,8 @@ func TestSatelliteUpload(t *testing.T) {
 		src = o.GetSource().GetId()
 	}
 	tl, err := api.NewLaminaServiceClient(admin).Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Source: api.SourceRef_builder{Id: src}.Build(),
-		From:   timestamppb.New(switched), To: timestamppb.New(time.Now().Add(time.Minute)),
+		Source:   api.SourceRef_builder{Id: src}.Build(),
+		DateFrom: timestamppb.New(switched), DateTo: timestamppb.New(time.Now().Add(time.Minute)),
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), 1)

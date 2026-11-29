@@ -146,13 +146,13 @@ func buildReschedule(o rescheduleOpts, now time.Time) (*api.LaminaRescheduleRequ
 		return timestamppb.New(t), nil
 	}
 	var err error
-	if req.From, err = when("from", o.from); err != nil {
+	if req.DateFrom, err = when("from", o.from); err != nil {
 		return nil, err
 	}
-	if req.To, err = when("to", o.to); err != nil {
+	if req.DateTo, err = when("to", o.to); err != nil {
 		return nil, err
 	}
-	if req.From != nil && !req.To.AsTime().After(req.From.AsTime()) {
+	if req.DateFrom != nil && !req.DateTo.AsTime().After(req.DateFrom.AsTime()) {
 		return nil, fmt.Errorf("--to must be after --from")
 	}
 	if req.DateExpired, err = when("expired", o.expired); err != nil {

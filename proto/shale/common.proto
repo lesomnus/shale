@@ -629,8 +629,8 @@ message TokenClaims {
   bytes delegator = 20;
   // export: the exact admitted range of source. No storage URL or other
   // caller-controlled network address is carried by a capability.
-  google.protobuf.Timestamp export_from = 21;
-  google.protobuf.Timestamp export_to = 22;
+  google.protobuf.Timestamp date_export_from = 21;
+  google.protobuf.Timestamp date_export_to = 22;
   // view: never serve a different capture incarnation under this capability.
   string capture_epoch = 23;
   repeated CaptureEpochGrant capture_epochs = 24;

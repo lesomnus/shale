@@ -99,7 +99,7 @@ func (f *fakeRelay) Attach(stream api.RelayIngest_AttachServer) error {
 		case msg.GetData() != nil:
 			d := msg.GetData()
 			id, _ := pdid.From(d.GetSourceId())
-			f.data = append(f.data, got{source: id, epoch: d.GetCaptureEpoch(), payload: d.GetPayload(), at: at, readAt: d.GetReadAt().AsTime()})
+			f.data = append(f.data, got{source: id, epoch: d.GetCaptureEpoch(), payload: d.GetPayload(), at: at, readAt: d.GetDateRead().AsTime()})
 			f.mu.Unlock()
 		default:
 			f.mu.Unlock()

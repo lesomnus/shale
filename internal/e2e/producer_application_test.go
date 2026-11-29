@@ -54,7 +54,7 @@ func TestProducerApplicationTicketsFenceDelayedAcknowledgments(t *testing.T) {
 	require.Greater(t, second.GetSequence(), first.GetSequence())
 	require.NotEqual(t, first.GetCaptureEpoch(), second.GetCaptureEpoch())
 	now := time.Now()
-	media := api.CameraRuntimeMedia_builder{Profile: prepared.request.GetSpec().GetProfile(), FirstMediaAt: timestamppb.New(now.Add(-time.Second)), LastMediaAt: timestamppb.New(now), Frames: 10, Keyframes: 1}.Build()
+	media := api.CameraRuntimeMedia_builder{Profile: prepared.request.GetSpec().GetProfile(), DateFirstMedia: timestamppb.New(now.Add(-time.Second)), DateLastMedia: timestamppb.New(now), Frames: 10, Keyframes: 1}.Build()
 	ack := func(ticket *api.CameraApplication) *api.CameraAppliedRequest {
 		return api.CameraAppliedRequest_builder{Target: target, Sequence: ticket.GetSequence(), CaptureEpoch: ticket.GetCaptureEpoch(), Media: media}.Build()
 	}

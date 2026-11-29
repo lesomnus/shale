@@ -127,7 +127,7 @@ func TestCameraPolicyLeasedCheckpointPinsBeforeDeviceWrite(t *testing.T) {
 	forged.GetProgress().SetVersion(3)
 	claimedProfile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 640, Height: 360, Fps: 15, MaxBitrateBps: 1_000_000}.Build()
 	forged.SetEffective(claimedProfile)
-	forged.SetVerified(api.CameraMediaEvidence_builder{Profile: claimedProfile, Decoded: true, DecodedFrames: 75, DurationSeconds: 5, ObservedAt: timestamppb.Now()}.Build())
+	forged.SetVerified(api.CameraMediaEvidence_builder{Profile: claimedProfile, Decoded: true, DecodedFrames: 75, DurationSeconds: 5, DateObserved: timestamppb.Now()}.Build())
 	_, err = api.NewCameraJobServiceClient(workerConn).Publish(ctx, api.CameraJobPublishRequest_builder{Ref: api.CameraJobRef_builder{Id: job.GetId()}.Build(), ExpectedVersion: claimed.GetDateUpdated(), OperationKey: "unselected-intent-publish", LeaseGeneration: claimed.GetLeaseGeneration(), AssignmentGeneration: claimed.GetAssignmentGeneration(), Spec: api.CameraCaptureSpec_builder{Input: "rtsp://192.0.2.10/main", Profile: claimedProfile, Credential: claimed.GetInputs().GetStreamingCredential()}.Build(), Observed: forged}.Build())
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "outer proof cannot publish a pinned ruleset that has not selected or configured its candidate")
 
