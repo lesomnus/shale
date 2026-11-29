@@ -58,7 +58,7 @@ func liveEpochBegin(t *testing.T, c *cluster, a *api.CameraAssignment, binding [
 func liveEpochACK(t *testing.T, owner *grpc.ClientConn, target *api.CameraApplyTarget, started *api.CameraApplication, profile *api.CameraCaptureProfile) *api.CameraApplication {
 	t.Helper()
 	now := time.Now()
-	applied, err := api.NewCameraAssignmentServiceClient(owner).Applied(t.Context(), api.CameraAppliedRequest_builder{Target: target, Sequence: started.GetSequence(), CaptureEpoch: started.GetCaptureEpoch(), Media: api.CameraRuntimeMedia_builder{Profile: profile, FirstMediaAt: timestamppb.New(now.Add(-time.Second)), LastMediaAt: timestamppb.New(now), Frames: 10, Keyframes: 1}.Build()}.Build())
+	applied, err := api.NewCameraAssignmentServiceClient(owner).Applied(t.Context(), api.CameraAppliedRequest_builder{Target: target, Sequence: started.GetSequence(), CaptureEpoch: started.GetCaptureEpoch(), Media: api.CameraRuntimeMedia_builder{Profile: profile, DateFirstMedia: timestamppb.New(now.Add(-time.Second)), DateLastMedia: timestamppb.New(now), Frames: 10, Keyframes: 1}.Build()}.Build())
 	require.NoError(t, err)
 	return applied
 }

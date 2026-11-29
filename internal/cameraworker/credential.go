@@ -78,7 +78,7 @@ func (e *Execution) ResolveCredential(ctx context.Context, request *api.CameraCr
 	if err != nil {
 		return nil, err
 	}
-	expires := work.GetJob().GetLeaseExpires()
+	expires := work.GetJob().GetDateLeaseExpired()
 	if expires == nil {
 		return nil, camera.ErrExpired
 	}

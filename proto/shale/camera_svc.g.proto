@@ -1128,7 +1128,7 @@ message CameraJobAddRequest {
   int64 lease_generation = 16 [features.field_presence = IMPLICIT];
   int64 assignment_generation = 17 [features.field_presence = IMPLICIT];
   bytes lease_owner = 18 [(orm.field) = {type: TYPE_UUID}];
-  google.protobuf.Timestamp lease_expires = 19;
+  google.protobuf.Timestamp date_lease_expired = 19;
   CameraJobInputs inputs = 20;
   CameraJobObservation observed = 21;
   int64 published_revision = 22 [features.field_presence = IMPLICIT];
@@ -1172,7 +1172,7 @@ message CameraJobSelect {
   bool lease_generation = 16;
   bool assignment_generation = 17;
   bool lease_owner = 18;
-  bool lease_expires = 19;
+  bool date_lease_expired = 19;
   bool inputs = 20;
   bool observed = 21;
   bool published_revision = 22;
@@ -1200,12 +1200,12 @@ message CameraJobPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and lease_owner clears.
   bool lease_owner_null = 37;
-  google.protobuf.Timestamp lease_expires = 38;
-  // Clear lease_expires instead of writing it.
+  google.protobuf.Timestamp date_lease_expired = 38;
+  // Clear date_lease_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and lease_expires clears.
-  bool lease_expires_null = 39;
+  // outright: setting both this and date_lease_expired clears.
+  bool date_lease_expired_null = 39;
   CameraJobObservation observed = 42;
   // Clear observed instead of writing it.
   // It takes a field of its own because an unset value already means

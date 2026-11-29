@@ -285,9 +285,9 @@ func committedLamina(t *testing.T, ctx context.Context, admin *grpc.ClientConn, 
 		return false
 	}, 90*time.Second, 500*time.Millisecond, "a segment commits")
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Source: api.SourceRef_builder{Id: src.GetId()}.Build(),
-		From:   timestamppb.New(committed.GetDateStarted().AsTime().Add(-time.Second)),
-		To:     timestamppb.New(time.Now().Add(time.Minute)),
+		Source:   api.SourceRef_builder{Id: src.GetId()}.Build(),
+		DateFrom: timestamppb.New(committed.GetDateStarted().AsTime().Add(-time.Second)),
+		DateTo:   timestamppb.New(time.Now().Add(time.Minute)),
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), 1)

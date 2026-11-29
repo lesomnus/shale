@@ -241,7 +241,7 @@ and so does the timeline:
 
 ```sh
 shale lamina timeline '{"set":{"slug":{"alias":"cam-set","tenant":{"alias":"acme"}}},
-  "from":"2026-10-01T00:00:00Z","to":"2026-10-08T00:00:00Z","size":50}'
+  "dateFrom":"2026-10-01T00:00:00Z","dateTo":"2026-10-08T00:00:00Z","size":50}'
 ```
 
 Skip this step and the rows stay: a reader asking for that stretch is told

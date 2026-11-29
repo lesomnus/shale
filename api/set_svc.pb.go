@@ -3650,7 +3650,7 @@ type SetAllocateRequest struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref            *SetRef                `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_HorizonSeconds int64                  `protobuf:"varint,2,opt,name=horizon_seconds,json=horizonSeconds"`
-	xxx_hidden_Now            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=now"`
+	xxx_hidden_DateNow        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_now,json=dateNow"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -3694,9 +3694,9 @@ func (x *SetAllocateRequest) GetHorizonSeconds() int64 {
 	return 0
 }
 
-func (x *SetAllocateRequest) GetNow() *timestamppb.Timestamp {
+func (x *SetAllocateRequest) GetDateNow() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_Now
+		return x.xxx_hidden_DateNow
 	}
 	return nil
 }
@@ -3709,8 +3709,8 @@ func (x *SetAllocateRequest) SetHorizonSeconds(v int64) {
 	x.xxx_hidden_HorizonSeconds = v
 }
 
-func (x *SetAllocateRequest) SetNow(v *timestamppb.Timestamp) {
-	x.xxx_hidden_Now = v
+func (x *SetAllocateRequest) SetDateNow(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateNow = v
 }
 
 func (x *SetAllocateRequest) HasRef() bool {
@@ -3720,19 +3720,19 @@ func (x *SetAllocateRequest) HasRef() bool {
 	return x.xxx_hidden_Ref != nil
 }
 
-func (x *SetAllocateRequest) HasNow() bool {
+func (x *SetAllocateRequest) HasDateNow() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_Now != nil
+	return x.xxx_hidden_DateNow != nil
 }
 
 func (x *SetAllocateRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
 
-func (x *SetAllocateRequest) ClearNow() {
-	x.xxx_hidden_Now = nil
+func (x *SetAllocateRequest) ClearDateNow() {
+	x.xxx_hidden_DateNow = nil
 }
 
 type SetAllocateRequest_builder struct {
@@ -3744,7 +3744,7 @@ type SetAllocateRequest_builder struct {
 	HorizonSeconds int64
 	// The producer's idea of now, so a slot list lines up with its clock;
 	// absent means the CP's clock.
-	Now *timestamppb.Timestamp
+	DateNow *timestamppb.Timestamp
 }
 
 func (b0 SetAllocateRequest_builder) Build() *SetAllocateRequest {
@@ -3753,7 +3753,7 @@ func (b0 SetAllocateRequest_builder) Build() *SetAllocateRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_HorizonSeconds = b.HorizonSeconds
-	x.xxx_hidden_Now = b.Now
+	x.xxx_hidden_DateNow = b.DateNow
 	return m0
 }
 
@@ -7250,11 +7250,11 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x05field\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05field\x12!\n" +
 	"\bproposed\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\bproposed\x12\x1d\n" +
 	"\x06agreed\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06agreed\x12\x1d\n" +
-	"\x06reason\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06reason\"\x93\x01\n" +
+	"\x06reason\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06reason\"\x9c\x01\n" +
 	"\x12SetAllocateRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.shale.SetRefR\x03ref\x12.\n" +
-	"\x0fhorizon_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ehorizonSeconds\x12,\n" +
-	"\x03now\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x03now\"z\n" +
+	"\x0fhorizon_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ehorizonSeconds\x125\n" +
+	"\bdate_now\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\adateNow\"z\n" +
 	"\x13SetAllocateResponse\x12.\n" +
 	"\x0fprofile_version\x18\x01 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0eprofileVersion\x123\n" +
 	"\vallocations\x18\x02 \x03(\v2\x11.shale.AllocationR\vallocations\"1\n" +
@@ -7549,7 +7549,7 @@ var file_shale_set_svc_g_proto_depIdxs = []int32{
 	2,   // 43: shale.SourceRefByMember.set:type_name -> shale.SetRef
 	60,  // 44: shale.SourceAgreed.profile:type_name -> shale.SegmentProfile
 	2,   // 45: shale.SetAllocateRequest.ref:type_name -> shale.SetRef
-	53,  // 46: shale.SetAllocateRequest.now:type_name -> google.protobuf.Timestamp
+	53,  // 46: shale.SetAllocateRequest.date_now:type_name -> google.protobuf.Timestamp
 	61,  // 47: shale.SetAllocateResponse.allocations:type_name -> shale.Allocation
 	2,   // 48: shale.SetLiveRequest.ref:type_name -> shale.SetRef
 	25,  // 49: shale.SetLiveResponse.sources:type_name -> shale.LiveSource

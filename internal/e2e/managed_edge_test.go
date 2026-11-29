@@ -207,12 +207,12 @@ func managedEdgeEnrollsAndDecodes(t *testing.T, combined bool) {
 	require.Equal(t, active.GetPublishedRevision(), app.GetTarget().GetSpecRevision())
 	require.Equal(t, active.GetObserved().GetLiveCaptureEpoch(), app.GetCaptureEpoch())
 	require.Greater(t, active.GetObserved().GetLiveDecodedFrames(), int64(1), "default native observer must receive and decode fresh WHEP AUs")
-	require.True(t, active.GetObserved().GetLiveLastFrameAt().AsTime().After(active.GetObserved().GetLiveFirstFrameAt().AsTime()))
+	require.True(t, active.GetObserved().GetDateLiveLastFrame().AsTime().After(active.GetObserved().GetDateLiveFirstFrame().AsTime()))
 	committed := lifecycleCommitted(t, admin, binding)
 	require.Equal(t, app.GetCaptureEpoch(), committed.GetCaptureEpoch())
 	// The independently downloaded MP4 must contain the NEW real camera
 	// profile. This oracle does not trust CP metadata or Shale's MP4 parser.
-	download, err := api.NewLaminaServiceClient(admin).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), From: committed.GetDateStarted(), To: committed.GetDateEnded()}.Build())
+	download, err := api.NewLaminaServiceClient(admin).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), DateFrom: committed.GetDateStarted(), DateTo: committed.GetDateEnded()}.Build())
 	require.NoError(t, err)
 	playback := exportDownload(t, exportHTTPBase(t, c, cmd.SurfaceTenant), download)
 	stream, _ := videoExportPackets(t, playback.Media)

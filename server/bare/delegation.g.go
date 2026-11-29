@@ -178,11 +178,11 @@ func (st DelegationServiceServer) create(ctx context.Context, req *api.Delegatio
 	if u := req.GetSources(); len(u) > 0 {
 		q.SetSources(u)
 	}
-	if req.HasRecordingsFrom() {
-		q.SetRecordingsFrom(written(req.GetRecordingsFrom().AsTime()))
+	if req.HasDateRecordingsFrom() {
+		q.SetDateRecordingsFrom(written(req.GetDateRecordingsFrom().AsTime()))
 	}
-	if req.HasRecordingsTo() {
-		q.SetRecordingsTo(written(req.GetRecordingsTo().AsTime()))
+	if req.HasDateRecordingsTo() {
+		q.SetDateRecordingsTo(written(req.GetDateRecordingsTo().AsTime()))
 	}
 	if req.HasDateEnded() {
 		q.SetDateEnded(written(req.GetDateEnded().AsTime()))
@@ -355,11 +355,11 @@ func DelegationSelectedFields(m *api.DelegationSelect) []string {
 	if m.GetSources() {
 		vs = append(vs, delegation.FieldSources)
 	}
-	if m.GetRecordingsFrom() {
-		vs = append(vs, delegation.FieldRecordingsFrom)
+	if m.GetDateRecordingsFrom() {
+		vs = append(vs, delegation.FieldDateRecordingsFrom)
 	}
-	if m.GetRecordingsTo() {
-		vs = append(vs, delegation.FieldRecordingsTo)
+	if m.GetDateRecordingsTo() {
+		vs = append(vs, delegation.FieldDateRecordingsTo)
 	}
 	if m.GetDateEnded() {
 		vs = append(vs, delegation.FieldDateEnded)
@@ -484,7 +484,7 @@ func DelegationGetKey(ctx context.Context, db *ent.Client, ref *api.DelegationRe
 var delegationOrmEntity = ormpatch.MustEntityOf(api.File_shale_delegation_proto, "Delegation")
 
 var delegationPatchColumns = entpatch.Columns{
-	1: delegation.FieldId, 2: delegation.TenantColumn, 8: delegation.HolderColumn, 9: delegation.FieldApp, 10: delegation.FieldClientId, 11: delegation.FieldSecretHash, 12: delegation.FieldLive, 16: delegation.FieldRecordings, 17: delegation.FieldSets, 18: delegation.FieldSources, 19: delegation.FieldRecordingsFrom, 20: delegation.FieldRecordingsTo, 21: delegation.FieldDateEnded, 22: delegation.FieldDateRevoked, 23: delegation.FieldDateUsed, 13: delegation.FieldDateUpdated, 14: delegation.FieldDateErased, 15: delegation.FieldDateCreated}
+	1: delegation.FieldId, 2: delegation.TenantColumn, 8: delegation.HolderColumn, 9: delegation.FieldApp, 10: delegation.FieldClientId, 11: delegation.FieldSecretHash, 12: delegation.FieldLive, 16: delegation.FieldRecordings, 17: delegation.FieldSets, 18: delegation.FieldSources, 19: delegation.FieldDateRecordingsFrom, 20: delegation.FieldDateRecordingsTo, 21: delegation.FieldDateEnded, 22: delegation.FieldDateRevoked, 23: delegation.FieldDateUsed, 13: delegation.FieldDateUpdated, 14: delegation.FieldDateErased, 15: delegation.FieldDateCreated}
 
 func (s DelegationServiceServer) apply(ctx context.Context, ref *api.DelegationRef, doc *patchpb.Patch, by string) (*api.Delegation, error) {
 	plan := &ormpatch.Plan{Entity: delegationOrmEntity}

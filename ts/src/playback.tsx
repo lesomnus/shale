@@ -96,7 +96,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 		return () => clearInterval(t)
 	}, [])
 	const from = to - span
-	const tl = usePolled(LaminaService.method.timeline, { source: byId(props.source.id), from: timestampFromMs(from), to: timestampFromMs(to), size: 1000 }, 30_000)
+	const tl = usePolled(LaminaService.method.timeline, { source: byId(props.source.id), dateFrom: timestampFromMs(from), dateTo: timestampFromMs(to), size: 1000 }, 30_000)
 	const video = useRef<HTMLVideoElement>(null)
 	const engine = useRef<Engine | null>(null)
 	const [mode, setMode] = useState<Mode>('idle')
@@ -166,7 +166,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 		try {
 			// The Control Plane streams the file as an ordinary download, which
 			// starts at once and holds none of it in the page (mp4-export.md).
-			const out = await exportLink.call({ source: byId(props.source.id), from: timestampFromMs(a), to: timestampFromMs(b) })
+			const out = await exportLink.call({ source: byId(props.source.id), dateFrom: timestampFromMs(a), dateTo: timestampFromMs(b) })
 			const link = document.createElement('a')
 			link.href = out.url
 			link.rel = 'noreferrer'
@@ -273,8 +273,8 @@ function Axis(props: { strip: TimelineSource | undefined; from: number; to: numb
 	const x = (ms: number): number => Math.max(0, Math.min(w, ((ms - props.from) / span) * w))
 	const rects: ReactNode[] = []
 	for (const g of props.strip?.gaps ?? []) {
-		const a = date(g.from)?.getTime()
-		const b = date(g.to)?.getTime()
+		const a = date(g.dateFrom)?.getTime()
+		const b = date(g.dateTo)?.getTime()
 		if (a === undefined || b === undefined) continue
 		rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={6} width={Math.max(1, x(b) - x(a))} height={h - 12} />)
 	}

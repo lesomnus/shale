@@ -203,8 +203,8 @@ func TestPushedSources(t *testing.T) {
 		}
 	}
 	doorTl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Source: api.SourceRef_builder{Id: byAlias["door"].GetId()}.Build(),
-		From:   timestamppb.New(first.Add(-time.Second)), To: timestamppb.New(time.Now().Add(time.Minute)),
+		Source:   api.SourceRef_builder{Id: byAlias["door"].GetId()}.Build(),
+		DateFrom: timestamppb.New(first.Add(-time.Second)), DateTo: timestamppb.New(time.Now().Add(time.Minute)),
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, doorTl.GetSources(), 1)
@@ -225,8 +225,8 @@ func TestPushedSources(t *testing.T) {
 	require.Eventually(t, func() bool {
 		var err error
 		tl, err = laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-			Source: api.SourceRef_builder{Id: telemetry.GetId()}.Build(),
-			From:   timestamppb.New(t0.Add(-time.Second)), To: timestamppb.New(t0.Add(records * time.Second)),
+			Source:   api.SourceRef_builder{Id: telemetry.GetId()}.Build(),
+			DateFrom: timestamppb.New(t0.Add(-time.Second)), DateTo: timestamppb.New(t0.Add(records * time.Second)),
 		}.Build())
 		if err != nil || len(tl.GetSources()) != 1 {
 			return false
@@ -265,8 +265,8 @@ func TestPushedSources(t *testing.T) {
 	// past the last: those are the only gaps.
 	for _, g := range tl.GetSources()[0].GetGaps() {
 		require.Equal(t, api.GapReason_GAP_REASON_NOT_RECEIVED, g.GetReason())
-		require.True(t, !g.GetTo().AsTime().After(t0) || !g.GetFrom().AsTime().Before(t0.Add((records-1)*time.Second)),
-			"a gap inside the pushed minute: %s to %s", g.GetFrom().AsTime(), g.GetTo().AsTime())
+		require.True(t, !g.GetDateTo().AsTime().After(t0) || !g.GetDateFrom().AsTime().Before(t0.Add((records-1)*time.Second)),
+			"a gap inside the pushed minute: %s to %s", g.GetDateFrom().AsTime(), g.GetDateTo().AsTime())
 	}
 
 	// Every segment the producer counted stored is a lamina committed, of

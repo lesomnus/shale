@@ -112,7 +112,7 @@ func pollFixture(t *testing.T) (*Worker, *pollServer, *grpc.ClientConn) {
 	s := &pollServer{deny: map[string]bool{}, reports: make(chan string, 10)}
 	for range 2 {
 		job := api.CameraJob_builder{Id: pdid.New(30).Bytes(), LeaseOwner: w.ID().Bytes(), LeaseGeneration: 1,
-			AssignmentGeneration: assigned.GetAssignment().GetGeneration(), LeaseExpires: timestamppb.New(time.Now().Add(time.Minute)),
+			AssignmentGeneration: assigned.GetAssignment().GetGeneration(), DateLeaseExpired: timestamppb.New(time.Now().Add(time.Minute)),
 			DateUpdated: timestamppb.Now()}.Build()
 		s.work = append(s.work, api.CameraWorkerWork_builder{Job: job, Assignment: assigned.GetAssignment(), Network: assigned.GetNetwork()}.Build())
 	}

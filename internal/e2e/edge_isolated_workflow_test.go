@@ -319,7 +319,7 @@ func qualificationReadiness(t *testing.T, ctx context.Context, conn *grpc.Client
 
 func qualificationPlayable(t *testing.T, ctx context.Context, conn *grpc.ClientConn, base string, binding *api.CameraBinding, record *api.Lamina, width, height int) {
 	t.Helper()
-	response, err := api.NewLaminaServiceClient(conn).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), From: record.GetDateStarted(), To: record.GetDateEnded()}.Build())
+	response, err := api.NewLaminaServiceClient(conn).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), DateFrom: record.GetDateStarted(), DateTo: record.GetDateEnded()}.Build())
 	require.NoError(t, err)
 	playback := exportDownload(t, base, response)
 	stream, _ := videoExportPackets(t, playback.Media)

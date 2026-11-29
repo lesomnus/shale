@@ -725,12 +725,12 @@ func (b0 NodeGcResponse_builder) Build() *NodeGcResponse {
 }
 
 type NodeReconcileRequest struct {
-	state               protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_SinkId   []byte                 `protobuf:"bytes,1,opt,name=sink_id,json=sinkId"`
-	xxx_hidden_Since    *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=since"`
-	xxx_hidden_Deleting []string               `protobuf:"bytes,3,rep,name=deleting"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
+	state                protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_SinkId    []byte                 `protobuf:"bytes,1,opt,name=sink_id,json=sinkId"`
+	xxx_hidden_DateSince *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_since,json=dateSince"`
+	xxx_hidden_Deleting  []string               `protobuf:"bytes,3,rep,name=deleting"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
 }
 
 func (x *NodeReconcileRequest) Reset() {
@@ -765,9 +765,9 @@ func (x *NodeReconcileRequest) GetSinkId() []byte {
 	return nil
 }
 
-func (x *NodeReconcileRequest) GetSince() *timestamppb.Timestamp {
+func (x *NodeReconcileRequest) GetDateSince() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_Since
+		return x.xxx_hidden_DateSince
 	}
 	return nil
 }
@@ -786,31 +786,31 @@ func (x *NodeReconcileRequest) SetSinkId(v []byte) {
 	x.xxx_hidden_SinkId = v
 }
 
-func (x *NodeReconcileRequest) SetSince(v *timestamppb.Timestamp) {
-	x.xxx_hidden_Since = v
+func (x *NodeReconcileRequest) SetDateSince(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateSince = v
 }
 
 func (x *NodeReconcileRequest) SetDeleting(v []string) {
 	x.xxx_hidden_Deleting = v
 }
 
-func (x *NodeReconcileRequest) HasSince() bool {
+func (x *NodeReconcileRequest) HasDateSince() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_Since != nil
+	return x.xxx_hidden_DateSince != nil
 }
 
-func (x *NodeReconcileRequest) ClearSince() {
-	x.xxx_hidden_Since = nil
+func (x *NodeReconcileRequest) ClearDateSince() {
+	x.xxx_hidden_DateSince = nil
 }
 
 type NodeReconcileRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	SinkId   []byte
-	Since    *timestamppb.Timestamp
-	Deleting []string
+	SinkId    []byte
+	DateSince *timestamppb.Timestamp
+	Deleting  []string
 }
 
 func (b0 NodeReconcileRequest_builder) Build() *NodeReconcileRequest {
@@ -818,7 +818,7 @@ func (b0 NodeReconcileRequest_builder) Build() *NodeReconcileRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_SinkId = b.SinkId
-	x.xxx_hidden_Since = b.Since
+	x.xxx_hidden_DateSince = b.DateSince
 	x.xxx_hidden_Deleting = b.Deleting
 	return m0
 }
@@ -1393,10 +1393,11 @@ const file_shale_control_proto_rawDesc = "" +
 	"\x0eNodeGcResponse\x12\x1a\n" +
 	"\bproposed\x18\x01 \x01(\x03R\bproposed\x12\x18\n" +
 	"\adeleted\x18\x02 \x01(\x03R\adeleted\x12'\n" +
-	"\x0freclaimed_bytes\x18\x03 \x01(\x03R\x0ereclaimedBytes\"}\n" +
+	"\x0freclaimed_bytes\x18\x03 \x01(\x03R\x0ereclaimedBytes\"\x86\x01\n" +
 	"\x14NodeReconcileRequest\x12\x17\n" +
-	"\asink_id\x18\x01 \x01(\fR\x06sinkId\x120\n" +
-	"\x05since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x05since\x12\x1a\n" +
+	"\asink_id\x18\x01 \x01(\fR\x06sinkId\x129\n" +
+	"\n" +
+	"date_since\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\tdateSince\x12\x1a\n" +
 	"\bdeleting\x18\x03 \x03(\tR\bdeleting\"\x80\x01\n" +
 	"\x15NodeReconcileResponse\x12-\n" +
 	"\x06record\x18\x01 \x01(\v2\x13.shale.LaminaStoredH\x00R\x06record\x12\x18\n" +
@@ -1449,7 +1450,7 @@ var file_shale_control_proto_goTypes = []any{
 var file_shale_control_proto_depIdxs = []int32{
 	15, // 0: shale.NodeDeleteResponse.keys:type_name -> shale.NodeDeleteResponse.Key
 	16, // 1: shale.NodeSetDatesRequest.dates:type_name -> shale.NodeSetDatesRequest.Dates
-	17, // 2: shale.NodeReconcileRequest.since:type_name -> google.protobuf.Timestamp
+	17, // 2: shale.NodeReconcileRequest.date_since:type_name -> google.protobuf.Timestamp
 	18, // 3: shale.NodeReconcileResponse.record:type_name -> shale.LaminaStored
 	0,  // 4: shale.NodeDeleteResponse.Key.result:type_name -> shale.DeleteResult
 	17, // 5: shale.NodeSetDatesRequest.Dates.date_expired:type_name -> google.protobuf.Timestamp

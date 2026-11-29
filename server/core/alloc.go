@@ -700,8 +700,8 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 		horizon = h
 	}
 	now := a.now
-	if req.GetNow() != nil {
-		now = req.GetNow().AsTime()
+	if req.GetDateNow() != nil {
+		now = req.GetDateNow().AsTime()
 		if d := now.Sub(a.now); d > a.bounds.ClockTolerance || d < -a.bounds.ClockTolerance {
 			return nil, status.Errorf(codes.InvalidArgument, "now: the producer's clock is off by %s", d)
 		}

@@ -261,7 +261,7 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 			return failed("terminal enrollment job cannot be claimed")
 		}
 		now := c.d.now()
-		if j.GetLeaseExpires() != nil && j.GetLeaseExpires().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
+		if j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
 			return failed("enrollment job is leased to another executor")
 		}
 		if len(d.GetActiveJobId()) > 0 && !bytes.Equal(d.GetActiveJobId(), j.GetId()) {
@@ -281,7 +281,7 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 		if stage == api.CameraJobStage_CAMERA_JOB_STAGE_PENDING {
 			stage = api.CameraJobStage_CAMERA_JOB_STAGE_CLAIMED
 		}
-		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(stage), LeaseOwner: who.Bytes(), LeaseGeneration: z.Ptr(gen), LeaseExpires: timestamppb.New(now.Add(time.Duration(r.GetLeaseSeconds()) * time.Second)), AssignmentGeneration: z.Ptr(a.GetGeneration()), LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
+		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(stage), LeaseOwner: who.Bytes(), LeaseGeneration: z.Ptr(gen), DateLeaseExpired: timestamppb.New(now.Add(time.Duration(r.GetLeaseSeconds()) * time.Second)), AssignmentGeneration: z.Ptr(a.GetGeneration()), LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
 		return err
 	})
 	if err != nil {
@@ -300,7 +300,7 @@ func (s Core) cameraLease(j *api.CameraJob, a *api.CameraAssignment, d *api.Came
 }
 
 func (s Core) cameraLeaseFence(j *api.CameraJob, a *api.CameraAssignment, d *api.CameraDevice, who pdid.Id, lease, assignment int64) error {
-	if lease == 0 || lease != j.GetLeaseGeneration() || lease != d.GetClaimGeneration() || !bytes.Equal(d.GetActiveJobId(), j.GetId()) || !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) || j.GetLeaseExpires() == nil || !j.GetLeaseExpires().AsTime().After(s.d.now()) {
+	if lease == 0 || lease != j.GetLeaseGeneration() || lease != d.GetClaimGeneration() || !bytes.Equal(d.GetActiveJobId(), j.GetId()) || !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) || j.GetDateLeaseExpired() == nil || !j.GetDateLeaseExpired().AsTime().After(s.d.now()) {
 		return failed("camera job lease expired or was replaced")
 	}
 	if assignment == 0 || assignment != a.GetGeneration() || assignment != j.GetAssignmentGeneration() {
@@ -428,7 +428,7 @@ func (s Core) cameraActive(ctx context.Context, j *api.CameraJob, a *api.CameraA
 		return failed("the exact published capture requires its real Producer application acknowledgment")
 	}
 	after := app.GetDateStarted().AsTime().Add(-5 * time.Second)
-	if o.GetLiveCaptureEpoch() != app.GetCaptureEpoch() || o.GetLiveDecodedFrames() < 2 || !cameraFresh(o.GetLiveFirstFrameAt(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !cameraFresh(o.GetLiveLastFrameAt(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !o.GetLiveLastFrameAt().AsTime().After(o.GetLiveFirstFrameAt().AsTime()) {
+	if o.GetLiveCaptureEpoch() != app.GetCaptureEpoch() || o.GetLiveDecodedFrames() < 2 || !cameraFresh(o.GetDateLiveFirstFrame(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !cameraFresh(o.GetDateLiveLastFrame(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !o.GetDateLiveLastFrame().AsTime().After(o.GetDateLiveFirstFrame().AsTime()) {
 		return failed("advancing decoded live frames of the exact applied capture incarnation are required")
 	}
 

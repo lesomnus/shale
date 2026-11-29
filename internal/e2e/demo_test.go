@@ -105,8 +105,8 @@ func TestDemoProducer(t *testing.T) {
 	// What was stored plays: the tables, a keyframe, and both a picture
 	// and a sound, which is what makes it a sample worth watching.
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set:  api.SetRef_builder{Id: set.GetId()}.Build(),
-		From: timestamppb.New(time.Now().Add(-time.Hour)), To: timestamppb.New(time.Now().Add(time.Hour)), Size: 20,
+		Set:      api.SetRef_builder{Id: set.GetId()}.Build(),
+		DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.New(time.Now().Add(time.Hour)), Size: 20,
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources(), cameras)

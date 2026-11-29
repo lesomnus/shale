@@ -32,12 +32,12 @@ func cameraClock(c *api.CameraClockObservation, now time.Time) error {
 	if c == nil {
 		return invalid("clock", "a clock reading is required")
 	}
-	at := c.GetObservedAt()
+	at := c.GetDateObserved()
 	if at == nil || at.CheckValid() != nil {
-		return invalid("clock.observed_at", "a valid reading time is required")
+		return invalid("clock.date_observed", "a valid reading time is required")
 	}
 	if d := at.AsTime().Sub(now); d > cameraClockTolerance || d < -cameraClockTolerance {
-		return invalid("clock.observed_at", "the reading's time is more than five minutes from the control plane's")
+		return invalid("clock.date_observed", "the reading's time is more than five minutes from the control plane's")
 	}
 	if c.GetRttMs() < 0 || c.GetRttMs() > camera.MaxClockRTT.Milliseconds() {
 		return invalid("clock.rtt_ms", "a round trip of zero to thirty seconds is required")

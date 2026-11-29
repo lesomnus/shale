@@ -95,7 +95,7 @@ message SetAllocateRequest {
   int64 horizon_seconds = 2 [features.field_presence = IMPLICIT];
   // The producer's idea of now, so a slot list lines up with its clock;
   // absent means the CP's clock.
-  google.protobuf.Timestamp now = 3;
+  google.protobuf.Timestamp date_now = 3;
 }
 
 message SetAllocateResponse {

@@ -62,8 +62,8 @@ message DelegationStartRequest {
   repeated SetRef sets = 4;
   repeated SourceRef sources = 5;
   // Recordings from and to these times; unset is without that bound.
-  google.protobuf.Timestamp recordings_from = 6;
-  google.protobuf.Timestamp recordings_to = 7;
+  google.protobuf.Timestamp date_recordings_from = 6;
+  google.protobuf.Timestamp date_recordings_to = 7;
   // When the app wants it to end, at most `delegation_max_ttl` from now;
   // unset is that.
   google.protobuf.Timestamp date_ended = 8;

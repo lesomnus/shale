@@ -114,7 +114,7 @@ func testPublishHoldsTheSource(t *testing.T, cf *capFixture) {
 	j, err := f.sink.CameraJob().Add(ctx, api.CameraJobAddRequest_builder{Id: job.Bytes(), Tenant: f.tenant,
 		Binding: api.CameraBindingRef_builder{Id: binding.Bytes()}.Build(), Assignment: api.CameraAssignmentRef_builder{Id: assignment.Bytes()}.Build(),
 		RequestKey: "door-job", RequestHash: []byte{1}, Stage: api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING, AssignmentGeneration: 1,
-		LeaseOwner: who.Bytes(), LeaseGeneration: 1, LeaseExpires: timestamppb.New(f.now.Add(time.Hour))}.Build())
+		LeaseOwner: who.Bytes(), LeaseGeneration: 1, DateLeaseExpired: timestamppb.New(f.now.Add(time.Hour))}.Build())
 	require.NoError(t, err)
 	// The version is taken from a read, as a caller takes it. A generated
 	// Add answers the row as it built it, stamped by the sink's clock with
@@ -126,7 +126,7 @@ func testPublishHoldsTheSource(t *testing.T, cf *capFixture) {
 
 	profile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 160, Height: 90, Fps: 10, MaxBitrateBps: 1_000_000}.Build()
 	observed := api.CameraJobObservation_builder{Effective: profile, Verified: api.CameraMediaEvidence_builder{
-		Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 20, ObservedAt: timestamppb.New(f.now),
+		Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 20, DateObserved: timestamppb.New(f.now),
 	}.Build()}.Build()
 	var published *api.CameraJobPublishResponse
 	heldOpen(t, func(fn func(context.Context)) { f.core.d.publishHeld = fn }, func() error {

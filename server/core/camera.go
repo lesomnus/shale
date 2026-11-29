@@ -236,8 +236,8 @@ func cameraEndpoints(vs []*api.CameraObservedEndpoint, cidrs []string) error {
 				return err
 			}
 		}
-		if v.GetObservedAt() != nil && v.GetObservedAt().CheckValid() != nil {
-			return invalid("observed_at", "invalid timestamp")
+		if v.GetDateObserved() != nil && v.GetDateObserved().CheckValid() != nil {
+			return invalid("date_observed", "invalid timestamp")
 		}
 	}
 	return nil
@@ -314,7 +314,7 @@ func cameraObservation(v *api.CameraJobObservation, verified bool) error {
 		if err := cameraProfile(m.GetProfile(), true); err != nil {
 			return err
 		}
-		if m.GetDurationSeconds() <= 0 || m.GetDurationSeconds() > 300 || math.IsNaN(m.GetDurationSeconds()) || m.GetDecodedFrames() < 1 || m.GetObservedAt() == nil || m.GetObservedAt().CheckValid() != nil || !m.GetDecoded() {
+		if m.GetDurationSeconds() <= 0 || m.GetDurationSeconds() > 300 || math.IsNaN(m.GetDurationSeconds()) || m.GetDecodedFrames() < 1 || m.GetDateObserved() == nil || m.GetDateObserved().CheckValid() != nil || !m.GetDecoded() {
 			return invalid("verified", "bounded independently decoded media evidence is required")
 		}
 	}

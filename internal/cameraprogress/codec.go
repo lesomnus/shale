@@ -30,7 +30,7 @@ func Encode(run provision.Run) (*api.CameraProvisionState, error) {
 		return nil, ErrInvalid
 	}
 	e := encoder{}
-	out := api.CameraProvisionState_builder{SchemaVersion: schemaVersion, Request: e.request(run.Request), Stage: string(run.Stage), Version: run.Version, CreatedAt: stamp(run.CreatedAt), UpdatedAt: stamp(run.UpdatedAt), Inspection: e.inspection(run.Inspection), Plan: e.plan(run.Plan), Verified: e.verified(run.Verified), InitialRef: ref(run.InitialRef), ManagementRef: ref(run.ManagementRef), StreamingRef: ref(run.StreamingRef), ActivationAttempted: run.ActivationAttempted, ActivationComplete: run.ActivationComplete, Binding: binding(run.Binding), Events: events(run.Events), Impacts: impacts(run.Impacts), Preset: e.preset(run.Preset), Effective: e.settings(run.Effective), CandidateIndex: int32(run.CandidateIndex), InitializationPlan: initialization(run.InitializationPlan), Initialized: deviceSettings(run.Initialized), Warnings: warnings(run.Warnings), DeploymentProfile: profilePointer(run.DeploymentProfile), Firmware: firmware(run.Firmware), ChangedTlsIdentity: cameratls.Encode(run.ChangedTLSIdentity), TimeSync: timeSync(run.TimeSync)}.Build()
+	out := api.CameraProvisionState_builder{SchemaVersion: schemaVersion, Request: e.request(run.Request), Stage: string(run.Stage), Version: run.Version, DateCreated: stamp(run.CreatedAt), DateUpdated: stamp(run.UpdatedAt), Inspection: e.inspection(run.Inspection), Plan: e.plan(run.Plan), Verified: e.verified(run.Verified), InitialRef: ref(run.InitialRef), ManagementRef: ref(run.ManagementRef), StreamingRef: ref(run.StreamingRef), ActivationAttempted: run.ActivationAttempted, ActivationComplete: run.ActivationComplete, Binding: binding(run.Binding), Events: events(run.Events), Impacts: impacts(run.Impacts), Preset: e.preset(run.Preset), Effective: e.settings(run.Effective), CandidateIndex: int32(run.CandidateIndex), InitializationPlan: initialization(run.InitializationPlan), Initialized: deviceSettings(run.Initialized), Warnings: warnings(run.Warnings), DeploymentProfile: profilePointer(run.DeploymentProfile), Firmware: firmware(run.Firmware), ChangedTlsIdentity: cameratls.Encode(run.ChangedTLSIdentity), TimeSync: timeSync(run.TimeSync)}.Build()
 	if e.err != nil || validateWire(out) != nil {
 		return nil, ErrInvalid
 	}
@@ -44,7 +44,7 @@ func Decode(value *api.CameraProvisionState) (provision.Run, error) {
 		return provision.Run{}, ErrInvalid
 	}
 	d := decoder{}
-	r := provision.Run{Request: d.request(value.GetRequest()), Stage: provision.Stage(value.GetStage()), Version: value.GetVersion(), CreatedAt: date(value.GetCreatedAt()), UpdatedAt: date(value.GetUpdatedAt()), Inspection: d.inspection(value.GetInspection()), Plan: d.plan(value.GetPlan()), Verified: d.verified(value.GetVerified()), InitialRef: d.ref(value.GetInitialRef()), ManagementRef: d.ref(value.GetManagementRef()), StreamingRef: d.ref(value.GetStreamingRef()), ActivationAttempted: value.GetActivationAttempted(), ActivationComplete: value.GetActivationComplete(), Binding: d.binding(value.GetBinding()), Events: d.events(value.GetEvents()), Impacts: d.impacts(value.GetImpacts()), Preset: d.preset(value.GetPreset()), Effective: d.settings(value.GetEffective()), CandidateIndex: int(value.GetCandidateIndex()), InitializationPlan: d.initialization(value.GetInitializationPlan()), Initialized: d.deviceSettings(value.GetInitialized()), Warnings: d.warnings(value.GetWarnings()), DeploymentProfile: d.profilePointer(value.GetDeploymentProfile()), Firmware: d.firmware(value.GetFirmware()), ChangedTLSIdentity: cameratls.Decode(value.GetChangedTlsIdentity()), TimeSync: d.timeSync(value.GetTimeSync())}
+	r := provision.Run{Request: d.request(value.GetRequest()), Stage: provision.Stage(value.GetStage()), Version: value.GetVersion(), CreatedAt: date(value.GetDateCreated()), UpdatedAt: date(value.GetDateUpdated()), Inspection: d.inspection(value.GetInspection()), Plan: d.plan(value.GetPlan()), Verified: d.verified(value.GetVerified()), InitialRef: d.ref(value.GetInitialRef()), ManagementRef: d.ref(value.GetManagementRef()), StreamingRef: d.ref(value.GetStreamingRef()), ActivationAttempted: value.GetActivationAttempted(), ActivationComplete: value.GetActivationComplete(), Binding: d.binding(value.GetBinding()), Events: d.events(value.GetEvents()), Impacts: d.impacts(value.GetImpacts()), Preset: d.preset(value.GetPreset()), Effective: d.settings(value.GetEffective()), CandidateIndex: int(value.GetCandidateIndex()), InitializationPlan: d.initialization(value.GetInitializationPlan()), Initialized: d.deviceSettings(value.GetInitialized()), Warnings: d.warnings(value.GetWarnings()), DeploymentProfile: d.profilePointer(value.GetDeploymentProfile()), Firmware: d.firmware(value.GetFirmware()), ChangedTLSIdentity: cameratls.Decode(value.GetChangedTlsIdentity()), TimeSync: d.timeSync(value.GetTimeSync())}
 	if d.err != nil || validateRun(r) != nil {
 		return provision.Run{}, ErrInvalid
 	}
@@ -93,7 +93,7 @@ func evidence(v []camera.Evidence) *api.CameraProvisionEvidenceList {
 	}
 	out := make([]*api.CameraProvisionEvidence, len(v))
 	for i, x := range v {
-		out[i] = api.CameraProvisionEvidence_builder{Source: x.Source, At: stamp(x.At), Firmware: x.Firmware, Authenticated: x.Authenticated}.Build()
+		out[i] = api.CameraProvisionEvidence_builder{Source: x.Source, DateOccurred: stamp(x.At), Firmware: x.Firmware, Authenticated: x.Authenticated}.Build()
 	}
 	return api.CameraProvisionEvidenceList_builder{Items: out}.Build()
 }
@@ -122,7 +122,7 @@ func profiles(v []camera.MediaProfile) *api.CameraProvisionMediaProfiles {
 	return api.CameraProvisionMediaProfiles_builder{Items: out}.Build()
 }
 func current(v camera.CurrentState) *api.CameraProvisionCurrentState {
-	return api.CameraProvisionCurrentState_builder{Profiles: profiles(v.Profiles), Firmware: v.Firmware, ObservedAt: stamp(v.ObservedAt)}.Build()
+	return api.CameraProvisionCurrentState_builder{Profiles: profiles(v.Profiles), Firmware: v.Firmware, DateObserved: stamp(v.ObservedAt)}.Build()
 }
 func capability(v camera.ProfileCapability) *api.CameraProvisionProfileCapability {
 	var rs *api.CameraProvisionResolutions
@@ -155,7 +155,7 @@ func capabilities(v camera.Capabilities) *api.CameraProvisionCapabilities {
 	return api.CameraProvisionCapabilities_builder{Profiles: ps, Evidence: evidence(v.Evidence)}.Build()
 }
 func binding(v provision.BindingState) *api.CameraProvisionBinding {
-	return api.CameraProvisionBinding_builder{BindingId: v.BindingID, Alias: v.Alias, SourceId: v.SourceID, DeploymentId: v.DeploymentID, DeployedAt: stamp(v.DeployedAt), Ingest: v.Ingest, Live: v.Live, Committed: v.Committed, CommittedAt: stamp(v.CommittedAt)}.Build()
+	return api.CameraProvisionBinding_builder{BindingId: v.BindingID, Alias: v.Alias, SourceId: v.SourceID, DeploymentId: v.DeploymentID, DateDeployed: stamp(v.DeployedAt), Ingest: v.Ingest, Live: v.Live, Committed: v.Committed, DateCommitted: stamp(v.CommittedAt)}.Build()
 }
 func events(v []provision.Event) *api.CameraProvisionEvents {
 	if v == nil {
@@ -163,7 +163,7 @@ func events(v []provision.Event) *api.CameraProvisionEvents {
 	}
 	out := make([]*api.CameraProvisionEvent, len(v))
 	for i, x := range v {
-		out[i] = api.CameraProvisionEvent_builder{At: stamp(x.At), Stage: string(x.Stage), Code: x.Code}.Build()
+		out[i] = api.CameraProvisionEvent_builder{DateOccurred: stamp(x.At), Stage: string(x.Stage), Code: x.Code}.Build()
 	}
 	return api.CameraProvisionEvents_builder{Items: out}.Build()
 }
@@ -235,7 +235,7 @@ func (e *encoder) verified(v *camera.VerifiedState) *api.CameraProvisionVerified
 	if v == nil {
 		return nil
 	}
-	return api.CameraProvisionVerifiedState_builder{Profile: profile(v.Profile), AudioCodec: v.AudioCodec, ArrivalFps: v.ArrivalFPS, ArrivalBitrate: v.ArrivalBitrate, DurationNs: int64(v.Duration), MaxGapNs: int64(v.MaxGap), Decoded: v.Decoded, DecodedFrames: v.DecodedFrames, Complete: v.Complete, Evidence: evidence(v.Evidence), ObservedAt: stamp(v.ObservedAt), Firmware: v.Firmware, ProfileRevision: v.ProfileRevision}.Build()
+	return api.CameraProvisionVerifiedState_builder{Profile: profile(v.Profile), AudioCodec: v.AudioCodec, ArrivalFps: v.ArrivalFPS, ArrivalBitrate: v.ArrivalBitrate, DurationNs: int64(v.Duration), MaxGapNs: int64(v.MaxGap), Decoded: v.Decoded, DecodedFrames: v.DecodedFrames, Complete: v.Complete, Evidence: evidence(v.Evidence), DateObserved: stamp(v.ObservedAt), Firmware: v.Firmware, ProfileRevision: v.ProfileRevision}.Build()
 }
 func (e *encoder) settings(v *camera.PresetSettings) *api.CameraProvisionSettings {
 	if v == nil {
@@ -288,7 +288,7 @@ func (d *decoder) evidence(v *api.CameraProvisionEvidenceList) []camera.Evidence
 			d.err = ErrInvalid
 			continue
 		}
-		out[i] = camera.Evidence{Source: x.GetSource(), At: date(x.GetAt()), Firmware: x.GetFirmware(), Authenticated: x.GetAuthenticated()}
+		out[i] = camera.Evidence{Source: x.GetSource(), At: date(x.GetDateOccurred()), Firmware: x.GetFirmware(), Authenticated: x.GetAuthenticated()}
 	}
 	return out
 }
@@ -332,7 +332,7 @@ func (d *decoder) current(v *api.CameraProvisionCurrentState) camera.CurrentStat
 		d.err = ErrInvalid
 		return camera.CurrentState{}
 	}
-	return camera.CurrentState{Profiles: d.profiles(v.GetProfiles()), Firmware: v.GetFirmware(), ObservedAt: date(v.GetObservedAt())}
+	return camera.CurrentState{Profiles: d.profiles(v.GetProfiles()), Firmware: v.GetFirmware(), ObservedAt: date(v.GetDateObserved())}
 }
 func (d *decoder) capability(v *api.CameraProvisionProfileCapability) camera.ProfileCapability {
 	if v == nil {
@@ -409,14 +409,14 @@ func (d *decoder) verified(v *api.CameraProvisionVerifiedState) *camera.Verified
 	if v == nil {
 		return nil
 	}
-	return &camera.VerifiedState{Profile: d.profile(v.GetProfile()), AudioCodec: v.GetAudioCodec(), ArrivalFPS: v.GetArrivalFps(), ArrivalBitrate: v.GetArrivalBitrate(), Duration: time.Duration(v.GetDurationNs()), MaxGap: time.Duration(v.GetMaxGapNs()), Decoded: v.GetDecoded(), DecodedFrames: v.GetDecodedFrames(), Complete: v.GetComplete(), Evidence: d.evidence(v.GetEvidence()), ObservedAt: date(v.GetObservedAt()), Firmware: v.GetFirmware(), ProfileRevision: v.GetProfileRevision()}
+	return &camera.VerifiedState{Profile: d.profile(v.GetProfile()), AudioCodec: v.GetAudioCodec(), ArrivalFPS: v.GetArrivalFps(), ArrivalBitrate: v.GetArrivalBitrate(), Duration: time.Duration(v.GetDurationNs()), MaxGap: time.Duration(v.GetMaxGapNs()), Decoded: v.GetDecoded(), DecodedFrames: v.GetDecodedFrames(), Complete: v.GetComplete(), Evidence: d.evidence(v.GetEvidence()), ObservedAt: date(v.GetDateObserved()), Firmware: v.GetFirmware(), ProfileRevision: v.GetProfileRevision()}
 }
 func (d *decoder) binding(v *api.CameraProvisionBinding) provision.BindingState {
 	if v == nil {
 		d.err = ErrInvalid
 		return provision.BindingState{}
 	}
-	return provision.BindingState{BindingID: v.GetBindingId(), Alias: v.GetAlias(), SourceID: v.GetSourceId(), DeploymentID: v.GetDeploymentId(), DeployedAt: date(v.GetDeployedAt()), Ingest: v.GetIngest(), Live: v.GetLive(), Committed: v.GetCommitted(), CommittedAt: date(v.GetCommittedAt())}
+	return provision.BindingState{BindingID: v.GetBindingId(), Alias: v.GetAlias(), SourceID: v.GetSourceId(), DeploymentID: v.GetDeploymentId(), DeployedAt: date(v.GetDateDeployed()), Ingest: v.GetIngest(), Live: v.GetLive(), Committed: v.GetCommitted(), CommittedAt: date(v.GetDateCommitted())}
 }
 func (d *decoder) events(v *api.CameraProvisionEvents) []provision.Event {
 	if v == nil {
@@ -428,7 +428,7 @@ func (d *decoder) events(v *api.CameraProvisionEvents) []provision.Event {
 			d.err = ErrInvalid
 			continue
 		}
-		out[i] = provision.Event{At: date(x.GetAt()), Stage: provision.Stage(x.GetStage()), Code: x.GetCode()}
+		out[i] = provision.Event{At: date(x.GetDateOccurred()), Stage: provision.Stage(x.GetStage()), Code: x.GetCode()}
 	}
 	return out
 }

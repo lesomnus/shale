@@ -115,7 +115,7 @@ func nextHealth(cur api.DeviceHealth, score float64, q *api.DeviceQuarantine, fa
 		if q.GetOperator() {
 			return cur, ""
 		}
-		if score < ScoreRelease && q.GetDate() != nil && now.Sub(q.GetDate().AsTime()) >= CooldownPeriod {
+		if score < ScoreRelease && q.GetDateHealthChanged() != nil && now.Sub(q.GetDateHealthChanged().AsTime()) >= CooldownPeriod {
 			return api.DeviceHealth_DEVICE_HEALTH_HEALTHY, fmt.Sprintf("score %.1f after cool-down", score)
 		}
 
@@ -156,7 +156,7 @@ func (s Core) scoreDevice(ctx context.Context, srv api.Server, d *ent.Device, de
 			errs = errs[len(errs)-10:]
 		}
 		q = api.DeviceQuarantine_builder{
-			Date: q.GetDate(), Reason: q.GetReason(), Score: q.GetScore(), RecentErrors: errs,
+			DateHealthChanged: q.GetDateHealthChanged(), Reason: q.GetReason(), Score: q.GetScore(), RecentErrors: errs,
 			DateProbationEnded: q.GetDateProbationEnded(), DateCooldownEnded: q.GetDateCooldownEnded(), Operator: q.GetOperator(),
 		}.Build()
 	}
@@ -193,7 +193,7 @@ func (s Core) setDeviceHealth(ctx context.Context, srv api.Server, id pdid.Id, h
 	if err != nil {
 		return err
 	}
-	q := api.DeviceQuarantine_builder{Date: timestamppb.New(now), Reason: reason, Score: score, Operator: operator, RecentErrors: d.Quarantine.GetRecentErrors()}
+	q := api.DeviceQuarantine_builder{DateHealthChanged: timestamppb.New(now), Reason: reason, Score: score, Operator: operator, RecentErrors: d.Quarantine.GetRecentErrors()}
 	switch h {
 	case api.DeviceHealth_DEVICE_HEALTH_HEALTHY:
 		// Released: probation for seven days at half weight (§27).

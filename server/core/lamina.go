@@ -707,8 +707,8 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 
 		return api.LaminaRescheduleResponse_builder{Changed: changed}.Build(), nil
 	case req.GetSet() != nil || req.GetSource() != nil:
-		if req.GetFrom() == nil || req.GetTo() == nil {
-			return nil, invalid("from", "a bulk reschedule needs a time range")
+		if req.GetDateFrom() == nil || req.GetDateTo() == nil {
+			return nil, invalid("date_from", "a bulk reschedule needs a time range")
 		}
 	default:
 		return nil, invalid("ref", "name a lamina, a set, or a source")
@@ -731,8 +731,8 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 	}
 	q := s.ent(ctx).Lamina.Query().Where(
 		lamina.TenantIdEQ(f.Tenant.Uuid()),
-		lamina.DateStartedLT(req.GetTo().AsTime()),
-		lamina.Or(lamina.DateEndedGT(req.GetFrom().AsTime()), lamina.DateEndedIsNil()),
+		lamina.DateStartedLT(req.GetDateTo().AsTime()),
+		lamina.Or(lamina.DateEndedGT(req.GetDateFrom().AsTime()), lamina.DateEndedIsNil()),
 		lamina.StateNotIn(int32(api.LaminaState_LAMINA_STATE_DELETING), int32(api.LaminaState_LAMINA_STATE_DELETED)),
 		pending,
 	)
@@ -814,12 +814,12 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 	if err != nil {
 		return nil, err
 	}
-	if req.GetFrom() == nil || req.GetTo() == nil {
-		return nil, invalid("from", "a time range is required")
+	if req.GetDateFrom() == nil || req.GetDateTo() == nil {
+		return nil, invalid("date_from", "a time range is required")
 	}
-	from, to := req.GetFrom().AsTime(), req.GetTo().AsTime()
+	from, to := req.GetDateFrom().AsTime(), req.GetDateTo().AsTime()
 	if !to.After(from) {
-		return nil, invalid("to", "must be after from")
+		return nil, invalid("date_to", "must be after date_from")
 	}
 
 	b, _, _, address, err := s.policies(ctx)
@@ -1083,7 +1083,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 }
 
 func gap(from, to time.Time, reason api.GapReason) *api.TimelineGap {
-	return api.TimelineGap_builder{From: timestamppb.New(from), To: timestamppb.New(to), Reason: reason}.Build()
+	return api.TimelineGap_builder{DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Reason: reason}.Build()
 }
 
 // A cursor names the last row read and, per source, where its gaps left

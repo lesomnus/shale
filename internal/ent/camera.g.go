@@ -271,8 +271,8 @@ func (e *CameraJob) Proto() *api.CameraJob {
 	if e.LeaseOwner != nil {
 		x.SetLeaseOwner(e.LeaseOwner[:])
 	}
-	if e.LeaseExpires != nil {
-		x.SetLeaseExpires(timestamppb.New(*e.LeaseExpires))
+	if e.DateLeaseExpired != nil {
+		x.SetDateLeaseExpired(timestamppb.New(*e.DateLeaseExpired))
 	}
 	if e.Inputs != nil {
 		x.SetInputs(e.Inputs)

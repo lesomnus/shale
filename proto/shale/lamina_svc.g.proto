@@ -385,8 +385,8 @@ message LaminaRescheduleRequest {
   LaminaRef ref = 1;
   SetRef set = 2;
   SourceRef source = 3;
-  google.protobuf.Timestamp from = 4;
-  google.protobuf.Timestamp to = 5;
+  google.protobuf.Timestamp date_from = 4;
+  google.protobuf.Timestamp date_to = 5;
   // New dates; an absent one is left as it is. delete_now sets both to now.
   google.protobuf.Timestamp date_expired = 6;
   google.protobuf.Timestamp date_deleted = 7;
@@ -406,8 +406,8 @@ message LaminaTimelineRequest {
   // Exactly one of set or source.
   SetRef set = 1;
   SourceRef source = 2;
-  google.protobuf.Timestamp from = 3;
-  google.protobuf.Timestamp to = 4;
+  google.protobuf.Timestamp date_from = 3;
+  google.protobuf.Timestamp date_to = 4;
   // At most timeline_page laminae per answer.
   int32 size = 5 [features.field_presence = IMPLICIT];
   string after = 6 [features.field_presence = IMPLICIT];
@@ -453,8 +453,8 @@ enum ReadState {
 }
 
 message TimelineGap {
-  google.protobuf.Timestamp from = 1;
-  google.protobuf.Timestamp to = 2;
+  google.protobuf.Timestamp date_from = 1;
+  google.protobuf.Timestamp date_to = 2;
   GapReason reason = 3 [features.field_presence = IMPLICIT];
 }
 
@@ -473,8 +473,8 @@ enum GapReason {
 
 message LaminaExportRequest {
   SourceRef source = 1;
-  google.protobuf.Timestamp from = 2;
-  google.protobuf.Timestamp to = 3;
+  google.protobuf.Timestamp date_from = 2;
+  google.protobuf.Timestamp date_to = 3;
 }
 
 message LaminaExportResponse {

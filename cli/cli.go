@@ -165,15 +165,18 @@ func Migrate(ctx context.Context, s *cmd.Server) error {
 	return entmigrate.NewSchema(s.Drv).Create(ctx)
 }
 
-// renamed are the columns of the moments #358 named for their event in the
-// past tense (payday's docs/guide/schema.md, "A field that holds a
-// moment"), under the names an earlier build made them by. Without them
-// each would be added again, empty, beside the old one, and every
+// renamed are the columns of two changes to how a field that holds a
+// moment is named (payday's docs/guide/schema.md, "A field that holds a
+// moment"), under the names an earlier build made them by: those #358
+// named for their event in the past tense, and those #360, which held a
+// moment under a name not `date_`, named `date_` and their event. Without
+// them each would be added again, empty, beside the old one, and every
 // certificate, attempt and delegation an earlier build wrote would read as
-// having no end; on SQLite the two whose index names them would have their
-// tables made again without the old column, and what it held would be
-// gone. docs/09-operations.md §32.6 gives the statements that take them
-// back, and a test holds the page to this list.
+// having no end, a delegation as without its recordings' bounds, and a
+// camera job as holding no lease; on SQLite the two whose index names them
+// would have their tables made again without the old column, and what it
+// held would be gone. docs/09-operations.md §32.6 and §32.7 give the
+// statements that take them back, and a test holds the page to this list.
 var renamed = []rename.Column{
 	{Table: "attempt", From: "date_expires", To: "date_expired"},
 	{Table: "cameraworker", From: "date_cert_expires", To: "date_cert_expired"},
@@ -184,20 +187,85 @@ var renamed = []rename.Column{
 	{Table: "reader", From: "date_cert_expires", To: "date_cert_expired"},
 	{Table: "relay", From: "date_cert_expires", To: "date_cert_expired"},
 	{Table: "satellite", From: "date_cert_expires", To: "date_cert_expired"},
+	// #360
+	{Table: "camerajob", From: "lease_expires", To: "date_lease_expired"},
+	{Table: "delegation", From: "recordings_from", To: "date_recordings_from"},
+	{Table: "delegation", From: "recordings_to", To: "date_recordings_to"},
 }
 
-// renamedMembers are the members #358 renamed of the messages three columns
-// hold, as protobuf JSON by name, under the names an earlier build wrote
-// them by. Without them every row written before would read as without
-// them, and nothing would fail: a device's probation would be forgotten,
-// and a camera's factory TLS plan and transport candidates would read as
-// expired. A test holds each path to the column's message.
+// renamedMembers are the members of the messages columns hold, as
+// protobuf JSON by name, that #358 and #360 renamed, under the names an
+// earlier build wrote them by. Without them every row written before
+// would read as without them, and nothing would fail: a device's
+// probation would be forgotten and its cool-down never end, a camera's
+// factory TLS plan and transport candidates would read as expired, and
+// the camera part's applications, observations and provisioning runs as
+// without the moments their checks compare. A test holds each path to the
+// column's message.
 var renamedMembers = []rename.Member{
 	{Table: "cameradevice", Column: "factory_tls", Path: []string{"plan"}, From: "dateExpires", To: "dateExpired"},
 	{Table: "cameradevice", Column: "transport", Path: []string{"candidates"}, From: "dateExpires", To: "dateExpired"},
 	{Table: "cameradevice", Column: "transport", Path: []string{"candidates", "grant"}, From: "dateExpires", To: "dateExpired"},
 	{Table: "device", Column: "quarantine", From: "dateCooldownEnds", To: "dateCooldownEnded"},
 	{Table: "device", Column: "quarantine", From: "dateProbationEnds", To: "dateProbationEnded"},
+	// #360
+	{Table: "camerabinding", Column: "applied_application", From: "drainCutoff", To: "dateDrainCutoff"},
+	{Table: "camerabinding", Column: "applied_application", From: "drainDeadline", To: "dateDrainDeadline"},
+	{Table: "camerabinding", Column: "applied_application", Path: []string{"media"}, From: "firstMediaAt", To: "dateFirstMedia"},
+	{Table: "camerabinding", Column: "applied_application", Path: []string{"media"}, From: "lastMediaAt", To: "dateLastMedia"},
+	{Table: "camerabinding", Column: "previous_applications", From: "drainCutoff", To: "dateDrainCutoff"},
+	{Table: "camerabinding", Column: "previous_applications", From: "drainDeadline", To: "dateDrainDeadline"},
+	{Table: "camerabinding", Column: "previous_applications", Path: []string{"media"}, From: "firstMediaAt", To: "dateFirstMedia"},
+	{Table: "camerabinding", Column: "previous_applications", Path: []string{"media"}, From: "lastMediaAt", To: "dateLastMedia"},
+	{Table: "camerabinding", Column: "starting_application", From: "drainCutoff", To: "dateDrainCutoff"},
+	{Table: "camerabinding", Column: "starting_application", From: "drainDeadline", To: "dateDrainDeadline"},
+	{Table: "camerabinding", Column: "starting_application", Path: []string{"media"}, From: "firstMediaAt", To: "dateFirstMedia"},
+	{Table: "camerabinding", Column: "starting_application", Path: []string{"media"}, From: "lastMediaAt", To: "dateLastMedia"},
+	{Table: "camerabinding", Column: "observed", From: "liveFirstFrameAt", To: "dateLiveFirstFrame"},
+	{Table: "camerabinding", Column: "observed", From: "liveLastFrameAt", To: "dateLiveLastFrame"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"verified"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress"}, From: "createdAt", To: "dateCreated"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress"}, From: "updatedAt", To: "dateUpdated"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "binding"}, From: "committedAt", To: "dateCommitted"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "binding"}, From: "deployedAt", To: "dateDeployed"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "events", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "inspection", "current"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "verified"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "deploymentProfile", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "inspection", "capabilities", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "inspection", "capabilities", "profiles", "items", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "inspection", "current", "profiles", "items", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "inspection", "device", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "plan", "after", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "plan", "before", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "request", "device", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "verified", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerabinding", Column: "observed", Path: []string{"progress", "verified", "profile", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", From: "liveFirstFrameAt", To: "dateLiveFirstFrame"},
+	{Table: "camerajob", Column: "observed", From: "liveLastFrameAt", To: "dateLiveLastFrame"},
+	{Table: "camerajob", Column: "observed", Path: []string{"verified"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress"}, From: "createdAt", To: "dateCreated"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress"}, From: "updatedAt", To: "dateUpdated"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "binding"}, From: "committedAt", To: "dateCommitted"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "binding"}, From: "deployedAt", To: "dateDeployed"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "events", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "inspection", "current"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "verified"}, From: "observedAt", To: "dateObserved"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "deploymentProfile", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "inspection", "capabilities", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "inspection", "capabilities", "profiles", "items", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "inspection", "current", "profiles", "items", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "inspection", "device", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "plan", "after", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "plan", "before", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "request", "device", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "verified", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "camerajob", Column: "observed", Path: []string{"progress", "verified", "profile", "evidence", "items"}, From: "at", To: "dateOccurred"},
+	{Table: "cameradevice", Column: "clock", From: "observedAt", To: "dateObserved"},
+	{Table: "cameradevice", Column: "endpoints", From: "observedAt", To: "dateObserved"},
+	{Table: "cameradevice", Column: "enrollment", From: "observedAt", To: "dateObserved"},
+	{Table: "cameradevice", Column: "transport", Path: []string{"candidates", "endpoints"}, From: "observedAt", To: "dateObserved"},
+	{Table: "device", Column: "quarantine", From: "date", To: "dateHealthChanged"},
 }
 
 // moved are the indexes whose columns changed after payday a36d5d0, under

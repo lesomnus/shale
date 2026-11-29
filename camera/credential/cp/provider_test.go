@@ -40,7 +40,7 @@ func newProviderFixture(t *testing.T) providerFixture {
 	}
 	f.response = api.CameraCredentialLease_builder{
 		Material: payload, Credential: api.CameraCredentialReference_builder{Provider: "cp", Id: f.ref.ID, Version: f.ref.Version, Purpose: string(f.ref.Purpose)}.Build(),
-		Expires: timestamppb.New(f.now.Add(30 * time.Second)), Access: string(camera.AccessAdministrator),
+		DateExpired: timestamppb.New(f.now.Add(30 * time.Second)), Access: string(camera.AccessAdministrator),
 		Delivery: api.CameraCredentialDelivery_builder{TenantId: tenant.Bytes(), SetId: set.Bytes(), ProducerId: producer.Bytes(), NetworkId: network.Bytes(), DeviceId: pdid.New(27).Bytes(), BindingId: pdid.New(29).Bytes(), SourceId: pdid.New(8).Bytes(), AssignmentId: pdid.New(28).Bytes(), AssignmentGeneration: 1, SourceRevision: 3}.Build(),
 	}.Build()
 	return f
@@ -104,8 +104,8 @@ func TestProviderRejectsChangedOrExpiredDelivery(t *testing.T) {
 		"producer":     func(v *api.CameraCredentialLease) { v.GetDelivery().SetProducerId(pdid.New(22).Bytes()) },
 		"set":          func(v *api.CameraCredentialLease) { v.GetDelivery().SetSetId(pdid.New(7).Bytes()) },
 		"source_shape": func(v *api.CameraCredentialLease) { v.GetDelivery().SetSourceId(pdid.New(27).Bytes()) },
-		"expiry":       func(v *api.CameraCredentialLease) { v.SetExpires(timestamppb.New(f.now)) },
-		"huge_expiry":  func(v *api.CameraCredentialLease) { v.SetExpires(timestamppb.New(f.now.Add(time.Hour))) },
+		"expiry":       func(v *api.CameraCredentialLease) { v.SetDateExpired(timestamppb.New(f.now)) },
+		"huge_expiry":  func(v *api.CameraCredentialLease) { v.SetDateExpired(timestamppb.New(f.now.Add(time.Hour))) },
 		"material":     func(v *api.CameraCredentialLease) { v.SetMaterial([]byte("malformed-credential")) },
 		"access":       func(v *api.CameraCredentialLease) { v.SetAccess("") },
 	} {

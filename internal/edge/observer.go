@@ -107,8 +107,8 @@ func (o *jobObserver) Observe(ctx context.Context, d provision.Deployment, bindi
 					checkpoint.SetAppliedRevision(fresh.GetWork().GetJob().GetPublishedRevision())
 					checkpoint.SetLiveCaptureEpoch(evidence.CaptureEpoch)
 					checkpoint.SetLiveDecodedFrames(int64(evidence.DecodedFrames))
-					checkpoint.SetLiveFirstFrameAt(timestamppb.New(evidence.FirstDecodedAt))
-					checkpoint.SetLiveLastFrameAt(timestamppb.New(evidence.LastDecodedAt))
+					checkpoint.SetDateLiveFirstFrame(timestamppb.New(evidence.FirstDecodedAt))
+					checkpoint.SetDateLiveLastFrame(timestamppb.New(evidence.LastDecodedAt))
 					encoded, err := (proto.MarshalOptions{Deterministic: true}).Marshal(checkpoint)
 					if err != nil {
 						return binding, camera.ErrInvalid
@@ -150,8 +150,8 @@ func appliedCapture(w *api.CameraWorkerWork, d provision.Deployment, binding pro
 	desired, app, starting := b.GetDesired(), b.GetAppliedApplication(), b.GetStartingApplication()
 	target := app.GetTarget()
 	if j.GetStage() != api.CameraJobStage_CAMERA_JOB_STAGE_DEPLOYMENT_READY || !validObservationTime(j.GetDatePublished()) || j.GetPublishedRevision() < 1 || !b.GetCollect() || desired.GetRevision() != j.GetPublishedRevision() || b.GetAppliedRevision() != j.GetPublishedRevision() ||
-		!validObservationTime(j.GetLeaseExpires()) || !j.GetLeaseExpires().AsTime().After(now) || j.GetAssignmentGeneration() != a.GetGeneration() ||
-		app.GetSequence() < 1 || app.GetSequence() != starting.GetSequence() || app.GetCaptureEpoch() == "" || app.GetCaptureEpoch() != starting.GetCaptureEpoch() || app.GetDrainCutoff() != nil || !proto.Equal(target, starting.GetTarget()) ||
+		!validObservationTime(j.GetDateLeaseExpired()) || !j.GetDateLeaseExpired().AsTime().After(now) || j.GetAssignmentGeneration() != a.GetGeneration() ||
+		app.GetSequence() < 1 || app.GetSequence() != starting.GetSequence() || app.GetCaptureEpoch() == "" || app.GetCaptureEpoch() != starting.GetCaptureEpoch() || app.GetDateDrainCutoff() != nil || !proto.Equal(target, starting.GetTarget()) ||
 		!validObservationTime(app.GetDateStarted()) || !validObservationTime(app.GetDateApplied()) || app.GetDateApplied().AsTime().Before(app.GetDateStarted().AsTime().Add(-5*time.Second)) ||
 		target.GetAssignmentGeneration() != a.GetGeneration() || target.GetSpecRevision() != j.GetPublishedRevision() ||
 		!bytes.Equal(target.GetAssignmentId(), a.GetId()) || !bytes.Equal(target.GetBindingId(), b.GetId()) || !bytes.Equal(target.GetSourceId(), b.GetSource().GetId()) || !bytes.Equal(app.GetProducerId(), a.GetProducer().GetId()) ||
@@ -162,7 +162,7 @@ func appliedCapture(w *api.CameraWorkerWork, d provision.Deployment, binding pro
 		return nil, camera.ErrUnsupported
 	}
 	media := app.GetMedia()
-	if media.GetFrames() < 2 || media.GetKeyframes() < 1 || !validObservationTime(media.GetFirstMediaAt()) || !validObservationTime(media.GetLastMediaAt()) || !media.GetLastMediaAt().AsTime().After(media.GetFirstMediaAt().AsTime()) {
+	if media.GetFrames() < 2 || media.GetKeyframes() < 1 || !validObservationTime(media.GetDateFirstMedia()) || !validObservationTime(media.GetDateLastMedia()) || !media.GetDateLastMedia().AsTime().After(media.GetDateFirstMedia().AsTime()) {
 		return nil, provision.ErrNotReady
 	}
 	return app, nil

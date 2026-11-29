@@ -5385,8 +5385,8 @@ type TokenClaims struct {
 	xxx_hidden_Live                  LivePolicy             `protobuf:"varint,18,opt,name=live,enum=shale.LivePolicy"`
 	xxx_hidden_RewindSeconds         int64                  `protobuf:"varint,19,opt,name=rewind_seconds,json=rewindSeconds"`
 	xxx_hidden_Delegator             []byte                 `protobuf:"bytes,20,opt,name=delegator"`
-	xxx_hidden_ExportFrom            *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=export_from,json=exportFrom"`
-	xxx_hidden_ExportTo              *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=export_to,json=exportTo"`
+	xxx_hidden_DateExportFrom        *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_export_from,json=dateExportFrom"`
+	xxx_hidden_DateExportTo          *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_export_to,json=dateExportTo"`
 	xxx_hidden_CaptureEpoch          string                 `protobuf:"bytes,23,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_CaptureEpochs         *[]*CaptureEpochGrant  `protobuf:"bytes,24,rep,name=capture_epochs,json=captureEpochs"`
 	xxx_hidden_Feeder                []byte                 `protobuf:"bytes,25,opt,name=feeder"`
@@ -5559,16 +5559,16 @@ func (x *TokenClaims) GetDelegator() []byte {
 	return nil
 }
 
-func (x *TokenClaims) GetExportFrom() *timestamppb.Timestamp {
+func (x *TokenClaims) GetDateExportFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ExportFrom
+		return x.xxx_hidden_DateExportFrom
 	}
 	return nil
 }
 
-func (x *TokenClaims) GetExportTo() *timestamppb.Timestamp {
+func (x *TokenClaims) GetDateExportTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ExportTo
+		return x.xxx_hidden_DateExportTo
 	}
 	return nil
 }
@@ -5697,12 +5697,12 @@ func (x *TokenClaims) SetDelegator(v []byte) {
 	x.xxx_hidden_Delegator = v
 }
 
-func (x *TokenClaims) SetExportFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ExportFrom = v
+func (x *TokenClaims) SetDateExportFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExportFrom = v
 }
 
-func (x *TokenClaims) SetExportTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ExportTo = v
+func (x *TokenClaims) SetDateExportTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExportTo = v
 }
 
 func (x *TokenClaims) SetCaptureEpoch(v string) {
@@ -5741,18 +5741,18 @@ func (x *TokenClaims) HasRecord() bool {
 	return x.xxx_hidden_Record != nil
 }
 
-func (x *TokenClaims) HasExportFrom() bool {
+func (x *TokenClaims) HasDateExportFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ExportFrom != nil
+	return x.xxx_hidden_DateExportFrom != nil
 }
 
-func (x *TokenClaims) HasExportTo() bool {
+func (x *TokenClaims) HasDateExportTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ExportTo != nil
+	return x.xxx_hidden_DateExportTo != nil
 }
 
 func (x *TokenClaims) ClearExp() {
@@ -5767,12 +5767,12 @@ func (x *TokenClaims) ClearRecord() {
 	x.xxx_hidden_Record = nil
 }
 
-func (x *TokenClaims) ClearExportFrom() {
-	x.xxx_hidden_ExportFrom = nil
+func (x *TokenClaims) ClearDateExportFrom() {
+	x.xxx_hidden_DateExportFrom = nil
 }
 
-func (x *TokenClaims) ClearExportTo() {
-	x.xxx_hidden_ExportTo = nil
+func (x *TokenClaims) ClearDateExportTo() {
+	x.xxx_hidden_DateExportTo = nil
 }
 
 type TokenClaims_builder struct {
@@ -5813,8 +5813,8 @@ type TokenClaims_builder struct {
 	Delegator []byte
 	// export: the exact admitted range of source. No storage URL or other
 	// caller-controlled network address is carried by a capability.
-	ExportFrom *timestamppb.Timestamp
-	ExportTo   *timestamppb.Timestamp
+	DateExportFrom *timestamppb.Timestamp
+	DateExportTo   *timestamppb.Timestamp
 	// view: never serve a different capture incarnation under this capability.
 	CaptureEpoch  string
 	CaptureEpochs []*CaptureEpochGrant
@@ -5847,8 +5847,8 @@ func (b0 TokenClaims_builder) Build() *TokenClaims {
 	x.xxx_hidden_Live = b.Live
 	x.xxx_hidden_RewindSeconds = b.RewindSeconds
 	x.xxx_hidden_Delegator = b.Delegator
-	x.xxx_hidden_ExportFrom = b.ExportFrom
-	x.xxx_hidden_ExportTo = b.ExportTo
+	x.xxx_hidden_DateExportFrom = b.DateExportFrom
+	x.xxx_hidden_DateExportTo = b.DateExportTo
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	x.xxx_hidden_CaptureEpochs = &b.CaptureEpochs
 	x.xxx_hidden_Feeder = b.Feeder
@@ -7031,7 +7031,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x11CaptureEpochGrant\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\fR\bsourceId\x12#\n" +
 	"\rcapture_epoch\x18\x02 \x01(\tR\fcaptureEpoch\x12\x1a\n" +
-	"\bsequence\x18\x03 \x01(\x03R\bsequence\"\xac\a\n" +
+	"\bsequence\x18\x03 \x01(\x03R\bsequence\"\xbe\a\n" +
 	"\vTokenClaims\x12\x10\n" +
 	"\x03kid\x18\x01 \x01(\tR\x03kid\x12,\n" +
 	"\x03exp\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x03exp\x12,\n" +
@@ -7056,10 +7056,9 @@ const file_shale_common_proto_rawDesc = "" +
 	"\factor_tenant\x18\x11 \x01(\fR\vactorTenant\x12%\n" +
 	"\x04live\x18\x12 \x01(\x0e2\x11.shale.LivePolicyR\x04live\x12%\n" +
 	"\x0erewind_seconds\x18\x13 \x01(\x03R\rrewindSeconds\x12\x1c\n" +
-	"\tdelegator\x18\x14 \x01(\fR\tdelegator\x12;\n" +
-	"\vexport_from\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"exportFrom\x127\n" +
-	"\texport_to\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\bexportTo\x12#\n" +
+	"\tdelegator\x18\x14 \x01(\fR\tdelegator\x12D\n" +
+	"\x10date_export_from\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x0edateExportFrom\x12@\n" +
+	"\x0edate_export_to\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\fdateExportTo\x12#\n" +
 	"\rcapture_epoch\x18\x17 \x01(\tR\fcaptureEpoch\x12?\n" +
 	"\x0ecapture_epochs\x18\x18 \x03(\v2\x18.shale.CaptureEpochGrantR\rcaptureEpochs\x12\x16\n" +
 	"\x06feeder\x18\x19 \x01(\fR\x06feeder\"\xd9\x03\n" +
@@ -7268,8 +7267,8 @@ var file_shale_common_proto_depIdxs = []int32{
 	36, // 45: shale.TokenClaims.record:type_name -> shale.LaminaRecord
 	0,  // 46: shale.TokenClaims.mode:type_name -> shale.UploadMode
 	3,  // 47: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	44, // 48: shale.TokenClaims.export_from:type_name -> google.protobuf.Timestamp
-	44, // 49: shale.TokenClaims.export_to:type_name -> google.protobuf.Timestamp
+	44, // 48: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	44, // 49: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
 	37, // 50: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
 	44, // 51: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
 	44, // 52: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp

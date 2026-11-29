@@ -226,7 +226,7 @@ func (s coreCameraBinding) SetCollect(ctx context.Context, r *api.CameraBindingS
 				if cameraTerminalStage(api.CameraJobStage(j.Stage)) {
 					continue
 				}
-				if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.Id[:]}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), LeaseExpires: timestamppb.New(c.d.now()), DateUpdated: timestamppb.New(j.DateUpdated)}.Build()); err != nil {
+				if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.Id[:]}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), DateLeaseExpired: timestamppb.New(c.d.now()), DateUpdated: timestamppb.New(j.DateUpdated)}.Build()); err != nil {
 					return err
 				}
 			}

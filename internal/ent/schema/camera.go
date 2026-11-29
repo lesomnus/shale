@@ -380,7 +380,7 @@ func (CameraJob) Fields() []ent.Field {
 		field.Uuid("lease_owner").
 			Nillable().
 			Optional(),
-		field.Time("lease_expires").
+		field.Time("date_lease_expired").
 			Nillable().
 			Optional(),
 		field.Json("inputs", &api.CameraJobInputs{}).ValueScanner(entpb.ValueScanner[*api.CameraJobInputs]{}).

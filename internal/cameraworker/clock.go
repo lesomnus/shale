@@ -88,7 +88,7 @@ func clockObservation(c camera.DeviceClock) (*api.CameraClockObservation, error)
 	}
 	// Rounded up: the uncertainty is never understated.
 	rtt := (c.RTT + time.Millisecond - 1) / time.Millisecond
-	return api.CameraClockObservation_builder{OffsetMs: c.OffsetMilliseconds(), RttMs: int64(rtt), Mode: mode, Tz: tz, ObservedAt: at}.Build(), nil
+	return api.CameraClockObservation_builder{OffsetMs: c.OffsetMilliseconds(), RttMs: int64(rtt), Mode: mode, Tz: tz, DateObserved: at}.Build(), nil
 }
 
 // observeClock reads the clock of a camera this scan placed at its

@@ -26,10 +26,10 @@ const (
 	FieldSets = "sets"
 	// FieldSources holds the string denoting the sources field in the database.
 	FieldSources = "sources"
-	// FieldRecordingsFrom holds the string denoting the recordings_from field in the database.
-	FieldRecordingsFrom = "recordings_from"
-	// FieldRecordingsTo holds the string denoting the recordings_to field in the database.
-	FieldRecordingsTo = "recordings_to"
+	// FieldDateRecordingsFrom holds the string denoting the date_recordings_from field in the database.
+	FieldDateRecordingsFrom = "date_recordings_from"
+	// FieldDateRecordingsTo holds the string denoting the date_recordings_to field in the database.
+	FieldDateRecordingsTo = "date_recordings_to"
 	// FieldDateEnded holds the string denoting the date_ended field in the database.
 	FieldDateEnded = "date_ended"
 	// FieldDateRevoked holds the string denoting the date_revoked field in the database.
@@ -78,8 +78,8 @@ var Columns = []string{
 	FieldRecordings,
 	FieldSets,
 	FieldSources,
-	FieldRecordingsFrom,
-	FieldRecordingsTo,
+	FieldDateRecordingsFrom,
+	FieldDateRecordingsTo,
 	FieldDateEnded,
 	FieldDateRevoked,
 	FieldDateUsed,
@@ -123,14 +123,14 @@ func ByRecordings(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecordings, opts...).ToFunc()
 }
 
-// ByRecordingsFrom orders the results by the recordings_from field.
-func ByRecordingsFrom(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRecordingsFrom, opts...).ToFunc()
+// ByDateRecordingsFrom orders the results by the date_recordings_from field.
+func ByDateRecordingsFrom(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateRecordingsFrom, opts...).ToFunc()
 }
 
-// ByRecordingsTo orders the results by the recordings_to field.
-func ByRecordingsTo(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldRecordingsTo, opts...).ToFunc()
+// ByDateRecordingsTo orders the results by the date_recordings_to field.
+func ByDateRecordingsTo(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateRecordingsTo, opts...).ToFunc()
 }
 
 // ByDateEnded orders the results by the date_ended field.

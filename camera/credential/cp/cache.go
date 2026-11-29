@@ -135,10 +135,10 @@ func sameButSite(a camera.SourceAuthContext, ar camera.CredentialRef, b camera.S
 }
 
 func (c *StreamingCache) remember(source camera.SourceAuthContext, ref camera.CredentialRef, response *api.CameraCredentialLease) {
-	if c == nil || c.cacheState == nil || source.SourceID == "" || source.Revision <= 0 || ref.Purpose != camera.AuthStreaming || !ref.Authorizes(source.Scope, camera.AuthStreaming) || response.GetCacheUntil() == nil || response.GetCacheUntil().CheckValid() != nil {
+	if c == nil || c.cacheState == nil || source.SourceID == "" || source.Revision <= 0 || ref.Purpose != camera.AuthStreaming || !ref.Authorizes(source.Scope, camera.AuthStreaming) || response.GetDateCachedUntil() == nil || response.GetDateCachedUntil().CheckValid() != nil {
 		return
 	}
-	until := response.GetCacheUntil().AsTime()
+	until := response.GetDateCachedUntil().AsTime()
 	now := c.now()
 	if !until.After(now) || until.After(now.Add(c.age)) || len(response.GetMaterial()) > 64<<10 {
 		return

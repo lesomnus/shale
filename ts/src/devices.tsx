@@ -138,7 +138,7 @@ function Quarantined(props: { device: Device }): ReactNode {
 				<dd>{q?.reason || '-'}</dd>
 				<dt>since</dt>
 				<dd>
-					<Ago at={q?.date} />
+					<Ago at={q?.dateHealthChanged} />
 					{q?.operator && <span className="dim"> by an operator</span>}
 				</dd>
 				<dt>score</dt>

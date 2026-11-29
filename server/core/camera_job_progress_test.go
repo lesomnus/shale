@@ -121,7 +121,7 @@ func progressObservation(t *testing.T, run provision.Run) *api.CameraJobObservat
 	}
 	if run.Verified != nil {
 		p := run.Verified.Profile
-		out.SetVerified(api.CameraMediaEvidence_builder{Profile: api.CameraCaptureProfile_builder{Codec: p.Codec, Width: int32(p.Width), Height: int32(p.Height), Fps: p.FPS, MaxBitrateBps: p.Bitrate}.Build(), Decoded: true, DecodedFrames: run.Verified.DecodedFrames, DurationSeconds: run.Verified.Duration.Seconds(), ObservedAt: timestamppb.New(run.Verified.ObservedAt)}.Build())
+		out.SetVerified(api.CameraMediaEvidence_builder{Profile: api.CameraCaptureProfile_builder{Codec: p.Codec, Width: int32(p.Width), Height: int32(p.Height), Fps: p.FPS, MaxBitrateBps: p.Bitrate}.Build(), Decoded: true, DecodedFrames: run.Verified.DecodedFrames, DurationSeconds: run.Verified.Duration.Seconds(), DateObserved: timestamppb.New(run.Verified.ObservedAt)}.Build())
 	}
 	return out
 }
@@ -242,7 +242,7 @@ func TestCameraProgressVerificationMustMatchConfiguredAndReportedMedia(t *testin
 	}{
 		{"configured-summary", func(_ *progressFixture, o *api.CameraJobObservation) { o.GetEffective().SetWidth(640) }},
 		{"forged-freshness", func(_ *progressFixture, o *api.CameraJobObservation) {
-			o.GetVerified().SetObservedAt(timestamppb.New(o.GetVerified().GetObservedAt().AsTime().Add(time.Minute)))
+			o.GetVerified().SetDateObserved(timestamppb.New(o.GetVerified().GetDateObserved().AsTime().Add(time.Minute)))
 		}},
 		{"forged-frame-count", func(_ *progressFixture, o *api.CameraJobObservation) { o.GetVerified().SetDecodedFrames(151) }},
 		{"forged-measured-fps", func(_ *progressFixture, o *api.CameraJobObservation) { o.GetVerified().GetProfile().SetFps(30) }},
@@ -444,7 +444,7 @@ func TestCameraProgressPreconfigurationCannotAuthorizeOuterMediaProof(t *testing
 		o := progressObservation(t, f.run)
 		profile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 640, Height: 360, Fps: 15, MaxBitrateBps: 1_000_000}.Build()
 		o.SetEffective(profile)
-		o.SetVerified(api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DecodedFrames: 75, DurationSeconds: 5, ObservedAt: timestamppb.New(f.run.UpdatedAt)}.Build())
+		o.SetVerified(api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DecodedFrames: 75, DurationSeconds: 5, DateObserved: timestamppb.New(f.run.UpdatedAt)}.Build())
 		_, err := f.c.cameraProgress(t.Context(), f.j, f.a, f.b, f.d, o)
 		require.Error(t, err, "an unresolved or unselected checkpoint cannot authenticate a publication by supplying only outer media facts")
 	}

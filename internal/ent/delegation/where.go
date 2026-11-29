@@ -81,14 +81,14 @@ func Recordings(v bool) predicate.Delegation {
 	return predicate.Delegation(sql.FieldEQ(FieldRecordings, v))
 }
 
-// RecordingsFrom applies equality check predicate on the "recordings_from" field. It's identical to RecordingsFromEQ.
-func RecordingsFrom(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldRecordingsFrom, v))
+// DateRecordingsFrom applies equality check predicate on the "date_recordings_from" field. It's identical to DateRecordingsFromEQ.
+func DateRecordingsFrom(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsTo applies equality check predicate on the "recordings_to" field. It's identical to RecordingsToEQ.
-func RecordingsTo(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldRecordingsTo, v))
+// DateRecordingsTo applies equality check predicate on the "date_recordings_to" field. It's identical to DateRecordingsToEQ.
+func DateRecordingsTo(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateRecordingsTo, v))
 }
 
 // DateEnded applies equality check predicate on the "date_ended" field. It's identical to DateEndedEQ.
@@ -316,104 +316,104 @@ func SourcesNotNil() predicate.Delegation {
 	return predicate.Delegation(sql.FieldNotNull(FieldSources))
 }
 
-// RecordingsFromEQ applies the EQ predicate on the "recordings_from" field.
-func RecordingsFromEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldRecordingsFrom, v))
+// DateRecordingsFromEQ applies the EQ predicate on the "date_recordings_from" field.
+func DateRecordingsFromEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromNEQ applies the NEQ predicate on the "recordings_from" field.
-func RecordingsFromNEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNEQ(FieldRecordingsFrom, v))
+// DateRecordingsFromNEQ applies the NEQ predicate on the "date_recordings_from" field.
+func DateRecordingsFromNEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNEQ(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromIn applies the In predicate on the "recordings_from" field.
-func RecordingsFromIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldIn(FieldRecordingsFrom, vs...))
+// DateRecordingsFromIn applies the In predicate on the "date_recordings_from" field.
+func DateRecordingsFromIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldIn(FieldDateRecordingsFrom, vs...))
 }
 
-// RecordingsFromNotIn applies the NotIn predicate on the "recordings_from" field.
-func RecordingsFromNotIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotIn(FieldRecordingsFrom, vs...))
+// DateRecordingsFromNotIn applies the NotIn predicate on the "date_recordings_from" field.
+func DateRecordingsFromNotIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotIn(FieldDateRecordingsFrom, vs...))
 }
 
-// RecordingsFromGT applies the GT predicate on the "recordings_from" field.
-func RecordingsFromGT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGT(FieldRecordingsFrom, v))
+// DateRecordingsFromGT applies the GT predicate on the "date_recordings_from" field.
+func DateRecordingsFromGT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGT(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromGTE applies the GTE predicate on the "recordings_from" field.
-func RecordingsFromGTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGTE(FieldRecordingsFrom, v))
+// DateRecordingsFromGTE applies the GTE predicate on the "date_recordings_from" field.
+func DateRecordingsFromGTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGTE(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromLT applies the LT predicate on the "recordings_from" field.
-func RecordingsFromLT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLT(FieldRecordingsFrom, v))
+// DateRecordingsFromLT applies the LT predicate on the "date_recordings_from" field.
+func DateRecordingsFromLT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLT(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromLTE applies the LTE predicate on the "recordings_from" field.
-func RecordingsFromLTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLTE(FieldRecordingsFrom, v))
+// DateRecordingsFromLTE applies the LTE predicate on the "date_recordings_from" field.
+func DateRecordingsFromLTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLTE(FieldDateRecordingsFrom, v))
 }
 
-// RecordingsFromIsNil applies the IsNil predicate on the "recordings_from" field.
-func RecordingsFromIsNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldIsNull(FieldRecordingsFrom))
+// DateRecordingsFromIsNil applies the IsNil predicate on the "date_recordings_from" field.
+func DateRecordingsFromIsNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldIsNull(FieldDateRecordingsFrom))
 }
 
-// RecordingsFromNotNil applies the NotNil predicate on the "recordings_from" field.
-func RecordingsFromNotNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotNull(FieldRecordingsFrom))
+// DateRecordingsFromNotNil applies the NotNil predicate on the "date_recordings_from" field.
+func DateRecordingsFromNotNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotNull(FieldDateRecordingsFrom))
 }
 
-// RecordingsToEQ applies the EQ predicate on the "recordings_to" field.
-func RecordingsToEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldRecordingsTo, v))
+// DateRecordingsToEQ applies the EQ predicate on the "date_recordings_to" field.
+func DateRecordingsToEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToNEQ applies the NEQ predicate on the "recordings_to" field.
-func RecordingsToNEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNEQ(FieldRecordingsTo, v))
+// DateRecordingsToNEQ applies the NEQ predicate on the "date_recordings_to" field.
+func DateRecordingsToNEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNEQ(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToIn applies the In predicate on the "recordings_to" field.
-func RecordingsToIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldIn(FieldRecordingsTo, vs...))
+// DateRecordingsToIn applies the In predicate on the "date_recordings_to" field.
+func DateRecordingsToIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldIn(FieldDateRecordingsTo, vs...))
 }
 
-// RecordingsToNotIn applies the NotIn predicate on the "recordings_to" field.
-func RecordingsToNotIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotIn(FieldRecordingsTo, vs...))
+// DateRecordingsToNotIn applies the NotIn predicate on the "date_recordings_to" field.
+func DateRecordingsToNotIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotIn(FieldDateRecordingsTo, vs...))
 }
 
-// RecordingsToGT applies the GT predicate on the "recordings_to" field.
-func RecordingsToGT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGT(FieldRecordingsTo, v))
+// DateRecordingsToGT applies the GT predicate on the "date_recordings_to" field.
+func DateRecordingsToGT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGT(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToGTE applies the GTE predicate on the "recordings_to" field.
-func RecordingsToGTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGTE(FieldRecordingsTo, v))
+// DateRecordingsToGTE applies the GTE predicate on the "date_recordings_to" field.
+func DateRecordingsToGTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGTE(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToLT applies the LT predicate on the "recordings_to" field.
-func RecordingsToLT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLT(FieldRecordingsTo, v))
+// DateRecordingsToLT applies the LT predicate on the "date_recordings_to" field.
+func DateRecordingsToLT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLT(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToLTE applies the LTE predicate on the "recordings_to" field.
-func RecordingsToLTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLTE(FieldRecordingsTo, v))
+// DateRecordingsToLTE applies the LTE predicate on the "date_recordings_to" field.
+func DateRecordingsToLTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLTE(FieldDateRecordingsTo, v))
 }
 
-// RecordingsToIsNil applies the IsNil predicate on the "recordings_to" field.
-func RecordingsToIsNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldIsNull(FieldRecordingsTo))
+// DateRecordingsToIsNil applies the IsNil predicate on the "date_recordings_to" field.
+func DateRecordingsToIsNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldIsNull(FieldDateRecordingsTo))
 }
 
-// RecordingsToNotNil applies the NotNil predicate on the "recordings_to" field.
-func RecordingsToNotNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotNull(FieldRecordingsTo))
+// DateRecordingsToNotNil applies the NotNil predicate on the "date_recordings_to" field.
+func DateRecordingsToNotNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotNull(FieldDateRecordingsTo))
 }
 
 // DateEndedEQ applies the EQ predicate on the "date_ended" field.

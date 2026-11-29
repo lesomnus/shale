@@ -112,7 +112,7 @@ func TestGcReclaimsToTarget(t *testing.T) {
 	core.ReschedulePage = 2
 	t.Cleanup(func() { core.ReschedulePage = saved })
 	expire := api.LaminaRescheduleRequest_builder{
-		Set: api.SetRef_builder{Id: set.GetId()}.Build(), From: timestamppb.New(base.Add(-time.Hour)), To: timestamppb.New(time.Now()),
+		Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(base.Add(-time.Hour)), DateTo: timestamppb.New(time.Now()),
 		DateExpired: timestamppb.New(time.Now().Add(-time.Minute)), Reason: "make room",
 	}.Build()
 	short, cancel := context.WithTimeout(ctx, 4*time.Second)

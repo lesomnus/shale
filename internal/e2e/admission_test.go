@@ -399,7 +399,7 @@ func storedBytes(t *testing.T, ctx context.Context, conn *grpc.ClientConn, set *
 	}, 30*time.Second, 100*time.Millisecond, "the lamina is committed")
 	started := al.GetDateStarted().AsTime()
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set: api.SetRef_builder{Id: set.GetId()}.Build(), From: timestamppb.New(started.Add(-time.Minute)), To: timestamppb.New(started.Add(time.Hour)), Size: 100,
+		Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(started.Add(-time.Minute)), DateTo: timestamppb.New(started.Add(time.Hour)), Size: 100,
 	}.Build())
 	require.NoError(t, err)
 	for _, s := range tl.GetSources() {

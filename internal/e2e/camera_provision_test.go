@@ -218,7 +218,7 @@ func TestCameraProvisioningRecordsAndResumes(t *testing.T) {
 	require.True(t, foundUnrelated)
 	sid, err := pdid.Parse(originalSource)
 	require.NoError(t, err)
-	timeline, err := api.NewLaminaServiceClient(admin).Timeline(ctx, api.LaminaTimelineRequest_builder{Source: api.SourceRef_builder{Id: sid.Bytes()}.Build(), From: timestamppb.New(first.CreatedAt.Add(-time.Second)), To: timestamppb.New(time.Now().Add(time.Minute)), Size: 100}.Build())
+	timeline, err := api.NewLaminaServiceClient(admin).Timeline(ctx, api.LaminaTimelineRequest_builder{Source: api.SourceRef_builder{Id: sid.Bytes()}.Build(), DateFrom: timestamppb.New(first.CreatedAt.Add(-time.Second)), DateTo: timestamppb.New(time.Now().Add(time.Minute)), Size: 100}.Build())
 	require.NoError(t, err)
 	require.Len(t, timeline.GetSources(), 1)
 	require.NotEmpty(t, timeline.GetSources()[0].GetLaminae())

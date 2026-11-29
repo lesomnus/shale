@@ -335,7 +335,7 @@ func TestMultiNode(t *testing.T) {
 
 	// Readable through D.
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set: setRef("multi"), From: timestamppb.New(onC.al.GetDateStarted().AsTime()), To: timestamppb.New(onC.al.GetDateStarted().AsTime().Add(dur)), Size: 10,
+		Set: setRef("multi"), DateFrom: timestamppb.New(onC.al.GetDateStarted().AsTime()), DateTo: timestamppb.New(onC.al.GetDateStarted().AsTime().Add(dur)), Size: 10,
 	}.Build())
 	require.NoError(t, err)
 	var url string

@@ -96,16 +96,16 @@ func (_c *CameraJobCreate) SetNillableLeaseOwner(v *uuid.UUID) *CameraJobCreate 
 	return _c
 }
 
-// SetLeaseExpires sets the "lease_expires" field.
-func (_c *CameraJobCreate) SetLeaseExpires(v time.Time) *CameraJobCreate {
-	_c.mutation.SetLeaseExpires(v)
+// SetDateLeaseExpired sets the "date_lease_expired" field.
+func (_c *CameraJobCreate) SetDateLeaseExpired(v time.Time) *CameraJobCreate {
+	_c.mutation.SetDateLeaseExpired(v)
 	return _c
 }
 
-// SetNillableLeaseExpires sets the "lease_expires" field if the given value is not nil.
-func (_c *CameraJobCreate) SetNillableLeaseExpires(v *time.Time) *CameraJobCreate {
+// SetNillableDateLeaseExpired sets the "date_lease_expired" field if the given value is not nil.
+func (_c *CameraJobCreate) SetNillableDateLeaseExpired(v *time.Time) *CameraJobCreate {
 	if v != nil {
-		_c.SetLeaseExpires(*v)
+		_c.SetDateLeaseExpired(*v)
 	}
 	return _c
 }
@@ -434,9 +434,9 @@ func (_c *CameraJobCreate) createSpec() (*CameraJob, *sqlgraph.CreateSpec, error
 		_spec.SetField(camerajob.FieldLeaseOwner, field.TypeUuid, value)
 		_node.LeaseOwner = &value
 	}
-	if value, ok := _c.mutation.LeaseExpires(); ok {
-		_spec.SetField(camerajob.FieldLeaseExpires, field.TypeTime, value)
-		_node.LeaseExpires = &value
+	if value, ok := _c.mutation.DateLeaseExpired(); ok {
+		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, value)
+		_node.DateLeaseExpired = &value
 	}
 	if value, ok := _c.mutation.Inputs(); ok {
 		vv, err := camerajob.ValueScanner.Inputs.Value(value)

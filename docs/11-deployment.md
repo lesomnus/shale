@@ -417,10 +417,10 @@ The leader compares the state with what every live node was told every
 node's heartbeats come from, with the port the node reports, and checks the
 node's certificate by the ID it names rather than by that address.
 
-**Reconciliation.** `NodeControl.Reconcile {sink, since, deleting}` makes the
+**Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
-`since`, and say which of the `deleting` keys are already absent. The CP runs
-it, with `since` = the newest `date_committed` it knows for that sink minus a
+`date_since`, and say which of the `deleting` keys are already absent. The CP runs
+it, with `date_since` = the newest `date_committed` it knows for that sink minus a
 margin:
 
 - when a node is adopted or re-joins, for each of its sinks,

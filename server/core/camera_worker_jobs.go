@@ -206,7 +206,7 @@ func (s coreCameraWorker) ObserveJob(ctx context.Context, r *api.CameraWorkerChe
 		if err != nil {
 			return err
 		}
-		live, err := c.liveSourcesUntil(ctx, f, set, []*api.Source{src}, j.GetLeaseExpires().AsTime())
+		live, err := c.liveSourcesUntil(ctx, f, set, []*api.Source{src}, j.GetDateLeaseExpired().AsTime())
 		if err != nil && status.Code(err) != codes.FailedPrecondition {
 			return err
 		}

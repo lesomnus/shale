@@ -67,30 +67,30 @@ func (_c *DelegationCreate) SetSources(v [][]uint8) *DelegationCreate {
 	return _c
 }
 
-// SetRecordingsFrom sets the "recordings_from" field.
-func (_c *DelegationCreate) SetRecordingsFrom(v time.Time) *DelegationCreate {
-	_c.mutation.SetRecordingsFrom(v)
+// SetDateRecordingsFrom sets the "date_recordings_from" field.
+func (_c *DelegationCreate) SetDateRecordingsFrom(v time.Time) *DelegationCreate {
+	_c.mutation.SetDateRecordingsFrom(v)
 	return _c
 }
 
-// SetNillableRecordingsFrom sets the "recordings_from" field if the given value is not nil.
-func (_c *DelegationCreate) SetNillableRecordingsFrom(v *time.Time) *DelegationCreate {
+// SetNillableDateRecordingsFrom sets the "date_recordings_from" field if the given value is not nil.
+func (_c *DelegationCreate) SetNillableDateRecordingsFrom(v *time.Time) *DelegationCreate {
 	if v != nil {
-		_c.SetRecordingsFrom(*v)
+		_c.SetDateRecordingsFrom(*v)
 	}
 	return _c
 }
 
-// SetRecordingsTo sets the "recordings_to" field.
-func (_c *DelegationCreate) SetRecordingsTo(v time.Time) *DelegationCreate {
-	_c.mutation.SetRecordingsTo(v)
+// SetDateRecordingsTo sets the "date_recordings_to" field.
+func (_c *DelegationCreate) SetDateRecordingsTo(v time.Time) *DelegationCreate {
+	_c.mutation.SetDateRecordingsTo(v)
 	return _c
 }
 
-// SetNillableRecordingsTo sets the "recordings_to" field if the given value is not nil.
-func (_c *DelegationCreate) SetNillableRecordingsTo(v *time.Time) *DelegationCreate {
+// SetNillableDateRecordingsTo sets the "date_recordings_to" field if the given value is not nil.
+func (_c *DelegationCreate) SetNillableDateRecordingsTo(v *time.Time) *DelegationCreate {
 	if v != nil {
-		_c.SetRecordingsTo(*v)
+		_c.SetDateRecordingsTo(*v)
 	}
 	return _c
 }
@@ -345,13 +345,13 @@ func (_c *DelegationCreate) createSpec() (*Delegation, *sqlgraph.CreateSpec) {
 		_spec.SetField(delegation.FieldSources, field.TypeJson, value)
 		_node.Sources = value
 	}
-	if value, ok := _c.mutation.RecordingsFrom(); ok {
-		_spec.SetField(delegation.FieldRecordingsFrom, field.TypeTime, value)
-		_node.RecordingsFrom = &value
+	if value, ok := _c.mutation.DateRecordingsFrom(); ok {
+		_spec.SetField(delegation.FieldDateRecordingsFrom, field.TypeTime, value)
+		_node.DateRecordingsFrom = &value
 	}
-	if value, ok := _c.mutation.RecordingsTo(); ok {
-		_spec.SetField(delegation.FieldRecordingsTo, field.TypeTime, value)
-		_node.RecordingsTo = &value
+	if value, ok := _c.mutation.DateRecordingsTo(); ok {
+		_spec.SetField(delegation.FieldDateRecordingsTo, field.TypeTime, value)
+		_node.DateRecordingsTo = &value
 	}
 	if value, ok := _c.mutation.DateEnded(); ok {
 		_spec.SetField(delegation.FieldDateEnded, field.TypeTime, value)

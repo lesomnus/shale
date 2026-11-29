@@ -157,7 +157,7 @@ AEAD-encrypts entries; no CP KEK is copied to the edge. Replacement keys require
 fresh online grants. The edge composition supplies the key and actual capture
 observer together. No CLI switch treats a successful Resolve as successful media.
 
-Only an online streaming grant with CP `cache_until`, exact Source/revision/ref
+Only an online streaming grant with CP `date_cached_until`, exact Source/revision/ref
 and assignment generation enters pending memory. Persistence requires matching
 actual-media proof from the current capture: initialization, an IDR, advancing
 video and the exact credential lease used. CP status, publication receipts and

@@ -51,11 +51,11 @@ message Delegation {
   bool recordings = 16 [(orm.field) = {immutable: true}];
   repeated bytes sets = 17 [(orm.field) = {immutable: true}];
   repeated bytes sources = 18 [(orm.field) = {immutable: true}];
-  google.protobuf.Timestamp recordings_from = 19 [(orm.field) = {
+  google.protobuf.Timestamp date_recordings_from = 19 [(orm.field) = {
     immutable: true
     nullable: true
   }];
-  google.protobuf.Timestamp recordings_to = 20 [(orm.field) = {
+  google.protobuf.Timestamp date_recordings_to = 20 [(orm.field) = {
     immutable: true
     nullable: true
   }];

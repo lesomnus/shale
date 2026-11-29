@@ -66,7 +66,7 @@ func (s Core) cameraAllocationProfile(ctx context.Context, src *api.Source, epoc
 		return app.GetCaptureEpoch() != "" && bytes.Equal(app.GetProducerId(), who.Bytes()) && bytes.Equal(app.GetTarget().GetAssignmentId(), a.GetId()) && bytes.Equal(app.GetTarget().GetBindingId(), b.GetId()) && bytes.Equal(app.GetTarget().GetSourceId(), src.GetId())
 	}
 	current := func(app *api.CameraApplication) bool {
-		return validIdentity(app) && b.GetCollect() && b.GetDesired() != nil && app.GetDrainCutoff() == nil && app.GetTarget().GetAssignmentGeneration() == a.GetGeneration() && app.GetTarget().GetSpecRevision() >= 1 && app.GetTarget().GetSpecRevision() <= b.GetDesired().GetRevision() && app.GetSequence() == b.GetStartingApplication().GetSequence() && app.GetCaptureEpoch() == b.GetStartingApplication().GetCaptureEpoch()
+		return validIdentity(app) && b.GetCollect() && b.GetDesired() != nil && app.GetDateDrainCutoff() == nil && app.GetTarget().GetAssignmentGeneration() == a.GetGeneration() && app.GetTarget().GetSpecRevision() >= 1 && app.GetTarget().GetSpecRevision() <= b.GetDesired().GetRevision() && app.GetSequence() == b.GetStartingApplication().GetSequence() && app.GetCaptureEpoch() == b.GetStartingApplication().GetCaptureEpoch()
 	}
 	var app *api.CameraApplication
 	if prefetch && epoch == "" {
@@ -93,7 +93,7 @@ func (s Core) cameraAllocationProfile(ctx context.Context, src *api.Source, epoc
 			return nil, "", true, status.Error(codes.Aborted, "capture incarnation is no longer authorized")
 		}
 		if !current(app) {
-			if app.GetDrainCutoff() == nil || app.GetDrainDeadline() == nil || !app.GetDrainDeadline().AsTime().After(s.d.now()) || started.After(app.GetDrainCutoff().AsTime().Add(5*time.Second)) {
+			if app.GetDateDrainCutoff() == nil || app.GetDateDrainDeadline() == nil || !app.GetDateDrainDeadline().AsTime().After(s.d.now()) || started.After(app.GetDateDrainCutoff().AsTime().Add(5*time.Second)) {
 				return nil, "", true, failed("historical capture drain expired or segment is after its cutoff")
 			}
 		}
@@ -125,7 +125,7 @@ func (s Core) currentSourceApplication(ctx context.Context, src *api.Source) (*a
 	}
 	app := b.GetAppliedApplication()
 	if !b.GetCollect() || b.GetDesired() == nil || app.GetDateApplied() == nil || app.GetCaptureEpoch() == "" ||
-		app.GetDrainCutoff() != nil ||
+		app.GetDateDrainCutoff() != nil ||
 		app.GetSequence() != b.GetStartingApplication().GetSequence() || app.GetCaptureEpoch() != b.GetStartingApplication().GetCaptureEpoch() ||
 		app.GetTarget().GetAssignmentGeneration() != a.GetGeneration() || app.GetTarget().GetSpecRevision() < 1 || app.GetTarget().GetSpecRevision() > b.GetDesired().GetRevision() ||
 		!bytes.Equal(app.GetProducerId(), a.GetProducer().GetId()) || !bytes.Equal(app.GetTarget().GetAssignmentId(), a.GetId()) ||
@@ -171,7 +171,7 @@ func (s Core) currentSourcePublishGrant(ctx context.Context, src *api.Source, pr
 		return nil, true, denied("publish epoch", "managed Source belongs to another assigned Producer")
 	}
 	app := b.GetStartingApplication()
-	if !b.GetCollect() || b.GetDesired() == nil || app.GetCaptureEpoch() == "" || app.GetDrainCutoff() != nil || app.GetTarget().GetAssignmentGeneration() != a.GetGeneration() || app.GetTarget().GetSpecRevision() < 1 || app.GetTarget().GetSpecRevision() > b.GetDesired().GetRevision() ||
+	if !b.GetCollect() || b.GetDesired() == nil || app.GetCaptureEpoch() == "" || app.GetDateDrainCutoff() != nil || app.GetTarget().GetAssignmentGeneration() != a.GetGeneration() || app.GetTarget().GetSpecRevision() < 1 || app.GetTarget().GetSpecRevision() > b.GetDesired().GetRevision() ||
 		!bytes.Equal(app.GetProducerId(), a.GetProducer().GetId()) || !bytes.Equal(app.GetTarget().GetAssignmentId(), a.GetId()) || !bytes.Equal(app.GetTarget().GetBindingId(), b.GetId()) || !bytes.Equal(app.GetTarget().GetSourceId(), src.GetId()) {
 		return grant, true, nil
 	}

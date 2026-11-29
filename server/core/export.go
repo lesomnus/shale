@@ -66,14 +66,14 @@ func (s Core) exportURL() (string, error) {
 
 func exportRange(from, to *timestamppb.Timestamp) (time.Time, time.Time, error) {
 	if from == nil || to == nil || from.CheckValid() != nil || to.CheckValid() != nil {
-		return time.Time{}, time.Time{}, invalid("range", "valid from and to timestamps are required")
+		return time.Time{}, time.Time{}, invalid("range", "valid date_from and date_to timestamps are required")
 	}
 	f, t := from.AsTime(), to.AsTime()
 	if !t.After(f) {
-		return time.Time{}, time.Time{}, invalid("to", "must be after from")
+		return time.Time{}, time.Time{}, invalid("date_to", "must be after date_from")
 	}
 	if t.Sub(f) > ExportMaxRange {
-		return time.Time{}, time.Time{}, invalid("to", "an export may span at most seven days")
+		return time.Time{}, time.Time{}, invalid("date_to", "an export may span at most seven days")
 	}
 
 	return f, t, nil
@@ -99,7 +99,7 @@ func (s coreLamina) Export(ctx context.Context, req *api.LaminaExportRequest) (*
 	if err := s.reachGone(ctx); err != nil {
 		return nil, err
 	}
-	from, to, err := exportRange(req.GetFrom(), req.GetTo())
+	from, to, err := exportRange(req.GetDateFrom(), req.GetDateTo())
 	if err != nil {
 		return nil, err
 	}
@@ -112,12 +112,12 @@ func (s coreLamina) Export(ctx context.Context, req *api.LaminaExportRequest) (*
 	}
 	now := s.d.now()
 	claims := api.TokenClaims_builder{
-		Iat:        timestamppb.New(now),
-		Aud:        []byte(exportAudience),
-		Op:         api.TokenOp_TOKEN_OP_EXPORT,
-		Source:     src.GetId(),
-		ExportFrom: timestamppb.New(from),
-		ExportTo:   timestamppb.New(to),
+		Iat:            timestamppb.New(now),
+		Aud:            []byte(exportAudience),
+		Op:             api.TokenOp_TOKEN_OP_EXPORT,
+		Source:         src.GetId(),
+		DateExportFrom: timestamppb.New(from),
+		DateExportTo:   timestamppb.New(to),
 	}
 	claimsFor(ctx, f, &claims, now, now.Add(ExportTicketTTL))
 	if !claims.Exp.AsTime().After(now) {
@@ -150,16 +150,16 @@ func (s coreDelegation) Export(ctx context.Context, req *api.DelegationExportReq
 	if ex == nil || ex.GetSource() == nil {
 		return nil, invalid("export.source", "an export request for one source is required")
 	}
-	if _, _, err := exportRange(ex.GetFrom(), ex.GetTo()); err != nil {
+	if _, _, err := exportRange(ex.GetDateFrom(), ex.GetDateTo()); err != nil {
 		return nil, err
 	}
-	if t := row.RecordingsFrom; t != nil && ex.GetFrom().AsTime().Before(*t) {
-		ex.SetFrom(timestamppb.New(*t))
+	if t := row.DateRecordingsFrom; t != nil && ex.GetDateFrom().AsTime().Before(*t) {
+		ex.SetDateFrom(timestamppb.New(*t))
 	}
-	if t := row.RecordingsTo; t != nil && ex.GetTo().AsTime().After(*t) {
-		ex.SetTo(timestamppb.New(*t))
+	if t := row.DateRecordingsTo; t != nil && ex.GetDateTo().AsTime().After(*t) {
+		ex.SetDateTo(timestamppb.New(*t))
 	}
-	if !ex.GetTo().AsTime().After(ex.GetFrom().AsTime()) {
+	if !ex.GetDateTo().AsTime().After(ex.GetDateFrom().AsTime()) {
 		return nil, denied(delegatedTimeline, "a time this delegation does not reach")
 	}
 	src, err := s.Next().Source().Get(pc, api.SourceGetRequest_builder{Ref: ex.GetSource()}.Build())
@@ -210,7 +210,7 @@ func (s Core) ResolveExport(ctx context.Context, ticket string) (*ExportPlan, er
 	if err := token.Check(c, []byte(exportAudience), api.TokenOp_TOKEN_OP_EXPORT); err != nil {
 		return nil, status.Error(codes.PermissionDenied, "not an export ticket")
 	}
-	from, to, err := exportRange(c.GetExportFrom(), c.GetExportTo())
+	from, to, err := exportRange(c.GetDateExportFrom(), c.GetDateExportTo())
 	if err != nil {
 		return nil, status.Error(codes.PermissionDenied, "the export ticket has no valid range")
 	}
@@ -299,7 +299,7 @@ func (s Core) exportLaminae(ctx context.Context, source pdid.Id, from, to time.T
 	after := ""
 	for {
 		v, err := s.Next().Lamina().Timeline(ctx, api.LaminaTimelineRequest_builder{
-			Source: api.SourceRef_builder{Id: source.Bytes()}.Build(), From: timestamppb.New(from), To: timestamppb.New(to), Size: 1000, After: after,
+			Source: api.SourceRef_builder{Id: source.Bytes()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Size: 1000, After: after,
 		}.Build())
 		if err != nil {
 			return nil, err

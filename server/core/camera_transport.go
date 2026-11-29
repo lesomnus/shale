@@ -571,7 +571,7 @@ func (s coreCameraPolicy) VerifyTransport(ctx context.Context, r *api.CameraPoli
 			}
 		}
 		// The device's observation code shows the outcome, as Observe's would.
-		patch.SetEnrollment(api.CameraEnrollmentObservation_builder{Code: cameraTransportCode(candidate), ObservedAt: timestamppb.New(now), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build())
+		patch.SetEnrollment(api.CameraEnrollmentObservation_builder{Code: cameraTransportCode(candidate), DateObserved: timestamppb.New(now), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build())
 		patch.SetDateUpdated(d.GetDateUpdated())
 		if _, err := nx.CameraDevice().Patch(ctx, patch); err != nil {
 			return err

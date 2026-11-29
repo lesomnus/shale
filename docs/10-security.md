@@ -1126,7 +1126,7 @@ portal ─ authorize, audience = Shale's API ─▶ issuer          (the person'
 portal ─ DelegationService/Exchange {app: @<tenant>/shale} ─▶ roster
        ◀─ rd_…   (about the portal, issued to Shale, 15 min)
 portal ─ DelegationService.Start {access_token, live, recordings, sets,
-         sources, recordings_from/to}   authorization: Bearer rd_… ─▶ Shale
+         sources, date_recordings_from/to}   authorization: Bearer rd_… ─▶ Shale
        ◀─ handle, until date_ended
 portal ─ DelegationService.Catalog {handle, set?, size, after}
          authorization: Bearer rd_… (fresh) ─▶ Shale
