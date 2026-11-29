@@ -204,7 +204,7 @@ message Attempt {
   }];
 
   // The end of the allocation's TTL; the token expires with it.
-  google.protobuf.Timestamp date_expires = 16 [(orm.field) = {default: ""}];
+  google.protobuf.Timestamp date_expired = 16 [(orm.field) = {default: ""}];
   google.protobuf.Timestamp date_finished = 17 [(orm.field) = {nullable: true}];
   // Position in the allocation's ranking, 0 first.
   int32 rank = 18;
@@ -231,7 +231,7 @@ message Attempt {
         name: "open"
         refs: [
           {name: "state", number: 11},
-          {name: "date_expires", number: 16}
+          {name: "date_expired", number: 16}
         ]
       }
     ]

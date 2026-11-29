@@ -724,7 +724,7 @@ func TestAllocationRenewed(t *testing.T) {
 	// its own, with the token the attempt has by then.
 	al := allocate(time.Hour)
 	cand := al.GetCandidates()[0]
-	expires := attemptOf(cand.GetAttemptId()).GetDateExpires().AsTime()
+	expires := attemptOf(cand.GetAttemptId()).GetDateExpired().AsTime()
 	require.WithinDuration(t, time.Now().Add(ttl), expires, 2*time.Second, "the attempt expires after allocation_ttl")
 	started := al.GetDateStarted().AsTime()
 	seg := producer.NewSegment(started, nil)
@@ -761,7 +761,7 @@ func TestAllocationRenewed(t *testing.T) {
 	require.Equal(t, whole, got)
 	at := attemptOf(cand.GetAttemptId())
 	require.Equal(t, api.AttemptState_ATTEMPT_STATE_STORED, at.GetState())
-	require.True(t, at.GetDateExpires().AsTime().After(expires.Add(ttl)), "renewed past its first expiry: %s, first %s", at.GetDateExpires().AsTime(), expires)
+	require.True(t, at.GetDateExpired().AsTime().After(expires.Add(ttl)), "renewed past its first expiry: %s, first %s", at.GetDateExpired().AsTime(), expires)
 
 	// The token the upload started with is long gone: without renewal the
 	// later parts would have been refused.

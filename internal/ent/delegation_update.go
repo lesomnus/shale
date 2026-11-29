@@ -176,8 +176,8 @@ func (_u *DelegationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.RecordingsToCleared() {
 		_spec.ClearField(delegation.FieldRecordingsTo, field.TypeTime)
 	}
-	if _u.mutation.DateEndsCleared() {
-		_spec.ClearField(delegation.FieldDateEnds, field.TypeTime)
+	if _u.mutation.DateEndedCleared() {
+		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
 		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)
@@ -414,8 +414,8 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 	if _u.mutation.RecordingsToCleared() {
 		_spec.ClearField(delegation.FieldRecordingsTo, field.TypeTime)
 	}
-	if _u.mutation.DateEndsCleared() {
-		_spec.ClearField(delegation.FieldDateEnds, field.TypeTime)
+	if _u.mutation.DateEndedCleared() {
+		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
 		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)

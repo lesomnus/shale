@@ -149,11 +149,11 @@ function Quarantined(props: { device: Device }): ReactNode {
 						<dd className="mono">{q.recentErrors.slice(-3).join('; ')}</dd>
 					</>
 				)}
-				{q?.dateProbationEnds !== undefined && (
+				{q?.dateProbationEnded !== undefined && (
 					<>
 						<dt>probation ends</dt>
 						<dd>
-							<When at={q.dateProbationEnds} />
+							<When at={q.dateProbationEnded} />
 						</dd>
 					</>
 				)}

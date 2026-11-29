@@ -95,16 +95,16 @@ func (_c *DelegationCreate) SetNillableRecordingsTo(v *time.Time) *DelegationCre
 	return _c
 }
 
-// SetDateEnds sets the "date_ends" field.
-func (_c *DelegationCreate) SetDateEnds(v time.Time) *DelegationCreate {
-	_c.mutation.SetDateEnds(v)
+// SetDateEnded sets the "date_ended" field.
+func (_c *DelegationCreate) SetDateEnded(v time.Time) *DelegationCreate {
+	_c.mutation.SetDateEnded(v)
 	return _c
 }
 
-// SetNillableDateEnds sets the "date_ends" field if the given value is not nil.
-func (_c *DelegationCreate) SetNillableDateEnds(v *time.Time) *DelegationCreate {
+// SetNillableDateEnded sets the "date_ended" field if the given value is not nil.
+func (_c *DelegationCreate) SetNillableDateEnded(v *time.Time) *DelegationCreate {
 	if v != nil {
-		_c.SetDateEnds(*v)
+		_c.SetDateEnded(*v)
 	}
 	return _c
 }
@@ -353,9 +353,9 @@ func (_c *DelegationCreate) createSpec() (*Delegation, *sqlgraph.CreateSpec) {
 		_spec.SetField(delegation.FieldRecordingsTo, field.TypeTime, value)
 		_node.RecordingsTo = &value
 	}
-	if value, ok := _c.mutation.DateEnds(); ok {
-		_spec.SetField(delegation.FieldDateEnds, field.TypeTime, value)
-		_node.DateEnds = value
+	if value, ok := _c.mutation.DateEnded(); ok {
+		_spec.SetField(delegation.FieldDateEnded, field.TypeTime, value)
+		_node.DateEnded = value
 	}
 	if value, ok := _c.mutation.DateRevoked(); ok {
 		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)

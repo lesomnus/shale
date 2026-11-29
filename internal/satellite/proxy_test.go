@@ -135,7 +135,7 @@ func newRig(t *testing.T, budget int64, size int, nodes ...*node) *rig {
 
 		return api.SatelliteRouteResponse_builder{
 			Endpoints:   []*api.Endpoint{api.Endpoint_builder{Scheme: "http", Host: host, Port: int32(p)}.Build()},
-			DateExpires: timestamppb.New(time.Now().Add(time.Minute)),
+			DateExpired: timestamppb.New(time.Now().Add(time.Minute)),
 		}.Build(), nil
 	}, true)
 

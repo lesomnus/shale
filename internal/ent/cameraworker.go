@@ -50,8 +50,8 @@ type CameraWorker struct {
 	DateAdopted *time.Time `json:"date_adopted,omitempty"`
 	// DateSeen holds the value of the "date_seen" field.
 	DateSeen *time.Time `json:"date_seen,omitempty"`
-	// DateCertExpires holds the value of the "date_cert_expires" field.
-	DateCertExpires *time.Time `json:"date_cert_expires,omitempty"`
+	// DateCertExpired holds the value of the "date_cert_expired" field.
+	DateCertExpired *time.Time `json:"date_cert_expired,omitempty"`
 	// Version holds the value of the "version" field.
 	Version string `json:"version,omitempty"`
 	// ApprovedKeyFingerprint holds the value of the "approved_key_fingerprint" field.
@@ -116,7 +116,7 @@ func (*CameraWorker) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case cameraworker.FieldAlias, cameraworker.FieldName, cameraworker.FieldDesc, cameraworker.FieldHardwareId, cameraworker.FieldHostname, cameraworker.FieldCertSerial, cameraworker.FieldVersion, cameraworker.FieldApprovedKeyFingerprint, cameraworker.FieldCaHash:
 			values[i] = new(sql.NullString)
-		case cameraworker.FieldDateUpdated, cameraworker.FieldDateErased, cameraworker.FieldDateCreated, cameraworker.FieldDateAdopted, cameraworker.FieldDateSeen, cameraworker.FieldDateCertExpires, cameraworker.FieldDateCertIssued:
+		case cameraworker.FieldDateUpdated, cameraworker.FieldDateErased, cameraworker.FieldDateCreated, cameraworker.FieldDateAdopted, cameraworker.FieldDateSeen, cameraworker.FieldDateCertExpired, cameraworker.FieldDateCertIssued:
 			values[i] = new(sql.NullTime)
 		case cameraworker.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
@@ -234,12 +234,12 @@ func (_m *CameraWorker) assignValues(columns []string, values []any) error {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case cameraworker.FieldDateCertExpires:
+		case cameraworker.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_cert_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
-				_m.DateCertExpires = new(time.Time)
-				*_m.DateCertExpires = value.Time
+				_m.DateCertExpired = new(time.Time)
+				*_m.DateCertExpired = value.Time
 			}
 		case cameraworker.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -378,8 +378,8 @@ func (_m *CameraWorker) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.DateCertExpires; v != nil {
-		builder.WriteString("date_cert_expires=")
+	if v := _m.DateCertExpired; v != nil {
+		builder.WriteString("date_cert_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

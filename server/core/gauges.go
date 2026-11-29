@@ -26,19 +26,19 @@ const certsDueWithin = 30 * 24 * time.Hour
 func (j *Jobs) gauges(ctx context.Context, now time.Time) {
 	m := j.d.metrics()
 	due := now.Add(certsDueWithin)
-	if n, err := j.d.Ent.Node.Query().Where(node.DateErasedIsNil(), node.DateCertExpiresLT(due)).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Node.Query().Where(node.DateErasedIsNil(), node.DateCertExpiredLT(due)).Count(ctx); err == nil {
 		m.CertsDue.Record(ctx, int64(n), kindAttr("node"))
 	}
-	if n, err := j.d.Ent.Producer.Query().Where(producer.DateErasedIsNil(), producer.DateCertExpiresLT(due)).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Producer.Query().Where(producer.DateErasedIsNil(), producer.DateCertExpiredLT(due)).Count(ctx); err == nil {
 		m.CertsDue.Record(ctx, int64(n), kindAttr("producer"))
 	}
-	if n, err := j.d.Ent.Reader.Query().Where(reader.DateErasedIsNil(), reader.DateCertExpiresLT(due)).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Reader.Query().Where(reader.DateErasedIsNil(), reader.DateCertExpiredLT(due)).Count(ctx); err == nil {
 		m.CertsDue.Record(ctx, int64(n), kindAttr("reader"))
 	}
-	if n, err := j.d.Ent.Relay.Query().Where(relay.DateErasedIsNil(), relay.DateCertExpiresLT(due)).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Relay.Query().Where(relay.DateErasedIsNil(), relay.DateCertExpiredLT(due)).Count(ctx); err == nil {
 		m.CertsDue.Record(ctx, int64(n), kindAttr("relay"))
 	}
-	if n, err := j.d.Ent.Satellite.Query().Where(satellite.DateErasedIsNil(), satellite.DateCertExpiresLT(due)).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Satellite.Query().Where(satellite.DateErasedIsNil(), satellite.DateCertExpiredLT(due)).Count(ctx); err == nil {
 		m.CertsDue.Record(ctx, int64(n), kindAttr("satellite"))
 	}
 

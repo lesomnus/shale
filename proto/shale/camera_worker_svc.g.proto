@@ -77,7 +77,7 @@ message CameraWorkerAddRequest {
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_adopted = 16;
   google.protobuf.Timestamp date_seen = 17;
-  google.protobuf.Timestamp date_cert_expires = 18;
+  google.protobuf.Timestamp date_cert_expired = 18;
   string version = 19 [features.field_presence = IMPLICIT];
   string approved_key_fingerprint = 20 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_cert_issued = 21;
@@ -120,7 +120,7 @@ message CameraWorkerSelect {
   bool date_created = 15;
   bool date_adopted = 16;
   bool date_seen = 17;
-  bool date_cert_expires = 18;
+  bool date_cert_expired = 18;
   bool version = 19;
   bool approved_key_fingerprint = 20;
   bool date_cert_issued = 21;
@@ -176,12 +176,12 @@ message CameraWorkerPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 35;
-  google.protobuf.Timestamp date_cert_expires = 36;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 36;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 37;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 37;
   string version = 38;
   string approved_key_fingerprint = 40;
   google.protobuf.Timestamp date_cert_issued = 42;

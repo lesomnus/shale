@@ -30,8 +30,8 @@ const (
 	FieldRecordingsFrom = "recordings_from"
 	// FieldRecordingsTo holds the string denoting the recordings_to field in the database.
 	FieldRecordingsTo = "recordings_to"
-	// FieldDateEnds holds the string denoting the date_ends field in the database.
-	FieldDateEnds = "date_ends"
+	// FieldDateEnded holds the string denoting the date_ended field in the database.
+	FieldDateEnded = "date_ended"
 	// FieldDateRevoked holds the string denoting the date_revoked field in the database.
 	FieldDateRevoked = "date_revoked"
 	// FieldDateUsed holds the string denoting the date_used field in the database.
@@ -80,7 +80,7 @@ var Columns = []string{
 	FieldSources,
 	FieldRecordingsFrom,
 	FieldRecordingsTo,
-	FieldDateEnds,
+	FieldDateEnded,
 	FieldDateRevoked,
 	FieldDateUsed,
 	FieldDateUpdated,
@@ -133,9 +133,9 @@ func ByRecordingsTo(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRecordingsTo, opts...).ToFunc()
 }
 
-// ByDateEnds orders the results by the date_ends field.
-func ByDateEnds(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDateEnds, opts...).ToFunc()
+// ByDateEnded orders the results by the date_ended field.
+func ByDateEnded(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateEnded, opts...).ToFunc()
 }
 
 // ByDateRevoked orders the results by the date_revoked field.

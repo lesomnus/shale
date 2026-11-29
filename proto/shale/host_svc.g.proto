@@ -249,7 +249,7 @@ message NodeAddRequest {
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_adopted = 16;
   google.protobuf.Timestamp date_seen = 17;
-  google.protobuf.Timestamp date_cert_expires = 18;
+  google.protobuf.Timestamp date_cert_expired = 18;
   repeated HostInterface interfaces = 19;
   repeated string key_ids = 20;
   string ca_hash = 21 [features.field_presence = IMPLICIT];
@@ -289,7 +289,7 @@ message NodeSelect {
   bool date_created = 15;
   bool date_adopted = 16;
   bool date_seen = 17;
-  bool date_cert_expires = 18;
+  bool date_cert_expired = 18;
   bool interfaces = 19;
   bool key_ids = 20;
   bool ca_hash = 21;
@@ -343,12 +343,12 @@ message NodePatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 35;
-  google.protobuf.Timestamp date_cert_expires = 36;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 36;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 37;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 37;
   repeated HostInterface interfaces = 38;
   repeated string key_ids = 40;
   string ca_hash = 42;
@@ -590,7 +590,7 @@ message RelayAddRequest {
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_adopted = 16;
   google.protobuf.Timestamp date_seen = 17;
-  google.protobuf.Timestamp date_cert_expires = 18;
+  google.protobuf.Timestamp date_cert_expired = 18;
   repeated HostInterface interfaces = 19;
   repeated string key_ids = 20;
   string ca_hash = 21 [features.field_presence = IMPLICIT];
@@ -628,7 +628,7 @@ message RelaySelect {
   bool date_created = 15;
   bool date_adopted = 16;
   bool date_seen = 17;
-  bool date_cert_expires = 18;
+  bool date_cert_expired = 18;
   bool interfaces = 19;
   bool key_ids = 20;
   bool ca_hash = 21;
@@ -680,12 +680,12 @@ message RelayPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 35;
-  google.protobuf.Timestamp date_cert_expires = 36;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 36;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 37;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 37;
   repeated HostInterface interfaces = 38;
   repeated string key_ids = 40;
   string ca_hash = 42;
@@ -883,7 +883,7 @@ message SatelliteAddRequest {
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_adopted = 16;
   google.protobuf.Timestamp date_seen = 17;
-  google.protobuf.Timestamp date_cert_expires = 18;
+  google.protobuf.Timestamp date_cert_expired = 18;
   repeated HostInterface interfaces = 19;
   repeated string key_ids = 20;
   string ca_hash = 21 [features.field_presence = IMPLICIT];
@@ -920,7 +920,7 @@ message SatelliteSelect {
   bool date_created = 15;
   bool date_adopted = 16;
   bool date_seen = 17;
-  bool date_cert_expires = 18;
+  bool date_cert_expired = 18;
   bool interfaces = 19;
   bool key_ids = 20;
   bool ca_hash = 21;
@@ -971,12 +971,12 @@ message SatellitePatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 35;
-  google.protobuf.Timestamp date_cert_expires = 36;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 36;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 37;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 37;
   repeated HostInterface interfaces = 38;
   repeated string key_ids = 40;
   string ca_hash = 42;
@@ -1162,7 +1162,7 @@ message SatelliteRouteRequest {
 message SatelliteRouteResponse {
   repeated Endpoint endpoints = 1;
   // Until when the satellite may use these without asking again.
-  google.protobuf.Timestamp date_expires = 2;
+  google.protobuf.Timestamp date_expired = 2;
 }
 
 message SatelliteAssignRequest {
@@ -1196,7 +1196,7 @@ message ProducerAddRequest {
   HostJoin join = 16;
   google.protobuf.Timestamp date_adopted = 17;
   google.protobuf.Timestamp date_seen = 18;
-  google.protobuf.Timestamp date_cert_expires = 19;
+  google.protobuf.Timestamp date_cert_expired = 19;
   RelayRef relay = 20;
   ProducerStatus status = 21;
   string version = 22 [features.field_presence = IMPLICIT];
@@ -1229,7 +1229,7 @@ message ProducerSelect {
   bool join = 16;
   bool date_adopted = 17;
   bool date_seen = 18;
-  bool date_cert_expires = 19;
+  bool date_cert_expired = 19;
   RelaySelect relay = 20;
   bool status = 21;
   bool version = 22;
@@ -1292,12 +1292,12 @@ message ProducerPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 37;
-  google.protobuf.Timestamp date_cert_expires = 38;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 38;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 39;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 39;
   RelayRef relay = 40;
   // Clear relay instead of writing it.
   // It takes a field of its own because an unset value already means
@@ -1523,7 +1523,7 @@ message ReaderAddRequest {
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_adopted = 16;
   google.protobuf.Timestamp date_seen = 17;
-  google.protobuf.Timestamp date_cert_expires = 18;
+  google.protobuf.Timestamp date_cert_expired = 18;
   string version = 19 [features.field_presence = IMPLICIT];
   bool all_sites = 20 [features.field_presence = IMPLICIT];
   string ca_hash = 21;
@@ -1563,7 +1563,7 @@ message ReaderSelect {
   bool date_created = 15;
   bool date_adopted = 16;
   bool date_seen = 17;
-  bool date_cert_expires = 18;
+  bool date_cert_expired = 18;
   bool version = 19;
   bool all_sites = 20;
   bool ca_hash = 21;
@@ -1611,12 +1611,12 @@ message ReaderPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_seen clears.
   bool date_seen_null = 35;
-  google.protobuf.Timestamp date_cert_expires = 36;
-  // Clear date_cert_expires instead of writing it.
+  google.protobuf.Timestamp date_cert_expired = 36;
+  // Clear date_cert_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_cert_expires clears.
-  bool date_cert_expires_null = 37;
+  // outright: setting both this and date_cert_expired clears.
+  bool date_cert_expired_null = 37;
   string version = 38;
   bool all_sites = 40;
   string ca_hash = 42;

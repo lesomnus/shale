@@ -36,7 +36,7 @@ func (s currentWorkerService) Get(context.Context, *api.CameraWorkerGetRequest) 
 func TestCameraWorkerOpenFrameRechecksExpiryAndSerial(t *testing.T) {
 	now := time.Now()
 	worker, tenant := pdid.New(DomCameraWorker), pdid.New(DomTenant)
-	prior := api.CameraWorker_builder{Id: worker.Bytes(), Tenant: api.Tenant_builder{Id: tenant.Bytes()}.Build(), State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "serial-1", DateCertExpires: timestamppb.New(now.Add(time.Hour))}.Build()
+	prior := api.CameraWorker_builder{Id: worker.Bytes(), Tenant: api.Tenant_builder{Id: tenant.Bytes()}.Build(), State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "serial-1", DateCertExpired: timestamppb.New(now.Add(time.Hour))}.Build()
 	ctx := frame.Into(context.Background(), frame.New(worker, tenant, frame.Whole()).WithRow(prior))
 	current := proto.Clone(prior).(*api.CameraWorker)
 	own := currentWorkerStore{service: currentWorkerService{row: current}}

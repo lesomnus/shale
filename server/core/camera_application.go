@@ -42,7 +42,7 @@ func (s Core) producerApplicationTx(ctx context.Context, target *api.CameraApply
 		}
 		if !s.d.Dev {
 			prior, ok := f.Row.(*api.Producer)
-			if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpires() == nil || !p.GetDateCertExpires().AsTime().After(s.d.now()) {
+			if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpired() == nil || !p.GetDateCertExpired().AsTime().After(s.d.now()) {
 				return denied("camera application", "Producer certificate expired or was revoked")
 			}
 		}

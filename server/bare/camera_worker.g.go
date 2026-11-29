@@ -195,8 +195,8 @@ func (st CameraWorkerServiceServer) create(ctx context.Context, req *api.CameraW
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	q.SetVersion(req.GetVersion())
 	q.SetApprovedKeyFingerprint(req.GetApprovedKeyFingerprint())
@@ -386,8 +386,8 @@ func CameraWorkerSelectedFields(m *api.CameraWorkerSelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, cameraworker.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, cameraworker.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, cameraworker.FieldDateCertExpired)
 	}
 	if m.GetVersion() {
 		vs = append(vs, cameraworker.FieldVersion)
@@ -519,7 +519,7 @@ func CameraWorkerGetKey(ctx context.Context, db *ent.Client, ref *api.CameraWork
 var cameraWorkerOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_worker_proto, "CameraWorker")
 
 var cameraWorkerPatchColumns = entpatch.Columns{
-	1: cameraworker.FieldId, 2: cameraworker.TenantColumn, 3: cameraworker.SiteColumn, 4: cameraworker.FieldAlias, 5: cameraworker.FieldName, 6: cameraworker.FieldDesc, 7: cameraworker.FieldLabels, 8: cameraworker.FieldHardwareId, 9: cameraworker.FieldHostname, 10: cameraworker.FieldState, 11: cameraworker.FieldCertSerial, 12: cameraworker.FieldJoin, 13: cameraworker.FieldDateUpdated, 14: cameraworker.FieldDateErased, 15: cameraworker.FieldDateCreated, 16: cameraworker.FieldDateAdopted, 17: cameraworker.FieldDateSeen, 18: cameraworker.FieldDateCertExpires, 19: cameraworker.FieldVersion, 20: cameraworker.FieldApprovedKeyFingerprint, 21: cameraworker.FieldDateCertIssued, 22: cameraworker.FieldCertificate, 23: cameraworker.FieldCaHash}
+	1: cameraworker.FieldId, 2: cameraworker.TenantColumn, 3: cameraworker.SiteColumn, 4: cameraworker.FieldAlias, 5: cameraworker.FieldName, 6: cameraworker.FieldDesc, 7: cameraworker.FieldLabels, 8: cameraworker.FieldHardwareId, 9: cameraworker.FieldHostname, 10: cameraworker.FieldState, 11: cameraworker.FieldCertSerial, 12: cameraworker.FieldJoin, 13: cameraworker.FieldDateUpdated, 14: cameraworker.FieldDateErased, 15: cameraworker.FieldDateCreated, 16: cameraworker.FieldDateAdopted, 17: cameraworker.FieldDateSeen, 18: cameraworker.FieldDateCertExpired, 19: cameraworker.FieldVersion, 20: cameraworker.FieldApprovedKeyFingerprint, 21: cameraworker.FieldDateCertIssued, 22: cameraworker.FieldCertificate, 23: cameraworker.FieldCaHash}
 
 func (s CameraWorkerServiceServer) apply(ctx context.Context, ref *api.CameraWorkerRef, doc *patchpb.Patch, by string) (*api.CameraWorker, error) {
 	plan := &ormpatch.Plan{Entity: cameraWorkerOrmEntity}

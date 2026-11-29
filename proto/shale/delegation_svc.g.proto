@@ -21,7 +21,7 @@ service DelegationService {
   // Patch updates an existing Delegation
   rpc Patch(DelegationPatchRequest) returns (Delegation);
   // Start proves the person and the app together and answers a handle:
-  // what the app renews with from then on, until `date_ends`.
+  // what the app renews with from then on, until `date_ended`.
   rpc Start(DelegationStartRequest) returns (DelegationStartResponse);
   // Live is `SetService.Live` or `SourceService.Live` for the person,
   // within the handle, its tokens naming the app beside the person. Asking
@@ -59,7 +59,7 @@ message DelegationAddRequest {
   repeated bytes sources = 18;
   google.protobuf.Timestamp recordings_from = 19;
   google.protobuf.Timestamp recordings_to = 20;
-  google.protobuf.Timestamp date_ends = 21;
+  google.protobuf.Timestamp date_ended = 21;
   google.protobuf.Timestamp date_revoked = 22;
   google.protobuf.Timestamp date_used = 23;
   google.protobuf.Timestamp date_created = 15;
@@ -89,7 +89,7 @@ message DelegationSelect {
   bool sources = 18;
   bool recordings_from = 19;
   bool recordings_to = 20;
-  bool date_ends = 21;
+  bool date_ended = 21;
   bool date_revoked = 22;
   bool date_used = 23;
   bool date_updated = 13;
@@ -143,7 +143,7 @@ message DelegationStartRequest {
   google.protobuf.Timestamp recordings_to = 7;
   // When the app wants it to end, at most `delegation_max_ttl` from now;
   // unset is that.
-  google.protobuf.Timestamp date_ends = 8;
+  google.protobuf.Timestamp date_ended = 8;
 }
 
 message DelegationStartResponse {

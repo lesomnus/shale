@@ -254,7 +254,7 @@ func TestExportTicketScopeAndRefresh(t *testing.T) {
 	// capability: the recording permission was proved at issuance.
 	ctx := context.WithValue(f.ctx, delegatedKey{}, delegated{app: app, ttl: 2 * time.Minute, ends: f.now.Add(time.Minute)})
 	ticket, response := f.ticket(t, ctx)
-	require.Equal(t, f.now.Add(time.Minute), response.GetDateExpires().AsTime(), "bounded by the handle's end, too")
+	require.Equal(t, f.now.Add(time.Minute), response.GetDateExpired().AsTime(), "bounded by the handle's end, too")
 	c, err := token.Parse(ticket)
 	require.NoError(t, err)
 	require.Equal(t, api.TokenOp_TOKEN_OP_EXPORT, c.GetOp())
@@ -299,7 +299,7 @@ func TestExportTicketScopeAndRefresh(t *testing.T) {
 func TestExportRejectsInvalidCapabilities(t *testing.T) {
 	f := newExportFixture(t)
 	ticket, response := f.ticket(t, f.ctx)
-	require.Equal(t, f.now.Add(ExportTicketTTL), response.GetDateExpires().AsTime())
+	require.Equal(t, f.now.Add(ExportTicketTTL), response.GetDateExpired().AsTime())
 	claims, err := token.Parse(ticket)
 	require.NoError(t, err)
 	for _, bad := range []string{"", "garbage", strings.Repeat("x", (16<<10)+1), ticket + "x"} {

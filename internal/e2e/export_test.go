@@ -151,7 +151,7 @@ func TestNativeExportDownloadAndWall(t *testing.T) {
 	require.NoError(t, err)
 	out, err := api.NewLaminaServiceClient(c.dial("@acme/export-viewer")).Export(ctx, ex)
 	require.NoError(t, err)
-	require.WithinDuration(t, time.Now().Add(5*time.Minute), out.GetDateExpires().AsTime(), 5*time.Second)
+	require.WithinDuration(t, time.Now().Add(5*time.Minute), out.GetDateExpired().AsTime(), 5*time.Second)
 	exportDownload(t, base, out)
 
 	// A joined/adopted reader may issue a browser capability too.

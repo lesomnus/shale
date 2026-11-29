@@ -52,7 +52,7 @@ message CertificateAuthority {
   // sha256:<hex> of the certificate's DER, the way `ca_hash` takes it.
   string fingerprint = 11;
   // When the CA certificate expires.
-  google.protobuf.Timestamp date_expires = 12 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_expired = 12 [(orm.field) = {nullable: true}];
 
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];

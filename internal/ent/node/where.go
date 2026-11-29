@@ -115,9 +115,9 @@ func DateSeen(v time.Time) predicate.Node {
 	return predicate.Node(sql.FieldEQ(FieldDateSeen, v))
 }
 
-// DateCertExpires applies equality check predicate on the "date_cert_expires" field. It's identical to DateCertExpiresEQ.
-func DateCertExpires(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldEQ(FieldDateCertExpires, v))
+// DateCertExpired applies equality check predicate on the "date_cert_expired" field. It's identical to DateCertExpiredEQ.
+func DateCertExpired(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldEQ(FieldDateCertExpired, v))
 }
 
 // CaHash applies equality check predicate on the "ca_hash" field. It's identical to CaHashEQ.
@@ -840,54 +840,54 @@ func DateSeenNotNil() predicate.Node {
 	return predicate.Node(sql.FieldNotNull(FieldDateSeen))
 }
 
-// DateCertExpiresEQ applies the EQ predicate on the "date_cert_expires" field.
-func DateCertExpiresEQ(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldEQ(FieldDateCertExpires, v))
+// DateCertExpiredEQ applies the EQ predicate on the "date_cert_expired" field.
+func DateCertExpiredEQ(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldEQ(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresNEQ applies the NEQ predicate on the "date_cert_expires" field.
-func DateCertExpiresNEQ(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldNEQ(FieldDateCertExpires, v))
+// DateCertExpiredNEQ applies the NEQ predicate on the "date_cert_expired" field.
+func DateCertExpiredNEQ(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldNEQ(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresIn applies the In predicate on the "date_cert_expires" field.
-func DateCertExpiresIn(vs ...time.Time) predicate.Node {
-	return predicate.Node(sql.FieldIn(FieldDateCertExpires, vs...))
+// DateCertExpiredIn applies the In predicate on the "date_cert_expired" field.
+func DateCertExpiredIn(vs ...time.Time) predicate.Node {
+	return predicate.Node(sql.FieldIn(FieldDateCertExpired, vs...))
 }
 
-// DateCertExpiresNotIn applies the NotIn predicate on the "date_cert_expires" field.
-func DateCertExpiresNotIn(vs ...time.Time) predicate.Node {
-	return predicate.Node(sql.FieldNotIn(FieldDateCertExpires, vs...))
+// DateCertExpiredNotIn applies the NotIn predicate on the "date_cert_expired" field.
+func DateCertExpiredNotIn(vs ...time.Time) predicate.Node {
+	return predicate.Node(sql.FieldNotIn(FieldDateCertExpired, vs...))
 }
 
-// DateCertExpiresGT applies the GT predicate on the "date_cert_expires" field.
-func DateCertExpiresGT(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldGT(FieldDateCertExpires, v))
+// DateCertExpiredGT applies the GT predicate on the "date_cert_expired" field.
+func DateCertExpiredGT(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldGT(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresGTE applies the GTE predicate on the "date_cert_expires" field.
-func DateCertExpiresGTE(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldGTE(FieldDateCertExpires, v))
+// DateCertExpiredGTE applies the GTE predicate on the "date_cert_expired" field.
+func DateCertExpiredGTE(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldGTE(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresLT applies the LT predicate on the "date_cert_expires" field.
-func DateCertExpiresLT(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldLT(FieldDateCertExpires, v))
+// DateCertExpiredLT applies the LT predicate on the "date_cert_expired" field.
+func DateCertExpiredLT(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldLT(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresLTE applies the LTE predicate on the "date_cert_expires" field.
-func DateCertExpiresLTE(v time.Time) predicate.Node {
-	return predicate.Node(sql.FieldLTE(FieldDateCertExpires, v))
+// DateCertExpiredLTE applies the LTE predicate on the "date_cert_expired" field.
+func DateCertExpiredLTE(v time.Time) predicate.Node {
+	return predicate.Node(sql.FieldLTE(FieldDateCertExpired, v))
 }
 
-// DateCertExpiresIsNil applies the IsNil predicate on the "date_cert_expires" field.
-func DateCertExpiresIsNil() predicate.Node {
-	return predicate.Node(sql.FieldIsNull(FieldDateCertExpires))
+// DateCertExpiredIsNil applies the IsNil predicate on the "date_cert_expired" field.
+func DateCertExpiredIsNil() predicate.Node {
+	return predicate.Node(sql.FieldIsNull(FieldDateCertExpired))
 }
 
-// DateCertExpiresNotNil applies the NotNil predicate on the "date_cert_expires" field.
-func DateCertExpiresNotNil() predicate.Node {
-	return predicate.Node(sql.FieldNotNull(FieldDateCertExpires))
+// DateCertExpiredNotNil applies the NotNil predicate on the "date_cert_expired" field.
+func DateCertExpiredNotNil() predicate.Node {
+	return predicate.Node(sql.FieldNotNull(FieldDateCertExpired))
 }
 
 // InterfacesIsNil applies the IsNil predicate on the "interfaces" field.

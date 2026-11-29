@@ -45,7 +45,7 @@ type CameraWorker struct {
 	xxx_hidden_DateCreated            *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted            *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen               *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Version                string                 `protobuf:"bytes,19,opt,name=version"`
 	xxx_hidden_ApprovedKeyFingerprint string                 `protobuf:"bytes,20,opt,name=approved_key_fingerprint,json=approvedKeyFingerprint"`
 	xxx_hidden_DateCertIssued         *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_cert_issued,json=dateCertIssued"`
@@ -199,9 +199,9 @@ func (x *CameraWorker) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CameraWorker) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *CameraWorker) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -312,8 +312,8 @@ func (x *CameraWorker) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *CameraWorker) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CameraWorker) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *CameraWorker) SetVersion(v string) {
@@ -395,11 +395,11 @@ func (x *CameraWorker) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *CameraWorker) HasDateCertExpires() bool {
+func (x *CameraWorker) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *CameraWorker) HasDateCertIssued() bool {
@@ -441,8 +441,8 @@ func (x *CameraWorker) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *CameraWorker) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *CameraWorker) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *CameraWorker) ClearDateCertIssued() {
@@ -470,7 +470,7 @@ type CameraWorker_builder struct {
 	DateCreated     *timestamppb.Timestamp
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Version         string
 	// Full SHA-256 SPKI fingerprint approved by Adopt, independent of a new Join.
 	ApprovedKeyFingerprint string
@@ -504,7 +504,7 @@ func (b0 CameraWorker_builder) Build() *CameraWorker {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_ApprovedKeyFingerprint = b.ApprovedKeyFingerprint
 	x.xxx_hidden_DateCertIssued = b.DateCertIssued
@@ -541,7 +541,7 @@ const file_shale_camera_worker_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated\x12E\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\vdateAdopted\x12?\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\bdateSeen\x12N\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x0fdateCertExpires\x12\x18\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x0fdateCertExpired\x12\x18\n" +
 	"\aversion\x18\x13 \x01(\tR\aversion\x128\n" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\tR\x16approvedKeyFingerprint\x12L\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x0edateCertIssued\x12(\n" +
@@ -592,7 +592,7 @@ var file_shale_camera_worker_proto_depIdxs = []int32{
 	6,  // 7: shale.CameraWorker.date_created:type_name -> google.protobuf.Timestamp
 	6,  // 8: shale.CameraWorker.date_adopted:type_name -> google.protobuf.Timestamp
 	6,  // 9: shale.CameraWorker.date_seen:type_name -> google.protobuf.Timestamp
-	6,  // 10: shale.CameraWorker.date_cert_expires:type_name -> google.protobuf.Timestamp
+	6,  // 10: shale.CameraWorker.date_cert_expired:type_name -> google.protobuf.Timestamp
 	6,  // 11: shale.CameraWorker.date_cert_issued:type_name -> google.protobuf.Timestamp
 	12, // [12:12] is the sub-list for method output_type
 	12, // [12:12] is the sub-list for method input_type

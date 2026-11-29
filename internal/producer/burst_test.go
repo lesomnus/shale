@@ -134,7 +134,7 @@ func (f *burstCP) allocation(started time.Time, after []byte) *api.Allocation {
 		SourceId:       f.source,
 		DateStarted:    timestamppb.New(started),
 		ProfileVersion: 1,
-		DateExpires:    timestamppb.New(time.Now().Add(22 * time.Minute)),
+		DateExpired:    timestamppb.New(time.Now().Add(22 * time.Minute)),
 		LaminaKey:      key,
 		Candidates: []*api.Candidate{api.Candidate_builder{
 			AttemptId: existing.id,

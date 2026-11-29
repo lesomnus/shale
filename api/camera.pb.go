@@ -272,7 +272,7 @@ type CameraFactoryTLSPlan struct {
 	xxx_hidden_Bootstrap            *CameraBootstrapProfile  `protobuf:"bytes,6,opt,name=bootstrap"`
 	xxx_hidden_Endpoint             string                   `protobuf:"bytes,7,opt,name=endpoint"`
 	xxx_hidden_DateIssued           *timestamppb.Timestamp   `protobuf:"bytes,8,opt,name=date_issued,json=dateIssued"`
-	xxx_hidden_DateExpires          *timestamppb.Timestamp   `protobuf:"bytes,9,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired          *timestamppb.Timestamp   `protobuf:"bytes,9,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_NetworkVersion       *timestamppb.Timestamp   `protobuf:"bytes,10,opt,name=network_version,json=networkVersion"`
 	xxx_hidden_OperationKey         string                   `protobuf:"bytes,11,opt,name=operation_key,json=operationKey"`
 	unknownFields                   protoimpl.UnknownFields
@@ -360,9 +360,9 @@ func (x *CameraFactoryTLSPlan) GetDateIssued() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CameraFactoryTLSPlan) GetDateExpires() *timestamppb.Timestamp {
+func (x *CameraFactoryTLSPlan) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -419,8 +419,8 @@ func (x *CameraFactoryTLSPlan) SetDateIssued(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateIssued = v
 }
 
-func (x *CameraFactoryTLSPlan) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CameraFactoryTLSPlan) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CameraFactoryTLSPlan) SetNetworkVersion(v *timestamppb.Timestamp) {
@@ -452,11 +452,11 @@ func (x *CameraFactoryTLSPlan) HasDateIssued() bool {
 	return x.xxx_hidden_DateIssued != nil
 }
 
-func (x *CameraFactoryTLSPlan) HasDateExpires() bool {
+func (x *CameraFactoryTLSPlan) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CameraFactoryTLSPlan) HasNetworkVersion() bool {
@@ -478,8 +478,8 @@ func (x *CameraFactoryTLSPlan) ClearDateIssued() {
 	x.xxx_hidden_DateIssued = nil
 }
 
-func (x *CameraFactoryTLSPlan) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CameraFactoryTLSPlan) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CameraFactoryTLSPlan) ClearNetworkVersion() {
@@ -497,7 +497,7 @@ type CameraFactoryTLSPlan_builder struct {
 	Bootstrap            *CameraBootstrapProfile
 	Endpoint             string
 	DateIssued           *timestamppb.Timestamp
-	DateExpires          *timestamppb.Timestamp
+	DateExpired          *timestamppb.Timestamp
 	NetworkVersion       *timestamppb.Timestamp
 	OperationKey         string
 }
@@ -514,7 +514,7 @@ func (b0 CameraFactoryTLSPlan_builder) Build() *CameraFactoryTLSPlan {
 	x.xxx_hidden_Bootstrap = b.Bootstrap
 	x.xxx_hidden_Endpoint = b.Endpoint
 	x.xxx_hidden_DateIssued = b.DateIssued
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_NetworkVersion = b.NetworkVersion
 	x.xxx_hidden_OperationKey = b.OperationKey
 	return m0
@@ -810,7 +810,7 @@ type CameraTransportGrant struct {
 	xxx_hidden_Trust                *CameraDeviceTLSIdentity `protobuf:"bytes,10,opt,name=trust"`
 	xxx_hidden_Endpoint             string                   `protobuf:"bytes,11,opt,name=endpoint"`
 	xxx_hidden_DateIssued           *timestamppb.Timestamp   `protobuf:"bytes,12,opt,name=date_issued,json=dateIssued"`
-	xxx_hidden_DateExpires          *timestamppb.Timestamp   `protobuf:"bytes,13,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired          *timestamppb.Timestamp   `protobuf:"bytes,13,opt,name=date_expired,json=dateExpired"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -924,9 +924,9 @@ func (x *CameraTransportGrant) GetDateIssued() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CameraTransportGrant) GetDateExpires() *timestamppb.Timestamp {
+func (x *CameraTransportGrant) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -991,8 +991,8 @@ func (x *CameraTransportGrant) SetDateIssued(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateIssued = v
 }
 
-func (x *CameraTransportGrant) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CameraTransportGrant) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CameraTransportGrant) HasNetworkVersion() bool {
@@ -1023,11 +1023,11 @@ func (x *CameraTransportGrant) HasDateIssued() bool {
 	return x.xxx_hidden_DateIssued != nil
 }
 
-func (x *CameraTransportGrant) HasDateExpires() bool {
+func (x *CameraTransportGrant) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CameraTransportGrant) ClearNetworkVersion() {
@@ -1046,8 +1046,8 @@ func (x *CameraTransportGrant) ClearDateIssued() {
 	x.xxx_hidden_DateIssued = nil
 }
 
-func (x *CameraTransportGrant) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CameraTransportGrant) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type CameraTransportGrant_builder struct {
@@ -1069,7 +1069,7 @@ type CameraTransportGrant_builder struct {
 	// https://<the candidate's host>:<the pinned bootstrap web port>
 	Endpoint    string
 	DateIssued  *timestamppb.Timestamp
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 }
 
 func (b0 CameraTransportGrant_builder) Build() *CameraTransportGrant {
@@ -1088,7 +1088,7 @@ func (b0 CameraTransportGrant_builder) Build() *CameraTransportGrant {
 	x.xxx_hidden_Trust = b.Trust
 	x.xxx_hidden_Endpoint = b.Endpoint
 	x.xxx_hidden_DateIssued = b.DateIssued
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	return m0
 }
 
@@ -1109,7 +1109,7 @@ type CameraTransportCandidate struct {
 	xxx_hidden_PresentedSpkiSha256  string                     `protobuf:"bytes,10,opt,name=presented_spki_sha256,json=presentedSpkiSha256"`
 	xxx_hidden_JobId                []byte                     `protobuf:"bytes,11,opt,name=job_id,json=jobId"`
 	xxx_hidden_DateObserved         *timestamppb.Timestamp     `protobuf:"bytes,12,opt,name=date_observed,json=dateObserved"`
-	xxx_hidden_DateExpires          *timestamppb.Timestamp     `protobuf:"bytes,13,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired          *timestamppb.Timestamp     `protobuf:"bytes,13,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateDecided          *timestamppb.Timestamp     `protobuf:"bytes,14,opt,name=date_decided,json=dateDecided"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
@@ -1226,9 +1226,9 @@ func (x *CameraTransportCandidate) GetDateObserved() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CameraTransportCandidate) GetDateExpires() *timestamppb.Timestamp {
+func (x *CameraTransportCandidate) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -1291,8 +1291,8 @@ func (x *CameraTransportCandidate) SetDateObserved(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateObserved = v
 }
 
-func (x *CameraTransportCandidate) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CameraTransportCandidate) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CameraTransportCandidate) SetDateDecided(v *timestamppb.Timestamp) {
@@ -1313,11 +1313,11 @@ func (x *CameraTransportCandidate) HasDateObserved() bool {
 	return x.xxx_hidden_DateObserved != nil
 }
 
-func (x *CameraTransportCandidate) HasDateExpires() bool {
+func (x *CameraTransportCandidate) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CameraTransportCandidate) HasDateDecided() bool {
@@ -1335,8 +1335,8 @@ func (x *CameraTransportCandidate) ClearDateObserved() {
 	x.xxx_hidden_DateObserved = nil
 }
 
-func (x *CameraTransportCandidate) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CameraTransportCandidate) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CameraTransportCandidate) ClearDateDecided() {
@@ -1364,7 +1364,7 @@ type CameraTransportCandidate_builder struct {
 	// The recovery job an accepted candidate created.
 	JobId        []byte
 	DateObserved *timestamppb.Timestamp
-	DateExpires  *timestamppb.Timestamp
+	DateExpired  *timestamppb.Timestamp
 	DateDecided  *timestamppb.Timestamp
 }
 
@@ -1384,7 +1384,7 @@ func (b0 CameraTransportCandidate_builder) Build() *CameraTransportCandidate {
 	x.xxx_hidden_PresentedSpkiSha256 = b.PresentedSpkiSha256
 	x.xxx_hidden_JobId = b.JobId
 	x.xxx_hidden_DateObserved = b.DateObserved
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateDecided = b.DateDecided
 	return m0
 }
@@ -6046,7 +6046,7 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\bendpoint\x18\a \x01(\tR\bendpoint\x12;\n" +
 	"\vdate_issued\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"dateIssued\x12=\n" +
-	"\fdate_expires\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12C\n" +
+	"\fdate_expired\x18\t \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12C\n" +
 	"\x0fnetwork_version\x18\n" +
 	" \x01(\v2\x1a.google.protobuf.TimestampR\x0enetworkVersion\x12#\n" +
 	"\roperation_key\x18\v \x01(\tR\foperationKey\"\xc3\x01\n" +
@@ -6076,7 +6076,7 @@ const file_shale_camera_proto_rawDesc = "" +
 	"\bendpoint\x18\v \x01(\tR\bendpoint\x12;\n" +
 	"\vdate_issued\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"dateIssued\x12=\n" +
-	"\fdate_expires\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\"\xed\x04\n" +
+	"\fdate_expired\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\"\xed\x04\n" +
 	"\x18CameraTransportCandidate\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
 	"\tendpoints\x18\x02 \x03(\v2\x1d.shale.CameraObservedEndpointR\tendpoints\x12!\n" +
@@ -6091,7 +6091,7 @@ const file_shale_camera_proto_rawDesc = "" +
 	" \x01(\tR\x13presentedSpkiSha256\x12\x15\n" +
 	"\x06job_id\x18\v \x01(\fR\x05jobId\x12?\n" +
 	"\rdate_observed\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\x12=\n" +
-	"\fdate_expires\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12=\n" +
+	"\fdate_expired\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12=\n" +
 	"\fdate_decided\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampR\vdateDecided\"W\n" +
 	"\x14CameraTransportState\x12?\n" +
 	"\n" +
@@ -6528,7 +6528,7 @@ var file_shale_camera_proto_depIdxs = []int32{
 	2,   // 0: shale.CameraFactoryTLSPlan.policy:type_name -> shale.CameraRevisionReference
 	34,  // 1: shale.CameraFactoryTLSPlan.bootstrap:type_name -> shale.CameraBootstrapProfile
 	35,  // 2: shale.CameraFactoryTLSPlan.date_issued:type_name -> google.protobuf.Timestamp
-	35,  // 3: shale.CameraFactoryTLSPlan.date_expires:type_name -> google.protobuf.Timestamp
+	35,  // 3: shale.CameraFactoryTLSPlan.date_expired:type_name -> google.protobuf.Timestamp
 	35,  // 4: shale.CameraFactoryTLSPlan.network_version:type_name -> google.protobuf.Timestamp
 	3,   // 5: shale.CameraFactoryTLSState.plan:type_name -> shale.CameraFactoryTLSPlan
 	36,  // 6: shale.CameraFactoryTLSState.identity:type_name -> shale.CameraDeviceTLSIdentity
@@ -6540,11 +6540,11 @@ var file_shale_camera_proto_depIdxs = []int32{
 	2,   // 12: shale.CameraTransportGrant.policy:type_name -> shale.CameraRevisionReference
 	36,  // 13: shale.CameraTransportGrant.trust:type_name -> shale.CameraDeviceTLSIdentity
 	35,  // 14: shale.CameraTransportGrant.date_issued:type_name -> google.protobuf.Timestamp
-	35,  // 15: shale.CameraTransportGrant.date_expires:type_name -> google.protobuf.Timestamp
+	35,  // 15: shale.CameraTransportGrant.date_expired:type_name -> google.protobuf.Timestamp
 	16,  // 16: shale.CameraTransportCandidate.endpoints:type_name -> shale.CameraObservedEndpoint
 	6,   // 17: shale.CameraTransportCandidate.grant:type_name -> shale.CameraTransportGrant
 	35,  // 18: shale.CameraTransportCandidate.date_observed:type_name -> google.protobuf.Timestamp
-	35,  // 19: shale.CameraTransportCandidate.date_expires:type_name -> google.protobuf.Timestamp
+	35,  // 19: shale.CameraTransportCandidate.date_expired:type_name -> google.protobuf.Timestamp
 	35,  // 20: shale.CameraTransportCandidate.date_decided:type_name -> google.protobuf.Timestamp
 	7,   // 21: shale.CameraTransportState.candidates:type_name -> shale.CameraTransportCandidate
 	9,   // 22: shale.CameraCaptureSpec.profile:type_name -> shale.CameraCaptureProfile

@@ -264,7 +264,7 @@ func (s coreHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest
 		UserCode:   t.UserCode,
 		Handle:     handle,
 		Interval:   durationpb.New(t.Interval),
-		DateLapses: timestamppb.New(t.Lapses),
+		DateLapsed: timestamppb.New(t.Lapses),
 	}.Build(), nil
 }
 

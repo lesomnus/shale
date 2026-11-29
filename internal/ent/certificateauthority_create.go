@@ -71,16 +71,16 @@ func (_c *CertificateAuthorityCreate) SetFingerprint(v string) *CertificateAutho
 	return _c
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_c *CertificateAuthorityCreate) SetDateExpires(v time.Time) *CertificateAuthorityCreate {
-	_c.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_c *CertificateAuthorityCreate) SetDateExpired(v time.Time) *CertificateAuthorityCreate {
+	_c.mutation.SetDateExpired(v)
 	return _c
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_c *CertificateAuthorityCreate) SetNillableDateExpires(v *time.Time) *CertificateAuthorityCreate {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_c *CertificateAuthorityCreate) SetNillableDateExpired(v *time.Time) *CertificateAuthorityCreate {
 	if v != nil {
-		_c.SetDateExpires(*v)
+		_c.SetDateExpired(*v)
 	}
 	return _c
 }
@@ -291,9 +291,9 @@ func (_c *CertificateAuthorityCreate) createSpec() (*CertificateAuthority, *sqlg
 		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, value)
 		_node.Fingerprint = value
 	}
-	if value, ok := _c.mutation.DateExpires(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpires, field.TypeTime, value)
-		_node.DateExpires = &value
+	if value, ok := _c.mutation.DateExpired(); ok {
+		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
+		_node.DateExpired = &value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)

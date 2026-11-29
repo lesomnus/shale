@@ -125,7 +125,7 @@ func (e *Attempt) Proto() *api.Attempt {
 	x.SetFailureReason(e.FailureReason)
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	x.SetDateCreated(timestamppb.New(e.DateCreated))
-	x.SetDateExpires(timestamppb.New(e.DateExpires))
+	x.SetDateExpired(timestamppb.New(e.DateExpired))
 	if e.DateFinished != nil {
 		x.SetDateFinished(timestamppb.New(*e.DateFinished))
 	}

@@ -72,7 +72,7 @@ func (r *routes) base(ctx context.Context, node pdid.Id) (string, error) {
 			return nil, err
 		}
 		exp := r.now().Add(time.Minute)
-		if e := resp.GetDateExpires(); e != nil && e.AsTime().After(r.now()) {
+		if e := resp.GetDateExpired(); e != nil && e.AsTime().After(r.now()) {
 			exp = e.AsTime()
 		}
 		r.mu.Lock()

@@ -88,7 +88,7 @@ func TestSatelliteAssignment(t *testing.T) {
 	require.Len(t, a.GetEndpoints(), 1)
 	require.Equal(t, "192.0.2.10", a.GetEndpoints()[0].GetHost())
 	require.Equal(t, int32(7460), a.GetEndpoints()[0].GetPort())
-	require.Equal(t, now.Add(SatelliteAssignmentTTL).Unix(), a.GetDateExpires().AsTime().Unix())
+	require.Equal(t, now.Add(SatelliteAssignmentTTL).Unix(), a.GetDateExpired().AsTime().Unix())
 	ps, err := core.satelliteProducers(ctx, first)
 	require.NoError(t, err)
 	require.Len(t, ps, 1)

@@ -32,8 +32,8 @@ message DeviceQuarantine {
   double score = 3;
   repeated string recent_errors = 4;
   // Probation after a release: weight × 0.5 until then (§27).
-  google.protobuf.Timestamp date_probation_ends = 5;
-  google.protobuf.Timestamp date_cooldown_ends = 6;
+  google.protobuf.Timestamp date_probation_ended = 5;
+  google.protobuf.Timestamp date_cooldown_ended = 6;
   bool operator = 7;
 }
 

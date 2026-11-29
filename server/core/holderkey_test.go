@@ -250,7 +250,7 @@ func TestOwnKeyWhereRosterIsElsewhere(t *testing.T) {
 	require.Equal(t, srv.URL+"/device?user_code=BCDF-0001", b.GetApproveAt())
 	require.Equal(t, "BCDF-0001", b.GetUserCode())
 	require.Equal(t, 5*time.Second, b.GetInterval().AsDuration())
-	require.WithinDuration(t, time.Now().Add(15*time.Minute), b.GetDateLapses().AsTime(), 5*time.Second)
+	require.WithinDuration(t, time.Now().Add(15*time.Minute), b.GetDateLapsed().AsTime(), 5*time.Second)
 	require.Empty(t, b.GetToken())
 	require.NotContains(t, b.GetHandle(), "device-1", "the device code is never in the clear")
 

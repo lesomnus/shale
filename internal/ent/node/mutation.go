@@ -32,7 +32,7 @@ type Mutation struct {
 	date_created      *time.Time
 	date_adopted      *time.Time
 	date_seen         *time.Time
-	date_cert_expires *time.Time
+	date_cert_expired *time.Time
 	interfaces        *[]*api.HostInterface
 	appendinterfaces  []*api.HostInterface
 	key_ids           *[]string
@@ -465,40 +465,40 @@ func (m *Mutation) ResetDateSeen() {
 	delete(m.exprs, FieldDateSeen)
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (m *Mutation) SetDateCertExpires(t time.Time) {
-	m.date_cert_expires = &t
-	delete(m.clearedFields, FieldDateCertExpires)
-	delete(m.exprs, FieldDateCertExpires)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (m *Mutation) SetDateCertExpired(t time.Time) {
+	m.date_cert_expired = &t
+	delete(m.clearedFields, FieldDateCertExpired)
+	delete(m.exprs, FieldDateCertExpired)
 }
 
-// DateCertExpires returns the value of the "date_cert_expires" field in the mutation.
-func (m *Mutation) DateCertExpires() (r time.Time, exists bool) {
-	v := m.date_cert_expires
+// DateCertExpired returns the value of the "date_cert_expired" field in the mutation.
+func (m *Mutation) DateCertExpired() (r time.Time, exists bool) {
+	v := m.date_cert_expired
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (m *Mutation) ClearDateCertExpires() {
-	m.date_cert_expires = nil
-	delete(m.exprs, FieldDateCertExpires)
-	m.clearedFields[FieldDateCertExpires] = struct{}{}
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (m *Mutation) ClearDateCertExpired() {
+	m.date_cert_expired = nil
+	delete(m.exprs, FieldDateCertExpired)
+	m.clearedFields[FieldDateCertExpired] = struct{}{}
 }
 
-// DateCertExpiresCleared returns if the "date_cert_expires" field was cleared in this mutation.
-func (m *Mutation) DateCertExpiresCleared() bool {
-	_, ok := m.clearedFields[FieldDateCertExpires]
+// DateCertExpiredCleared returns if the "date_cert_expired" field was cleared in this mutation.
+func (m *Mutation) DateCertExpiredCleared() bool {
+	_, ok := m.clearedFields[FieldDateCertExpired]
 	return ok
 }
 
-// ResetDateCertExpires resets all changes to the "date_cert_expires" field.
-func (m *Mutation) ResetDateCertExpires() {
-	m.date_cert_expires = nil
-	delete(m.clearedFields, FieldDateCertExpires)
-	delete(m.exprs, FieldDateCertExpires)
+// ResetDateCertExpired resets all changes to the "date_cert_expired" field.
+func (m *Mutation) ResetDateCertExpired() {
+	m.date_cert_expired = nil
+	delete(m.clearedFields, FieldDateCertExpired)
+	delete(m.exprs, FieldDateCertExpired)
 }
 
 // SetInterfaces sets the "interfaces" field.
@@ -879,8 +879,8 @@ func (m *Mutation) Fields() []string {
 	if m.date_seen != nil || m.exprs[FieldDateSeen] != nil {
 		fields = append(fields, FieldDateSeen)
 	}
-	if m.date_cert_expires != nil || m.exprs[FieldDateCertExpires] != nil {
-		fields = append(fields, FieldDateCertExpires)
+	if m.date_cert_expired != nil || m.exprs[FieldDateCertExpired] != nil {
+		fields = append(fields, FieldDateCertExpired)
 	}
 	if m.interfaces != nil || m.exprs[FieldInterfaces] != nil {
 		fields = append(fields, FieldInterfaces)
@@ -951,8 +951,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.DateAdopted()
 	case FieldDateSeen:
 		return m.DateSeen()
-	case FieldDateCertExpires:
-		return m.DateCertExpires()
+	case FieldDateCertExpired:
+		return m.DateCertExpired()
 	case FieldInterfaces:
 		return m.Interfaces()
 	case FieldKeyIds:
@@ -1130,7 +1130,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDateSeen(v)
 		return nil
-	case FieldDateCertExpires:
+	case FieldDateCertExpired:
 		v, ok := value.(time.Time)
 		if !ok {
 			if e, ok := value.(sql.Querier); ok {
@@ -1138,7 +1138,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 			}
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDateCertExpires(v)
+		m.SetDateCertExpired(v)
 		return nil
 	case FieldInterfaces:
 		v, ok := value.([]*api.HostInterface)
@@ -1280,8 +1280,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetDateAdopted()
 	case FieldDateSeen:
 		m.ResetDateSeen()
-	case FieldDateCertExpires:
-		m.ResetDateCertExpires()
+	case FieldDateCertExpired:
+		m.ResetDateCertExpired()
 	case FieldInterfaces:
 		m.ResetInterfaces()
 	case FieldKeyIds:
@@ -1360,8 +1360,8 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldDateSeen]; ok {
 		fields = append(fields, FieldDateSeen)
 	}
-	if _, ok := m.exprs[FieldDateCertExpires]; ok {
-		fields = append(fields, FieldDateCertExpires)
+	if _, ok := m.exprs[FieldDateCertExpired]; ok {
+		fields = append(fields, FieldDateCertExpired)
 	}
 	if _, ok := m.exprs[FieldInterfaces]; ok {
 		fields = append(fields, FieldInterfaces)
@@ -1464,8 +1464,8 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldDateSeen) {
 		fields = append(fields, FieldDateSeen)
 	}
-	if m.FieldCleared(FieldDateCertExpires) {
-		fields = append(fields, FieldDateCertExpires)
+	if m.FieldCleared(FieldDateCertExpired) {
+		fields = append(fields, FieldDateCertExpired)
 	}
 	if m.FieldCleared(FieldInterfaces) {
 		fields = append(fields, FieldInterfaces)
@@ -1511,8 +1511,8 @@ func (m *Mutation) ClearField(name string) error {
 	case FieldDateSeen:
 		m.ClearDateSeen()
 		return nil
-	case FieldDateCertExpires:
-		m.ClearDateCertExpires()
+	case FieldDateCertExpired:
+		m.ClearDateCertExpired()
 		return nil
 	case FieldInterfaces:
 		m.ClearInterfaces()
@@ -1576,8 +1576,8 @@ func (m *Mutation) ResetField(name string) error {
 	case FieldDateSeen:
 		m.ResetDateSeen()
 		return nil
-	case FieldDateCertExpires:
-		m.ResetDateCertExpires()
+	case FieldDateCertExpired:
+		m.ResetDateCertExpired()
 		return nil
 	case FieldInterfaces:
 		m.ResetInterfaces()

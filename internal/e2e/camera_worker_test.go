@@ -370,7 +370,7 @@ func TestCameraWorkerExpiredApprovedKeyRecoversThroughPublicJoinOnly(t *testing.
 	_, err := api.NewCameraWorkerServiceClient(open).Heartbeat(ctx, api.CameraWorkerHeartbeatRequest_builder{}.Build())
 	x.NoError(err)
 	// The CP expiry is checked on already-open RPC transports as well.
-	_, err = server.Ungated.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: ref, DateCertExpires: timestamppb.New(time.Now().Add(-time.Minute)), DateUpdatedForce: boolPtr(true)}.Build())
+	_, err = server.Ungated.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: ref, DateCertExpired: timestamppb.New(time.Now().Add(-time.Minute)), DateUpdatedForce: boolPtr(true)}.Build())
 	x.NoError(err)
 	_, err = api.NewCameraWorkerServiceClient(open).Heartbeat(ctx, api.CameraWorkerHeartbeatRequest_builder{}.Build())
 	x.Error(err)
@@ -380,7 +380,7 @@ func TestCameraWorkerExpiredApprovedKeyRecoversThroughPublicJoinOnly(t *testing.
 	x.NoError(err)
 	expiredPEM := pki.EncodeCerts(expired)
 	serial := pki.Serial(expired)
-	_, err = server.Ungated.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: ref, Certificate: expiredPEM, CertSerial: &serial, DateCertExpires: timestamppb.New(expired.NotAfter), DateCertIssued: timestamppb.New(expired.NotBefore), DateUpdatedForce: boolPtr(true)}.Build())
+	_, err = server.Ungated.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: ref, Certificate: expiredPEM, CertSerial: &serial, DateCertExpired: timestamppb.New(expired.NotAfter), DateCertIssued: timestamppb.New(expired.NotBefore), DateUpdatedForce: boolPtr(true)}.Build())
 	x.NoError(err)
 	x.NoError(original.Store.SetCert(expiredPEM, pki.EncodeCerts(server.CA.Cert)))
 	restarted := &hostagent.Agent{Kind: pdid.Domain(31), HardwareId: "expiry-worker", Store: original.Store, Cp: cp, Log: original.Log}

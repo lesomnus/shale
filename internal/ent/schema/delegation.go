@@ -45,7 +45,7 @@ func (Delegation) Fields() []ent.Field {
 			Nillable().
 			Immutable().
 			Optional(),
-		field.Time("date_ends").
+		field.Time("date_ended").
 			Immutable().
 			Optional(),
 		field.Time("date_revoked").
@@ -87,7 +87,7 @@ func (Delegation) Indexes() []ent.Index {
 	return []ent.Index{
 		index.Fields("date_created", "id").
 			StorageKey("delegation_page"),
-		index.Fields("holder_id", "date_ends").
+		index.Fields("holder_id", "date_ended").
 			StorageKey("delegation_holder"),
 	}
 }

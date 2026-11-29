@@ -86,7 +86,7 @@ type CertificateAuthorityAddRequest struct {
 	xxx_hidden_PrivateKey  []byte                    `protobuf:"bytes,9,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State       CertificateAuthorityState `protobuf:"varint,10,opt,name=state,enum=shale.CertificateAuthorityState"`
 	xxx_hidden_Fingerprint string                    `protobuf:"bytes,11,opt,name=fingerprint"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp    `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateActive  *timestamppb.Timestamp    `protobuf:"bytes,16,opt,name=date_active,json=dateActive"`
 	xxx_hidden_DateRetired *timestamppb.Timestamp    `protobuf:"bytes,17,opt,name=date_retired,json=dateRetired"`
@@ -184,9 +184,9 @@ func (x *CertificateAuthorityAddRequest) GetFingerprint() string {
 	return ""
 }
 
-func (x *CertificateAuthorityAddRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityAddRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -260,8 +260,8 @@ func (x *CertificateAuthorityAddRequest) SetFingerprint(v string) {
 	x.xxx_hidden_Fingerprint = v
 }
 
-func (x *CertificateAuthorityAddRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthorityAddRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CertificateAuthorityAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -297,11 +297,11 @@ func (x *CertificateAuthorityAddRequest) HasPrivateKey() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
-func (x *CertificateAuthorityAddRequest) HasDateExpires() bool {
+func (x *CertificateAuthorityAddRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CertificateAuthorityAddRequest) HasDateCreated() bool {
@@ -340,8 +340,8 @@ func (x *CertificateAuthorityAddRequest) ClearPrivateKey() {
 	x.xxx_hidden_PrivateKey = nil
 }
 
-func (x *CertificateAuthorityAddRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CertificateAuthorityAddRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CertificateAuthorityAddRequest) ClearDateCreated() {
@@ -368,7 +368,7 @@ type CertificateAuthorityAddRequest_builder struct {
 	PrivateKey  []byte
 	State       CertificateAuthorityState
 	Fingerprint string
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
 	DateActive  *timestamppb.Timestamp
 	DateRetired *timestamppb.Timestamp
@@ -396,7 +396,7 @@ func (b0 CertificateAuthorityAddRequest_builder) Build() *CertificateAuthorityAd
 	}
 	x.xxx_hidden_State = b.State
 	x.xxx_hidden_Fingerprint = b.Fingerprint
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateActive = b.DateActive
 	x.xxx_hidden_DateRetired = b.DateRetired
@@ -673,7 +673,7 @@ type CertificateAuthoritySelect struct {
 	xxx_hidden_PrivateKey  bool                   `protobuf:"varint,9,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State       bool                   `protobuf:"varint,10,opt,name=state"`
 	xxx_hidden_Fingerprint bool                   `protobuf:"varint,11,opt,name=fingerprint"`
-	xxx_hidden_DateExpires bool                   `protobuf:"varint,12,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired bool                   `protobuf:"varint,12,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateUpdated bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
@@ -773,9 +773,9 @@ func (x *CertificateAuthoritySelect) GetFingerprint() bool {
 	return false
 }
 
-func (x *CertificateAuthoritySelect) GetDateExpires() bool {
+func (x *CertificateAuthoritySelect) GetDateExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return false
 }
@@ -860,8 +860,8 @@ func (x *CertificateAuthoritySelect) SetFingerprint(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 15)
 }
 
-func (x *CertificateAuthoritySelect) SetDateExpires(v bool) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthoritySelect) SetDateExpired(v bool) {
+	x.xxx_hidden_DateExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 15)
 }
 
@@ -953,7 +953,7 @@ func (x *CertificateAuthoritySelect) HasFingerprint() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
 }
 
-func (x *CertificateAuthoritySelect) HasDateExpires() bool {
+func (x *CertificateAuthoritySelect) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -1040,9 +1040,9 @@ func (x *CertificateAuthoritySelect) ClearFingerprint() {
 	x.xxx_hidden_Fingerprint = false
 }
 
-func (x *CertificateAuthoritySelect) ClearDateExpires() {
+func (x *CertificateAuthoritySelect) ClearDateExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 9)
-	x.xxx_hidden_DateExpires = false
+	x.xxx_hidden_DateExpired = false
 }
 
 func (x *CertificateAuthoritySelect) ClearDateUpdated() {
@@ -1082,7 +1082,7 @@ type CertificateAuthoritySelect_builder struct {
 	PrivateKey  *bool
 	State       *bool
 	Fingerprint *bool
-	DateExpires *bool
+	DateExpired *bool
 	DateUpdated *bool
 	DateErased  *bool
 	DateCreated *bool
@@ -1130,9 +1130,9 @@ func (b0 CertificateAuthoritySelect_builder) Build() *CertificateAuthoritySelect
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 15)
 		x.xxx_hidden_Fingerprint = *b.Fingerprint
 	}
-	if b.DateExpires != nil {
+	if b.DateExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 15)
-		x.xxx_hidden_DateExpires = *b.DateExpires
+		x.xxx_hidden_DateExpired = *b.DateExpired
 	}
 	if b.DateUpdated != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 15)
@@ -1168,8 +1168,8 @@ type CertificateAuthorityPatchRequest struct {
 	xxx_hidden_PrivateKey       []byte                    `protobuf:"bytes,18,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State            CertificateAuthorityState `protobuf:"varint,20,opt,name=state,enum=shale.CertificateAuthorityState"`
 	xxx_hidden_Fingerprint      *string                   `protobuf:"bytes,22,opt,name=fingerprint"`
-	xxx_hidden_DateExpires      *timestamppb.Timestamp    `protobuf:"bytes,24,opt,name=date_expires,json=dateExpires"`
-	xxx_hidden_DateExpiresNull  bool                      `protobuf:"varint,25,opt,name=date_expires_null,json=dateExpiresNull"`
+	xxx_hidden_DateExpired      *timestamppb.Timestamp    `protobuf:"bytes,24,opt,name=date_expired,json=dateExpired"`
+	xxx_hidden_DateExpiredNull  bool                      `protobuf:"varint,25,opt,name=date_expired_null,json=dateExpiredNull"`
 	xxx_hidden_DateUpdated      *timestamppb.Timestamp    `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce bool                      `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	xxx_hidden_DateActive       *timestamppb.Timestamp    `protobuf:"bytes,32,opt,name=date_active,json=dateActive"`
@@ -1284,16 +1284,16 @@ func (x *CertificateAuthorityPatchRequest) GetFingerprint() string {
 	return ""
 }
 
-func (x *CertificateAuthorityPatchRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityPatchRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
 
-func (x *CertificateAuthorityPatchRequest) GetDateExpiresNull() bool {
+func (x *CertificateAuthorityPatchRequest) GetDateExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateExpiresNull
+		return x.xxx_hidden_DateExpiredNull
 	}
 	return false
 }
@@ -1389,12 +1389,12 @@ func (x *CertificateAuthorityPatchRequest) SetFingerprint(v string) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 17)
 }
 
-func (x *CertificateAuthorityPatchRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthorityPatchRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
-func (x *CertificateAuthorityPatchRequest) SetDateExpiresNull(v bool) {
-	x.xxx_hidden_DateExpiresNull = v
+func (x *CertificateAuthorityPatchRequest) SetDateExpiredNull(v bool) {
+	x.xxx_hidden_DateExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 17)
 }
 
@@ -1481,14 +1481,14 @@ func (x *CertificateAuthorityPatchRequest) HasFingerprint() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
 }
 
-func (x *CertificateAuthorityPatchRequest) HasDateExpires() bool {
+func (x *CertificateAuthorityPatchRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *CertificateAuthorityPatchRequest) HasDateExpiresNull() bool {
+func (x *CertificateAuthorityPatchRequest) HasDateExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -1576,13 +1576,13 @@ func (x *CertificateAuthorityPatchRequest) ClearFingerprint() {
 	x.xxx_hidden_Fingerprint = nil
 }
 
-func (x *CertificateAuthorityPatchRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CertificateAuthorityPatchRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
-func (x *CertificateAuthorityPatchRequest) ClearDateExpiresNull() {
+func (x *CertificateAuthorityPatchRequest) ClearDateExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
-	x.xxx_hidden_DateExpiresNull = false
+	x.xxx_hidden_DateExpiredNull = false
 }
 
 func (x *CertificateAuthorityPatchRequest) ClearDateUpdated() {
@@ -1624,12 +1624,12 @@ type CertificateAuthorityPatchRequest_builder struct {
 	PrivateKey  []byte
 	State       *CertificateAuthorityState
 	Fingerprint *string
-	DateExpires *timestamppb.Timestamp
-	// Clear date_expires instead of writing it.
+	DateExpired *timestamppb.Timestamp
+	// Clear date_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_expires clears.
-	DateExpiresNull *bool
+	// outright: setting both this and date_expired clears.
+	DateExpiredNull *bool
 	// The version this update requires the stored date_updated to be.
 	// It is a precondition, not a write: the update applies only if the row
 	// still holds this value, and the server stamps the new version itself.
@@ -1692,10 +1692,10 @@ func (b0 CertificateAuthorityPatchRequest_builder) Build() *CertificateAuthority
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 17)
 		x.xxx_hidden_Fingerprint = b.Fingerprint
 	}
-	x.xxx_hidden_DateExpires = b.DateExpires
-	if b.DateExpiresNull != nil {
+	x.xxx_hidden_DateExpired = b.DateExpired
+	if b.DateExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 17)
-		x.xxx_hidden_DateExpiresNull = *b.DateExpiresNull
+		x.xxx_hidden_DateExpiredNull = *b.DateExpiredNull
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
@@ -2634,7 +2634,7 @@ type CertificateAuthorityWaiting struct {
 	xxx_hidden_OldCertificate  bool                   `protobuf:"varint,5,opt,name=old_certificate,json=oldCertificate"`
 	xxx_hidden_Version         string                 `protobuf:"bytes,6,opt,name=version"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_cert_expired,json=dateCertExpired"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -2713,9 +2713,9 @@ func (x *CertificateAuthorityWaiting) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CertificateAuthorityWaiting) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityWaiting) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -2751,8 +2751,8 @@ func (x *CertificateAuthorityWaiting) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *CertificateAuthorityWaiting) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CertificateAuthorityWaiting) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *CertificateAuthorityWaiting) HasDateSeen() bool {
@@ -2762,19 +2762,19 @@ func (x *CertificateAuthorityWaiting) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *CertificateAuthorityWaiting) HasDateCertExpires() bool {
+func (x *CertificateAuthorityWaiting) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *CertificateAuthorityWaiting) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *CertificateAuthorityWaiting) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *CertificateAuthorityWaiting) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 type CertificateAuthorityWaiting_builder struct {
@@ -2794,7 +2794,7 @@ type CertificateAuthorityWaiting_builder struct {
 	DateSeen       *timestamppb.Timestamp
 	// It is waited for until then, when its certificate expires and it has
 	// to be adopted again anyway.
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 }
 
 func (b0 CertificateAuthorityWaiting_builder) Build() *CertificateAuthorityWaiting {
@@ -2808,7 +2808,7 @@ func (b0 CertificateAuthorityWaiting_builder) Build() *CertificateAuthorityWaiti
 	x.xxx_hidden_OldCertificate = b.OldCertificate
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	return m0
 }
 
@@ -2829,7 +2829,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\x0e2 .shale.CertificateAuthorityStateB\x05\xaa\x01\x02\b\x02R\x05state\x12'\n" +
 	"\vfingerprint\x18\v \x01(\tB\x05\xaa\x01\x02\b\x02R\vfingerprint\x12=\n" +
-	"\fdate_expires\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12=\n" +
+	"\fdate_expired\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12;\n" +
 	"\vdate_active\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"dateActive\x12=\n" +
@@ -2856,7 +2856,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\bR\x05state\x12 \n" +
 	"\vfingerprint\x18\v \x01(\bR\vfingerprint\x12!\n" +
-	"\fdate_expires\x18\f \x01(\bR\vdateExpires\x12!\n" +
+	"\fdate_expired\x18\f \x01(\bR\vdateExpired\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
@@ -2876,8 +2876,8 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"privateKey\x126\n" +
 	"\x05state\x18\x14 \x01(\x0e2 .shale.CertificateAuthorityStateR\x05state\x12 \n" +
 	"\vfingerprint\x18\x16 \x01(\tR\vfingerprint\x12=\n" +
-	"\fdate_expires\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12*\n" +
-	"\x11date_expires_null\x18\x19 \x01(\bR\x0fdateExpiresNull\x12=\n" +
+	"\fdate_expired\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12*\n" +
+	"\x11date_expired_null\x18\x19 \x01(\bR\x0fdateExpiredNull\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x12;\n" +
 	"\vdate_active\x18  \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -2929,7 +2929,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x0fold_certificate\x18\x05 \x01(\bB\x05\xaa\x01\x02\b\x02R\x0eoldCertificate\x12\x1f\n" +
 	"\aversion\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x127\n" +
 	"\tdate_seen\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires*\xc7\x01\n" +
+	"\x11date_cert_expired\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired*\xc7\x01\n" +
 	"\x19CertificateAuthorityPhase\x12+\n" +
 	"'CERTIFICATE_AUTHORITY_PHASE_UNSPECIFIED\x10\x00\x12$\n" +
 	" CERTIFICATE_AUTHORITY_PHASE_IDLE\x10\x01\x12,\n" +
@@ -2974,7 +2974,7 @@ var file_shale_certificate_authority_svc_g_proto_goTypes = []any{
 var file_shale_certificate_authority_svc_g_proto_depIdxs = []int32{
 	17, // 0: shale.CertificateAuthorityAddRequest.labels:type_name -> shale.CertificateAuthorityAddRequest.LabelsEntry
 	19, // 1: shale.CertificateAuthorityAddRequest.state:type_name -> shale.CertificateAuthorityState
-	20, // 2: shale.CertificateAuthorityAddRequest.date_expires:type_name -> google.protobuf.Timestamp
+	20, // 2: shale.CertificateAuthorityAddRequest.date_expired:type_name -> google.protobuf.Timestamp
 	20, // 3: shale.CertificateAuthorityAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	20, // 4: shale.CertificateAuthorityAddRequest.date_active:type_name -> google.protobuf.Timestamp
 	20, // 5: shale.CertificateAuthorityAddRequest.date_retired:type_name -> google.protobuf.Timestamp
@@ -2983,7 +2983,7 @@ var file_shale_certificate_authority_svc_g_proto_depIdxs = []int32{
 	3,  // 8: shale.CertificateAuthorityPatchRequest.ref:type_name -> shale.CertificateAuthorityRef
 	18, // 9: shale.CertificateAuthorityPatchRequest.labels:type_name -> shale.CertificateAuthorityPatchRequest.LabelsEntry
 	19, // 10: shale.CertificateAuthorityPatchRequest.state:type_name -> shale.CertificateAuthorityState
-	20, // 11: shale.CertificateAuthorityPatchRequest.date_expires:type_name -> google.protobuf.Timestamp
+	20, // 11: shale.CertificateAuthorityPatchRequest.date_expired:type_name -> google.protobuf.Timestamp
 	20, // 12: shale.CertificateAuthorityPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	20, // 13: shale.CertificateAuthorityPatchRequest.date_active:type_name -> google.protobuf.Timestamp
 	20, // 14: shale.CertificateAuthorityPatchRequest.date_retired:type_name -> google.protobuf.Timestamp
@@ -2999,7 +2999,7 @@ var file_shale_certificate_authority_svc_g_proto_depIdxs = []int32{
 	20, // 24: shale.CertificateAuthorityStatusResponse.date_rollover:type_name -> google.protobuf.Timestamp
 	16, // 25: shale.CertificateAuthorityStatusResponse.waiting:type_name -> shale.CertificateAuthorityWaiting
 	20, // 26: shale.CertificateAuthorityWaiting.date_seen:type_name -> google.protobuf.Timestamp
-	20, // 27: shale.CertificateAuthorityWaiting.date_cert_expires:type_name -> google.protobuf.Timestamp
+	20, // 27: shale.CertificateAuthorityWaiting.date_cert_expired:type_name -> google.protobuf.Timestamp
 	1,  // 28: shale.CertificateAuthorityService.Add:input_type -> shale.CertificateAuthorityAddRequest
 	2,  // 29: shale.CertificateAuthorityService.Get:input_type -> shale.CertificateAuthorityGetRequest
 	5,  // 30: shale.CertificateAuthorityService.Patch:input_type -> shale.CertificateAuthorityPatchRequest

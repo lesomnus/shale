@@ -241,7 +241,7 @@ func TestMultiNode(t *testing.T) {
 	d, err := devices.Get(ctx, api.DeviceGetRequest_builder{Ref: api.DeviceRef_builder{Id: sinkB.GetDevice().GetId()}.Build()}.Build())
 	require.NoError(t, err)
 	require.Equal(t, api.DeviceHealth_DEVICE_HEALTH_HEALTHY, d.GetHealth())
-	require.NotNil(t, d.GetQuarantine().GetDateProbationEnds())
+	require.NotNil(t, d.GetQuarantine().GetDateProbationEnded())
 
 	// ---- reschedule: the new date reaches the xattr within seconds.
 	onA := all[0]

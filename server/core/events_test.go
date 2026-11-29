@@ -65,7 +65,7 @@ func (f *acceptFixture) another(lamina pdid.Id) pdid.Id {
 	_, err := f.sink.Attempt().Add(f.t.Context(), api.AttemptAddRequest_builder{
 		Id: at.Bytes(), Tenant: f.tenant, Lamina: api.LaminaRef_builder{Id: lamina.Bytes()}.Build(),
 		Sink: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(), Node: api.NodeRef_builder{Id: f.node.Bytes()}.Build(),
-		State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpires: timestamppb.New(f.now.Add(time.Hour)),
+		State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpired: timestamppb.New(f.now.Add(time.Hour)),
 	}.Build())
 	require.NoError(f.t, err)
 

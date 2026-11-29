@@ -4774,7 +4774,7 @@ type TimelineLamina struct {
 	xxx_hidden_Endpoints        *[]*Endpoint           `protobuf:"bytes,10,rep,name=endpoints"`
 	xxx_hidden_Url              string                 `protobuf:"bytes,11,opt,name=url"`
 	xxx_hidden_Token            string                 `protobuf:"bytes,12,opt,name=token"`
-	xxx_hidden_DateTokenExpires *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_token_expires,json=dateTokenExpires"`
+	xxx_hidden_DateTokenExpired *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_token_expired,json=dateTokenExpired"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -4890,9 +4890,9 @@ func (x *TimelineLamina) GetToken() string {
 	return ""
 }
 
-func (x *TimelineLamina) GetDateTokenExpires() *timestamppb.Timestamp {
+func (x *TimelineLamina) GetDateTokenExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateTokenExpires
+		return x.xxx_hidden_DateTokenExpired
 	}
 	return nil
 }
@@ -4951,8 +4951,8 @@ func (x *TimelineLamina) SetToken(v string) {
 	x.xxx_hidden_Token = v
 }
 
-func (x *TimelineLamina) SetDateTokenExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateTokenExpires = v
+func (x *TimelineLamina) SetDateTokenExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateTokenExpired = v
 }
 
 func (x *TimelineLamina) HasDateStarted() bool {
@@ -4969,11 +4969,11 @@ func (x *TimelineLamina) HasDateEnded() bool {
 	return x.xxx_hidden_DateEnded != nil
 }
 
-func (x *TimelineLamina) HasDateTokenExpires() bool {
+func (x *TimelineLamina) HasDateTokenExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateTokenExpires != nil
+	return x.xxx_hidden_DateTokenExpired != nil
 }
 
 func (x *TimelineLamina) ClearDateStarted() {
@@ -4984,8 +4984,8 @@ func (x *TimelineLamina) ClearDateEnded() {
 	x.xxx_hidden_DateEnded = nil
 }
 
-func (x *TimelineLamina) ClearDateTokenExpires() {
-	x.xxx_hidden_DateTokenExpires = nil
+func (x *TimelineLamina) ClearDateTokenExpired() {
+	x.xxx_hidden_DateTokenExpired = nil
 }
 
 type TimelineLamina_builder struct {
@@ -5005,7 +5005,7 @@ type TimelineLamina_builder struct {
 	// clients that set headers.
 	Url              string
 	Token            string
-	DateTokenExpires *timestamppb.Timestamp
+	DateTokenExpired *timestamppb.Timestamp
 }
 
 func (b0 TimelineLamina_builder) Build() *TimelineLamina {
@@ -5024,7 +5024,7 @@ func (b0 TimelineLamina_builder) Build() *TimelineLamina {
 	x.xxx_hidden_Endpoints = &b.Endpoints
 	x.xxx_hidden_Url = b.Url
 	x.xxx_hidden_Token = b.Token
-	x.xxx_hidden_DateTokenExpires = b.DateTokenExpires
+	x.xxx_hidden_DateTokenExpired = b.DateTokenExpired
 	return m0
 }
 
@@ -5256,7 +5256,7 @@ func (b0 LaminaExportRequest_builder) Build() *LaminaExportRequest {
 type LaminaExportResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Url         string                 `protobuf:"bytes,1,opt,name=url"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_expired,json=dateExpired"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -5293,9 +5293,9 @@ func (x *LaminaExportResponse) GetUrl() string {
 	return ""
 }
 
-func (x *LaminaExportResponse) GetDateExpires() *timestamppb.Timestamp {
+func (x *LaminaExportResponse) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -5304,19 +5304,19 @@ func (x *LaminaExportResponse) SetUrl(v string) {
 	x.xxx_hidden_Url = v
 }
 
-func (x *LaminaExportResponse) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *LaminaExportResponse) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
-func (x *LaminaExportResponse) HasDateExpires() bool {
+func (x *LaminaExportResponse) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *LaminaExportResponse) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *LaminaExportResponse) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type LaminaExportResponse_builder struct {
@@ -5326,7 +5326,7 @@ type LaminaExportResponse_builder struct {
 	// to the tenant HTTP listener; public deployments may configure an
 	// absolute URL. Expiry gates admission, not an already-running job.
 	Url         string
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 }
 
 func (b0 LaminaExportResponse_builder) Build() *LaminaExportResponse {
@@ -5334,7 +5334,7 @@ func (b0 LaminaExportResponse_builder) Build() *LaminaExportResponse {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Url = b.Url
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	return m0
 }
 
@@ -5349,7 +5349,7 @@ type AttemptAddRequest struct {
 	xxx_hidden_State         AttemptState           `protobuf:"varint,11,opt,name=state,enum=shale.AttemptState"`
 	xxx_hidden_FailureReason string                 `protobuf:"bytes,12,opt,name=failure_reason,json=failureReason"`
 	xxx_hidden_DateCreated   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_DateExpires   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateFinished  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_finished,json=dateFinished"`
 	xxx_hidden_Rank          int32                  `protobuf:"varint,18,opt,name=rank"`
 	XXX_raceDetectHookData   protoimpl.RaceDetectHookData
@@ -5446,9 +5446,9 @@ func (x *AttemptAddRequest) GetDateCreated() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *AttemptAddRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *AttemptAddRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -5507,8 +5507,8 @@ func (x *AttemptAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
 }
 
-func (x *AttemptAddRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *AttemptAddRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *AttemptAddRequest) SetDateFinished(v *timestamppb.Timestamp) {
@@ -5568,11 +5568,11 @@ func (x *AttemptAddRequest) HasDateCreated() bool {
 	return x.xxx_hidden_DateCreated != nil
 }
 
-func (x *AttemptAddRequest) HasDateExpires() bool {
+func (x *AttemptAddRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *AttemptAddRequest) HasDateFinished() bool {
@@ -5611,8 +5611,8 @@ func (x *AttemptAddRequest) ClearDateCreated() {
 	x.xxx_hidden_DateCreated = nil
 }
 
-func (x *AttemptAddRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *AttemptAddRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *AttemptAddRequest) ClearDateFinished() {
@@ -5631,7 +5631,7 @@ type AttemptAddRequest_builder struct {
 	State         AttemptState
 	FailureReason string
 	DateCreated   *timestamppb.Timestamp
-	DateExpires   *timestamppb.Timestamp
+	DateExpired   *timestamppb.Timestamp
 	DateFinished  *timestamppb.Timestamp
 	Rank          int32
 }
@@ -5652,7 +5652,7 @@ func (b0 AttemptAddRequest_builder) Build() *AttemptAddRequest {
 	x.xxx_hidden_State = b.State
 	x.xxx_hidden_FailureReason = b.FailureReason
 	x.xxx_hidden_DateCreated = b.DateCreated
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateFinished = b.DateFinished
 	x.xxx_hidden_Rank = b.Rank
 	return m0
@@ -5763,7 +5763,7 @@ type AttemptSelect struct {
 	xxx_hidden_FailureReason bool                   `protobuf:"varint,12,opt,name=failure_reason,json=failureReason"`
 	xxx_hidden_DateUpdated   bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateCreated   bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_DateExpires   bool                   `protobuf:"varint,16,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired   bool                   `protobuf:"varint,16,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateFinished  bool                   `protobuf:"varint,17,opt,name=date_finished,json=dateFinished"`
 	xxx_hidden_Rank          bool                   `protobuf:"varint,18,opt,name=rank"`
 	XXX_raceDetectHookData   protoimpl.RaceDetectHookData
@@ -5867,9 +5867,9 @@ func (x *AttemptSelect) GetDateCreated() bool {
 	return false
 }
 
-func (x *AttemptSelect) GetDateExpires() bool {
+func (x *AttemptSelect) GetDateExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return false
 }
@@ -5933,8 +5933,8 @@ func (x *AttemptSelect) SetDateCreated(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 13)
 }
 
-func (x *AttemptSelect) SetDateExpires(v bool) {
-	x.xxx_hidden_DateExpires = v
+func (x *AttemptSelect) SetDateExpired(v bool) {
+	x.xxx_hidden_DateExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 13)
 }
 
@@ -6018,7 +6018,7 @@ func (x *AttemptSelect) HasDateCreated() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
 }
 
-func (x *AttemptSelect) HasDateExpires() bool {
+func (x *AttemptSelect) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -6084,9 +6084,9 @@ func (x *AttemptSelect) ClearDateCreated() {
 	x.xxx_hidden_DateCreated = false
 }
 
-func (x *AttemptSelect) ClearDateExpires() {
+func (x *AttemptSelect) ClearDateExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
-	x.xxx_hidden_DateExpires = false
+	x.xxx_hidden_DateExpired = false
 }
 
 func (x *AttemptSelect) ClearDateFinished() {
@@ -6112,7 +6112,7 @@ type AttemptSelect_builder struct {
 	FailureReason *bool
 	DateUpdated   *bool
 	DateCreated   *bool
-	DateExpires   *bool
+	DateExpired   *bool
 	DateFinished  *bool
 	Rank          *bool
 }
@@ -6146,9 +6146,9 @@ func (b0 AttemptSelect_builder) Build() *AttemptSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 13)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
-	if b.DateExpires != nil {
+	if b.DateExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 13)
-		x.xxx_hidden_DateExpires = *b.DateExpires
+		x.xxx_hidden_DateExpired = *b.DateExpired
 	}
 	if b.DateFinished != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 13)
@@ -6168,7 +6168,7 @@ type AttemptPatchRequest struct {
 	xxx_hidden_FailureReason    *string                `protobuf:"bytes,24,opt,name=failure_reason,json=failureReason"`
 	xxx_hidden_DateUpdated      *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
-	xxx_hidden_DateExpires      *timestamppb.Timestamp `protobuf:"bytes,32,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired      *timestamppb.Timestamp `protobuf:"bytes,32,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateFinished     *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_finished,json=dateFinished"`
 	xxx_hidden_DateFinishedNull bool                   `protobuf:"varint,35,opt,name=date_finished_null,json=dateFinishedNull"`
 	xxx_hidden_Rank             int32                  `protobuf:"varint,36,opt,name=rank"`
@@ -6243,9 +6243,9 @@ func (x *AttemptPatchRequest) GetDateUpdatedForce() bool {
 	return false
 }
 
-func (x *AttemptPatchRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *AttemptPatchRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -6294,8 +6294,8 @@ func (x *AttemptPatchRequest) SetDateUpdatedForce(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 9)
 }
 
-func (x *AttemptPatchRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *AttemptPatchRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *AttemptPatchRequest) SetDateFinished(v *timestamppb.Timestamp) {
@@ -6347,11 +6347,11 @@ func (x *AttemptPatchRequest) HasDateUpdatedForce() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 4)
 }
 
-func (x *AttemptPatchRequest) HasDateExpires() bool {
+func (x *AttemptPatchRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *AttemptPatchRequest) HasDateFinished() bool {
@@ -6398,8 +6398,8 @@ func (x *AttemptPatchRequest) ClearDateUpdatedForce() {
 	x.xxx_hidden_DateUpdatedForce = false
 }
 
-func (x *AttemptPatchRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *AttemptPatchRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *AttemptPatchRequest) ClearDateFinished() {
@@ -6436,7 +6436,7 @@ type AttemptPatchRequest_builder struct {
 	// refused rather than assumed, because an unset field cannot be told
 	// apart from a caller who never considered locking at all.
 	DateUpdatedForce *bool
-	DateExpires      *timestamppb.Timestamp
+	DateExpired      *timestamppb.Timestamp
 	DateFinished     *timestamppb.Timestamp
 	// Clear date_finished instead of writing it.
 	// It takes a field of its own because an unset value already means
@@ -6464,7 +6464,7 @@ func (b0 AttemptPatchRequest_builder) Build() *AttemptPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 9)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateFinished = b.DateFinished
 	if b.DateFinishedNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 9)
@@ -7135,7 +7135,7 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	" \x03(\v2\x0f.shale.EndpointR\tendpoints\x12\x17\n" +
 	"\x03url\x18\v \x01(\tB\x05\xaa\x01\x02\b\x02R\x03url\x12\x1b\n" +
 	"\x05token\x18\f \x01(\tB\x05\xaa\x01\x02\b\x02R\x05token\x12H\n" +
-	"\x12date_token_expires\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x10dateTokenExpires\"\x9a\x01\n" +
+	"\x12date_token_expired\x18\r \x01(\v2\x1a.google.protobuf.TimestampR\x10dateTokenExpired\"\x9a\x01\n" +
 	"\vTimelineGap\x12.\n" +
 	"\x04from\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04from\x12*\n" +
 	"\x02to\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\x12/\n" +
@@ -7146,7 +7146,7 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x02to\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x02to\"n\n" +
 	"\x14LaminaExportResponse\x12\x17\n" +
 	"\x03url\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x03url\x12=\n" +
-	"\fdate_expires\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\"\xa5\x04\n" +
+	"\fdate_expired\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\"\xa5\x04\n" +
 	"\x11AttemptAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -7158,7 +7158,7 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x05state\x18\v \x01(\x0e2\x13.shale.AttemptStateB\x05\xaa\x01\x02\b\x02R\x05state\x12,\n" +
 	"\x0efailure_reason\x18\f \x01(\tB\x05\xaa\x01\x02\b\x02R\rfailureReason\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
-	"\fdate_expires\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12?\n" +
+	"\fdate_expired\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12?\n" +
 	"\rdate_finished\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\fdateFinished\x12\x19\n" +
 	"\x04rank\x18\x12 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04rank\"f\n" +
 	"\x11AttemptGetRequest\x12#\n" +
@@ -7176,7 +7176,7 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x0efailure_reason\x18\f \x01(\bR\rfailureReason\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12!\n" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
-	"\fdate_expires\x18\x10 \x01(\bR\vdateExpires\x12#\n" +
+	"\fdate_expired\x18\x10 \x01(\bR\vdateExpired\x12#\n" +
 	"\rdate_finished\x18\x11 \x01(\bR\fdateFinished\x12\x12\n" +
 	"\x04rank\x18\x12 \x01(\bR\x04rank\"\xbb\x03\n" +
 	"\x13AttemptPatchRequest\x12#\n" +
@@ -7185,7 +7185,7 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x0efailure_reason\x18\x18 \x01(\tR\rfailureReason\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x12=\n" +
-	"\fdate_expires\x18  \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12?\n" +
+	"\fdate_expired\x18  \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12?\n" +
 	"\rdate_finished\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\fdateFinished\x12,\n" +
 	"\x12date_finished_null\x18# \x01(\bR\x10dateFinishedNull\x12\x12\n" +
 	"\x04rank\x18$ \x01(\x05R\x04rank\".\n" +
@@ -7385,14 +7385,14 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	44,  // 73: shale.TimelineLamina.date_ended:type_name -> google.protobuf.Timestamp
 	0,   // 74: shale.TimelineLamina.state:type_name -> shale.ReadState
 	54,  // 75: shale.TimelineLamina.endpoints:type_name -> shale.Endpoint
-	44,  // 76: shale.TimelineLamina.date_token_expires:type_name -> google.protobuf.Timestamp
+	44,  // 76: shale.TimelineLamina.date_token_expired:type_name -> google.protobuf.Timestamp
 	44,  // 77: shale.TimelineGap.from:type_name -> google.protobuf.Timestamp
 	44,  // 78: shale.TimelineGap.to:type_name -> google.protobuf.Timestamp
 	1,   // 79: shale.TimelineGap.reason:type_name -> shale.GapReason
 	41,  // 80: shale.LaminaExportRequest.source:type_name -> shale.SourceRef
 	44,  // 81: shale.LaminaExportRequest.from:type_name -> google.protobuf.Timestamp
 	44,  // 82: shale.LaminaExportRequest.to:type_name -> google.protobuf.Timestamp
-	44,  // 83: shale.LaminaExportResponse.date_expires:type_name -> google.protobuf.Timestamp
+	44,  // 83: shale.LaminaExportResponse.date_expired:type_name -> google.protobuf.Timestamp
 	38,  // 84: shale.AttemptAddRequest.tenant:type_name -> shale.TenantRef
 	39,  // 85: shale.AttemptAddRequest.site:type_name -> shale.SiteRef
 	4,   // 86: shale.AttemptAddRequest.lamina:type_name -> shale.LaminaRef
@@ -7400,7 +7400,7 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	55,  // 88: shale.AttemptAddRequest.node:type_name -> shale.NodeRef
 	56,  // 89: shale.AttemptAddRequest.state:type_name -> shale.AttemptState
 	44,  // 90: shale.AttemptAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	44,  // 91: shale.AttemptAddRequest.date_expires:type_name -> google.protobuf.Timestamp
+	44,  // 91: shale.AttemptAddRequest.date_expired:type_name -> google.protobuf.Timestamp
 	44,  // 92: shale.AttemptAddRequest.date_finished:type_name -> google.protobuf.Timestamp
 	17,  // 93: shale.AttemptGetRequest.ref:type_name -> shale.AttemptRef
 	32,  // 94: shale.AttemptGetRequest.select:type_name -> shale.AttemptSelect
@@ -7412,7 +7412,7 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	17,  // 100: shale.AttemptPatchRequest.ref:type_name -> shale.AttemptRef
 	56,  // 101: shale.AttemptPatchRequest.state:type_name -> shale.AttemptState
 	44,  // 102: shale.AttemptPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	44,  // 103: shale.AttemptPatchRequest.date_expires:type_name -> google.protobuf.Timestamp
+	44,  // 103: shale.AttemptPatchRequest.date_expired:type_name -> google.protobuf.Timestamp
 	44,  // 104: shale.AttemptPatchRequest.date_finished:type_name -> google.protobuf.Timestamp
 	37,  // 105: shale.AttemptListRequest.filters:type_name -> shale.AttemptFilter
 	32,  // 106: shale.AttemptListRequest.select:type_name -> shale.AttemptSelect

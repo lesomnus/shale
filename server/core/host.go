@@ -381,7 +381,7 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 				Ref:             api.ProducerRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:            rec,
 				CertSerial:      z.Ptr(serial),
-				DateCertExpires: timestamppb.New(exp),
+				DateCertExpired: timestamppb.New(exp),
 				Hostname:        z.Ptr(hj.GetHostname()),
 				Version:         z.Ptr(hj.GetVersion()),
 				DateUpdated:     js.version,
@@ -420,7 +420,7 @@ func (s coreProducer) Patch(ctx context.Context, req *api.ProducerPatchRequest) 
 	}
 	if req.HasSite() || req.HasSiteNull() || req.HasSet() || req.HasSetNull() || req.HasHardwareId() || req.HasHostname() ||
 		req.HasState() || req.HasCertSerial() || req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() ||
-		req.HasDateSeen() || req.HasDateSeenNull() || req.HasDateCertExpires() || req.HasDateCertExpiresNull() ||
+		req.HasDateSeen() || req.HasDateSeenNull() || req.HasDateCertExpired() || req.HasDateCertExpiredNull() ||
 		req.HasRelay() || req.HasRelayNull() || req.HasSatellite() || req.HasSatelliteNull() || req.HasStatus() || req.HasStatusNull() ||
 		req.HasVersion() || req.HasCaHash() {
 		return nil, status.Error(codes.PermissionDenied, "a producer's alias, name, desc, labels and live are a person's to patch; the rest of the row is the system's")
@@ -480,7 +480,7 @@ func (s coreProducer) Adopt(ctx context.Context, req *api.ProducerAdoptRequest) 
 		Join:            rec,
 		CertSerial:      z.Ptr(serial),
 		DateAdopted:     timestamppb.New(s.d.now()),
-		DateCertExpires: timestamppb.New(exp),
+		DateCertExpired: timestamppb.New(exp),
 		DateUpdated:     p.GetDateUpdated(),
 	}
 	if a := strings.TrimSpace(req.GetAlias()); a != "" {
@@ -541,7 +541,7 @@ func (s coreProducer) RenewCertificate(ctx context.Context, req *api.ProducerRen
 		Ref:              api.ProducerRef_builder{Id: p.GetId()}.Build(),
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -613,7 +613,7 @@ func (s coreProducer) Heartbeat(ctx context.Context, req *api.ProducerHeartbeatR
 			}
 		}
 	}
-	if exp := p.GetDateCertExpires(); exp != nil && now.After(renewAt(p.GetDateAdopted(), exp)) {
+	if exp := p.GetDateCertExpired(); exp != nil && now.After(renewAt(p.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
 	if s.renewForCa(ctx, req.GetCaHash(), p.GetJoin().GetCertificate()) {
@@ -884,7 +884,7 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 				Ref:             api.ReaderRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:            rec,
 				CertSerial:      z.Ptr(serial),
-				DateCertExpires: timestamppb.New(exp),
+				DateCertExpired: timestamppb.New(exp),
 				DateUpdated:     js.version,
 			}.Build()); err != nil {
 				return nil, pollWrote(err, &answer)
@@ -946,7 +946,7 @@ func (s coreReader) Adopt(ctx context.Context, req *api.ReaderAdoptRequest) (*ap
 			Join:            rec,
 			CertSerial:      z.Ptr(serial),
 			DateAdopted:     timestamppb.New(s.d.now()),
-			DateCertExpires: timestamppb.New(exp),
+			DateCertExpired: timestamppb.New(exp),
 			DateUpdated:     r.GetDateUpdated(),
 		}
 		if scope {
@@ -1024,7 +1024,7 @@ func (s coreReader) RenewCertificate(ctx context.Context, req *api.ReaderRenewCe
 		Ref:              api.ReaderRef_builder{Id: r.GetId()}.Build(),
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -1056,7 +1056,7 @@ func (s coreReader) Heartbeat(ctx context.Context, req *api.ReaderHeartbeatReque
 		return nil, err
 	}
 	resp := api.ReaderHeartbeatResponse_builder{}
-	if exp := r.GetDateCertExpires(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
+	if exp := r.GetDateCertExpired(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
 	if s.renewForCa(ctx, req.GetCaHash(), r.GetJoin().GetCertificate()) {
@@ -1220,7 +1220,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 				Ref:             api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:            rec,
 				CertSerial:      z.Ptr(serial),
-				DateCertExpires: timestamppb.New(exp),
+				DateCertExpired: timestamppb.New(exp),
 				Interfaces:      req.GetInterfaces(),
 				ControlAddress:  z.Ptr(req.GetControlAddress()),
 				DataAddress:     z.Ptr(req.GetDataAddress()),
@@ -1282,7 +1282,7 @@ func (s Core) adoptNode(ctx context.Context, srv api.Server, n *api.Node, alias 
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
 		DateAdopted:      timestamppb.New(now),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateSeen:         timestamppb.New(now),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build())
@@ -1351,7 +1351,7 @@ func (s coreNode) RenewCertificate(ctx context.Context, req *api.NodeRenewCertif
 		Ref:              api.NodeRef_builder{Id: n.GetId()}.Build(),
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -1432,7 +1432,7 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	}
 
 	resp := api.NodeHeartbeatResponse_builder{Sinks: answers}
-	if exp := n.GetDateCertExpires(); exp != nil && now.After(renewAt(n.GetDateAdopted(), exp)) {
+	if exp := n.GetDateCertExpired(); exp != nil && now.After(renewAt(n.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
 	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: n.GetAlias()}, n.GetJoin().GetCertificate()) {
@@ -1609,7 +1609,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 				Ref:             api.RelayRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:            rec,
 				CertSerial:      z.Ptr(serial),
-				DateCertExpires: timestamppb.New(exp),
+				DateCertExpired: timestamppb.New(exp),
 				Interfaces:      req.GetInterfaces(),
 				IngestAddress:   z.Ptr(req.GetIngestAddress()),
 				WhepAddress:     z.Ptr(req.GetWhepAddress()),
@@ -1667,7 +1667,7 @@ func (s Core) adoptRelay(ctx context.Context, srv api.Server, r *api.Relay, alia
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
 		DateAdopted:      timestamppb.New(now),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateSeen:         timestamppb.New(now),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build())
@@ -1714,7 +1714,7 @@ func (s coreRelay) RenewCertificate(ctx context.Context, req *api.RelayRenewCert
 		Ref:              api.RelayRef_builder{Id: r.GetId()}.Build(),
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -1766,7 +1766,7 @@ func (s coreRelay) Heartbeat(ctx context.Context, req *api.RelayHeartbeatRequest
 		return nil, err
 	}
 	resp := api.RelayHeartbeatResponse_builder{}
-	if exp := r.GetDateCertExpires(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
+	if exp := r.GetDateCertExpired(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
 	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: r.GetAlias()}, r.GetJoin().GetCertificate()) {

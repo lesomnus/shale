@@ -177,7 +177,7 @@ func (s Core) snapshot(ctx context.Context, a *allocCtx, place *api.PlacementPar
 			weight *= 0.25
 		}
 		// A device on probation after a release runs at half weight (§27).
-		if q := d.Quarantine; q != nil && q.GetDateProbationEnds() != nil && a.now.Before(q.GetDateProbationEnds().AsTime()) {
+		if q := d.Quarantine; q != nil && q.GetDateProbationEnded() != nil && a.now.Before(q.GetDateProbationEnded().AsTime()) {
 			weight *= 0.5
 		}
 		// The node's own score, from what producers reported (§27).
@@ -403,7 +403,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 				Ordinal:        src.GetOrdinal(),
 				DateStarted:    timestamppb.New(kept),
 				ProfileVersion: a.set.GetProfileVersion(),
-				DateExpires:    timestamppb.New(a.now),
+				DateExpired:    timestamppb.New(a.now),
 				Profile:        prof,
 				Link:           link,
 				LaminaKey:      existing.LaminaKey,
@@ -412,14 +412,14 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 		// Unexpired attempts are answered again, with fresh tokens.
 		open, err := s.ent(ctx).Attempt.Query().
-			Where(attempt.LaminaIdEQ(existing.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(a.now)).
+			Where(attempt.LaminaIdEQ(existing.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now)).
 			Order(ent.Asc(attempt.FieldRank)).
 			All(ctx)
 		if err != nil {
 			return nil, err
 		}
 		for _, v := range open {
-			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), expires: v.DateExpires})
+			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), expires: v.DateExpired})
 		}
 	}
 
@@ -484,7 +484,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 				Sink:        api.SinkRef_builder{Id: target.Id.Bytes()}.Build(),
 				Node:        api.NodeRef_builder{Id: target.Node.Bytes()}.Build(),
 				State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-				DateExpires: timestamppb.New(expires),
+				DateExpired: timestamppb.New(expires),
 				Rank:        int32(i),
 			}.Build())
 			if err != nil {
@@ -584,7 +584,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 		DateStarted:    timestamppb.New(kept),
 		ProfileVersion: a.set.GetProfileVersion(),
 		Candidates:     cands,
-		DateExpires:    exp,
+		DateExpired:    exp,
 		MaxLength:      maxLen,
 		SizeHint:       hint,
 		LaminaKey:      key,
@@ -637,7 +637,7 @@ func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source,
 		limit *= 2
 	}
 	n, err := s.ent(ctx).Attempt.Query().
-		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(a.now),
+		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now),
 			attempt.HasLaminaWith(of...)).
 		Count(ctx)
 	if err != nil {

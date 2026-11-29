@@ -174,7 +174,7 @@ func TestPersonsKeyEnds(t *testing.T) {
 	require.NoError(t, err)
 	require.NotEmpty(t, live.GetSources())
 	src := live.GetSources()[0]
-	require.False(t, src.GetDateExpires().AsTime().After(end), "a view token outlives no key: %s, the key ends %s", src.GetDateExpires().AsTime(), end)
+	require.False(t, src.GetDateExpired().AsTime().After(end), "a view token outlives no key: %s, the key ends %s", src.GetDateExpired().AsTime(), end)
 	v := watch(t, src)
 	defer v.close()
 	v.video(t, 20, 10*time.Second)

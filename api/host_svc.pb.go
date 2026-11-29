@@ -37,7 +37,7 @@ type NodeAddRequest struct {
 	xxx_hidden_DateCreated     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      *[]*HostInterface      `protobuf:"bytes,19,rep,name=interfaces"`
 	xxx_hidden_KeyIds          []string               `protobuf:"bytes,20,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          string                 `protobuf:"bytes,21,opt,name=ca_hash,json=caHash"`
@@ -169,9 +169,9 @@ func (x *NodeAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *NodeAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *NodeAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -297,8 +297,8 @@ func (x *NodeAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *NodeAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *NodeAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *NodeAddRequest) SetInterfaces(v []*HostInterface) {
@@ -372,11 +372,11 @@ func (x *NodeAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *NodeAddRequest) HasDateCertExpires() bool {
+func (x *NodeAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *NodeAddRequest) HasStatus() bool {
@@ -414,8 +414,8 @@ func (x *NodeAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *NodeAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *NodeAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *NodeAddRequest) ClearStatus() {
@@ -442,7 +442,7 @@ type NodeAddRequest_builder struct {
 	DateCreated     *timestamppb.Timestamp
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Interfaces      []*HostInterface
 	KeyIds          []string
 	CaHash          string
@@ -474,7 +474,7 @@ func (b0 NodeAddRequest_builder) Build() *NodeAddRequest {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
 	x.xxx_hidden_CaHash = b.CaHash
@@ -763,7 +763,7 @@ type NodeSelect struct {
 	xxx_hidden_DateCreated     bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     bool                   `protobuf:"varint,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        bool                   `protobuf:"varint,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires bool                   `protobuf:"varint,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired bool                   `protobuf:"varint,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      bool                   `protobuf:"varint,19,opt,name=interfaces"`
 	xxx_hidden_KeyIds          bool                   `protobuf:"varint,20,opt,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          bool                   `protobuf:"varint,21,opt,name=ca_hash,json=caHash"`
@@ -909,9 +909,9 @@ func (x *NodeSelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *NodeSelect) GetDateCertExpires() bool {
+func (x *NodeSelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -1054,8 +1054,8 @@ func (x *NodeSelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 25)
 }
 
-func (x *NodeSelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *NodeSelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 25)
 }
 
@@ -1209,7 +1209,7 @@ func (x *NodeSelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 14)
 }
 
-func (x *NodeSelect) HasDateCertExpires() bool {
+func (x *NodeSelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -1354,9 +1354,9 @@ func (x *NodeSelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *NodeSelect) ClearDateCertExpires() {
+func (x *NodeSelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 15)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *NodeSelect) ClearInterfaces() {
@@ -1422,7 +1422,7 @@ type NodeSelect_builder struct {
 	DateCreated     *bool
 	DateAdopted     *bool
 	DateSeen        *bool
-	DateCertExpires *bool
+	DateCertExpired *bool
 	Interfaces      *bool
 	KeyIds          *bool
 	CaHash          *bool
@@ -1498,9 +1498,9 @@ func (b0 NodeSelect_builder) Build() *NodeSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 25)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 25)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Interfaces != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 25)
@@ -1560,8 +1560,8 @@ type NodePatchRequest struct {
 	xxx_hidden_DateAdoptedNull     bool                   `protobuf:"varint,33,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen            *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull        bool                   `protobuf:"varint,35,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull bool                   `protobuf:"varint,37,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull bool                   `protobuf:"varint,37,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Interfaces          *[]*HostInterface      `protobuf:"bytes,38,rep,name=interfaces"`
 	xxx_hidden_KeyIds              []string               `protobuf:"bytes,40,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash              *string                `protobuf:"bytes,42,opt,name=ca_hash,json=caHash"`
@@ -1743,16 +1743,16 @@ func (x *NodePatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *NodePatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *NodePatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *NodePatchRequest) GetDateCertExpiresNull() bool {
+func (x *NodePatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -1927,12 +1927,12 @@ func (x *NodePatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 30)
 }
 
-func (x *NodePatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *NodePatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *NodePatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *NodePatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 30)
 }
 
@@ -2099,14 +2099,14 @@ func (x *NodePatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
 }
 
-func (x *NodePatchRequest) HasDateCertExpires() bool {
+func (x *NodePatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *NodePatchRequest) HasDateCertExpiresNull() bool {
+func (x *NodePatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -2251,13 +2251,13 @@ func (x *NodePatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *NodePatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *NodePatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *NodePatchRequest) ClearDateCertExpiresNull() {
+func (x *NodePatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 18)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *NodePatchRequest) ClearCaHash() {
@@ -2347,12 +2347,12 @@ type NodePatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull *bool
 	Interfaces          []*HostInterface
 	KeyIds              []string
 	CaHash              *string
@@ -2428,10 +2428,10 @@ func (b0 NodePatchRequest_builder) Build() *NodePatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 30)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 30)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
@@ -4426,7 +4426,7 @@ type RelayAddRequest struct {
 	xxx_hidden_DateCreated     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      *[]*HostInterface      `protobuf:"bytes,19,rep,name=interfaces"`
 	xxx_hidden_KeyIds          []string               `protobuf:"bytes,20,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          string                 `protobuf:"bytes,21,opt,name=ca_hash,json=caHash"`
@@ -4556,9 +4556,9 @@ func (x *RelayAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *RelayAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *RelayAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -4670,8 +4670,8 @@ func (x *RelayAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *RelayAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *RelayAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *RelayAddRequest) SetInterfaces(v []*HostInterface) {
@@ -4737,11 +4737,11 @@ func (x *RelayAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *RelayAddRequest) HasDateCertExpires() bool {
+func (x *RelayAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *RelayAddRequest) HasStatus() bool {
@@ -4772,8 +4772,8 @@ func (x *RelayAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *RelayAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *RelayAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *RelayAddRequest) ClearStatus() {
@@ -4796,7 +4796,7 @@ type RelayAddRequest_builder struct {
 	DateCreated     *timestamppb.Timestamp
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Interfaces      []*HostInterface
 	KeyIds          []string
 	CaHash          string
@@ -4826,7 +4826,7 @@ func (b0 RelayAddRequest_builder) Build() *RelayAddRequest {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
 	x.xxx_hidden_CaHash = b.CaHash
@@ -5113,7 +5113,7 @@ type RelaySelect struct {
 	xxx_hidden_DateCreated     bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     bool                   `protobuf:"varint,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        bool                   `protobuf:"varint,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires bool                   `protobuf:"varint,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired bool                   `protobuf:"varint,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      bool                   `protobuf:"varint,19,opt,name=interfaces"`
 	xxx_hidden_KeyIds          bool                   `protobuf:"varint,20,opt,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          bool                   `protobuf:"varint,21,opt,name=ca_hash,json=caHash"`
@@ -5257,9 +5257,9 @@ func (x *RelaySelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *RelaySelect) GetDateCertExpires() bool {
+func (x *RelaySelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -5388,8 +5388,8 @@ func (x *RelaySelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 23)
 }
 
-func (x *RelaySelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *RelaySelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 23)
 }
 
@@ -5533,7 +5533,7 @@ func (x *RelaySelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 14)
 }
 
-func (x *RelaySelect) HasDateCertExpires() bool {
+func (x *RelaySelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -5664,9 +5664,9 @@ func (x *RelaySelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *RelaySelect) ClearDateCertExpires() {
+func (x *RelaySelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 15)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *RelaySelect) ClearInterfaces() {
@@ -5722,7 +5722,7 @@ type RelaySelect_builder struct {
 	DateCreated     *bool
 	DateAdopted     *bool
 	DateSeen        *bool
-	DateCertExpires *bool
+	DateCertExpired *bool
 	Interfaces      *bool
 	KeyIds          *bool
 	CaHash          *bool
@@ -5796,9 +5796,9 @@ func (b0 RelaySelect_builder) Build() *RelaySelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 23)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 23)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Interfaces != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 23)
@@ -5850,8 +5850,8 @@ type RelayPatchRequest struct {
 	xxx_hidden_DateAdoptedNull     bool                   `protobuf:"varint,33,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen            *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull        bool                   `protobuf:"varint,35,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull bool                   `protobuf:"varint,37,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull bool                   `protobuf:"varint,37,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Interfaces          *[]*HostInterface      `protobuf:"bytes,38,rep,name=interfaces"`
 	xxx_hidden_KeyIds              []string               `protobuf:"bytes,40,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash              *string                `protobuf:"bytes,42,opt,name=ca_hash,json=caHash"`
@@ -6030,16 +6030,16 @@ func (x *RelayPatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *RelayPatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *RelayPatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *RelayPatchRequest) GetDateCertExpiresNull() bool {
+func (x *RelayPatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -6193,12 +6193,12 @@ func (x *RelayPatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
 }
 
-func (x *RelayPatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *RelayPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *RelayPatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *RelayPatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 27)
 }
 
@@ -6351,14 +6351,14 @@ func (x *RelayPatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
 }
 
-func (x *RelayPatchRequest) HasDateCertExpires() bool {
+func (x *RelayPatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *RelayPatchRequest) HasDateCertExpiresNull() bool {
+func (x *RelayPatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -6482,13 +6482,13 @@ func (x *RelayPatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *RelayPatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *RelayPatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *RelayPatchRequest) ClearDateCertExpiresNull() {
+func (x *RelayPatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 18)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *RelayPatchRequest) ClearCaHash() {
@@ -6564,12 +6564,12 @@ type RelayPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull *bool
 	Interfaces          []*HostInterface
 	KeyIds              []string
 	CaHash              *string
@@ -6638,10 +6638,10 @@ func (b0 RelayPatchRequest_builder) Build() *RelayPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 27)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
@@ -8361,7 +8361,7 @@ type SatelliteAddRequest struct {
 	xxx_hidden_DateCreated     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      *[]*HostInterface      `protobuf:"bytes,19,rep,name=interfaces"`
 	xxx_hidden_KeyIds          []string               `protobuf:"bytes,20,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          string                 `protobuf:"bytes,21,opt,name=ca_hash,json=caHash"`
@@ -8490,9 +8490,9 @@ func (x *SatelliteAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *SatelliteAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *SatelliteAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -8597,8 +8597,8 @@ func (x *SatelliteAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *SatelliteAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *SatelliteAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *SatelliteAddRequest) SetInterfaces(v []*HostInterface) {
@@ -8660,11 +8660,11 @@ func (x *SatelliteAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *SatelliteAddRequest) HasDateCertExpires() bool {
+func (x *SatelliteAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *SatelliteAddRequest) HasStatus() bool {
@@ -8695,8 +8695,8 @@ func (x *SatelliteAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *SatelliteAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *SatelliteAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *SatelliteAddRequest) ClearStatus() {
@@ -8719,7 +8719,7 @@ type SatelliteAddRequest_builder struct {
 	DateCreated     *timestamppb.Timestamp
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Interfaces      []*HostInterface
 	KeyIds          []string
 	CaHash          string
@@ -8748,7 +8748,7 @@ func (b0 SatelliteAddRequest_builder) Build() *SatelliteAddRequest {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
 	x.xxx_hidden_CaHash = b.CaHash
@@ -9034,7 +9034,7 @@ type SatelliteSelect struct {
 	xxx_hidden_DateCreated     bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     bool                   `protobuf:"varint,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        bool                   `protobuf:"varint,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires bool                   `protobuf:"varint,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired bool                   `protobuf:"varint,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Interfaces      bool                   `protobuf:"varint,19,opt,name=interfaces"`
 	xxx_hidden_KeyIds          bool                   `protobuf:"varint,20,opt,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash          bool                   `protobuf:"varint,21,opt,name=ca_hash,json=caHash"`
@@ -9177,9 +9177,9 @@ func (x *SatelliteSelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *SatelliteSelect) GetDateCertExpires() bool {
+func (x *SatelliteSelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -9301,8 +9301,8 @@ func (x *SatelliteSelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 22)
 }
 
-func (x *SatelliteSelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *SatelliteSelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 22)
 }
 
@@ -9441,7 +9441,7 @@ func (x *SatelliteSelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 14)
 }
 
-func (x *SatelliteSelect) HasDateCertExpires() bool {
+func (x *SatelliteSelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -9565,9 +9565,9 @@ func (x *SatelliteSelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *SatelliteSelect) ClearDateCertExpires() {
+func (x *SatelliteSelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 15)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *SatelliteSelect) ClearInterfaces() {
@@ -9618,7 +9618,7 @@ type SatelliteSelect_builder struct {
 	DateCreated     *bool
 	DateAdopted     *bool
 	DateSeen        *bool
-	DateCertExpires *bool
+	DateCertExpired *bool
 	Interfaces      *bool
 	KeyIds          *bool
 	CaHash          *bool
@@ -9691,9 +9691,9 @@ func (b0 SatelliteSelect_builder) Build() *SatelliteSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 22)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 22)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Interfaces != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 22)
@@ -9741,8 +9741,8 @@ type SatellitePatchRequest struct {
 	xxx_hidden_DateAdoptedNull     bool                   `protobuf:"varint,33,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen            *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull        bool                   `protobuf:"varint,35,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull bool                   `protobuf:"varint,37,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull bool                   `protobuf:"varint,37,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Interfaces          *[]*HostInterface      `protobuf:"bytes,38,rep,name=interfaces"`
 	xxx_hidden_KeyIds              []string               `protobuf:"bytes,40,rep,name=key_ids,json=keyIds"`
 	xxx_hidden_CaHash              *string                `protobuf:"bytes,42,opt,name=ca_hash,json=caHash"`
@@ -9920,16 +9920,16 @@ func (x *SatellitePatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *SatellitePatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *SatellitePatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *SatellitePatchRequest) GetDateCertExpiresNull() bool {
+func (x *SatellitePatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -10073,12 +10073,12 @@ func (x *SatellitePatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 26)
 }
 
-func (x *SatellitePatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *SatellitePatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *SatellitePatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *SatellitePatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 26)
 }
 
@@ -10226,14 +10226,14 @@ func (x *SatellitePatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
 }
 
-func (x *SatellitePatchRequest) HasDateCertExpires() bool {
+func (x *SatellitePatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *SatellitePatchRequest) HasDateCertExpiresNull() bool {
+func (x *SatellitePatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -10350,13 +10350,13 @@ func (x *SatellitePatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *SatellitePatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *SatellitePatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *SatellitePatchRequest) ClearDateCertExpiresNull() {
+func (x *SatellitePatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 18)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *SatellitePatchRequest) ClearCaHash() {
@@ -10427,12 +10427,12 @@ type SatellitePatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull *bool
 	Interfaces          []*HostInterface
 	KeyIds              []string
 	CaHash              *string
@@ -10500,10 +10500,10 @@ func (b0 SatellitePatchRequest_builder) Build() *SatellitePatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 26)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
@@ -11996,7 +11996,7 @@ func (b0 SatelliteRouteRequest_builder) Build() *SatelliteRouteRequest {
 type SatelliteRouteResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Endpoints   *[]*Endpoint           `protobuf:"bytes,1,rep,name=endpoints"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_expired,json=dateExpired"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
 }
@@ -12035,9 +12035,9 @@ func (x *SatelliteRouteResponse) GetEndpoints() []*Endpoint {
 	return nil
 }
 
-func (x *SatelliteRouteResponse) GetDateExpires() *timestamppb.Timestamp {
+func (x *SatelliteRouteResponse) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -12046,19 +12046,19 @@ func (x *SatelliteRouteResponse) SetEndpoints(v []*Endpoint) {
 	x.xxx_hidden_Endpoints = &v
 }
 
-func (x *SatelliteRouteResponse) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *SatelliteRouteResponse) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
-func (x *SatelliteRouteResponse) HasDateExpires() bool {
+func (x *SatelliteRouteResponse) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *SatelliteRouteResponse) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *SatelliteRouteResponse) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type SatelliteRouteResponse_builder struct {
@@ -12066,7 +12066,7 @@ type SatelliteRouteResponse_builder struct {
 
 	Endpoints []*Endpoint
 	// Until when the satellite may use these without asking again.
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 }
 
 func (b0 SatelliteRouteResponse_builder) Build() *SatelliteRouteResponse {
@@ -12074,7 +12074,7 @@ func (b0 SatelliteRouteResponse_builder) Build() *SatelliteRouteResponse {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_Endpoints = &b.Endpoints
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	return m0
 }
 
@@ -12310,7 +12310,7 @@ type ProducerAddRequest struct {
 	xxx_hidden_Join            *HostJoin              `protobuf:"bytes,16,opt,name=join"`
 	xxx_hidden_DateAdopted     *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Relay           *RelayRef              `protobuf:"bytes,20,opt,name=relay"`
 	xxx_hidden_Status          *ProducerStatus        `protobuf:"bytes,21,opt,name=status"`
 	xxx_hidden_Version         string                 `protobuf:"bytes,22,opt,name=version"`
@@ -12460,9 +12460,9 @@ func (x *ProducerAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *ProducerAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *ProducerAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -12582,8 +12582,8 @@ func (x *ProducerAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *ProducerAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ProducerAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *ProducerAddRequest) SetRelay(v *RelayRef) {
@@ -12668,11 +12668,11 @@ func (x *ProducerAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *ProducerAddRequest) HasDateCertExpires() bool {
+func (x *ProducerAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *ProducerAddRequest) HasRelay() bool {
@@ -12743,8 +12743,8 @@ func (x *ProducerAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *ProducerAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *ProducerAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *ProducerAddRequest) ClearRelay() {
@@ -12788,7 +12788,7 @@ type ProducerAddRequest_builder struct {
 	Join            *HostJoin
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Relay           *RelayRef
 	Status          *ProducerStatus
 	Version         string
@@ -12820,7 +12820,7 @@ func (b0 ProducerAddRequest_builder) Build() *ProducerAddRequest {
 	x.xxx_hidden_Join = b.Join
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Relay = b.Relay
 	x.xxx_hidden_Status = b.Status
 	x.xxx_hidden_Version = b.Version
@@ -12949,7 +12949,7 @@ type ProducerSelect struct {
 	xxx_hidden_Join            bool                   `protobuf:"varint,16,opt,name=join"`
 	xxx_hidden_DateAdopted     bool                   `protobuf:"varint,17,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        bool                   `protobuf:"varint,18,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires bool                   `protobuf:"varint,19,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired bool                   `protobuf:"varint,19,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Relay           *RelaySelect           `protobuf:"bytes,20,opt,name=relay"`
 	xxx_hidden_Status          bool                   `protobuf:"varint,21,opt,name=status"`
 	xxx_hidden_Version         bool                   `protobuf:"varint,22,opt,name=version"`
@@ -13113,9 +13113,9 @@ func (x *ProducerSelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *ProducerSelect) GetDateCertExpires() bool {
+func (x *ProducerSelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -13249,8 +13249,8 @@ func (x *ProducerSelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 25)
 }
 
-func (x *ProducerSelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ProducerSelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 25)
 }
 
@@ -13408,7 +13408,7 @@ func (x *ProducerSelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 17)
 }
 
-func (x *ProducerSelect) HasDateCertExpires() bool {
+func (x *ProducerSelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -13544,9 +13544,9 @@ func (x *ProducerSelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *ProducerSelect) ClearDateCertExpires() {
+func (x *ProducerSelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 18)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *ProducerSelect) ClearRelay() {
@@ -13598,7 +13598,7 @@ type ProducerSelect_builder struct {
 	Join            *bool
 	DateAdopted     *bool
 	DateSeen        *bool
-	DateCertExpires *bool
+	DateCertExpired *bool
 	Relay           *RelaySelect
 	Status          *bool
 	Version         *bool
@@ -13674,9 +13674,9 @@ func (b0 ProducerSelect_builder) Build() *ProducerSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 25)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 25)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	x.xxx_hidden_Relay = b.Relay
 	if b.Status != nil {
@@ -13722,8 +13722,8 @@ type ProducerPatchRequest struct {
 	xxx_hidden_DateAdoptedNull     bool                   `protobuf:"varint,35,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen            *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull        bool                   `protobuf:"varint,37,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires     *timestamppb.Timestamp `protobuf:"bytes,38,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull bool                   `protobuf:"varint,39,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired     *timestamppb.Timestamp `protobuf:"bytes,38,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull bool                   `protobuf:"varint,39,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Relay               *RelayRef              `protobuf:"bytes,40,opt,name=relay"`
 	xxx_hidden_RelayNull           bool                   `protobuf:"varint,41,opt,name=relay_null,json=relayNull"`
 	xxx_hidden_Status              *ProducerStatus        `protobuf:"bytes,42,opt,name=status"`
@@ -13931,16 +13931,16 @@ func (x *ProducerPatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *ProducerPatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *ProducerPatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *ProducerPatchRequest) GetDateCertExpiresNull() bool {
+func (x *ProducerPatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -14113,12 +14113,12 @@ func (x *ProducerPatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 32)
 }
 
-func (x *ProducerPatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ProducerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *ProducerPatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *ProducerPatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 32)
 }
 
@@ -14304,14 +14304,14 @@ func (x *ProducerPatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 20)
 }
 
-func (x *ProducerPatchRequest) HasDateCertExpires() bool {
+func (x *ProducerPatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *ProducerPatchRequest) HasDateCertExpiresNull() bool {
+func (x *ProducerPatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -14474,13 +14474,13 @@ func (x *ProducerPatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *ProducerPatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *ProducerPatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *ProducerPatchRequest) ClearDateCertExpiresNull() {
+func (x *ProducerPatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 22)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *ProducerPatchRequest) ClearRelay() {
@@ -14581,12 +14581,12 @@ type ProducerPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull *bool
 	Relay               *RelayRef
 	// Clear relay instead of writing it.
 	// It takes a field of its own because an unset value already means
@@ -14674,10 +14674,10 @@ func (b0 ProducerPatchRequest_builder) Build() *ProducerPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 32)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 32)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Relay = b.Relay
 	if b.RelayNull != nil {
@@ -16435,7 +16435,7 @@ type ReaderAddRequest struct {
 	xxx_hidden_DateCreated     *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Version         string                 `protobuf:"bytes,19,opt,name=version"`
 	xxx_hidden_AllSites        bool                   `protobuf:"varint,20,opt,name=all_sites,json=allSites"`
 	xxx_hidden_CaHash          *string                `protobuf:"bytes,21,opt,name=ca_hash,json=caHash"`
@@ -16568,9 +16568,9 @@ func (x *ReaderAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *ReaderAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *ReaderAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -16659,8 +16659,8 @@ func (x *ReaderAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *ReaderAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ReaderAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *ReaderAddRequest) SetVersion(v string) {
@@ -16718,11 +16718,11 @@ func (x *ReaderAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *ReaderAddRequest) HasDateCertExpires() bool {
+func (x *ReaderAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *ReaderAddRequest) HasCaHash() bool {
@@ -16757,8 +16757,8 @@ func (x *ReaderAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *ReaderAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *ReaderAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *ReaderAddRequest) ClearCaHash() {
@@ -16783,7 +16783,7 @@ type ReaderAddRequest_builder struct {
 	DateCreated     *timestamppb.Timestamp
 	DateAdopted     *timestamppb.Timestamp
 	DateSeen        *timestamppb.Timestamp
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 	Version         string
 	AllSites        bool
 	CaHash          *string
@@ -16810,7 +16810,7 @@ func (b0 ReaderAddRequest_builder) Build() *ReaderAddRequest {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_AllSites = b.AllSites
 	if b.CaHash != nil {
@@ -17204,7 +17204,7 @@ type ReaderSelect struct {
 	xxx_hidden_DateCreated     bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted     bool                   `protobuf:"varint,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen        bool                   `protobuf:"varint,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires bool                   `protobuf:"varint,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired bool                   `protobuf:"varint,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Version         bool                   `protobuf:"varint,19,opt,name=version"`
 	xxx_hidden_AllSites        bool                   `protobuf:"varint,20,opt,name=all_sites,json=allSites"`
 	xxx_hidden_CaHash          bool                   `protobuf:"varint,21,opt,name=ca_hash,json=caHash"`
@@ -17351,9 +17351,9 @@ func (x *ReaderSelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *ReaderSelect) GetDateCertExpires() bool {
+func (x *ReaderSelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -17458,8 +17458,8 @@ func (x *ReaderSelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 20)
 }
 
-func (x *ReaderSelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ReaderSelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 20)
 }
 
@@ -17590,7 +17590,7 @@ func (x *ReaderSelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 15)
 }
 
-func (x *ReaderSelect) HasDateCertExpires() bool {
+func (x *ReaderSelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -17697,9 +17697,9 @@ func (x *ReaderSelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *ReaderSelect) ClearDateCertExpires() {
+func (x *ReaderSelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 16)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *ReaderSelect) ClearVersion() {
@@ -17736,7 +17736,7 @@ type ReaderSelect_builder struct {
 	DateCreated     *bool
 	DateAdopted     *bool
 	DateSeen        *bool
-	DateCertExpires *bool
+	DateCertExpired *bool
 	Version         *bool
 	AllSites        *bool
 	CaHash          *bool
@@ -17807,9 +17807,9 @@ func (b0 ReaderSelect_builder) Build() *ReaderSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 20)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 20)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Version != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 20)
@@ -17845,8 +17845,8 @@ type ReaderPatchRequest struct {
 	xxx_hidden_DateAdoptedNull     bool                   `protobuf:"varint,33,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen            *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull        bool                   `protobuf:"varint,35,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull bool                   `protobuf:"varint,37,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired     *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull bool                   `protobuf:"varint,37,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Version             *string                `protobuf:"bytes,38,opt,name=version"`
 	xxx_hidden_AllSites            bool                   `protobuf:"varint,40,opt,name=all_sites,json=allSites"`
 	xxx_hidden_CaHash              *string                `protobuf:"bytes,42,opt,name=ca_hash,json=caHash"`
@@ -18020,16 +18020,16 @@ func (x *ReaderPatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *ReaderPatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *ReaderPatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *ReaderPatchRequest) GetDateCertExpiresNull() bool {
+func (x *ReaderPatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -18140,12 +18140,12 @@ func (x *ReaderPatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 22)
 }
 
-func (x *ReaderPatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *ReaderPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *ReaderPatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *ReaderPatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 22)
 }
 
@@ -18276,14 +18276,14 @@ func (x *ReaderPatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
 }
 
-func (x *ReaderPatchRequest) HasDateCertExpires() bool {
+func (x *ReaderPatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *ReaderPatchRequest) HasDateCertExpiresNull() bool {
+func (x *ReaderPatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -18386,13 +18386,13 @@ func (x *ReaderPatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *ReaderPatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *ReaderPatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *ReaderPatchRequest) ClearDateCertExpiresNull() {
+func (x *ReaderPatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 18)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *ReaderPatchRequest) ClearVersion() {
@@ -18454,12 +18454,12 @@ type ReaderPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull *bool
 	Version             *string
 	AllSites            *bool
 	CaHash              *string
@@ -18519,10 +18519,10 @@ func (b0 ReaderPatchRequest_builder) Build() *ReaderPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 22)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 22)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	if b.Version != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 22)
@@ -19771,7 +19771,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x124\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x124\n" +
 	"\n" +
 	"interfaces\x18\x13 \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -19815,7 +19815,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
 	"\fdate_adopted\x18\x10 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x11 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\bR\x0fdateCertExpires\x12\x1e\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\bR\x0fdateCertExpired\x12\x1e\n" +
 	"\n" +
 	"interfaces\x18\x13 \x01(\bR\n" +
 	"interfaces\x12\x17\n" +
@@ -19850,8 +19850,8 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18! \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18# \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18% \x01(\bR\x13dateCertExpiresNull\x124\n" +
+	"\x11date_cert_expired\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18% \x01(\bR\x13dateCertExpiredNull\x124\n" +
 	"\n" +
 	"interfaces\x18& \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -19981,7 +19981,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x124\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x124\n" +
 	"\n" +
 	"interfaces\x18\x13 \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -20021,7 +20021,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
 	"\fdate_adopted\x18\x10 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x11 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\bR\x0fdateCertExpires\x12\x1e\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\bR\x0fdateCertExpired\x12\x1e\n" +
 	"\n" +
 	"interfaces\x18\x13 \x01(\bR\n" +
 	"interfaces\x12\x17\n" +
@@ -20052,8 +20052,8 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18! \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18# \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18% \x01(\bR\x13dateCertExpiresNull\x124\n" +
+	"\x11date_cert_expired\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18% \x01(\bR\x13dateCertExpiredNull\x124\n" +
 	"\n" +
 	"interfaces\x18& \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -20153,7 +20153,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x124\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x124\n" +
 	"\n" +
 	"interfaces\x18\x13 \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -20192,7 +20192,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
 	"\fdate_adopted\x18\x10 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x11 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\bR\x0fdateCertExpires\x12\x1e\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\bR\x0fdateCertExpired\x12\x1e\n" +
 	"\n" +
 	"interfaces\x18\x13 \x01(\bR\n" +
 	"interfaces\x12\x17\n" +
@@ -20222,8 +20222,8 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18! \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18# \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18% \x01(\bR\x13dateCertExpiresNull\x124\n" +
+	"\x11date_cert_expired\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18% \x01(\bR\x13dateCertExpiredNull\x124\n" +
 	"\n" +
 	"interfaces\x18& \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12\x17\n" +
@@ -20304,7 +20304,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\anode_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x06nodeId\"\x86\x01\n" +
 	"\x16SatelliteRouteResponse\x12-\n" +
 	"\tendpoints\x18\x01 \x03(\v2\x0f.shale.EndpointR\tendpoints\x12=\n" +
-	"\fdate_expires\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\"o\n" +
+	"\fdate_expired\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\"o\n" +
 	"\x16SatelliteAssignRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.SatelliteRefR\x03ref\x12.\n" +
 	"\bproducer\x18\x02 \x01(\v2\x12.shale.ProducerRefR\bproducer\"<\n" +
@@ -20333,7 +20333,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04join\x18\x10 \x01(\v2\x0f.shale.HostJoinR\x04join\x12=\n" +
 	"\fdate_adopted\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x12%\n" +
+	"\x11date_cert_expired\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x12%\n" +
 	"\x05relay\x18\x14 \x01(\v2\x0f.shale.RelayRefR\x05relay\x12-\n" +
 	"\x06status\x18\x15 \x01(\v2\x15.shale.ProducerStatusR\x06status\x12\x1f\n" +
 	"\aversion\x18\x16 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x12%\n" +
@@ -20369,7 +20369,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04join\x18\x10 \x01(\bR\x04join\x12!\n" +
 	"\fdate_adopted\x18\x11 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x12 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x13 \x01(\bR\x0fdateCertExpires\x12(\n" +
+	"\x11date_cert_expired\x18\x13 \x01(\bR\x0fdateCertExpired\x12(\n" +
 	"\x05relay\x18\x14 \x01(\v2\x12.shale.RelaySelectR\x05relay\x12\x16\n" +
 	"\x06status\x18\x15 \x01(\bR\x06status\x12\x18\n" +
 	"\aversion\x18\x16 \x01(\bR\aversion\x12\x12\n" +
@@ -20402,8 +20402,8 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18# \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18% \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18& \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18' \x01(\bR\x13dateCertExpiresNull\x12%\n" +
+	"\x11date_cert_expired\x18& \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18' \x01(\bR\x13dateCertExpiredNull\x12%\n" +
 	"\x05relay\x18( \x01(\v2\x0f.shale.RelayRefR\x05relay\x12\x1d\n" +
 	"\n" +
 	"relay_null\x18) \x01(\bR\trelayNull\x12-\n" +
@@ -20506,7 +20506,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x12\x1f\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x12\x1f\n" +
 	"\aversion\x18\x13 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x12\"\n" +
 	"\tall_sites\x18\x14 \x01(\bB\x05\xaa\x01\x02\b\x02R\ballSites\x12\x17\n" +
 	"\aca_hash\x18\x15 \x01(\tR\x06caHash\x1a9\n" +
@@ -20544,7 +20544,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
 	"\fdate_adopted\x18\x10 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x11 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\bR\x0fdateCertExpires\x12\x18\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\bR\x0fdateCertExpired\x12\x18\n" +
 	"\aversion\x18\x13 \x01(\bR\aversion\x12\x1b\n" +
 	"\tall_sites\x18\x14 \x01(\bR\ballSites\x12\x17\n" +
 	"\aca_hash\x18\x15 \x01(\bR\x06caHash\"\xbc\a\n" +
@@ -20569,8 +20569,8 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18! \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18# \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18% \x01(\bR\x13dateCertExpiresNull\x12\x18\n" +
+	"\x11date_cert_expired\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18% \x01(\bR\x13dateCertExpiredNull\x12\x18\n" +
 	"\aversion\x18& \x01(\tR\aversion\x12\x1b\n" +
 	"\tall_sites\x18( \x01(\bR\ballSites\x12\x17\n" +
 	"\aca_hash\x18* \x01(\tR\x06caHash\x1a9\n" +
@@ -20857,7 +20857,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 3: shale.NodeAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	130, // 4: shale.NodeAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 5: shale.NodeAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 6: shale.NodeAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 6: shale.NodeAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 7: shale.NodeAddRequest.interfaces:type_name -> shale.HostInterface
 	132, // 8: shale.NodeAddRequest.status:type_name -> shale.NodeStatus
 	130, // 9: shale.NodeAddRequest.date_scored:type_name -> google.protobuf.Timestamp
@@ -20870,7 +20870,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 16: shale.NodePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	130, // 17: shale.NodePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 18: shale.NodePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 19: shale.NodePatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 19: shale.NodePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 20: shale.NodePatchRequest.interfaces:type_name -> shale.HostInterface
 	132, // 21: shale.NodePatchRequest.status:type_name -> shale.NodeStatus
 	130, // 22: shale.NodePatchRequest.date_scored:type_name -> google.protobuf.Timestamp
@@ -20904,7 +20904,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 50: shale.RelayAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	130, // 51: shale.RelayAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 52: shale.RelayAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 53: shale.RelayAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 53: shale.RelayAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 54: shale.RelayAddRequest.interfaces:type_name -> shale.HostInterface
 	140, // 55: shale.RelayAddRequest.status:type_name -> shale.RelayStatus
 	27,  // 56: shale.RelayGetRequest.ref:type_name -> shale.RelayRef
@@ -20916,7 +20916,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 62: shale.RelayPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	130, // 63: shale.RelayPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 64: shale.RelayPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 65: shale.RelayPatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 65: shale.RelayPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 66: shale.RelayPatchRequest.interfaces:type_name -> shale.HostInterface
 	140, // 67: shale.RelayPatchRequest.status:type_name -> shale.RelayStatus
 	33,  // 68: shale.RelayListRequest.filters:type_name -> shale.RelayFilter
@@ -20944,7 +20944,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 90: shale.SatelliteAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	130, // 91: shale.SatelliteAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 92: shale.SatelliteAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 93: shale.SatelliteAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 93: shale.SatelliteAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 94: shale.SatelliteAddRequest.interfaces:type_name -> shale.HostInterface
 	143, // 95: shale.SatelliteAddRequest.status:type_name -> shale.SatelliteStatus
 	49,  // 96: shale.SatelliteGetRequest.ref:type_name -> shale.SatelliteRef
@@ -20956,7 +20956,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 102: shale.SatellitePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	130, // 103: shale.SatellitePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 104: shale.SatellitePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 105: shale.SatellitePatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 105: shale.SatellitePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	131, // 106: shale.SatellitePatchRequest.interfaces:type_name -> shale.HostInterface
 	143, // 107: shale.SatellitePatchRequest.status:type_name -> shale.SatelliteStatus
 	55,  // 108: shale.SatelliteListRequest.filters:type_name -> shale.SatelliteFilter
@@ -20977,7 +20977,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	66,  // 123: shale.SatelliteHeartbeatResponse.producers:type_name -> shale.SatelliteProducer
 	145, // 124: shale.SatelliteProducer.relay:type_name -> shale.RelayAssignment
 	139, // 125: shale.SatelliteRouteResponse.endpoints:type_name -> shale.Endpoint
-	130, // 126: shale.SatelliteRouteResponse.date_expires:type_name -> google.protobuf.Timestamp
+	130, // 126: shale.SatelliteRouteResponse.date_expired:type_name -> google.protobuf.Timestamp
 	49,  // 127: shale.SatelliteAssignRequest.ref:type_name -> shale.SatelliteRef
 	45,  // 128: shale.SatelliteAssignRequest.producer:type_name -> shale.ProducerRef
 	142, // 129: shale.ProducerAddRequest.tenant:type_name -> shale.TenantRef
@@ -20989,7 +20989,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	129, // 135: shale.ProducerAddRequest.join:type_name -> shale.HostJoin
 	130, // 136: shale.ProducerAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 137: shale.ProducerAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 138: shale.ProducerAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 138: shale.ProducerAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	27,  // 139: shale.ProducerAddRequest.relay:type_name -> shale.RelayRef
 	148, // 140: shale.ProducerAddRequest.status:type_name -> shale.ProducerStatus
 	149, // 141: shale.ProducerAddRequest.live:type_name -> shale.LivePolicy
@@ -21010,7 +21010,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	129, // 156: shale.ProducerPatchRequest.join:type_name -> shale.HostJoin
 	130, // 157: shale.ProducerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 158: shale.ProducerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 159: shale.ProducerPatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 159: shale.ProducerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	27,  // 160: shale.ProducerPatchRequest.relay:type_name -> shale.RelayRef
 	148, // 161: shale.ProducerPatchRequest.status:type_name -> shale.ProducerStatus
 	149, // 162: shale.ProducerPatchRequest.live:type_name -> shale.LivePolicy
@@ -21045,7 +21045,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 191: shale.ReaderAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	130, // 192: shale.ReaderAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 193: shale.ReaderAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 194: shale.ReaderAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 194: shale.ReaderAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	95,  // 195: shale.ReaderGetRequest.ref:type_name -> shale.ReaderRef
 	97,  // 196: shale.ReaderGetRequest.select:type_name -> shale.ReaderSelect
 	96,  // 197: shale.ReaderRef.slug:type_name -> shale.ReaderRefBySlug
@@ -21058,7 +21058,7 @@ var file_shale_host_svc_g_proto_depIdxs = []int32{
 	130, // 204: shale.ReaderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	130, // 205: shale.ReaderPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	130, // 206: shale.ReaderPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 207: shale.ReaderPatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	130, // 207: shale.ReaderPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	102, // 208: shale.ReaderListRequest.filters:type_name -> shale.ReaderFilter
 	97,  // 209: shale.ReaderListRequest.select:type_name -> shale.ReaderSelect
 	159, // 210: shale.ReaderListResponse.items:type_name -> shale.Reader

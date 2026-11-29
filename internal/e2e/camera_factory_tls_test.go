@@ -134,7 +134,7 @@ func TestCameraPolicyFactoryTLSSnapshotFencesAndRacingKey(t *testing.T) {
 		},
 		func(r *api.CameraPolicyTrustFactoryTLSRequest) { r.GetPlan().SetEndpoint("https://192.168.250.11:443") },
 		func(r *api.CameraPolicyTrustFactoryTLSRequest) {
-			r.GetPlan().SetDateExpires(timestamppb.New(time.Now().Add(-time.Minute)))
+			r.GetPlan().SetDateExpired(timestamppb.New(time.Now().Add(-time.Minute)))
 		},
 		func(r *api.CameraPolicyTrustFactoryTLSRequest) { r.GetPlan().GetBootstrap().SetWebPort(444) },
 		func(r *api.CameraPolicyTrustFactoryTLSRequest) { r.GetPlan().GetPolicy().SetRevision("unapproved") },
@@ -203,7 +203,7 @@ func TestCameraPolicyFactoryTLSRejectsPriorAccountsAndExpiredPlan(t *testing.T) 
 	// request alone: this reaches the expiry check after exact stored equality.
 	expired := proto.Clone(first.GetDevice().GetFactoryTls()).(*api.CameraFactoryTLSState)
 	expired.GetPlan().SetDateIssued(timestamppb.New(time.Now().Add(-4 * time.Minute)))
-	expired.GetPlan().SetDateExpires(timestamppb.New(time.Now().Add(-2 * time.Minute)))
+	expired.GetPlan().SetDateExpired(timestamppb.New(time.Now().Add(-2 * time.Minute)))
 	_, err := f.server.Ent.CameraDevice.Update().Where(cameradevice.DeviceKeyEQ(first.GetDevice().GetDeviceKey())).SetFactoryTls(expired).Save(f.ctx)
 	require.NoError(t, err)
 	request.SetPlan(expired.GetPlan())

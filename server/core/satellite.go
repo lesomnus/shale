@@ -176,7 +176,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 				Ref:             api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:            rec,
 				CertSerial:      z.Ptr(serial),
-				DateCertExpires: timestamppb.New(exp),
+				DateCertExpired: timestamppb.New(exp),
 				Interfaces:      req.GetInterfaces(),
 				UploadAddress:   z.Ptr(req.GetUploadAddress()),
 				DateUpdated:     js.version,
@@ -233,7 +233,7 @@ func (s Core) adoptSatellite(ctx context.Context, srv api.Server, v *api.Satelli
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
 		DateAdopted:      timestamppb.New(now),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateSeen:         timestamppb.New(now),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build())
@@ -260,7 +260,7 @@ func (s coreSatellite) Patch(ctx context.Context, req *api.SatellitePatchRequest
 	}
 	if req.HasHardwareId() || req.HasHostname() || req.HasState() || req.HasCertSerial() ||
 		req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() || req.HasDateSeen() || req.HasDateSeenNull() ||
-		req.HasDateCertExpires() || req.HasDateCertExpiresNull() || len(req.GetKeyIds()) > 0 || req.HasCaHash() || req.HasVersion() ||
+		req.HasDateCertExpired() || req.HasDateCertExpiredNull() || len(req.GetKeyIds()) > 0 || req.HasCaHash() || req.HasVersion() ||
 		req.HasUploadAddress() || req.HasStatus() || req.HasStatusNull() || len(req.GetInterfaces()) > 0 {
 		return nil, status.Error(codes.PermissionDenied, "a satellite's alias, name, desc and labels are an operator's to patch; the rest of the row is the system's")
 	}
@@ -297,7 +297,7 @@ func (s coreSatellite) RenewCertificate(ctx context.Context, req *api.SatelliteR
 		Ref:              api.SatelliteRef_builder{Id: v.GetId()}.Build(),
 		Join:             rec,
 		CertSerial:       z.Ptr(serial),
-		DateCertExpires:  timestamppb.New(exp),
+		DateCertExpired:  timestamppb.New(exp),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -354,7 +354,7 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 		return nil, err
 	}
 	resp := api.SatelliteHeartbeatResponse_builder{Producers: producers}
-	if exp := v.GetDateCertExpires(); exp != nil && now.After(renewAt(v.GetDateAdopted(), exp)) {
+	if exp := v.GetDateCertExpired(); exp != nil && now.After(renewAt(v.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
 	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: v.GetAlias()}, v.GetJoin().GetCertificate()) {
@@ -468,7 +468,7 @@ func (s Core) satelliteFeed(ctx context.Context, sat pdid.Id, p *ent.Producer, n
 		RelayId:      r.Id[:],
 		Endpoints:    s.relayEndpoints(r, r.IngestAddress, callerOf(ctx), address),
 		PublishToken: tok,
-		DateExpires:  timestamppb.New(exp),
+		DateExpired:  timestamppb.New(exp),
 		Live:         live,
 	}.Build(), nil
 }
@@ -532,7 +532,7 @@ func (s coreSatellite) Route(ctx context.Context, req *api.SatelliteRouteRequest
 
 	return api.SatelliteRouteResponse_builder{
 		Endpoints:   eps,
-		DateExpires: timestamppb.New(s.d.now().Add(SatelliteRouteTTL)),
+		DateExpired: timestamppb.New(s.d.now().Add(SatelliteRouteTTL)),
 	}.Build(), nil
 }
 
@@ -639,7 +639,7 @@ func (s Core) satelliteAssignment(ctx context.Context, producerId pdid.Id, set *
 	return api.SatelliteAssignment_builder{
 		SatelliteId: chosen.Id[:],
 		Endpoints:   eps,
-		DateExpires: timestamppb.New(now.Add(SatelliteAssignmentTTL)),
+		DateExpired: timestamppb.New(now.Add(SatelliteAssignmentTTL)),
 		// What its last heartbeat said: a satellite of an earlier release
 		// says nothing, and is handed no segment under `accepted` (§41.9).
 		Accept: chosen.Status.GetAccept(),
@@ -935,7 +935,7 @@ func (s Core) satellitesDown(ctx context.Context, now time.Time) error {
 		}
 		if _, err := s.satelliteLost(ctx, pdid.Id(v.Id), "it is down, and the attempts it held expired", func(o *ent.Lamina) bool {
 			open, err := s.ent(ctx).Attempt.Query().
-				Where(attempt.LaminaIdEQ(o.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(now)).
+				Where(attempt.LaminaIdEQ(o.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(now)).
 				Count(ctx)
 			return err == nil && open == 0
 		}); err != nil {

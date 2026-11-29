@@ -41,8 +41,8 @@ const (
 	FieldDateAdopted = "date_adopted"
 	// FieldDateSeen holds the string denoting the date_seen field in the database.
 	FieldDateSeen = "date_seen"
-	// FieldDateCertExpires holds the string denoting the date_cert_expires field in the database.
-	FieldDateCertExpires = "date_cert_expires"
+	// FieldDateCertExpired holds the string denoting the date_cert_expired field in the database.
+	FieldDateCertExpired = "date_cert_expired"
 	// FieldInterfaces holds the string denoting the interfaces field in the database.
 	FieldInterfaces = "interfaces"
 	// FieldKeyIds holds the string denoting the key_ids field in the database.
@@ -78,7 +78,7 @@ var Columns = []string{
 	FieldDateCreated,
 	FieldDateAdopted,
 	FieldDateSeen,
-	FieldDateCertExpires,
+	FieldDateCertExpired,
 	FieldInterfaces,
 	FieldKeyIds,
 	FieldCaHash,
@@ -175,9 +175,9 @@ func ByDateSeen(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateSeen, opts...).ToFunc()
 }
 
-// ByDateCertExpires orders the results by the date_cert_expires field.
-func ByDateCertExpires(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDateCertExpires, opts...).ToFunc()
+// ByDateCertExpired orders the results by the date_cert_expired field.
+func ByDateCertExpired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateCertExpired, opts...).ToFunc()
 }
 
 // ByCaHash orders the results by the ca_hash field.

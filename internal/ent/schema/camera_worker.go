@@ -47,7 +47,7 @@ func (CameraWorker) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.String("version"),

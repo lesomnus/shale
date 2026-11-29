@@ -235,13 +235,13 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 			Sink:        api.SinkRef_builder{Id: ev.GetSinkId()}.Build(),
 			Node:        api.NodeRef_builder{Id: nodeId.Bytes()}.Build(),
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-			DateExpires: timestamppb.New(now),
+			DateExpired: timestamppb.New(now),
 		}.Build()); err != nil {
 			return err
 		}
 		at = &ent.Attempt{
 			Id: atId.Uuid(), TenantId: obj.TenantId, LaminaId: objId.Uuid(), SinkId: mustId(ev.GetSinkId()).Uuid(), NodeId: nodeId.Uuid(),
-			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpires: now,
+			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpired: now,
 		}
 	}
 

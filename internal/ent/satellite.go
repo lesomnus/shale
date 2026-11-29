@@ -48,8 +48,8 @@ type Satellite struct {
 	DateAdopted *time.Time `json:"date_adopted,omitempty"`
 	// DateSeen holds the value of the "date_seen" field.
 	DateSeen *time.Time `json:"date_seen,omitempty"`
-	// DateCertExpires holds the value of the "date_cert_expires" field.
-	DateCertExpires *time.Time `json:"date_cert_expires,omitempty"`
+	// DateCertExpired holds the value of the "date_cert_expired" field.
+	DateCertExpired *time.Time `json:"date_cert_expired,omitempty"`
 	// Interfaces holds the value of the "interfaces" field.
 	Interfaces []*api.HostInterface `json:"interfaces,omitempty"`
 	// KeyIds holds the value of the "key_ids" field.
@@ -76,7 +76,7 @@ func (*Satellite) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case satellite.FieldAlias, satellite.FieldName, satellite.FieldDesc, satellite.FieldHardwareId, satellite.FieldHostname, satellite.FieldCertSerial, satellite.FieldCaHash, satellite.FieldVersion, satellite.FieldUploadAddress:
 			values[i] = new(sql.NullString)
-		case satellite.FieldDateUpdated, satellite.FieldDateErased, satellite.FieldDateCreated, satellite.FieldDateAdopted, satellite.FieldDateSeen, satellite.FieldDateCertExpires:
+		case satellite.FieldDateUpdated, satellite.FieldDateErased, satellite.FieldDateCreated, satellite.FieldDateAdopted, satellite.FieldDateSeen, satellite.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
 		case satellite.FieldId:
 			values[i] = new(uuid.UUID)
@@ -196,12 +196,12 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case satellite.FieldDateCertExpires:
+		case satellite.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_cert_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
-				_m.DateCertExpires = new(time.Time)
-				*_m.DateCertExpires = value.Time
+				_m.DateCertExpired = new(time.Time)
+				*_m.DateCertExpired = value.Time
 			}
 		case satellite.FieldInterfaces:
 			if value, err := satellite.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
@@ -325,8 +325,8 @@ func (_m *Satellite) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.DateCertExpires; v != nil {
-		builder.WriteString("date_cert_expires=")
+	if v := _m.DateCertExpired; v != nil {
+		builder.WriteString("date_cert_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

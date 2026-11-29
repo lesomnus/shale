@@ -28,7 +28,7 @@ type Mutation struct {
 	appendsources   [][]uint8
 	recordings_from *time.Time
 	recordings_to   *time.Time
-	date_ends       *time.Time
+	date_ended      *time.Time
 	date_revoked    *time.Time
 	date_used       *time.Time
 	date_updated    *time.Time
@@ -316,37 +316,37 @@ func (m *Mutation) ResetRecordingsTo() {
 	delete(m.clearedFields, FieldRecordingsTo)
 }
 
-// SetDateEnds sets the "date_ends" field.
-func (m *Mutation) SetDateEnds(t time.Time) {
-	m.date_ends = &t
-	delete(m.clearedFields, FieldDateEnds)
+// SetDateEnded sets the "date_ended" field.
+func (m *Mutation) SetDateEnded(t time.Time) {
+	m.date_ended = &t
+	delete(m.clearedFields, FieldDateEnded)
 }
 
-// DateEnds returns the value of the "date_ends" field in the mutation.
-func (m *Mutation) DateEnds() (r time.Time, exists bool) {
-	v := m.date_ends
+// DateEnded returns the value of the "date_ended" field in the mutation.
+func (m *Mutation) DateEnded() (r time.Time, exists bool) {
+	v := m.date_ended
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearDateEnds clears the value of the "date_ends" field.
-func (m *Mutation) ClearDateEnds() {
-	m.date_ends = nil
-	m.clearedFields[FieldDateEnds] = struct{}{}
+// ClearDateEnded clears the value of the "date_ended" field.
+func (m *Mutation) ClearDateEnded() {
+	m.date_ended = nil
+	m.clearedFields[FieldDateEnded] = struct{}{}
 }
 
-// DateEndsCleared returns if the "date_ends" field was cleared in this mutation.
-func (m *Mutation) DateEndsCleared() bool {
-	_, ok := m.clearedFields[FieldDateEnds]
+// DateEndedCleared returns if the "date_ended" field was cleared in this mutation.
+func (m *Mutation) DateEndedCleared() bool {
+	_, ok := m.clearedFields[FieldDateEnded]
 	return ok
 }
 
-// ResetDateEnds resets all changes to the "date_ends" field.
-func (m *Mutation) ResetDateEnds() {
-	m.date_ends = nil
-	delete(m.clearedFields, FieldDateEnds)
+// ResetDateEnded resets all changes to the "date_ended" field.
+func (m *Mutation) ResetDateEnded() {
+	m.date_ended = nil
+	delete(m.clearedFields, FieldDateEnded)
 }
 
 // SetDateRevoked sets the "date_revoked" field.
@@ -665,8 +665,8 @@ func (m *Mutation) Fields() []string {
 	if m.recordings_to != nil {
 		fields = append(fields, FieldRecordingsTo)
 	}
-	if m.date_ends != nil {
-		fields = append(fields, FieldDateEnds)
+	if m.date_ended != nil {
+		fields = append(fields, FieldDateEnded)
 	}
 	if m.date_revoked != nil || m.exprs[FieldDateRevoked] != nil {
 		fields = append(fields, FieldDateRevoked)
@@ -721,8 +721,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.RecordingsFrom()
 	case FieldRecordingsTo:
 		return m.RecordingsTo()
-	case FieldDateEnds:
-		return m.DateEnds()
+	case FieldDateEnded:
+		return m.DateEnded()
 	case FieldDateRevoked:
 		return m.DateRevoked()
 	case FieldDateUsed:
@@ -846,7 +846,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRecordingsTo(v)
 		return nil
-	case FieldDateEnds:
+	case FieldDateEnded:
 		v, ok := value.(time.Time)
 		if !ok {
 			if e, ok := value.(sql.Querier); ok {
@@ -854,7 +854,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 			}
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetDateEnds(v)
+		m.SetDateEnded(v)
 		return nil
 	case FieldDateRevoked:
 		v, ok := value.(time.Time)
@@ -966,7 +966,7 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldRecordingsTo:
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
-	case FieldDateEnds:
+	case FieldDateEnded:
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldDateRevoked:
 		m.ResetDateRevoked()
@@ -1056,8 +1056,8 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldRecordingsTo) {
 		fields = append(fields, FieldRecordingsTo)
 	}
-	if m.FieldCleared(FieldDateEnds) {
-		fields = append(fields, FieldDateEnds)
+	if m.FieldCleared(FieldDateEnded) {
+		fields = append(fields, FieldDateEnded)
 	}
 	if m.FieldCleared(FieldDateRevoked) {
 		fields = append(fields, FieldDateRevoked)
@@ -1097,8 +1097,8 @@ func (m *Mutation) ClearField(name string) error {
 	case FieldRecordingsTo:
 		m.ClearRecordingsTo()
 		return nil
-	case FieldDateEnds:
-		m.ClearDateEnds()
+	case FieldDateEnded:
+		m.ClearDateEnded()
 		return nil
 	case FieldDateRevoked:
 		m.ClearDateRevoked()
@@ -1147,8 +1147,8 @@ func (m *Mutation) ResetField(name string) error {
 	case FieldRecordingsTo:
 		m.ResetRecordingsTo()
 		return nil
-	case FieldDateEnds:
-		m.ResetDateEnds()
+	case FieldDateEnded:
+		m.ResetDateEnded()
 		return nil
 	case FieldDateRevoked:
 		m.ResetDateRevoked()

@@ -97,7 +97,7 @@ type CertificateAuthority struct {
 	xxx_hidden_PrivateKey  []byte                    `protobuf:"bytes,9,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State       CertificateAuthorityState `protobuf:"varint,10,opt,name=state,enum=shale.CertificateAuthorityState"`
 	xxx_hidden_Fingerprint string                    `protobuf:"bytes,11,opt,name=fingerprint"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateUpdated *timestamppb.Timestamp    `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  *timestamppb.Timestamp    `protobuf:"bytes,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp    `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
@@ -195,9 +195,9 @@ func (x *CertificateAuthority) GetFingerprint() string {
 	return ""
 }
 
-func (x *CertificateAuthority) GetDateExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthority) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -282,8 +282,8 @@ func (x *CertificateAuthority) SetFingerprint(v string) {
 	x.xxx_hidden_Fingerprint = v
 }
 
-func (x *CertificateAuthority) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthority) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CertificateAuthority) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -306,11 +306,11 @@ func (x *CertificateAuthority) SetDateRetired(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateRetired = v
 }
 
-func (x *CertificateAuthority) HasDateExpires() bool {
+func (x *CertificateAuthority) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CertificateAuthority) HasDateUpdated() bool {
@@ -348,8 +348,8 @@ func (x *CertificateAuthority) HasDateRetired() bool {
 	return x.xxx_hidden_DateRetired != nil
 }
 
-func (x *CertificateAuthority) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CertificateAuthority) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CertificateAuthority) ClearDateUpdated() {
@@ -388,7 +388,7 @@ type CertificateAuthority_builder struct {
 	// sha256:<hex> of the certificate's DER, the way `ca_hash` takes it.
 	Fingerprint string
 	// When the CA certificate expires.
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	DateUpdated *timestamppb.Timestamp
 	DateErased  *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
@@ -410,7 +410,7 @@ func (b0 CertificateAuthority_builder) Build() *CertificateAuthority {
 	x.xxx_hidden_PrivateKey = b.PrivateKey
 	x.xxx_hidden_State = b.State
 	x.xxx_hidden_Fingerprint = b.Fingerprint
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateErased = b.DateErased
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -436,7 +436,7 @@ const file_shale_certificate_authority_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\x0e2 .shale.CertificateAuthorityStateR\x05state\x12 \n" +
 	"\vfingerprint\x18\v \x01(\tR\vfingerprint\x12E\n" +
-	"\fdate_expires\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\vdateExpires\x12F\n" +
+	"\fdate_expired\x18\f \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\vdateExpired\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
@@ -474,7 +474,7 @@ var file_shale_certificate_authority_proto_goTypes = []any{
 var file_shale_certificate_authority_proto_depIdxs = []int32{
 	2, // 0: shale.CertificateAuthority.labels:type_name -> shale.CertificateAuthority.LabelsEntry
 	0, // 1: shale.CertificateAuthority.state:type_name -> shale.CertificateAuthorityState
-	3, // 2: shale.CertificateAuthority.date_expires:type_name -> google.protobuf.Timestamp
+	3, // 2: shale.CertificateAuthority.date_expired:type_name -> google.protobuf.Timestamp
 	3, // 3: shale.CertificateAuthority.date_updated:type_name -> google.protobuf.Timestamp
 	3, // 4: shale.CertificateAuthority.date_erased:type_name -> google.protobuf.Timestamp
 	3, // 5: shale.CertificateAuthority.date_created:type_name -> google.protobuf.Timestamp

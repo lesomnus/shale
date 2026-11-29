@@ -80,7 +80,7 @@ func nativeObserverFixture(t *testing.T) (*jobObserver, *observerExecutionFixtur
 	prior := api.CameraJobObservation_builder{Effective: profile, Progress: progress, Code: "preserve-code", Warnings: []*api.CameraWarning{api.CameraWarning_builder{Code: "preserve-warning"}.Build()}, Verified: api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DecodedFrames: 8}.Build()}.Build()
 	j := api.CameraJob_builder{Id: id(30), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_DEPLOYMENT_READY, AssignmentGeneration: 2, LeaseGeneration: 4, LeaseExpires: timestamppb.New(now.Add(time.Minute)), DatePublished: timestamppb.New(now.Add(-20 * time.Second)), PublishedRevision: 7, Observed: prior}.Build()
 	w := api.CameraWorkerWork_builder{Job: j, Assignment: a, Binding: b}.Build()
-	obs := api.CameraWorkerObservation_builder{Work: w, ProducerStatus: api.ProducerStatus_builder{DateReported: timestamppb.New(now), Sources: []*api.SourceReport{api.SourceReport_builder{SourceId: b.GetSource().GetId(), CaptureEpoch: app.GetCaptureEpoch(), InputUp: true, FrameRate: 30}.Build()}}.Build(), Live: api.LiveSource_builder{SourceId: b.GetSource().GetId(), CaptureEpoch: app.GetCaptureEpoch(), WhepUrl: "https://relay.example/private/whep", ViewToken: "private-capability-token", DateExpires: timestamppb.New(now.Add(30 * time.Second))}.Build(), RecordingComplete: true}.Build()
+	obs := api.CameraWorkerObservation_builder{Work: w, ProducerStatus: api.ProducerStatus_builder{DateReported: timestamppb.New(now), Sources: []*api.SourceReport{api.SourceReport_builder{SourceId: b.GetSource().GetId(), CaptureEpoch: app.GetCaptureEpoch(), InputUp: true, FrameRate: 30}.Build()}}.Build(), Live: api.LiveSource_builder{SourceId: b.GetSource().GetId(), CaptureEpoch: app.GetCaptureEpoch(), WhepUrl: "https://relay.example/private/whep", ViewToken: "private-capability-token", DateExpired: timestamppb.New(now.Add(30 * time.Second))}.Build(), RecordingComplete: true}.Build()
 	d := provision.Deployment{OperationID: "deployment-operation", Request: provision.Request{ID: nativeID(j.GetId()), BindingID: b.GetLogicalKey()}}
 	binding := provision.BindingState{BindingID: b.GetLogicalKey(), Alias: b.GetSourceAlias(), SourceID: nativeID(b.GetSource().GetId()), DeploymentID: d.OperationID, DeployedAt: j.GetDatePublished().AsTime()}
 	f := &observerExecutionFixture{observations: []*api.CameraWorkerObservation{obs}}
@@ -110,7 +110,7 @@ func TestJobObserverWaitsForExactNativeApplicationAndPreservesProgress(t *testin
 		require.Same(t, client, options.HTTPClient)
 		deadline, ok := ctx.Deadline()
 		require.True(t, ok)
-		require.True(t, !deadline.After(ready.GetLive().GetDateExpires().AsTime()))
+		require.True(t, !deadline.After(ready.GetLive().GetDateExpired().AsTime()))
 		return evidence, nil
 	}
 	out, err := o.Observe(t.Context(), d, b)
@@ -157,7 +157,7 @@ func TestJobObserverRejectsIncompleteOrMismatchedNativeFactsWithoutProbe(t *test
 		}},
 		{"live-epoch", func(o *api.CameraWorkerObservation) { o.GetLive().SetCaptureEpoch("old") }},
 		{"expired-live", func(o *api.CameraWorkerObservation) {
-			o.GetLive().SetDateExpires(timestamppb.New(time.Now().Add(-time.Second)))
+			o.GetLive().SetDateExpired(timestamppb.New(time.Now().Add(-time.Second)))
 		}},
 		{"old-producer", func(o *api.CameraWorkerObservation) {
 			o.GetProducerStatus().SetDateReported(timestamppb.New(time.Now().Add(-3 * time.Minute)))

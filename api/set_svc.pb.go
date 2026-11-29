@@ -3966,7 +3966,7 @@ type LiveSource struct {
 	xxx_hidden_Endpoints    *[]*Endpoint           `protobuf:"bytes,4,rep,name=endpoints"`
 	xxx_hidden_WhepUrl      string                 `protobuf:"bytes,5,opt,name=whep_url,json=whepUrl"`
 	xxx_hidden_ViewToken    string                 `protobuf:"bytes,6,opt,name=view_token,json=viewToken"`
-	xxx_hidden_DateExpires  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_RecentUrl    string                 `protobuf:"bytes,8,opt,name=recent_url,json=recentUrl"`
 	xxx_hidden_CaptureEpoch string                 `protobuf:"bytes,9,opt,name=capture_epoch,json=captureEpoch"`
 	unknownFields           protoimpl.UnknownFields
@@ -4042,9 +4042,9 @@ func (x *LiveSource) GetViewToken() string {
 	return ""
 }
 
-func (x *LiveSource) GetDateExpires() *timestamppb.Timestamp {
+func (x *LiveSource) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -4093,8 +4093,8 @@ func (x *LiveSource) SetViewToken(v string) {
 	x.xxx_hidden_ViewToken = v
 }
 
-func (x *LiveSource) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *LiveSource) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *LiveSource) SetRecentUrl(v string) {
@@ -4105,15 +4105,15 @@ func (x *LiveSource) SetCaptureEpoch(v string) {
 	x.xxx_hidden_CaptureEpoch = v
 }
 
-func (x *LiveSource) HasDateExpires() bool {
+func (x *LiveSource) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *LiveSource) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *LiveSource) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type LiveSource_builder struct {
@@ -4125,7 +4125,7 @@ type LiveSource_builder struct {
 	Endpoints   []*Endpoint
 	WhepUrl     string
 	ViewToken   string
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	// GET here with the view token for the recent window: the last minutes
 	// of the source as one TS, tables first, a keyframe first (§39.4).
 	RecentUrl    string
@@ -4142,7 +4142,7 @@ func (b0 LiveSource_builder) Build() *LiveSource {
 	x.xxx_hidden_Endpoints = &b.Endpoints
 	x.xxx_hidden_WhepUrl = b.WhepUrl
 	x.xxx_hidden_ViewToken = b.ViewToken
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_RecentUrl = b.RecentUrl
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	return m0
@@ -7271,7 +7271,7 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\bwhep_url\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\awhepUrl\x12$\n" +
 	"\n" +
 	"view_token\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\tviewToken\x12=\n" +
-	"\fdate_expires\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12$\n" +
+	"\fdate_expired\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12$\n" +
 	"\n" +
 	"recent_url\x18\b \x01(\tB\x05\xaa\x01\x02\b\x02R\trecentUrl\x12*\n" +
 	"\rcapture_epoch\x18\t \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\"v\n" +
@@ -7554,7 +7554,7 @@ var file_shale_set_svc_g_proto_depIdxs = []int32{
 	2,   // 48: shale.SetLiveRequest.ref:type_name -> shale.SetRef
 	25,  // 49: shale.SetLiveResponse.sources:type_name -> shale.LiveSource
 	62,  // 50: shale.LiveSource.endpoints:type_name -> shale.Endpoint
-	53,  // 51: shale.LiveSource.date_expires:type_name -> google.protobuf.Timestamp
+	53,  // 51: shale.LiveSource.date_expired:type_name -> google.protobuf.Timestamp
 	2,   // 52: shale.SetPlaceRequest.set:type_name -> shale.SetRef
 	49,  // 53: shale.SetPlaceRequest.site:type_name -> shale.SiteRef
 	56,  // 54: shale.SetPlaceResponse.set:type_name -> shale.Set

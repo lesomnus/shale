@@ -344,42 +344,42 @@ type caHost struct {
 func (s Core) liveHosts(ctx context.Context, now time.Time) ([]caHost, error) {
 	adopted := int32(api.HostState_HOST_STATE_ADOPTED)
 	var out []caHost
-	ns, err := s.ent(ctx).Node.Query().Where(node.StateEQ(adopted), node.DateErasedIsNil(), node.DateCertExpiresGT(now)).All(ctx)
+	ns, err := s.ent(ctx).Node.Query().Where(node.StateEQ(adopted), node.DateErasedIsNil(), node.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ns {
-		out = append(out, caHost{pdid.Id(v.Id), "node", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "node", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
 	}
-	rs, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(adopted), relay.DateErasedIsNil(), relay.DateCertExpiresGT(now)).All(ctx)
+	rs, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(adopted), relay.DateErasedIsNil(), relay.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range rs {
-		out = append(out, caHost{pdid.Id(v.Id), "relay", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "relay", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
 	}
-	ss, err := s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(adopted), satellite.DateErasedIsNil(), satellite.DateCertExpiresGT(now)).All(ctx)
+	ss, err := s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(adopted), satellite.DateErasedIsNil(), satellite.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ss {
-		out = append(out, caHost{pdid.Id(v.Id), "satellite", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "satellite", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
 	}
-	ps, err := s.ent(ctx).Producer.Query().Where(producer.StateEQ(adopted), producer.DateErasedIsNil(), producer.DateCertExpiresGT(now)).All(ctx)
+	ps, err := s.ent(ctx).Producer.Query().Where(producer.StateEQ(adopted), producer.DateErasedIsNil(), producer.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ps {
-		out = append(out, caHost{pdid.Id(v.Id), "producer", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "producer", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
 	}
-	ds, err := s.ent(ctx).Reader.Query().Where(reader.StateEQ(adopted), reader.DateErasedIsNil(), reader.DateCertExpiresGT(now)).All(ctx)
+	ds, err := s.ent(ctx).Reader.Query().Where(reader.StateEQ(adopted), reader.DateErasedIsNil(), reader.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ds {
-		out = append(out, caHost{pdid.Id(v.Id), "reader", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "reader", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
 	}
-	ws, err := s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(adopted), cameraworker.DateErasedIsNil(), cameraworker.DateCertExpiresGT(now)).All(ctx)
+	ws, err := s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(adopted), cameraworker.DateErasedIsNil(), cameraworker.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -388,7 +388,7 @@ func (s Core) liveHosts(ctx context.Context, now time.Time) ([]caHost, error) {
 		if v.Certificate != nil {
 			chain = *v.Certificate
 		}
-		out = append(out, caHost{pdid.Id(v.Id), "camera-worker", v.Alias, v.CaHash, chain, v.Version, v.DateSeen, v.DateCertExpires})
+		out = append(out, caHost{pdid.Id(v.Id), "camera-worker", v.Alias, v.CaHash, chain, v.Version, v.DateSeen, v.DateCertExpired})
 	}
 
 	return out, nil
@@ -417,7 +417,7 @@ func (s Core) caWaiting(ctx context.Context, set *CaSet, now time.Time) (waiting
 			w.DateSeen = timestamppb.New(*h.seen)
 		}
 		if h.expires != nil {
-			w.DateCertExpires = timestamppb.New(*h.expires)
+			w.DateCertExpired = timestamppb.New(*h.expires)
 		}
 		waiting = append(waiting, w.Build())
 	}
@@ -603,7 +603,7 @@ func (s Core) addCa(ctx context.Context, own api.Server, ca *pki.CA, state api.C
 		PrivateKey:  wrapped,
 		State:       state,
 		Fingerprint: pki.Fingerprint(ca.Cert),
-		DateExpires: timestamppb.New(ca.Cert.NotAfter),
+		DateExpired: timestamppb.New(ca.Cert.NotAfter),
 		DateCreated: timestamppb.New(created),
 	}
 	if state == api.CertificateAuthorityState_CERTIFICATE_AUTHORITY_STATE_ACTIVE {
@@ -681,7 +681,7 @@ func (s coreCertificateAuthority) Status(ctx context.Context, _ *api.Certificate
 			Certificate: set.Bundle,
 			State:       api.CertificateAuthorityState_CERTIFICATE_AUTHORITY_STATE_ACTIVE,
 			Fingerprint: pki.Fingerprint(c),
-			DateExpires: timestamppb.New(c.NotAfter),
+			DateExpired: timestamppb.New(c.NotAfter),
 		}.Build()}
 	}
 

@@ -55,7 +55,7 @@ message LaminaExportResponse {
   // to the tenant HTTP listener; public deployments may configure an
   // absolute URL. Expiry gates admission, not an already-running job.
   string url = 1 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_expires = 2;
+  google.protobuf.Timestamp date_expired = 2;
 }
 
 message LaminaAllocateRequest {
@@ -165,7 +165,7 @@ message TimelineLamina {
   // clients that set headers.
   string url = 11 [features.field_presence = IMPLICIT];
   string token = 12 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_token_expires = 13;
+  google.protobuf.Timestamp date_token_expired = 13;
 }
 
 message TimelineGap {

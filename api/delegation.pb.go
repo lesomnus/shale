@@ -47,7 +47,7 @@ type Delegation struct {
 	xxx_hidden_Sources        [][]byte               `protobuf:"bytes,18,rep,name=sources"`
 	xxx_hidden_RecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=recordings_from,json=recordingsFrom"`
 	xxx_hidden_RecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnds       *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ends,json=dateEnds"`
+	xxx_hidden_DateEnded      *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ended,json=dateEnded"`
 	xxx_hidden_DateRevoked    *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_revoked,json=dateRevoked"`
 	xxx_hidden_DateUsed       *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=date_used,json=dateUsed"`
 	xxx_hidden_DateUpdated    *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
@@ -166,9 +166,9 @@ func (x *Delegation) GetRecordingsTo() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Delegation) GetDateEnds() *timestamppb.Timestamp {
+func (x *Delegation) GetDateEnded() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateEnds
+		return x.xxx_hidden_DateEnded
 	}
 	return nil
 }
@@ -265,8 +265,8 @@ func (x *Delegation) SetRecordingsTo(v *timestamppb.Timestamp) {
 	x.xxx_hidden_RecordingsTo = v
 }
 
-func (x *Delegation) SetDateEnds(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateEnds = v
+func (x *Delegation) SetDateEnded(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateEnded = v
 }
 
 func (x *Delegation) SetDateRevoked(v *timestamppb.Timestamp) {
@@ -317,11 +317,11 @@ func (x *Delegation) HasRecordingsTo() bool {
 	return x.xxx_hidden_RecordingsTo != nil
 }
 
-func (x *Delegation) HasDateEnds() bool {
+func (x *Delegation) HasDateEnded() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateEnds != nil
+	return x.xxx_hidden_DateEnded != nil
 }
 
 func (x *Delegation) HasDateRevoked() bool {
@@ -375,8 +375,8 @@ func (x *Delegation) ClearRecordingsTo() {
 	x.xxx_hidden_RecordingsTo = nil
 }
 
-func (x *Delegation) ClearDateEnds() {
-	x.xxx_hidden_DateEnds = nil
+func (x *Delegation) ClearDateEnded() {
+	x.xxx_hidden_DateEnded = nil
 }
 
 func (x *Delegation) ClearDateRevoked() {
@@ -425,7 +425,7 @@ type Delegation_builder struct {
 	// When it ends, which renewing does not move; when the app ended it, or
 	// Shale did on hearing the person was signed out everywhere, suspended or
 	// erased; and when it was last used.
-	DateEnds    *timestamppb.Timestamp
+	DateEnded   *timestamppb.Timestamp
 	DateRevoked *timestamppb.Timestamp
 	DateUsed    *timestamppb.Timestamp
 	DateUpdated *timestamppb.Timestamp
@@ -449,7 +449,7 @@ func (b0 Delegation_builder) Build() *Delegation {
 	x.xxx_hidden_Sources = b.Sources
 	x.xxx_hidden_RecordingsFrom = b.RecordingsFrom
 	x.xxx_hidden_RecordingsTo = b.RecordingsTo
-	x.xxx_hidden_DateEnds = b.DateEnds
+	x.xxx_hidden_DateEnded = b.DateEnded
 	x.xxx_hidden_DateRevoked = b.DateRevoked
 	x.xxx_hidden_DateUsed = b.DateUsed
 	x.xxx_hidden_DateUpdated = b.DateUpdated
@@ -462,7 +462,7 @@ var File_shale_delegation_proto protoreflect.FileDescriptor
 
 const file_shale_delegation_proto_rawDesc = "" +
 	"\n" +
-	"\x16shale/delegation.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x19shale/payday/holder.proto\x1a\x19shale/payday/tenant.proto\"\x93\b\n" +
+	"\x16shale/delegation.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x19shale/payday/holder.proto\x1a\x19shale/payday/tenant.proto\"\x96\b\n" +
 	"\n" +
 	"Delegation\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
@@ -480,19 +480,21 @@ const file_shale_delegation_proto_rawDesc = "" +
 	"\x04sets\x18\x11 \x03(\fB\x06\xea\x82\x16\x02@\x01R\x04sets\x12 \n" +
 	"\asources\x18\x12 \x03(\fB\x06\xea\x82\x16\x02@\x01R\asources\x12M\n" +
 	"\x0frecordings_from\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampB\b\xea\x82\x16\x048\x01@\x01R\x0erecordingsFrom\x12I\n" +
-	"\rrecordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampB\b\xea\x82\x16\x048\x01@\x01R\frecordingsTo\x12B\n" +
-	"\tdate_ends\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\bdateEnds\x12E\n" +
+	"\rrecordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampB\b\xea\x82\x16\x048\x01@\x01R\frecordingsTo\x12D\n" +
+	"\n" +
+	"date_ended\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\tdateEnded\x12E\n" +
 	"\fdate_revoked\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\vdateRevoked\x12?\n" +
 	"\tdate_used\x18\x17 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\bdateUsed\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12D\n" +
 	"\vdate_erased\x18\x0e \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x92\x01\x00R\n" +
 	"dateErased\x12H\n" +
-	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:\\\xca\xfc\x15R\x12\t\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x1a \x12\x04page\x1a\x10\n" +
+	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated:]\xca\xfc\x15S\x12\t\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
-	"\x02id\x10\x01\x1a#\x12\x06holder\x1a\n" +
+	"\x02id\x10\x01\x1a$\x12\x06holder\x1a\n" +
 	"\n" +
-	"\x06holder\x10\b\x1a\r\n" +
-	"\tdate_ends\x10\x15\x8a\xbb\x16\x02\b\x19B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
+	"\x06holder\x10\b\x1a\x0e\n" +
+	"\n" +
+	"date_ended\x10\x15\x8a\xbb\x16\x02\b\x19B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_shale_delegation_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
 var file_shale_delegation_proto_goTypes = []any{
@@ -506,7 +508,7 @@ var file_shale_delegation_proto_depIdxs = []int32{
 	2,  // 1: shale.Delegation.holder:type_name -> shale.Holder
 	3,  // 2: shale.Delegation.recordings_from:type_name -> google.protobuf.Timestamp
 	3,  // 3: shale.Delegation.recordings_to:type_name -> google.protobuf.Timestamp
-	3,  // 4: shale.Delegation.date_ends:type_name -> google.protobuf.Timestamp
+	3,  // 4: shale.Delegation.date_ended:type_name -> google.protobuf.Timestamp
 	3,  // 5: shale.Delegation.date_revoked:type_name -> google.protobuf.Timestamp
 	3,  // 6: shale.Delegation.date_used:type_name -> google.protobuf.Timestamp
 	3,  // 7: shale.Delegation.date_updated:type_name -> google.protobuf.Timestamp

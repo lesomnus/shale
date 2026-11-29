@@ -39,7 +39,7 @@ type CameraWorkerAddRequest struct {
 	xxx_hidden_DateCreated            *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted            *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen               *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired        *timestamppb.Timestamp `protobuf:"bytes,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Version                string                 `protobuf:"bytes,19,opt,name=version"`
 	xxx_hidden_ApprovedKeyFingerprint string                 `protobuf:"bytes,20,opt,name=approved_key_fingerprint,json=approvedKeyFingerprint"`
 	xxx_hidden_DateCertIssued         *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_cert_issued,json=dateCertIssued"`
@@ -181,9 +181,9 @@ func (x *CameraWorkerAddRequest) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CameraWorkerAddRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *CameraWorkerAddRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -290,8 +290,8 @@ func (x *CameraWorkerAddRequest) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *CameraWorkerAddRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CameraWorkerAddRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *CameraWorkerAddRequest) SetVersion(v string) {
@@ -368,11 +368,11 @@ func (x *CameraWorkerAddRequest) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *CameraWorkerAddRequest) HasDateCertExpires() bool {
+func (x *CameraWorkerAddRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *CameraWorkerAddRequest) HasDateCertIssued() bool {
@@ -425,8 +425,8 @@ func (x *CameraWorkerAddRequest) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *CameraWorkerAddRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *CameraWorkerAddRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 func (x *CameraWorkerAddRequest) ClearDateCertIssued() {
@@ -461,7 +461,7 @@ type CameraWorkerAddRequest_builder struct {
 	DateCreated            *timestamppb.Timestamp
 	DateAdopted            *timestamppb.Timestamp
 	DateSeen               *timestamppb.Timestamp
-	DateCertExpires        *timestamppb.Timestamp
+	DateCertExpired        *timestamppb.Timestamp
 	Version                string
 	ApprovedKeyFingerprint string
 	DateCertIssued         *timestamppb.Timestamp
@@ -491,7 +491,7 @@ func (b0 CameraWorkerAddRequest_builder) Build() *CameraWorkerAddRequest {
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_ApprovedKeyFingerprint = b.ApprovedKeyFingerprint
 	x.xxx_hidden_DateCertIssued = b.DateCertIssued
@@ -891,7 +891,7 @@ type CameraWorkerSelect struct {
 	xxx_hidden_DateCreated            bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateAdopted            bool                   `protobuf:"varint,16,opt,name=date_adopted,json=dateAdopted"`
 	xxx_hidden_DateSeen               bool                   `protobuf:"varint,17,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires        bool                   `protobuf:"varint,18,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired        bool                   `protobuf:"varint,18,opt,name=date_cert_expired,json=dateCertExpired"`
 	xxx_hidden_Version                bool                   `protobuf:"varint,19,opt,name=version"`
 	xxx_hidden_ApprovedKeyFingerprint bool                   `protobuf:"varint,20,opt,name=approved_key_fingerprint,json=approvedKeyFingerprint"`
 	xxx_hidden_DateCertIssued         bool                   `protobuf:"varint,21,opt,name=date_cert_issued,json=dateCertIssued"`
@@ -1047,9 +1047,9 @@ func (x *CameraWorkerSelect) GetDateSeen() bool {
 	return false
 }
 
-func (x *CameraWorkerSelect) GetDateCertExpires() bool {
+func (x *CameraWorkerSelect) GetDateCertExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return false
 }
@@ -1172,8 +1172,8 @@ func (x *CameraWorkerSelect) SetDateSeen(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 23)
 }
 
-func (x *CameraWorkerSelect) SetDateCertExpires(v bool) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CameraWorkerSelect) SetDateCertExpired(v bool) {
+	x.xxx_hidden_DateCertExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 23)
 }
 
@@ -1321,7 +1321,7 @@ func (x *CameraWorkerSelect) HasDateSeen() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 16)
 }
 
-func (x *CameraWorkerSelect) HasDateCertExpires() bool {
+func (x *CameraWorkerSelect) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -1446,9 +1446,9 @@ func (x *CameraWorkerSelect) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = false
 }
 
-func (x *CameraWorkerSelect) ClearDateCertExpires() {
+func (x *CameraWorkerSelect) ClearDateCertExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 17)
-	x.xxx_hidden_DateCertExpires = false
+	x.xxx_hidden_DateCertExpired = false
 }
 
 func (x *CameraWorkerSelect) ClearVersion() {
@@ -1496,7 +1496,7 @@ type CameraWorkerSelect_builder struct {
 	DateCreated            *bool
 	DateAdopted            *bool
 	DateSeen               *bool
-	DateCertExpires        *bool
+	DateCertExpired        *bool
 	Version                *bool
 	ApprovedKeyFingerprint *bool
 	DateCertIssued         *bool
@@ -1570,9 +1570,9 @@ func (b0 CameraWorkerSelect_builder) Build() *CameraWorkerSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 23)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
-	if b.DateCertExpires != nil {
+	if b.DateCertExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 23)
-		x.xxx_hidden_DateCertExpires = *b.DateCertExpires
+		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Version != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 23)
@@ -1618,8 +1618,8 @@ type CameraWorkerPatchRequest struct {
 	xxx_hidden_DateAdoptedNull        bool                   `protobuf:"varint,33,opt,name=date_adopted_null,json=dateAdoptedNull"`
 	xxx_hidden_DateSeen               *timestamppb.Timestamp `protobuf:"bytes,34,opt,name=date_seen,json=dateSeen"`
 	xxx_hidden_DateSeenNull           bool                   `protobuf:"varint,35,opt,name=date_seen_null,json=dateSeenNull"`
-	xxx_hidden_DateCertExpires        *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expires,json=dateCertExpires"`
-	xxx_hidden_DateCertExpiresNull    bool                   `protobuf:"varint,37,opt,name=date_cert_expires_null,json=dateCertExpiresNull"`
+	xxx_hidden_DateCertExpired        *timestamppb.Timestamp `protobuf:"bytes,36,opt,name=date_cert_expired,json=dateCertExpired"`
+	xxx_hidden_DateCertExpiredNull    bool                   `protobuf:"varint,37,opt,name=date_cert_expired_null,json=dateCertExpiredNull"`
 	xxx_hidden_Version                *string                `protobuf:"bytes,38,opt,name=version"`
 	xxx_hidden_ApprovedKeyFingerprint *string                `protobuf:"bytes,40,opt,name=approved_key_fingerprint,json=approvedKeyFingerprint"`
 	xxx_hidden_DateCertIssued         *timestamppb.Timestamp `protobuf:"bytes,42,opt,name=date_cert_issued,json=dateCertIssued"`
@@ -1811,16 +1811,16 @@ func (x *CameraWorkerPatchRequest) GetDateSeenNull() bool {
 	return false
 }
 
-func (x *CameraWorkerPatchRequest) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *CameraWorkerPatchRequest) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
 
-func (x *CameraWorkerPatchRequest) GetDateCertExpiresNull() bool {
+func (x *CameraWorkerPatchRequest) GetDateCertExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpiresNull
+		return x.xxx_hidden_DateCertExpiredNull
 	}
 	return false
 }
@@ -1971,12 +1971,12 @@ func (x *CameraWorkerPatchRequest) SetDateSeenNull(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 28)
 }
 
-func (x *CameraWorkerPatchRequest) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CameraWorkerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
-func (x *CameraWorkerPatchRequest) SetDateCertExpiresNull(v bool) {
-	x.xxx_hidden_DateCertExpiresNull = v
+func (x *CameraWorkerPatchRequest) SetDateCertExpiredNull(v bool) {
+	x.xxx_hidden_DateCertExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 28)
 }
 
@@ -2143,14 +2143,14 @@ func (x *CameraWorkerPatchRequest) HasDateSeenNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 18)
 }
 
-func (x *CameraWorkerPatchRequest) HasDateCertExpires() bool {
+func (x *CameraWorkerPatchRequest) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
-func (x *CameraWorkerPatchRequest) HasDateCertExpiresNull() bool {
+func (x *CameraWorkerPatchRequest) HasDateCertExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -2290,13 +2290,13 @@ func (x *CameraWorkerPatchRequest) ClearDateSeenNull() {
 	x.xxx_hidden_DateSeenNull = false
 }
 
-func (x *CameraWorkerPatchRequest) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *CameraWorkerPatchRequest) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
-func (x *CameraWorkerPatchRequest) ClearDateCertExpiresNull() {
+func (x *CameraWorkerPatchRequest) ClearDateCertExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 20)
-	x.xxx_hidden_DateCertExpiresNull = false
+	x.xxx_hidden_DateCertExpiredNull = false
 }
 
 func (x *CameraWorkerPatchRequest) ClearVersion() {
@@ -2383,12 +2383,12 @@ type CameraWorkerPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and date_seen clears.
 	DateSeenNull    *bool
-	DateCertExpires *timestamppb.Timestamp
-	// Clear date_cert_expires instead of writing it.
+	DateCertExpired *timestamppb.Timestamp
+	// Clear date_cert_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_cert_expires clears.
-	DateCertExpiresNull    *bool
+	// outright: setting both this and date_cert_expired clears.
+	DateCertExpiredNull    *bool
 	Version                *string
 	ApprovedKeyFingerprint *string
 	DateCertIssued         *timestamppb.Timestamp
@@ -2465,10 +2465,10 @@ func (b0 CameraWorkerPatchRequest_builder) Build() *CameraWorkerPatchRequest {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 28)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
-	if b.DateCertExpiresNull != nil {
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
+	if b.DateCertExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 28)
-		x.xxx_hidden_DateCertExpiresNull = *b.DateCertExpiresNull
+		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	if b.Version != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 28)
@@ -4507,7 +4507,7 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12=\n" +
 	"\fdate_adopted\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\vdateAdopted\x127\n" +
 	"\tdate_seen\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x12\x1f\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x12\x1f\n" +
 	"\aversion\x18\x13 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x12?\n" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\tB\x05\xaa\x01\x02\b\x02R\x16approvedKeyFingerprint\x12D\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x0edateCertIssued\x12 \n" +
@@ -4548,7 +4548,7 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\x12!\n" +
 	"\fdate_adopted\x18\x10 \x01(\bR\vdateAdopted\x12\x1b\n" +
 	"\tdate_seen\x18\x11 \x01(\bR\bdateSeen\x12*\n" +
-	"\x11date_cert_expires\x18\x12 \x01(\bR\x0fdateCertExpires\x12\x18\n" +
+	"\x11date_cert_expired\x18\x12 \x01(\bR\x0fdateCertExpired\x12\x18\n" +
 	"\aversion\x18\x13 \x01(\bR\aversion\x128\n" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\bR\x16approvedKeyFingerprint\x12(\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\bR\x0edateCertIssued\x12 \n" +
@@ -4577,8 +4577,8 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x11date_adopted_null\x18! \x01(\bR\x0fdateAdoptedNull\x127\n" +
 	"\tdate_seen\x18\" \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12$\n" +
 	"\x0edate_seen_null\x18# \x01(\bR\fdateSeenNull\x12F\n" +
-	"\x11date_cert_expires\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires\x123\n" +
-	"\x16date_cert_expires_null\x18% \x01(\bR\x13dateCertExpiresNull\x12\x18\n" +
+	"\x11date_cert_expired\x18$ \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired\x123\n" +
+	"\x16date_cert_expired_null\x18% \x01(\bR\x13dateCertExpiredNull\x12\x18\n" +
 	"\aversion\x18& \x01(\tR\aversion\x128\n" +
 	"\x18approved_key_fingerprint\x18( \x01(\tR\x16approvedKeyFingerprint\x12D\n" +
 	"\x10date_cert_issued\x18* \x01(\v2\x1a.google.protobuf.TimestampR\x0edateCertIssued\x121\n" +
@@ -4744,7 +4744,7 @@ var file_shale_camera_worker_svc_g_proto_depIdxs = []int32{
 	34, // 5: shale.CameraWorkerAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	34, // 6: shale.CameraWorkerAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	34, // 7: shale.CameraWorkerAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	34, // 8: shale.CameraWorkerAddRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	34, // 8: shale.CameraWorkerAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	34, // 9: shale.CameraWorkerAddRequest.date_cert_issued:type_name -> google.protobuf.Timestamp
 	2,  // 10: shale.CameraWorkerGetRequest.ref:type_name -> shale.CameraWorkerRef
 	4,  // 11: shale.CameraWorkerGetRequest.select:type_name -> shale.CameraWorkerSelect
@@ -4760,7 +4760,7 @@ var file_shale_camera_worker_svc_g_proto_depIdxs = []int32{
 	34, // 21: shale.CameraWorkerPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	34, // 22: shale.CameraWorkerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
 	34, // 23: shale.CameraWorkerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	34, // 24: shale.CameraWorkerPatchRequest.date_cert_expires:type_name -> google.protobuf.Timestamp
+	34, // 24: shale.CameraWorkerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	34, // 25: shale.CameraWorkerPatchRequest.date_cert_issued:type_name -> google.protobuf.Timestamp
 	9,  // 26: shale.CameraWorkerListRequest.filters:type_name -> shale.CameraWorkerFilter
 	4,  // 27: shale.CameraWorkerListRequest.select:type_name -> shale.CameraWorkerSelect

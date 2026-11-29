@@ -28,7 +28,7 @@ func transportObservationFixture(t *testing.T) (*Worker, *api.CameraWorkerAssign
 		CandidateId: strings.Repeat("c", 32), AssignmentId: a.GetId(), AssignmentGeneration: a.GetGeneration(), DeviceId: d.GetId(), NetworkId: n.GetId(), NetworkVersion: n.GetDateUpdated(), ObservationRevision: d.GetObservationRevision(),
 		JobId: pdid.New(30).Bytes(), Policy: api.CameraRevisionReference_builder{Id: pdid.New(41).String(), Revision: "1"}.Build(),
 		Trust:    api.CameraDeviceTLSIdentity_builder{DeviceId: cameraID(d.GetId()), SpkiSha256: "sha256:" + strings.Repeat("a", 64)}.Build(),
-		Endpoint: "https://192.0.2.20:443", DateIssued: timestamppb.New(now), DateExpires: timestamppb.New(now.Add(2 * time.Minute)),
+		Endpoint: "https://192.0.2.20:443", DateIssued: timestamppb.New(now), DateExpired: timestamppb.New(now.Add(2 * time.Minute)),
 	}.Build()
 	d.SetTransport(api.CameraTransportState_builder{Candidates: []*api.CameraTransportCandidate{api.CameraTransportCandidate_builder{Id: g.GetCandidateId(), Endpoints: moved, State: "pending", Code: "verification_required", Grant: g}.Build()}}.Build())
 	request := api.CameraPolicyObserveRequest_builder{Assignment: api.CameraAssignmentRef_builder{Id: a.GetId()}.Build(), AssignmentGeneration: a.GetGeneration(), DiscoveryId: "urn:uuid:9c654a77-3a86-4466-b189-7bbdc38ad248", Endpoints: moved}.Build()
@@ -73,10 +73,10 @@ func TestTransportGrantNeedsTodaysAssignmentAndTheObservedHostBeforeAnyLANIO(t *
 			o.GetTransportGrant().SetEndpoint("https://192.0.2.20:443/login")
 		},
 		"expired": func(_ *api.CameraWorkerAssignment, _ *api.CameraPolicyObserveRequest, o *api.CameraPolicyObserveResponse) {
-			o.GetTransportGrant().SetDateExpires(timestamppb.New(time.Now().Add(-time.Second)))
+			o.GetTransportGrant().SetDateExpired(timestamppb.New(time.Now().Add(-time.Second)))
 		},
 		"long_lived": func(_ *api.CameraWorkerAssignment, _ *api.CameraPolicyObserveRequest, o *api.CameraPolicyObserveResponse) {
-			o.GetTransportGrant().SetDateExpires(timestamppb.New(time.Now().Add(time.Hour)))
+			o.GetTransportGrant().SetDateExpired(timestamppb.New(time.Now().Add(time.Hour)))
 		},
 		"revision": func(_ *api.CameraWorkerAssignment, _ *api.CameraPolicyObserveRequest, o *api.CameraPolicyObserveResponse) {
 			o.GetDevice().SetObservationRevision(4)
@@ -132,7 +132,7 @@ func TestTransportVerificationReportsThePresentedKeyOnly(t *testing.T) {
 		return "sha256:" + strings.Repeat("b", 64), nil
 	}))
 	require.Equal(t, 1, calls)
-	require.False(t, deadline.After(observed.GetTransportGrant().GetDateExpires().AsTime()), "the handshake ends with the grant")
+	require.False(t, deadline.After(observed.GetTransportGrant().GetDateExpired().AsTime()), "the handshake ends with the grant")
 	// An unreachable candidate reports nothing; it stays pending and expires.
 	err := w.verifyTransport(t.Context(), workers, policies, request, observed, func(context.Context, *api.CameraTransportGrant) (string, error) {
 		return "", context.DeadlineExceeded

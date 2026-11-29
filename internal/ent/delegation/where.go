@@ -91,9 +91,9 @@ func RecordingsTo(v time.Time) predicate.Delegation {
 	return predicate.Delegation(sql.FieldEQ(FieldRecordingsTo, v))
 }
 
-// DateEnds applies equality check predicate on the "date_ends" field. It's identical to DateEndsEQ.
-func DateEnds(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldDateEnds, v))
+// DateEnded applies equality check predicate on the "date_ended" field. It's identical to DateEndedEQ.
+func DateEnded(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateEnded, v))
 }
 
 // DateRevoked applies equality check predicate on the "date_revoked" field. It's identical to DateRevokedEQ.
@@ -416,54 +416,54 @@ func RecordingsToNotNil() predicate.Delegation {
 	return predicate.Delegation(sql.FieldNotNull(FieldRecordingsTo))
 }
 
-// DateEndsEQ applies the EQ predicate on the "date_ends" field.
-func DateEndsEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldEQ(FieldDateEnds, v))
+// DateEndedEQ applies the EQ predicate on the "date_ended" field.
+func DateEndedEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldEQ(FieldDateEnded, v))
 }
 
-// DateEndsNEQ applies the NEQ predicate on the "date_ends" field.
-func DateEndsNEQ(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNEQ(FieldDateEnds, v))
+// DateEndedNEQ applies the NEQ predicate on the "date_ended" field.
+func DateEndedNEQ(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNEQ(FieldDateEnded, v))
 }
 
-// DateEndsIn applies the In predicate on the "date_ends" field.
-func DateEndsIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldIn(FieldDateEnds, vs...))
+// DateEndedIn applies the In predicate on the "date_ended" field.
+func DateEndedIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldIn(FieldDateEnded, vs...))
 }
 
-// DateEndsNotIn applies the NotIn predicate on the "date_ends" field.
-func DateEndsNotIn(vs ...time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotIn(FieldDateEnds, vs...))
+// DateEndedNotIn applies the NotIn predicate on the "date_ended" field.
+func DateEndedNotIn(vs ...time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotIn(FieldDateEnded, vs...))
 }
 
-// DateEndsGT applies the GT predicate on the "date_ends" field.
-func DateEndsGT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGT(FieldDateEnds, v))
+// DateEndedGT applies the GT predicate on the "date_ended" field.
+func DateEndedGT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGT(FieldDateEnded, v))
 }
 
-// DateEndsGTE applies the GTE predicate on the "date_ends" field.
-func DateEndsGTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldGTE(FieldDateEnds, v))
+// DateEndedGTE applies the GTE predicate on the "date_ended" field.
+func DateEndedGTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldGTE(FieldDateEnded, v))
 }
 
-// DateEndsLT applies the LT predicate on the "date_ends" field.
-func DateEndsLT(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLT(FieldDateEnds, v))
+// DateEndedLT applies the LT predicate on the "date_ended" field.
+func DateEndedLT(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLT(FieldDateEnded, v))
 }
 
-// DateEndsLTE applies the LTE predicate on the "date_ends" field.
-func DateEndsLTE(v time.Time) predicate.Delegation {
-	return predicate.Delegation(sql.FieldLTE(FieldDateEnds, v))
+// DateEndedLTE applies the LTE predicate on the "date_ended" field.
+func DateEndedLTE(v time.Time) predicate.Delegation {
+	return predicate.Delegation(sql.FieldLTE(FieldDateEnded, v))
 }
 
-// DateEndsIsNil applies the IsNil predicate on the "date_ends" field.
-func DateEndsIsNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldIsNull(FieldDateEnds))
+// DateEndedIsNil applies the IsNil predicate on the "date_ended" field.
+func DateEndedIsNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldIsNull(FieldDateEnded))
 }
 
-// DateEndsNotNil applies the NotNil predicate on the "date_ends" field.
-func DateEndsNotNil() predicate.Delegation {
-	return predicate.Delegation(sql.FieldNotNull(FieldDateEnds))
+// DateEndedNotNil applies the NotNil predicate on the "date_ended" field.
+func DateEndedNotNil() predicate.Delegation {
+	return predicate.Delegation(sql.FieldNotNull(FieldDateEnded))
 }
 
 // DateRevokedEQ applies the EQ predicate on the "date_revoked" field.

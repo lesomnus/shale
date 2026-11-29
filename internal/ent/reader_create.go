@@ -141,16 +141,16 @@ func (_c *ReaderCreate) SetNillableDateSeen(v *time.Time) *ReaderCreate {
 	return _c
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_c *ReaderCreate) SetDateCertExpires(v time.Time) *ReaderCreate {
-	_c.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_c *ReaderCreate) SetDateCertExpired(v time.Time) *ReaderCreate {
+	_c.mutation.SetDateCertExpired(v)
 	return _c
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_c *ReaderCreate) SetNillableDateCertExpires(v *time.Time) *ReaderCreate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_c *ReaderCreate) SetNillableDateCertExpired(v *time.Time) *ReaderCreate {
 	if v != nil {
-		_c.SetDateCertExpires(*v)
+		_c.SetDateCertExpired(*v)
 	}
 	return _c
 }
@@ -399,9 +399,9 @@ func (_c *ReaderCreate) createSpec() (*Reader, *sqlgraph.CreateSpec, error) {
 		_spec.SetField(reader.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
-	if value, ok := _c.mutation.DateCertExpires(); ok {
-		_spec.SetField(reader.FieldDateCertExpires, field.TypeTime, value)
-		_node.DateCertExpires = &value
+	if value, ok := _c.mutation.DateCertExpired(); ok {
+		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, value)
+		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Version(); ok {
 		_spec.SetField(reader.FieldVersion, field.TypeString, value)

@@ -99,7 +99,7 @@ For example, request a download URL as an existing authenticated reader:
 shale lamina export '{"source":{"slug":{"alias":"front","tenant":{"alias":"acme"}}},"from":"2026-10-30T10:00:00Z","to":"2026-10-30T10:30:00Z"}'
 ```
 
-The command answers `url` and `dateExpires`; navigate to that URL as a file
+The command answers `url` and `dateExpired`; navigate to that URL as a file
 download. Existing tenant/site visibility applies. Where ordinary reads require
 explicit roster grants, grant `/shale.LaminaService/Export` as well. A delegated
 app uses `/shale.DelegationService/Export` with a `DelegationExportRequest` and

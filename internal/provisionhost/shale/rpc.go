@@ -260,7 +260,7 @@ func (a *RPCAuthority) observeOnce(ctx context.Context, d provision.Deployment, 
 		return b, err
 	}
 	ls := live.GetSource()
-	if ls == nil || !bytes.Equal(ls.GetSourceId(), s.GetId()) || ls.GetWhepUrl() == "" || ls.GetViewToken() == "" || ls.GetDateExpires() == nil || !ls.GetDateExpires().AsTime().After(time.Now()) {
+	if ls == nil || !bytes.Equal(ls.GetSourceId(), s.GetId()) || ls.GetWhepUrl() == "" || ls.GetViewToken() == "" || ls.GetDateExpired() == nil || !ls.GetDateExpired().AsTime().After(time.Now()) {
 		return b, provision.ErrNotReady
 	}
 	check := a.LiveCheck

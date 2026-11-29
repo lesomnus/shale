@@ -56,7 +56,7 @@ message CertificateAuthorityWaiting {
   google.protobuf.Timestamp date_seen = 7;
   // It is waited for until then, when its certificate expires and it has
   // to be adopted again anyway.
-  google.protobuf.Timestamp date_cert_expires = 8;
+  google.protobuf.Timestamp date_cert_expired = 8;
 }
 
 message CertificateAuthorityStatusResponse {
