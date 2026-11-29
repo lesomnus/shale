@@ -9,10 +9,38 @@ import (
 	"net"
 	"net/netip"
 	"net/url"
+	"syscall"
 	"time"
 )
 
 var ErrObservation = errors.New("camera TLS: public peer observation failed")
+
+// An observation that failed is ErrObservation and, where it can be told, one
+// of these beside it. They say what failed and nothing of the peer.
+var (
+	// ErrRefused: the connection was refused or the host unreachable.
+	ErrRefused = errors.New("camera TLS: nothing answered at the endpoint")
+	// ErrTimeout: the connection or the handshake did not finish in time.
+	ErrTimeout = errors.New("camera TLS: the peer did not answer in time")
+	// ErrHandshake: a connection was made but no usable TLS handshake.
+	ErrHandshake = errors.New("camera TLS: the handshake failed")
+)
+
+// observationFailure is ErrObservation with the kind of a failed dial or
+// handshake, told from its types before the cause is dropped.
+func observationFailure(err error) error {
+	var op *net.OpError
+	var ne net.Error
+	switch {
+	case errors.Is(err, syscall.ECONNREFUSED), errors.Is(err, syscall.EHOSTUNREACH), errors.Is(err, syscall.ENETUNREACH):
+		return errors.Join(ErrObservation, ErrRefused)
+	case errors.As(err, &ne) && ne.Timeout():
+		return errors.Join(ErrObservation, ErrTimeout)
+	case errors.As(err, &op) && op.Op == "dial":
+		return errors.Join(ErrObservation, ErrRefused)
+	}
+	return errors.Join(ErrObservation, ErrHandshake)
+}
 
 // Observe performs only a bounded TLS handshake with an IP-literal HTTPS
 // origin. No HTTP request, credential, cookie or caller TLS configuration can
@@ -52,11 +80,11 @@ func Observe(ctx context.Context, endpoint string) (string, error) {
 		if ctx.Err() != nil {
 			return "", errors.Join(ErrObservation, ctx.Err())
 		}
-		return "", ErrObservation
+		return "", observationFailure(err)
 	}
 	_ = conn.Close()
 	if pin == "" {
-		return "", ErrObservation
+		return "", errors.Join(ErrObservation, ErrHandshake)
 	}
 	return pin, nil
 }
