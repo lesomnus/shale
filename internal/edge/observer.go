@@ -75,7 +75,7 @@ func (o *jobObserver) Observe(ctx context.Context, d provision.Deployment, bindi
 				}
 				// Execution.Step binds session revocation and the fresh job lease.
 				// The signed live capability may expire sooner than that lease.
-				probe, done := context.WithDeadline(step, live.GetDateExpires().AsTime())
+				probe, done := context.WithDeadline(step, live.GetDateExpired().AsTime())
 				defer done()
 				client := o.client()
 				if client == nil {
@@ -174,7 +174,7 @@ func readyObservation(o *api.CameraWorkerObservation, d provision.Deployment, bi
 		return nil, err
 	}
 	live := o.GetLive()
-	if !o.GetRecordingComplete() || !bytes.Equal(live.GetSourceId(), o.GetWork().GetBinding().GetSource().GetId()) || live.GetCaptureEpoch() != app.GetCaptureEpoch() || live.GetWhepUrl() == "" || live.GetViewToken() == "" || !validObservationTime(live.GetDateExpires()) || !live.GetDateExpires().AsTime().After(now) {
+	if !o.GetRecordingComplete() || !bytes.Equal(live.GetSourceId(), o.GetWork().GetBinding().GetSource().GetId()) || live.GetCaptureEpoch() != app.GetCaptureEpoch() || live.GetWhepUrl() == "" || live.GetViewToken() == "" || !validObservationTime(live.GetDateExpired()) || !live.GetDateExpired().AsTime().After(now) {
 		return nil, provision.ErrNotReady
 	}
 	reported := o.GetProducerStatus().GetDateReported()

@@ -851,3 +851,109 @@ and patched as it is: a version is compared as a read gave it, a page of
 the timeline goes on from the row it ended at, and no lamina, attempt or
 file is looked up by a time with digits a stored one has not, so none is
 missed, recorded twice or uploaded again.
+
+### 32.6 Upgrading to moments named in the past tense
+
+A field that holds a moment is named `date_` and its event in the past
+tense, so that its name does not turn wrong once the moment has passed:
+`date_expired`, not `date_expires`. Shale said both; it now says the
+first everywhere. Numbers and types are as they were.
+
+| was | is | columns (table) | messages |
+| --- | --- | --- | --- |
+| `date_expires` | `date_expired` | `attempt`, `certificateauthority` | `Attempt`, `CertificateAuthority`, `Allocation`, `RelayAssignment`, `SatelliteAssignment`, `SatelliteRouteResponse`, `LaminaExportResponse`, `LiveSource`, `CameraFactoryTLSPlan`, `CameraTransportGrant`, `CameraTransportCandidate` |
+| `date_cert_expires` | `date_cert_expired` | `cameraworker`, `node`, `producer`, `reader`, `relay`, `satellite` | the same entities, `CertificateAuthorityWaiting` |
+| `date_token_expires` | `date_token_expired` | | `TimelineLamina` |
+| `date_ends` | `date_ended` | `delegation` | `Delegation`, `DelegationStartRequest` |
+| `date_probation_ends`, `date_cooldown_ends` | `date_probation_ended`, `date_cooldown_ended` | | `DeviceQuarantine` |
+| `date_lapses` | `date_lapsed` | | `HolderBeginKeyResponse` |
+
+In JSON each is the same word in lowerCamel: `dateExpires` is
+`dateExpired`, `dateCertExpires` `dateCertExpired`, `dateEnds`
+`dateEnded`, and so on, in the generated requests that name them too
+(an entity's `Add` and `Patch`). No old name is kept beside the new one.
+
+**The database is carried in place.** The control plane's migration
+(`db.migrate: true`, or `shale init`) renames each of the nine columns,
+with what it holds, before it looks at the schema: on PostgreSQL one
+short change to the catalog each, on SQLite the table's own definition
+rewritten in place (SQLite 3.25 or later; Shale's driver bundles 3.53).
+Nothing is copied, and the indexes over `attempt.date_expired` and
+`delegation.date_ended` follow their columns. A column a migration left
+both under its old name and, empty, under the new one beside it is
+carried too: the old one's values into the new one where it holds none,
+and the old one dropped, in one transaction. Three columns hold a message whose members
+were renamed, as JSON by name: `device.quarantine` (`dateProbationEnds`,
+`dateCooldownEnds`), `cameradevice.factory_tls` (the plan's
+`dateExpires`) and `cameradevice.transport` (each candidate's
+`dateExpires`, and its grant's). The same migration rewrites those
+members under the new names, with their values, in the rows that hold
+one, a thousand rows to a transaction; a row that holds a member under
+both names keeps the new one.
+
+**Stop every control plane of the build before first**, where there is
+more than one, and start this build's once one of them has migrated. A
+control plane of the build before still running against the migrated
+database fails every statement that names one of the nine tables, since
+it asks for every column by name: an allocation and an attempt's report,
+a host's heartbeat, adoption and certificate renewal, a delegation, and
+anything else that reads those rows. While no control plane answers, a
+deployment rides on what [§12.1](04-write-path.md#121-flow) says of a
+control plane that is away: a producer records on the allocations it
+holds ahead, for `allocation_horizon` (ten minutes by default), and
+uploads straight to the storage nodes, which commit without the control
+plane and keep the `LaminaStored` events until it is back; reads stop
+until it is.
+
+Nothing refuses a control plane of the build before when it writes the
+three columns that hold a message: it goes on writing the old member
+names, and this build reads those rows as without them until its next
+migration carries them. What is lost in that window is a device's
+probation, if a device was released then (it is placed at full weight,
+and a failure does not quarantine it at once,
+[§27](#27-node--device--sink-health-and-quarantine)), and a camera's
+factory TLS plan or transport candidate in flight, which reads as
+expired. A control plane of either build started without `db.migrate`
+against a database of the other refuses to start: a column it names is
+missing.
+
+**Going back to the build before is not a restart.** Its migration would
+add the old columns again, empty, beside the new ones, and it would read
+no end for any certificate, attempt or delegation. Take each column back
+first, with the control planes of this build stopped. The statements are
+the same on PostgreSQL and on SQLite:
+
+```sql
+ALTER TABLE attempt RENAME COLUMN date_expired TO date_expires;
+ALTER TABLE cameraworker RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE certificateauthority RENAME COLUMN date_expired TO date_expires;
+ALTER TABLE delegation RENAME COLUMN date_ended TO date_ends;
+ALTER TABLE node RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE producer RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE reader RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE relay RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE satellite RENAME COLUMN date_cert_expired TO date_cert_expires;
+```
+
+There is no statement for the members of the three columns that hold a
+message, and no build that takes them back: the build before reads a
+member under its new name as absent, so it reads no probation for a
+device and no end for a camera plan or candidate, with the losses above.
+Only payday's `rename.Members` with each name's old and new exchanged
+would carry them back, and no released build makes that call.
+
+**Who sees what.** A caller by binary protobuf sees nothing: producers,
+storage nodes, relays, satellites, readers, camera workers and edges of
+any build, the `shale` command, and another app's Go client built
+against an earlier Shale. The console speaks JSON to the control plane
+that served it, and a page left open across the upgrade shows these
+fields empty until it is reloaded. **A caller by JSON written for the
+build before must change first**, because nothing refuses the old names:
+the control plane drops a member it does not know, as it drops any. A
+`DelegationService/Start` that says `dateEnds` (or `date_ends`) is
+started without it, and the delegation runs to
+`auth.delegation.max_ttl` rather than to the end it asked for; a script
+that reads `dateExpires` out of `lamina export`'s answer
+([mp4-export](mp4-export.md)), a live source's or an attempt's reads no
+value. A request document for the `shale` command that names an old
+field is refused when it is read, and says which.

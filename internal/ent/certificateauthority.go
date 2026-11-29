@@ -35,8 +35,8 @@ type CertificateAuthority struct {
 	State int32 `json:"state,omitempty"`
 	// Fingerprint holds the value of the "fingerprint" field.
 	Fingerprint string `json:"fingerprint,omitempty"`
-	// DateExpires holds the value of the "date_expires" field.
-	DateExpires *time.Time `json:"date_expires,omitempty"`
+	// DateExpired holds the value of the "date_expired" field.
+	DateExpired *time.Time `json:"date_expired,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -61,7 +61,7 @@ func (*CertificateAuthority) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case certificateauthority.FieldAlias, certificateauthority.FieldName, certificateauthority.FieldDesc, certificateauthority.FieldFingerprint:
 			values[i] = new(sql.NullString)
-		case certificateauthority.FieldDateExpires, certificateauthority.FieldDateUpdated, certificateauthority.FieldDateErased, certificateauthority.FieldDateCreated, certificateauthority.FieldDateActive, certificateauthority.FieldDateRetired:
+		case certificateauthority.FieldDateExpired, certificateauthority.FieldDateUpdated, certificateauthority.FieldDateErased, certificateauthority.FieldDateCreated, certificateauthority.FieldDateActive, certificateauthority.FieldDateRetired:
 			values[i] = new(sql.NullTime)
 		case certificateauthority.FieldId:
 			values[i] = new(uuid.UUID)
@@ -136,12 +136,12 @@ func (_m *CertificateAuthority) assignValues(columns []string, values []any) err
 			} else if value.Valid {
 				_m.Fingerprint = value.String
 			}
-		case certificateauthority.FieldDateExpires:
+		case certificateauthority.FieldDateExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_expired", values[i])
 			} else if value.Valid {
-				_m.DateExpires = new(time.Time)
-				*_m.DateExpires = value.Time
+				_m.DateExpired = new(time.Time)
+				*_m.DateExpired = value.Time
 			}
 		case certificateauthority.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -236,8 +236,8 @@ func (_m *CertificateAuthority) String() string {
 	builder.WriteString("fingerprint=")
 	builder.WriteString(_m.Fingerprint)
 	builder.WriteString(", ")
-	if v := _m.DateExpires; v != nil {
-		builder.WriteString("date_expires=")
+	if v := _m.DateExpired; v != nil {
+		builder.WriteString("date_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

@@ -76,3 +76,27 @@ func TestConcurrentMigrationOnPostgreSQL(t *testing.T) {
 		require.Equal(t, 1, n)
 	}
 }
+
+// TestMigrateCarriesRenamedColumnsOnPostgreSQL is TestMigrateCarriesRenamedColumns,
+// TestMigrateCarriesRenamedMembers and TestMigrateOfThisBuildIsAsItWas on
+// PostgreSQL. Run with
+// SHALE_E2E_DB_DSN; the database is emptied first.
+func TestMigrateCarriesRenamedColumnsOnPostgreSQL(t *testing.T) {
+	dsn := os.Getenv("SHALE_E2E_DB_DSN")
+	if dsn == "" {
+		t.Skip("SHALE_E2E_DB_DSN names no PostgreSQL database")
+	}
+	ctx := context.Background()
+	s := pgServer(t, ctx, dsn)
+	reset := func() {
+		_, err := s.Db.ExecContext(ctx, "drop schema public cascade; create schema public")
+		require.NoError(t, err)
+	}
+
+	reset()
+	requireMigrateCarriesRenamedColumns(t, ctx, s, pgDb)
+	reset()
+	requireMigrateCarriesRenamedMembers(t, ctx, s, pgDb)
+	reset()
+	requireMigrateIsAsItWas(t, ctx, s, pgDb)
+}

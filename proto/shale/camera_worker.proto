@@ -32,7 +32,7 @@ message CameraWorker {
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true default: ""}];
   google.protobuf.Timestamp date_adopted = 16 [(orm.field) = {nullable: true}];
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   string version = 19;
   // Full SHA-256 SPKI fingerprint approved by Adopt, independent of a new Join.
   string approved_key_fingerprint = 20;

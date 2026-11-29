@@ -142,16 +142,16 @@ func (_c *CameraWorkerCreate) SetNillableDateSeen(v *time.Time) *CameraWorkerCre
 	return _c
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_c *CameraWorkerCreate) SetDateCertExpires(v time.Time) *CameraWorkerCreate {
-	_c.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_c *CameraWorkerCreate) SetDateCertExpired(v time.Time) *CameraWorkerCreate {
+	_c.mutation.SetDateCertExpired(v)
 	return _c
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_c *CameraWorkerCreate) SetNillableDateCertExpires(v *time.Time) *CameraWorkerCreate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_c *CameraWorkerCreate) SetNillableDateCertExpired(v *time.Time) *CameraWorkerCreate {
 	if v != nil {
-		_c.SetDateCertExpires(*v)
+		_c.SetDateCertExpired(*v)
 	}
 	return _c
 }
@@ -439,9 +439,9 @@ func (_c *CameraWorkerCreate) createSpec() (*CameraWorker, *sqlgraph.CreateSpec,
 		_spec.SetField(cameraworker.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
-	if value, ok := _c.mutation.DateCertExpires(); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpires, field.TypeTime, value)
-		_node.DateCertExpires = &value
+	if value, ok := _c.mutation.DateCertExpired(); ok {
+		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, value)
+		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Version(); ok {
 		_spec.SetField(cameraworker.FieldVersion, field.TypeString, value)

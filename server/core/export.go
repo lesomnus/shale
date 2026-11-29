@@ -135,7 +135,7 @@ func (s coreLamina) Export(ctx context.Context, req *api.LaminaExportRequest) (*
 	q.Set("token", signed)
 	u.RawQuery = q.Encode()
 
-	return api.LaminaExportResponse_builder{Url: u.String(), DateExpires: claims.Exp}.Build(), nil
+	return api.LaminaExportResponse_builder{Url: u.String(), DateExpired: claims.Exp}.Build(), nil
 }
 
 // Export uses the existing delegated recording permission and bounds. A

@@ -2211,7 +2211,7 @@ func (b0 HolderBeginKeyRequest_builder) Build() *HolderBeginKeyRequest {
 // `token`.
 //
 // Where roster is elsewhere `token` is empty, and `approve_at`,
-// `user_code`, `handle`, `interval` and `date_lapses` are said: the
+// `user_code`, `handle`, `interval` and `date_lapsed` are said: the
 // caller's browser goes to `approve_at` to say yes, and PollKey is asked
 // with `handle` every `interval` until it answers otherwise than pending.
 //
@@ -2223,7 +2223,7 @@ type HolderBeginKeyResponse struct {
 	xxx_hidden_UserCode   string                 `protobuf:"bytes,2,opt,name=user_code,json=userCode"`
 	xxx_hidden_Handle     string                 `protobuf:"bytes,3,opt,name=handle"`
 	xxx_hidden_Interval   *durationpb.Duration   `protobuf:"bytes,4,opt,name=interval"`
-	xxx_hidden_DateLapses *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_lapses,json=dateLapses"`
+	xxx_hidden_DateLapsed *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_lapsed,json=dateLapsed"`
 	xxx_hidden_Token      string                 `protobuf:"bytes,6,opt,name=token"`
 	xxx_hidden_Key        *HolderKey             `protobuf:"bytes,7,opt,name=key"`
 	unknownFields         protoimpl.UnknownFields
@@ -2283,9 +2283,9 @@ func (x *HolderBeginKeyResponse) GetInterval() *durationpb.Duration {
 	return nil
 }
 
-func (x *HolderBeginKeyResponse) GetDateLapses() *timestamppb.Timestamp {
+func (x *HolderBeginKeyResponse) GetDateLapsed() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateLapses
+		return x.xxx_hidden_DateLapsed
 	}
 	return nil
 }
@@ -2320,8 +2320,8 @@ func (x *HolderBeginKeyResponse) SetInterval(v *durationpb.Duration) {
 	x.xxx_hidden_Interval = v
 }
 
-func (x *HolderBeginKeyResponse) SetDateLapses(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateLapses = v
+func (x *HolderBeginKeyResponse) SetDateLapsed(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateLapsed = v
 }
 
 func (x *HolderBeginKeyResponse) SetToken(v string) {
@@ -2339,11 +2339,11 @@ func (x *HolderBeginKeyResponse) HasInterval() bool {
 	return x.xxx_hidden_Interval != nil
 }
 
-func (x *HolderBeginKeyResponse) HasDateLapses() bool {
+func (x *HolderBeginKeyResponse) HasDateLapsed() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateLapses != nil
+	return x.xxx_hidden_DateLapsed != nil
 }
 
 func (x *HolderBeginKeyResponse) HasKey() bool {
@@ -2357,8 +2357,8 @@ func (x *HolderBeginKeyResponse) ClearInterval() {
 	x.xxx_hidden_Interval = nil
 }
 
-func (x *HolderBeginKeyResponse) ClearDateLapses() {
-	x.xxx_hidden_DateLapses = nil
+func (x *HolderBeginKeyResponse) ClearDateLapsed() {
+	x.xxx_hidden_DateLapsed = nil
 }
 
 func (x *HolderBeginKeyResponse) ClearKey() {
@@ -2379,7 +2379,7 @@ type HolderBeginKeyResponse_builder struct {
 	// How long to wait between two PollKey.
 	Interval *durationpb.Duration
 	// When the code lapses unless somebody said yes.
-	DateLapses *timestamppb.Timestamp
+	DateLapsed *timestamppb.Timestamp
 	// The key's token, this once; only where roster runs in this process.
 	Token string
 	// The key, as roster holds it; only beside `token`.
@@ -2394,7 +2394,7 @@ func (b0 HolderBeginKeyResponse_builder) Build() *HolderBeginKeyResponse {
 	x.xxx_hidden_UserCode = b.UserCode
 	x.xxx_hidden_Handle = b.Handle
 	x.xxx_hidden_Interval = b.Interval
-	x.xxx_hidden_DateLapses = b.DateLapses
+	x.xxx_hidden_DateLapsed = b.DateLapsed
 	x.xxx_hidden_Token = b.Token
 	x.xxx_hidden_Key = b.Key
 	return m0
@@ -3189,8 +3189,8 @@ const file_shale_payday_holder_svc_g_proto_rawDesc = "" +
 	"\tuser_code\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\buserCode\x12\x1d\n" +
 	"\x06handle\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06handle\x125\n" +
 	"\binterval\x18\x04 \x01(\v2\x19.google.protobuf.DurationR\binterval\x12;\n" +
-	"\vdate_lapses\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"dateLapses\x12\x1b\n" +
+	"\vdate_lapsed\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
+	"dateLapsed\x12\x1b\n" +
 	"\x05token\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05token\x12\"\n" +
 	"\x03key\x18\a \x01(\v2\x10.shale.HolderKeyR\x03key\"\xab\x02\n" +
 	"\tHolderKey\x12\x15\n" +
@@ -3304,7 +3304,7 @@ var file_shale_payday_holder_svc_g_proto_depIdxs = []int32{
 	3,  // 20: shale.HolderIssuePasswordRequest.ref:type_name -> shale.HolderRef
 	29, // 21: shale.HolderBeginKeyRequest.date_expired:type_name -> google.protobuf.Timestamp
 	32, // 22: shale.HolderBeginKeyResponse.interval:type_name -> google.protobuf.Duration
-	29, // 23: shale.HolderBeginKeyResponse.date_lapses:type_name -> google.protobuf.Timestamp
+	29, // 23: shale.HolderBeginKeyResponse.date_lapsed:type_name -> google.protobuf.Timestamp
 	18, // 24: shale.HolderBeginKeyResponse.key:type_name -> shale.HolderKey
 	29, // 25: shale.HolderKey.date_expired:type_name -> google.protobuf.Timestamp
 	29, // 26: shale.HolderKey.date_used:type_name -> google.protobuf.Timestamp

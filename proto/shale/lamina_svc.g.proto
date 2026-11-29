@@ -440,7 +440,7 @@ message TimelineLamina {
   // clients that set headers.
   string url = 11 [features.field_presence = IMPLICIT];
   string token = 12 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_token_expires = 13;
+  google.protobuf.Timestamp date_token_expired = 13;
 }
 
 // ReadState is what a reader is told about a lamina (§19).
@@ -482,7 +482,7 @@ message LaminaExportResponse {
   // to the tenant HTTP listener; public deployments may configure an
   // absolute URL. Expiry gates admission, not an already-running job.
   string url = 1 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_expires = 2;
+  google.protobuf.Timestamp date_expired = 2;
 }
 
 message AttemptAddRequest {
@@ -495,7 +495,7 @@ message AttemptAddRequest {
   AttemptState state = 11 [features.field_presence = IMPLICIT];
   string failure_reason = 12 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_created = 15;
-  google.protobuf.Timestamp date_expires = 16;
+  google.protobuf.Timestamp date_expired = 16;
   google.protobuf.Timestamp date_finished = 17;
   int32 rank = 18 [features.field_presence = IMPLICIT];
 }
@@ -516,7 +516,7 @@ message AttemptSelect {
   bool failure_reason = 12;
   bool date_updated = 13;
   bool date_created = 15;
-  bool date_expires = 16;
+  bool date_expired = 16;
   bool date_finished = 17;
   bool rank = 18;
 }
@@ -539,7 +539,7 @@ message AttemptPatchRequest {
   // refused rather than assumed, because an unset field cannot be told
   // apart from a caller who never considered locking at all.
   bool date_updated_force = 27;
-  google.protobuf.Timestamp date_expires = 32;
+  google.protobuf.Timestamp date_expired = 32;
   google.protobuf.Timestamp date_finished = 34;
   // Clear date_finished instead of writing it.
   // It takes a field of its own because an unset value already means

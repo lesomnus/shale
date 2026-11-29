@@ -139,8 +139,8 @@ func (st CertificateAuthorityServiceServer) create(ctx context.Context, req *api
 	}
 	q.SetState(int32(req.GetState()))
 	q.SetFingerprint(req.GetFingerprint())
-	if req.HasDateExpires() {
-		q.SetDateExpires(written(req.GetDateExpires().AsTime()))
+	if req.HasDateExpired() {
+		q.SetDateExpired(written(req.GetDateExpired().AsTime()))
 	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
@@ -311,8 +311,8 @@ func CertificateAuthoritySelectedFields(m *api.CertificateAuthoritySelect) []str
 	if m.GetFingerprint() {
 		vs = append(vs, certificateauthority.FieldFingerprint)
 	}
-	if m.GetDateExpires() {
-		vs = append(vs, certificateauthority.FieldDateExpires)
+	if m.GetDateExpired() {
+		vs = append(vs, certificateauthority.FieldDateExpired)
 	}
 	if m.GetDateUpdated() {
 		vs = append(vs, certificateauthority.FieldDateUpdated)
@@ -404,7 +404,7 @@ func CertificateAuthorityGetKey(ctx context.Context, db *ent.Client, ref *api.Ce
 var certificateAuthorityOrmEntity = ormpatch.MustEntityOf(api.File_shale_certificate_authority_proto, "CertificateAuthority")
 
 var certificateAuthorityPatchColumns = entpatch.Columns{
-	1: certificateauthority.FieldId, 4: certificateauthority.FieldAlias, 5: certificateauthority.FieldName, 6: certificateauthority.FieldDesc, 7: certificateauthority.FieldLabels, 8: certificateauthority.FieldCertificate, 9: certificateauthority.FieldPrivateKey, 10: certificateauthority.FieldState, 11: certificateauthority.FieldFingerprint, 12: certificateauthority.FieldDateExpires, 13: certificateauthority.FieldDateUpdated, 14: certificateauthority.FieldDateErased, 15: certificateauthority.FieldDateCreated, 16: certificateauthority.FieldDateActive, 17: certificateauthority.FieldDateRetired}
+	1: certificateauthority.FieldId, 4: certificateauthority.FieldAlias, 5: certificateauthority.FieldName, 6: certificateauthority.FieldDesc, 7: certificateauthority.FieldLabels, 8: certificateauthority.FieldCertificate, 9: certificateauthority.FieldPrivateKey, 10: certificateauthority.FieldState, 11: certificateauthority.FieldFingerprint, 12: certificateauthority.FieldDateExpired, 13: certificateauthority.FieldDateUpdated, 14: certificateauthority.FieldDateErased, 15: certificateauthority.FieldDateCreated, 16: certificateauthority.FieldDateActive, 17: certificateauthority.FieldDateRetired}
 
 func (s CertificateAuthorityServiceServer) apply(ctx context.Context, ref *api.CertificateAuthorityRef, doc *patchpb.Patch, by string) (*api.CertificateAuthority, error) {
 	plan := &ormpatch.Plan{Entity: certificateAuthorityOrmEntity}

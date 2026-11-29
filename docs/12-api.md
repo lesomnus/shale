@@ -201,7 +201,7 @@ Reader           hardware_id, hostname, state, certificate serial,
                  date_adopted, date_seen; sites through SiteMember
 Delegation       holder (the person), app (its holder at roster), client_id,
                  secret_hash, live, recordings, sets, sources,
-                 recordings_from/to, date_ends, date_revoked, date_used
+                 recordings_from/to, date_ended, date_revoked, date_used
                  (§33.8)
 Reach            name, holder (its person), cameras (sites, sources): a
                  person's own list of cameras, which a key may carry
@@ -359,7 +359,7 @@ service ReaderService {
 ```proto
 service DelegationService {
   // The person's access token for Shale's API and the app's exchange
-  // token, bound; answers a handle, until date_ends.
+  // token, bound; answers a handle, until date_ended.
   rpc Start(DelegationStartRequest) returns (DelegationStartResponse);
   // SetService.Live or SourceService.Live for the person, within the
   // handle; asking again is the renewal.

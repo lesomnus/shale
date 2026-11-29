@@ -57,7 +57,7 @@ message CertificateAuthorityAddRequest {
   bytes private_key = 9;
   CertificateAuthorityState state = 10 [features.field_presence = IMPLICIT];
   string fingerprint = 11 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_expires = 12;
+  google.protobuf.Timestamp date_expired = 12;
   google.protobuf.Timestamp date_created = 15;
   google.protobuf.Timestamp date_active = 16;
   google.protobuf.Timestamp date_retired = 17;
@@ -85,7 +85,7 @@ message CertificateAuthoritySelect {
   bool private_key = 9;
   bool state = 10;
   bool fingerprint = 11;
-  bool date_expires = 12;
+  bool date_expired = 12;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -103,12 +103,12 @@ message CertificateAuthorityPatchRequest {
   bytes private_key = 18;
   CertificateAuthorityState state = 20;
   string fingerprint = 22;
-  google.protobuf.Timestamp date_expires = 24;
-  // Clear date_expires instead of writing it.
+  google.protobuf.Timestamp date_expired = 24;
+  // Clear date_expired instead of writing it.
   // It takes a field of its own because an unset value already means
   // "leave it alone", so no value could have meant NULL. It wins
-  // outright: setting both this and date_expires clears.
-  bool date_expires_null = 25;
+  // outright: setting both this and date_expired clears.
+  bool date_expired_null = 25;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.
@@ -300,5 +300,5 @@ message CertificateAuthorityWaiting {
   google.protobuf.Timestamp date_seen = 7;
   // It is waited for until then, when its certificate expires and it has
   // to be adopted again anyway.
-  google.protobuf.Timestamp date_cert_expires = 8;
+  google.protobuf.Timestamp date_cert_expired = 8;
 }

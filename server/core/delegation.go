@@ -395,9 +395,9 @@ func (s coreDelegation) Start(ctx context.Context, req *api.DelegationStartReque
 
 	now := s.d.now()
 	ends := now.Add(s.d.DelegationConfig.maxTtl())
-	if t := req.GetDateEnds(); t != nil {
+	if t := req.GetDateEnded(); t != nil {
 		if !t.AsTime().After(now) {
-			return nil, invalid("date_ends", "must be in the future")
+			return nil, invalid("date_ended", "must be in the future")
 		}
 		if t.AsTime().Before(ends) {
 			ends = t.AsTime()
@@ -421,7 +421,7 @@ func (s coreDelegation) Start(ctx context.Context, req *api.DelegationStartReque
 		Sources:        sources,
 		RecordingsFrom: req.GetRecordingsFrom(),
 		RecordingsTo:   req.GetRecordingsTo(),
-		DateEnds:       timestamppb.New(ends),
+		DateEnded:      timestamppb.New(ends),
 	}.Build())
 	if err != nil {
 		return nil, err
@@ -473,7 +473,7 @@ func (s coreDelegation) use(ctx context.Context, handle, method string) (*ent.De
 	switch {
 	case row.DateRevoked != nil:
 		return nil, nil, nil, status.Error(codes.PermissionDenied, "this delegation was ended; start another")
-	case !now.Before(row.DateEnds):
+	case !now.Before(row.DateEnded):
 		return nil, nil, nil, status.Error(codes.PermissionDenied, "this delegation has run its time; start another")
 	}
 	tenant := pdid.Id(row.TenantId)
@@ -512,7 +512,7 @@ func (s coreDelegation) use(ctx context.Context, handle, method string) (*ent.De
 	if err != nil {
 		return nil, nil, nil, err
 	}
-	pc = context.WithValue(pc, delegatedKey{}, delegated{app: app, ttl: s.d.DelegationConfig.tokenTtl(), ends: row.DateEnds})
+	pc = context.WithValue(pc, delegatedKey{}, delegated{app: app, ttl: s.d.DelegationConfig.tokenTtl(), ends: row.DateEnded})
 	s.touch(ctx, row, holder, now)
 
 	return row, holder, pc, nil
@@ -848,7 +848,7 @@ func (s Core) revoke(ctx context.Context, id, holder, tenant uuid.UUID, why stri
 func (s Core) Unstanding(ctx context.Context, holder pdid.Id, since time.Time, why string) (int, error) {
 	rows, err := s.d.Ent.Delegation.Query().Where(
 		delegation.HolderIdEQ(holder.Uuid()), delegation.DateRevokedIsNil(), delegation.DateErasedIsNil(),
-		delegation.DateCreatedLTE(since), delegation.DateEndsGT(s.d.now()),
+		delegation.DateCreatedLTE(since), delegation.DateEndedGT(s.d.now()),
 	).All(ctx)
 	if err != nil {
 		return 0, err

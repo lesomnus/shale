@@ -39,7 +39,7 @@ func (e *Delegation) Proto() *api.Delegation {
 	if e.RecordingsTo != nil {
 		x.SetRecordingsTo(timestamppb.New(*e.RecordingsTo))
 	}
-	x.SetDateEnds(timestamppb.New(e.DateEnds))
+	x.SetDateEnded(timestamppb.New(e.DateEnded))
 	if e.DateRevoked != nil {
 		x.SetDateRevoked(timestamppb.New(*e.DateRevoked))
 	}

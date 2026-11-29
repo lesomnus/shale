@@ -234,23 +234,23 @@ func (_u *SatelliteUpdate) ClearDateSeen() *SatelliteUpdate {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *SatelliteUpdate) SetDateCertExpires(v time.Time) *SatelliteUpdate {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *SatelliteUpdate) SetDateCertExpired(v time.Time) *SatelliteUpdate {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *SatelliteUpdate) SetNillableDateCertExpires(v *time.Time) *SatelliteUpdate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *SatelliteUpdate) SetNillableDateCertExpired(v *time.Time) *SatelliteUpdate {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *SatelliteUpdate) ClearDateCertExpires() *SatelliteUpdate {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *SatelliteUpdate) ClearDateCertExpired() *SatelliteUpdate {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -497,14 +497,14 @@ func (_u *SatelliteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(satellite.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(satellite.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpires); ok {
-		_spec.SetField(satellite.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpired); ok {
+		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(satellite.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(satellite.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := satellite.ValueScanner.Interfaces.Value(value)
@@ -800,23 +800,23 @@ func (_u *SatelliteUpdateOne) ClearDateSeen() *SatelliteUpdateOne {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *SatelliteUpdateOne) SetDateCertExpires(v time.Time) *SatelliteUpdateOne {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *SatelliteUpdateOne) SetDateCertExpired(v time.Time) *SatelliteUpdateOne {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *SatelliteUpdateOne) SetNillableDateCertExpires(v *time.Time) *SatelliteUpdateOne {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *SatelliteUpdateOne) SetNillableDateCertExpired(v *time.Time) *SatelliteUpdateOne {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *SatelliteUpdateOne) ClearDateCertExpires() *SatelliteUpdateOne {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *SatelliteUpdateOne) ClearDateCertExpired() *SatelliteUpdateOne {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -1093,14 +1093,14 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(satellite.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(satellite.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpires); ok {
-		_spec.SetField(satellite.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpired); ok {
+		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(satellite.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(satellite.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := satellite.ValueScanner.Interfaces.Value(value)

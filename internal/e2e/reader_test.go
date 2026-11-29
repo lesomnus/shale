@@ -315,7 +315,7 @@ func TestReaderAgentLifecycle(t *testing.T) {
 	// The CP asks for renewal: its row says the certificate is two thirds
 	// through its life.
 	now := time.Now()
-	_, err = s.Deps.Ent.Reader.UpdateOneId(id.Uuid()).SetDateAdopted(now.Add(-89 * 24 * time.Hour)).SetDateCertExpires(now.Add(24 * time.Hour)).Save(ctx)
+	_, err = s.Deps.Ent.Reader.UpdateOneId(id.Uuid()).SetDateAdopted(now.Add(-89 * 24 * time.Hour)).SetDateCertExpired(now.Add(24 * time.Hour)).Save(ctx)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		row = readerRow(t, s)
@@ -440,7 +440,7 @@ func TestReaderAgentExpiredCertificate(t *testing.T) {
 	expired, err := s.CA.IssueHost(csr, id, pki.Names{}, time.Now().Add(-pki.HostLifetime-time.Hour))
 	require.NoError(t, err)
 	require.NoError(t, agent.store().SetCert(pki.EncodeCerts(expired), s.CA.Bundle()))
-	_, err = s.Deps.Ent.Reader.UpdateOneId(id.Uuid()).SetCertSerial(pki.Serial(expired)).SetDateCertExpires(expired.NotAfter).Save(ctx)
+	_, err = s.Deps.Ent.Reader.UpdateOneId(id.Uuid()).SetCertSerial(pki.Serial(expired)).SetDateCertExpired(expired.NotAfter).Save(ctx)
 	require.NoError(t, err)
 	_, err = api.NewSourceServiceClient(agent.conn(cp)).List(ctx, api.SourceListRequest_builder{}.Build())
 	require.Error(t, err, "the CP's TLS refuses an expired certificate")

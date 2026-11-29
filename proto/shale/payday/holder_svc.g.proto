@@ -272,7 +272,7 @@ message HolderBeginKeyRequest {
 // `token`.
 //
 // Where roster is elsewhere `token` is empty, and `approve_at`,
-// `user_code`, `handle`, `interval` and `date_lapses` are said: the
+// `user_code`, `handle`, `interval` and `date_lapsed` are said: the
 // caller's browser goes to `approve_at` to say yes, and PollKey is asked
 // with `handle` every `interval` until it answers otherwise than pending.
 //
@@ -290,7 +290,7 @@ message HolderBeginKeyResponse {
   // How long to wait between two PollKey.
   google.protobuf.Duration interval = 4;
   // When the code lapses unless somebody said yes.
-  google.protobuf.Timestamp date_lapses = 5;
+  google.protobuf.Timestamp date_lapsed = 5;
 
   // The key's token, this once; only where roster runs in this process.
   string token = 6 [features.field_presence = IMPLICIT];

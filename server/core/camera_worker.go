@@ -73,7 +73,7 @@ func (s Core) cameraWorkerActor(ctx context.Context) (*api.CameraWorker, error) 
 	if current.GetState() != api.HostState_HOST_STATE_ADOPTED || current.GetCertSerial() == "" || current.GetCertSerial() != prior.GetCertSerial() || !bytes.Equal(current.GetTenant().GetId(), f.Tenant.Bytes()) {
 		return nil, denied("camera worker", "worker adoption or certificate was revoked")
 	}
-	if current.GetDateCertExpires() == nil || !current.GetDateCertExpires().AsTime().After(s.d.now()) {
+	if current.GetDateCertExpired() == nil || !current.GetDateCertExpired().AsTime().After(s.d.now()) {
 		return nil, denied("camera worker", "worker certificate expired; use public same-key bootstrap")
 	}
 	return current, nil
@@ -120,7 +120,7 @@ func (s coreCameraWorker) Adopt(ctx context.Context, r *api.CameraWorkerAdoptReq
 		}
 		rec.SetCertificate(cert)
 		rec.SetRejoin(false)
-		patch := api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: w.GetId()}.Build(), State: z.Ptr(api.HostState_HOST_STATE_ADOPTED), Join: rec, CertSerial: z.Ptr(serial), DateAdopted: timestamppb.New(s.d.now()), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpires: timestamppb.New(exp), DateUpdated: w.GetDateUpdated(), ApprovedKeyFingerprint: z.Ptr(key), Certificate: cert}
+		patch := api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: w.GetId()}.Build(), State: z.Ptr(api.HostState_HOST_STATE_ADOPTED), Join: rec, CertSerial: z.Ptr(serial), DateAdopted: timestamppb.New(s.d.now()), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpired: timestamppb.New(exp), DateUpdated: w.GetDateUpdated(), ApprovedKeyFingerprint: z.Ptr(key), Certificate: cert}
 		if site != nil {
 			patch.Site = site
 		} else {
@@ -157,7 +157,7 @@ func (s coreCameraWorker) Heartbeat(ctx context.Context, r *api.CameraWorkerHear
 	if err != nil {
 		return nil, err
 	}
-	renew := w.GetDateCertExpires() != nil && now.After(renewAt(w.GetDateCertIssued(), w.GetDateCertExpires()))
+	renew := w.GetDateCertExpired() != nil && now.After(renewAt(w.GetDateCertIssued(), w.GetDateCertExpired()))
 	// The CA set asks too (§33.5): another bundle, or a certificate from the
 	// CA a rollover replaces.
 	renew = renew || s.renewForCa(ctx, r.GetCaHash(), w.GetCertificate())
@@ -356,7 +356,7 @@ func (s coreCameraWorker) RenewCertificate(ctx context.Context, req *api.CameraW
 			return err
 		}
 		rec.SetCertificate(cert)
-		if _, err = own.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: r.GetId()}.Build(), Join: rec, Certificate: cert, CertSerial: z.Ptr(serial), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpires: timestamppb.New(expiry), DateUpdated: r.GetDateUpdated()}.Build()); err != nil {
+		if _, err = own.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: r.GetId()}.Build(), Join: rec, Certificate: cert, CertSerial: z.Ptr(serial), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpired: timestamppb.New(expiry), DateUpdated: r.GetDateUpdated()}.Build()); err != nil {
 			return err
 		}
 		out = api.CameraWorkerRenewCertificateResponse_builder{Certificate: cert, CaBundle: s.bundle(ctx)}.Build()
@@ -386,14 +386,14 @@ func (s coreCameraWorker) resumeApprovedWorker(ctx context.Context, id pdid.Id, 
 			return denied("worker join", "worker approval changed")
 		}
 		cert := w.GetCertificate()
-		if w.GetDateCertExpires() == nil || !w.GetDateCertExpires().AsTime().After(s.d.now()) {
+		if w.GetDateCertExpired() == nil || !w.GetDateCertExpired().AsTime().After(s.d.now()) {
 			rec := s.joinRecord(hj, from, false)
 			issued, serial, expiry, err := s.issueWorker(ctx, rec, id)
 			if err != nil {
 				return err
 			}
 			rec.SetCertificate(issued)
-			if _, err = own.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: id.Bytes()}.Build(), Join: rec, Certificate: issued, CertSerial: z.Ptr(serial), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpires: timestamppb.New(expiry), DateUpdated: w.GetDateUpdated()}.Build()); err != nil {
+			if _, err = own.CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: id.Bytes()}.Build(), Join: rec, Certificate: issued, CertSerial: z.Ptr(serial), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpired: timestamppb.New(expiry), DateUpdated: w.GetDateUpdated()}.Build()); err != nil {
 				return err
 			}
 			cert = issued

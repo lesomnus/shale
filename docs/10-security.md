@@ -1127,7 +1127,7 @@ portal ─ DelegationService/Exchange {app: @<tenant>/shale} ─▶ roster
        ◀─ rd_…   (about the portal, issued to Shale, 15 min)
 portal ─ DelegationService.Start {access_token, live, recordings, sets,
          sources, recordings_from/to}   authorization: Bearer rd_… ─▶ Shale
-       ◀─ handle, until date_ends
+       ◀─ handle, until date_ended
 portal ─ DelegationService.Catalog {handle, set?, size, after}
          authorization: Bearer rd_… (fresh) ─▶ Shale
        ◀─ the sets the person sees, with their sites and cameras
@@ -1150,7 +1150,7 @@ portal ─ DelegationService.Revoke {handle} ─▶ Shale            (its own si
   whole credential at Shale in the portal's hands.
 - **The handle** is Shale's session of "this app, acting for this person":
   a `Delegation` row, written as the person, and a secret only the portal's
-  server is told. It ends at `date_ends` -- at most `auth.delegation.max_ttl`,
+  server is told. It ends at `date_ended` -- at most `auth.delegation.max_ttl`,
   12 h, and renewing does not move it -- when the portal revokes it, or when
   roster says the person was signed out everywhere, suspended or erased.
 - **Every use asks again.** `Live`, `Timeline`, `Export` and `Catalog`
@@ -1161,7 +1161,7 @@ portal ─ DelegationService.Revoke {handle} ─▶ Shale            (its own si
   before its tokens lapse is the renewal, and an open WHEP session takes the
   fresh token in place ([§39.4](16-relay.md#394-viewers)). Each use is said
   on the row as its last (below), `Catalog`'s as `Timeline`'s, and none
-  moves `date_ends`.
+  moves `date_ended`.
 - **What the person may see, asked by the app.** `Catalog` answers the
   sets the person sees now, each with its site and its cameras: what
   `SetService/List` and `SourceService/List` would answer the person

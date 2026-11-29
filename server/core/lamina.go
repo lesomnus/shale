@@ -271,7 +271,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 			Sink:        api.SinkRef_builder{Id: next.Id.Bytes()}.Build(),
 			Node:        api.NodeRef_builder{Id: next.Node.Bytes()}.Build(),
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-			DateExpires: timestamppb.New(a.now.Add(ttl)),
+			DateExpired: timestamppb.New(a.now.Add(ttl)),
 			Rank:        int32(len(tried)),
 		}.Build())
 
@@ -328,7 +328,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	// Renewal is before the TTL, a new attempt after it (§12.2): an
 	// attempt past its expiry is ABANDONED by the next round of jobs, and
 	// renewing it in between would race that.
-	if exp := at.GetDateExpires(); exp != nil && !exp.AsTime().After(s.d.now()) {
+	if exp := at.GetDateExpired(); exp != nil && !exp.AsTime().After(s.d.now()) {
 		return nil, failed("attempt expired at %s", exp.AsTime().UTC().Format(time.RFC3339))
 	}
 
@@ -376,7 +376,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 			prof = frozen
 		}
 		ttl := s.d.allocationTTL(linkOf(set, a.bounds), prof)
-		if _, err := nx.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{Ref: api.AttemptRef_builder{Id: at.GetId()}.Build(), DateExpires: timestamppb.New(a.now.Add(ttl)), DateUpdated: at.GetDateUpdated()}.Build()); err != nil {
+		if _, err := nx.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{Ref: api.AttemptRef_builder{Id: at.GetId()}.Build(), DateExpired: timestamppb.New(a.now.Add(ttl)), DateUpdated: at.GetDateUpdated()}.Build()); err != nil {
 			return err
 		}
 		v, err := New(nx, s.d).allocateSlot(ctx, nx, a, src, obj.GetDateStarted().AsTime(), pdid.Nil, who, tenant, obj.GetCaptureEpoch(), true)
@@ -922,7 +922,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 			pids = append(pids, id)
 		}
 		open, err := s.ent(ctx).Attempt.Query().
-			Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(now), attempt.HasLaminaWith(lamina.IdIn(uuidsOf(pids, pdid.Id.Uuid)...))).
+			Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(now), attempt.HasLaminaWith(lamina.IdIn(uuidsOf(pids, pdid.Id.Uuid)...))).
 			All(ctx)
 		if err != nil {
 			return nil, err
@@ -1038,7 +1038,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 				return nil, err
 			}
 			to.Token = tok
-			to.DateTokenExpires = claims.Exp
+			to.DateTokenExpired = claims.Exp
 			eps := s.endpoints(r.Edges.Sink.Edges.Node, callerOf(ctx), address)
 			to.Endpoints = eps
 			if len(eps) > 0 {

@@ -234,23 +234,23 @@ func (_u *RelayUpdate) ClearDateSeen() *RelayUpdate {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *RelayUpdate) SetDateCertExpires(v time.Time) *RelayUpdate {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *RelayUpdate) SetDateCertExpired(v time.Time) *RelayUpdate {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *RelayUpdate) SetNillableDateCertExpires(v *time.Time) *RelayUpdate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *RelayUpdate) SetNillableDateCertExpired(v *time.Time) *RelayUpdate {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *RelayUpdate) ClearDateCertExpires() *RelayUpdate {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *RelayUpdate) ClearDateCertExpired() *RelayUpdate {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -511,14 +511,14 @@ func (_u *RelayUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(relay.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(relay.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpires); ok {
-		_spec.SetField(relay.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpired); ok {
+		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(relay.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(relay.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := relay.ValueScanner.Interfaces.Value(value)
@@ -820,23 +820,23 @@ func (_u *RelayUpdateOne) ClearDateSeen() *RelayUpdateOne {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *RelayUpdateOne) SetDateCertExpires(v time.Time) *RelayUpdateOne {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *RelayUpdateOne) SetDateCertExpired(v time.Time) *RelayUpdateOne {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *RelayUpdateOne) SetNillableDateCertExpires(v *time.Time) *RelayUpdateOne {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *RelayUpdateOne) SetNillableDateCertExpired(v *time.Time) *RelayUpdateOne {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *RelayUpdateOne) ClearDateCertExpires() *RelayUpdateOne {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *RelayUpdateOne) ClearDateCertExpired() *RelayUpdateOne {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -1127,14 +1127,14 @@ func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error)
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(relay.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(relay.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpires); ok {
-		_spec.SetField(relay.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpired); ok {
+		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(relay.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(relay.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := relay.ValueScanner.Interfaces.Value(value)

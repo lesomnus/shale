@@ -145,16 +145,16 @@ func (_c *ProducerCreate) SetNillableDateSeen(v *time.Time) *ProducerCreate {
 	return _c
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_c *ProducerCreate) SetDateCertExpires(v time.Time) *ProducerCreate {
-	_c.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_c *ProducerCreate) SetDateCertExpired(v time.Time) *ProducerCreate {
+	_c.mutation.SetDateCertExpired(v)
 	return _c
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_c *ProducerCreate) SetNillableDateCertExpires(v *time.Time) *ProducerCreate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_c *ProducerCreate) SetNillableDateCertExpired(v *time.Time) *ProducerCreate {
 	if v != nil {
-		_c.SetDateCertExpires(*v)
+		_c.SetDateCertExpired(*v)
 	}
 	return _c
 }
@@ -496,9 +496,9 @@ func (_c *ProducerCreate) createSpec() (*Producer, *sqlgraph.CreateSpec, error) 
 		_spec.SetField(producer.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
-	if value, ok := _c.mutation.DateCertExpires(); ok {
-		_spec.SetField(producer.FieldDateCertExpires, field.TypeTime, value)
-		_node.DateCertExpires = &value
+	if value, ok := _c.mutation.DateCertExpired(); ok {
+		_spec.SetField(producer.FieldDateCertExpired, field.TypeTime, value)
+		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Status(); ok {
 		vv, err := producer.ValueScanner.Status.Value(value)

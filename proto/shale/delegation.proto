@@ -63,7 +63,7 @@ message Delegation {
   // When it ends, which renewing does not move; when the app ended it, or
   // Shale did on hearing the person was signed out everywhere, suspended or
   // erased; and when it was last used.
-  google.protobuf.Timestamp date_ends = 21 [(orm.field) = {
+  google.protobuf.Timestamp date_ended = 21 [(orm.field) = {
     immutable: true
     default: ""
   }];
@@ -93,7 +93,7 @@ message Delegation {
         name: "holder"
         refs: [
           {name: "holder", number: 8},
-          {name: "date_ends", number: 21}
+          {name: "date_ended", number: 21}
         ]
       }
     ]

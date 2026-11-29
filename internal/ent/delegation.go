@@ -39,8 +39,8 @@ type Delegation struct {
 	RecordingsFrom *time.Time `json:"recordings_from,omitempty"`
 	// RecordingsTo holds the value of the "recordings_to" field.
 	RecordingsTo *time.Time `json:"recordings_to,omitempty"`
-	// DateEnds holds the value of the "date_ends" field.
-	DateEnds time.Time `json:"date_ends,omitempty"`
+	// DateEnded holds the value of the "date_ended" field.
+	DateEnded time.Time `json:"date_ended,omitempty"`
 	// DateRevoked holds the value of the "date_revoked" field.
 	DateRevoked *time.Time `json:"date_revoked,omitempty"`
 	// DateUsed holds the value of the "date_used" field.
@@ -105,7 +105,7 @@ func (*Delegation) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullBool)
 		case delegation.FieldClientId:
 			values[i] = new(sql.NullString)
-		case delegation.FieldRecordingsFrom, delegation.FieldRecordingsTo, delegation.FieldDateEnds, delegation.FieldDateRevoked, delegation.FieldDateUsed, delegation.FieldDateUpdated, delegation.FieldDateErased, delegation.FieldDateCreated:
+		case delegation.FieldRecordingsFrom, delegation.FieldRecordingsTo, delegation.FieldDateEnded, delegation.FieldDateRevoked, delegation.FieldDateUsed, delegation.FieldDateUpdated, delegation.FieldDateErased, delegation.FieldDateCreated:
 			values[i] = new(sql.NullTime)
 		case delegation.FieldId, delegation.FieldTenantId, delegation.FieldHolderId:
 			values[i] = new(uuid.UUID)
@@ -196,11 +196,11 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 				_m.RecordingsTo = new(time.Time)
 				*_m.RecordingsTo = value.Time
 			}
-		case delegation.FieldDateEnds:
+		case delegation.FieldDateEnded:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_ends", values[i])
+				return fmt.Errorf("unexpected type %T for field date_ended", values[i])
 			} else if value.Valid {
-				_m.DateEnds = value.Time
+				_m.DateEnded = value.Time
 			}
 		case delegation.FieldDateRevoked:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -324,8 +324,8 @@ func (_m *Delegation) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	builder.WriteString("date_ends=")
-	builder.WriteString(_m.DateEnds.Format(time.ANSIC))
+	builder.WriteString("date_ended=")
+	builder.WriteString(_m.DateEnded.Format(time.ANSIC))
 	builder.WriteString(", ")
 	if v := _m.DateRevoked; v != nil {
 		builder.WriteString("date_revoked=")

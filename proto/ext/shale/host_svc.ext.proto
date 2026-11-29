@@ -396,7 +396,7 @@ message SatelliteRouteRequest {
 message SatelliteRouteResponse {
   repeated Endpoint endpoints = 1;
   // Until when the satellite may use these without asking again.
-  google.protobuf.Timestamp date_expires = 2;
+  google.protobuf.Timestamp date_expired = 2;
 }
 
 message SatelliteAssignRequest {

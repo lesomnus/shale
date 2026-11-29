@@ -93,7 +93,7 @@ function Seen(props: { at: Node['dateSeen']; adopted: boolean }): ReactNode {
 	)
 }
 
-function CertExpiry(props: { at: Node['dateCertExpires'] }): ReactNode {
+function CertExpiry(props: { at: Node['dateCertExpired'] }): ReactNode {
 	const now = useNow(60_000)
 	const d = date(props.at)
 	if (d === undefined) return <span className="dim">-</span>
@@ -183,7 +183,7 @@ function ClusterHosts(): ReactNode {
 									<td className="num">{v.status === undefined ? '-' : Number(v.status.indexLaminae).toLocaleString()}</td>
 									<td className="dim">{v.version}</td>
 									<td>
-										<CertExpiry at={v.dateCertExpires} />
+										<CertExpiry at={v.dateCertExpired} />
 									</td>
 								</tr>
 							))}
@@ -227,7 +227,7 @@ function ClusterHosts(): ReactNode {
 										{v.ingestAddress} · {v.whepAddress}
 									</td>
 									<td>
-										<CertExpiry at={v.dateCertExpires} />
+										<CertExpiry at={v.dateCertExpired} />
 									</td>
 								</tr>
 							))}
@@ -459,7 +459,7 @@ function ProducerRow(props: { producer: Producer }): ReactNode {
 			</td>
 			<td className="dim">{v.version}</td>
 			<td>
-				<CertExpiry at={v.dateCertExpires} />
+				<CertExpiry at={v.dateCertExpired} />
 			</td>
 		</tr>
 	)

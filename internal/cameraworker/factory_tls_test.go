@@ -39,7 +39,7 @@ func factoryObservationFixture(t *testing.T) (*Worker, *api.CameraWorkerAssignme
 	n.SetDateUpdated(timestamppb.Now())
 	n.SetActivePolicyId(pdid.New(41).Bytes())
 	d := api.CameraDevice_builder{Id: pdid.New(27).Bytes(), Tenant: n.GetTenant(), Network: n, ObservationRevision: 3, Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{Uri: n.GetSeeds()[0]}.Build()}}.Build()
-	p := api.CameraFactoryTLSPlan_builder{AssignmentId: assigned.GetAssignment().GetId(), AssignmentGeneration: assigned.GetAssignment().GetGeneration(), DeviceId: d.GetId(), ObservationRevision: d.GetObservationRevision(), Policy: api.CameraRevisionReference_builder{Id: cameraID(n.GetActivePolicyId()), Revision: "1"}.Build(), Bootstrap: api.CameraBootstrapProfile_builder{CompatibilityProfile: tplink.ProfileC420Known, WebScheme: "https", WebPort: 443}.Build(), Endpoint: "https://192.168.250.10:443", DateIssued: timestamppb.Now(), DateExpires: timestamppb.New(time.Now().Add(time.Minute)), NetworkVersion: n.GetDateUpdated(), OperationKey: "public-plan-1"}.Build()
+	p := api.CameraFactoryTLSPlan_builder{AssignmentId: assigned.GetAssignment().GetId(), AssignmentGeneration: assigned.GetAssignment().GetGeneration(), DeviceId: d.GetId(), ObservationRevision: d.GetObservationRevision(), Policy: api.CameraRevisionReference_builder{Id: cameraID(n.GetActivePolicyId()), Revision: "1"}.Build(), Bootstrap: api.CameraBootstrapProfile_builder{CompatibilityProfile: tplink.ProfileC420Known, WebScheme: "https", WebPort: 443}.Build(), Endpoint: "https://192.168.250.10:443", DateIssued: timestamppb.Now(), DateExpired: timestamppb.New(time.Now().Add(time.Minute)), NetworkVersion: n.GetDateUpdated(), OperationKey: "public-plan-1"}.Build()
 	d.SetFactoryTls(api.CameraFactoryTLSState_builder{Plan: p}.Build())
 	return w, assigned, api.CameraPolicyObserveResponse_builder{Code: "factory_tls_required", Device: d, FactoryTlsPlan: p}.Build()
 }
@@ -73,7 +73,7 @@ func TestFactoryTLSWorkerRequiresFreshAssignmentBeforeAnyLANIO(t *testing.T) {
 			o.GetFactoryTlsPlan().SetEndpoint("https://192.168.250.11:443")
 		},
 		func(a *api.CameraWorkerAssignment, o *api.CameraPolicyObserveResponse) {
-			o.GetFactoryTlsPlan().SetDateExpires(timestamppb.New(time.Now().Add(-time.Second)))
+			o.GetFactoryTlsPlan().SetDateExpired(timestamppb.New(time.Now().Add(-time.Second)))
 		},
 		func(a *api.CameraWorkerAssignment, o *api.CameraPolicyObserveResponse) {
 			o.GetDevice().SetObservationRevision(4)
@@ -124,7 +124,7 @@ func TestFactoryTLSWorkerCommitsOnlyRequiredAnonymousFactoryEvidence(t *testing.
 func TestFactoryTLSWorkerProbeDeadlineCannotOutlivePlan(t *testing.T) {
 	w, a, o := factoryObservationFixture(t)
 	expires := time.Now().Add(5 * time.Second)
-	o.GetFactoryTlsPlan().SetDateExpires(timestamppb.New(expires))
+	o.GetFactoryTlsPlan().SetDateExpired(timestamppb.New(expires))
 	workers := discoveryWorkerClient{poll: func(context.Context, *api.CameraWorkerPollRequest) (*api.CameraWorkerPollResponse, error) {
 		return api.CameraWorkerPollResponse_builder{Assignments: []*api.CameraWorkerAssignment{a}}.Build(), nil
 	}}

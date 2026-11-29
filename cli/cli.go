@@ -132,12 +132,17 @@ func applyClientFlags(c *cmd.Config) xli.Handler {
 
 // Migrate brings the database into the shape this app's schema says.
 //
-// The indexes an earlier build stored under other names are taken to the
-// names this one declares first (payday's `rename`). A migration finds an
-// index by its name, and one it does not find it makes again from every
-// row, beside the old one, which it leaves: ent's migration drops no
-// index. Found under its name, an index whose columns changed is made
-// again where it stands.
+// What an earlier build made under other names is taken to the names this
+// one declares first (payday's `rename`): the columns, with what they
+// hold, the members of the messages columns hold, and then the indexes. A
+// migration finds a column by its name, and one it does not find it adds
+// again, empty, beside the old one, which it leaves: ent's migration drops
+// no column. A message a column holds is kept by its members' names, and
+// one under a name this build does not write is read as not there. A
+// migration finds an index by its name too, and one it does not find it
+// makes again from every row, beside the old one, which it leaves: ent's
+// migration drops no index. Found under its name, an index whose columns
+// changed is made again where it stands.
 //
 // Processes sharing one PostgreSQL database take turns (lockMigration): the
 // one that waited finds the schema done and changes nothing.
@@ -147,11 +152,52 @@ func Migrate(ctx context.Context, s *cmd.Server) error {
 		return err
 	}
 	defer unlock()
+	if err := rename.Columns(ctx, s.Db, s.Dialect, slices.Concat(pd.ColumnRenames, renamed)); err != nil {
+		return err
+	}
+	if err := rename.Members(ctx, s.Db, s.Dialect, renamedMembers); err != nil {
+		return err
+	}
 	if err := rename.Indexes(ctx, s.Db, s.Dialect, slices.Concat(pd.IndexRenames, moved)); err != nil {
 		return err
 	}
 
 	return entmigrate.NewSchema(s.Drv).Create(ctx)
+}
+
+// renamed are the columns of the moments #358 named for their event in the
+// past tense (payday's docs/guide/schema.md, "A field that holds a
+// moment"), under the names an earlier build made them by. Without them
+// each would be added again, empty, beside the old one, and every
+// certificate, attempt and delegation an earlier build wrote would read as
+// having no end; on SQLite the two whose index names them would have their
+// tables made again without the old column, and what it held would be
+// gone. docs/09-operations.md §32.6 gives the statements that take them
+// back, and a test holds the page to this list.
+var renamed = []rename.Column{
+	{Table: "attempt", From: "date_expires", To: "date_expired"},
+	{Table: "cameraworker", From: "date_cert_expires", To: "date_cert_expired"},
+	{Table: "certificateauthority", From: "date_expires", To: "date_expired"},
+	{Table: "delegation", From: "date_ends", To: "date_ended"},
+	{Table: "node", From: "date_cert_expires", To: "date_cert_expired"},
+	{Table: "producer", From: "date_cert_expires", To: "date_cert_expired"},
+	{Table: "reader", From: "date_cert_expires", To: "date_cert_expired"},
+	{Table: "relay", From: "date_cert_expires", To: "date_cert_expired"},
+	{Table: "satellite", From: "date_cert_expires", To: "date_cert_expired"},
+}
+
+// renamedMembers are the members #358 renamed of the messages three columns
+// hold, as protobuf JSON by name, under the names an earlier build wrote
+// them by. Without them every row written before would read as without
+// them, and nothing would fail: a device's probation would be forgotten,
+// and a camera's factory TLS plan and transport candidates would read as
+// expired. A test holds each path to the column's message.
+var renamedMembers = []rename.Member{
+	{Table: "cameradevice", Column: "factory_tls", Path: []string{"plan"}, From: "dateExpires", To: "dateExpired"},
+	{Table: "cameradevice", Column: "transport", Path: []string{"candidates"}, From: "dateExpires", To: "dateExpired"},
+	{Table: "cameradevice", Column: "transport", Path: []string{"candidates", "grant"}, From: "dateExpires", To: "dateExpired"},
+	{Table: "device", Column: "quarantine", From: "dateCooldownEnds", To: "dateCooldownEnded"},
+	{Table: "device", Column: "quarantine", From: "dateProbationEnds", To: "dateProbationEnded"},
 }
 
 // moved are the indexes whose columns changed after payday a36d5d0, under

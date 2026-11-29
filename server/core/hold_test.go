@@ -504,7 +504,7 @@ func testAbandonKeepsWhatLanded(t *testing.T, f *capFixture) {
 	got, err = f.client.Attempt.Get(ctx, at.Id)
 	require.NoError(t, err)
 	require.Equal(t, int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), got.State)
-	require.True(t, got.DateExpires.After(sweep), "the renewal is kept")
+	require.True(t, got.DateExpired.After(sweep), "the renewal is kept")
 }
 
 // A lamina a producer skipped and a node then stored is COMMITTED, and no

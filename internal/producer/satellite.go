@@ -280,7 +280,7 @@ func (l *SatelliteLink) route(ep *api.Endpoint) (string, bool) {
 	defer l.mu.Unlock()
 	a := l.assignment
 	switch {
-	case a == nil || l.base == "" || (a.GetDateExpires() != nil && now.After(a.GetDateExpires().AsTime())):
+	case a == nil || l.base == "" || (a.GetDateExpired() != nil && now.After(a.GetDateExpired().AsTime())):
 		l.say("no satellite is assigned; uploading directly to the nodes", "")
 		return node, false
 	case l.via == ViaAuto && now.Before(l.paused):
@@ -329,7 +329,7 @@ func (l *SatelliteLink) holder() (string, bool) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	a := l.assignment
-	if a == nil || l.base == "" || (a.GetDateExpires() != nil && now.After(a.GetDateExpires().AsTime())) {
+	if a == nil || l.base == "" || (a.GetDateExpired() != nil && now.After(a.GetDateExpired().AsTime())) {
 		return "", false
 	}
 

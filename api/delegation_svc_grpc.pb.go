@@ -41,7 +41,7 @@ type DelegationServiceClient interface {
 	// Patch updates an existing Delegation
 	Patch(ctx context.Context, in *DelegationPatchRequest, opts ...grpc.CallOption) (*Delegation, error)
 	// Start proves the person and the app together and answers a handle:
-	// what the app renews with from then on, until `date_ends`.
+	// what the app renews with from then on, until `date_ended`.
 	Start(ctx context.Context, in *DelegationStartRequest, opts ...grpc.CallOption) (*DelegationStartResponse, error)
 	// Live is `SetService.Live` or `SourceService.Live` for the person,
 	// within the handle, its tokens naming the app beside the person. Asking
@@ -175,7 +175,7 @@ type DelegationServiceServer interface {
 	// Patch updates an existing Delegation
 	Patch(context.Context, *DelegationPatchRequest) (*Delegation, error)
 	// Start proves the person and the app together and answers a handle:
-	// what the app renews with from then on, until `date_ends`.
+	// what the app renews with from then on, until `date_ended`.
 	Start(context.Context, *DelegationStartRequest) (*DelegationStartResponse, error)
 	// Live is `SetService.Live` or `SourceService.Live` for the person,
 	// within the handle, its tokens naming the app beside the person. Asking

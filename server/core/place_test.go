@@ -197,7 +197,7 @@ func (f *placeFixture) managed(t *testing.T, alias string, stage api.CameraJobSt
 		policy: pdid.New(DomCameraPolicy), assignment: pdid.New(DomCameraAssignment), binding: pdid.New(DomCameraBinding), job: pdid.New(DomCameraJob),
 		credential: pdid.New(DomCameraCredential), version: pdid.New(DomCameraCredentialVersion)}
 	_, err := f.sink.CameraWorker().Add(ctx, api.CameraWorkerAddRequest_builder{Id: m.worker.Bytes(), Tenant: f.tenant, Alias: alias + "-worker", HardwareId: alias + "-worker",
-		State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "serial", DateCertExpires: timestamppb.New(time.Now().Add(time.Hour))}.Build())
+		State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "serial", DateCertExpired: timestamppb.New(time.Now().Add(time.Hour))}.Build())
 	require.NoError(t, err)
 	_, err = f.sink.CameraNetwork().Add(ctx, api.CameraNetworkAddRequest_builder{Id: m.network.Bytes(), Tenant: f.tenant, Alias: alias + "-lan", Cidrs: []string{"10.0.0.0/24"}, Revision: 1}.Build())
 	require.NoError(t, err)

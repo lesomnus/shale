@@ -20,8 +20,8 @@ const (
 	FieldDateUpdated = "date_updated"
 	// FieldDateCreated holds the string denoting the date_created field in the database.
 	FieldDateCreated = "date_created"
-	// FieldDateExpires holds the string denoting the date_expires field in the database.
-	FieldDateExpires = "date_expires"
+	// FieldDateExpired holds the string denoting the date_expired field in the database.
+	FieldDateExpired = "date_expired"
 	// FieldDateFinished holds the string denoting the date_finished field in the database.
 	FieldDateFinished = "date_finished"
 	// FieldRank holds the string denoting the rank field in the database.
@@ -92,7 +92,7 @@ var Columns = []string{
 	FieldFailureReason,
 	FieldDateUpdated,
 	FieldDateCreated,
-	FieldDateExpires,
+	FieldDateExpired,
 	FieldDateFinished,
 	FieldRank,
 	FieldTenantId,
@@ -140,9 +140,9 @@ func ByDateCreated(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateCreated, opts...).ToFunc()
 }
 
-// ByDateExpires orders the results by the date_expires field.
-func ByDateExpires(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDateExpires, opts...).ToFunc()
+// ByDateExpired orders the results by the date_expired field.
+func ByDateExpired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateExpired, opts...).ToFunc()
 }
 
 // ByDateFinished orders the results by the date_finished field.

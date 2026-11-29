@@ -47,7 +47,7 @@ func (Node) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
@@ -118,7 +118,7 @@ func (Relay) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
@@ -185,7 +185,7 @@ func (Satellite) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
@@ -251,7 +251,7 @@ func (Producer) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.Json("status", &api.ProducerStatus{}).ValueScanner(entpb.ValueScanner[*api.ProducerStatus]{}).
@@ -350,7 +350,7 @@ func (Reader) Fields() []ent.Field {
 		field.Time("date_seen").
 			Nillable().
 			Optional(),
-		field.Time("date_cert_expires").
+		field.Time("date_cert_expired").
 			Nillable().
 			Optional(),
 		field.String("version"),

@@ -218,7 +218,7 @@ function MovedCamera(props: { device: CameraDevice }): ReactNode {
 function TransportCandidate(props: { device: CameraDevice; candidate: CameraTransportCandidate }): ReactNode {
 	const c = props.candidate
 	const now = useNow()
-	const expires = date(c.dateExpires)
+	const expires = date(c.dateExpired)
 	const lapsed = c.state === 'pending' && expires !== undefined && expires.getTime() <= now
 	const code = lapsed ? 'expired' : c.code
 	const operator = c.state === 'operator_required' || lapsed

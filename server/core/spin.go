@@ -81,7 +81,7 @@ func (j *Jobs) log() *slog.Logger {
 // left to the next round, a minute on.
 func (j *Jobs) abandonExpired(ctx context.Context, now time.Time) error {
 	expired, err := j.d.Ent.Attempt.Query().
-		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresLT(now)).
+		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredLT(now)).
 		Limit(1000).All(ctx)
 	if err != nil {
 		return err
@@ -112,7 +112,7 @@ func (j *Jobs) abandonExpired(ctx context.Context, now time.Time) error {
 				}
 				break
 			}
-			if a.State != int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED) || !a.DateExpires.Before(now) {
+			if a.State != int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED) || !a.DateExpired.Before(now) {
 				break
 			}
 		}

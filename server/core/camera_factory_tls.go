@@ -144,7 +144,7 @@ func (s Core) cameraPlanFactoryTLS(ctx context.Context, a *api.CameraAssignment,
 		AssignmentId: a.GetId(), AssignmentGeneration: a.GetGeneration(), DeviceId: d.GetId(), ObservationRevision: d.GetObservationRevision(),
 		Policy:    api.CameraRevisionReference_builder{Id: mustId(p.GetId()).String(), Revision: p.GetRevision()}.Build(),
 		Bootstrap: proto.Clone(p.GetEnrollment().GetBootstrap()).(*api.CameraBootstrapProfile), Endpoint: origin,
-		DateIssued: timestamppb.New(now), DateExpires: timestamppb.New(now.Add(cameraFactoryTLSLifetime)), NetworkVersion: n.GetDateUpdated(), OperationKey: hex.EncodeToString(key),
+		DateIssued: timestamppb.New(now), DateExpired: timestamppb.New(now.Add(cameraFactoryTLSLifetime)), NetworkVersion: n.GetDateUpdated(), OperationKey: hex.EncodeToString(key),
 	}.Build()
 	_, err = s.Next().CameraDevice().Patch(ctx, api.CameraDevicePatchRequest_builder{Ref: api.CameraDeviceRef_builder{Id: d.GetId()}.Build(), FactoryTls: api.CameraFactoryTLSState_builder{Plan: plan}.Build(), DateUpdated: d.GetDateUpdated()}.Build())
 	return err
@@ -217,7 +217,7 @@ func (s coreCameraPolicy) TrustFactoryTLS(ctx context.Context, r *api.CameraPoli
 				return denied("factory TLS", "the accepted device TLS identity cannot be replaced")
 			}
 		} else {
-			if d.GetObservationRevision() != plan.GetObservationRevision() || plan.GetDateIssued() == nil || plan.GetDateExpires() == nil || plan.GetDateIssued().CheckValid() != nil || plan.GetDateExpires().CheckValid() != nil || !s.d.now().Before(plan.GetDateExpires().AsTime()) || plan.GetDateIssued().AsTime().After(s.d.now()) {
+			if d.GetObservationRevision() != plan.GetObservationRevision() || plan.GetDateIssued() == nil || plan.GetDateExpired() == nil || plan.GetDateIssued().CheckValid() != nil || plan.GetDateExpired().CheckValid() != nil || !s.d.now().Before(plan.GetDateExpired().AsTime()) || plan.GetDateIssued().AsTime().After(s.d.now()) {
 				return status.Error(codes.Aborted, "factory trust observation expired or changed")
 			}
 			if err := c.cameraFactoryTLSFresh(ctx, d); err != nil {

@@ -54,13 +54,13 @@ func testAnAllocationAnswersWhatItWrote(t *testing.T, f *capFixture) {
 	for _, c := range al.GetCandidates() {
 		v, err := f.sink.Attempt().Get(ctx, api.AttemptGetRequest_builder{Ref: api.AttemptRef_builder{Id: c.GetAttemptId()}.Build()}.Build())
 		require.NoError(t, err)
-		requireTime(t, v.GetDateExpires(), al.GetDateExpires(), "the allocation's expiry")
+		requireTime(t, v.GetDateExpired(), al.GetDateExpired(), "the allocation's expiry")
 	}
 
 	again, err := f.allocateOne(src, at)
 	require.NoError(t, err)
 	require.Equal(t, pdid.Id(al.GetLaminaId()), pdid.Id(again.GetLaminaId()), "the segment reported twice is one lamina")
-	requireTime(t, al.GetDateExpires(), again.GetDateExpires(), "the allocation answered again")
+	requireTime(t, al.GetDateExpired(), again.GetDateExpired(), "the allocation answered again")
 	requireTime(t, lam.GetDateStarted(), again.GetDateStarted(), "the start answered again")
 
 	// The look-ahead, every slot of every member.
@@ -71,7 +71,7 @@ func testAnAllocationAnswersWhatItWrote(t *testing.T, f *capFixture) {
 		require.NotEmpty(t, al.GetCandidates())
 		v, err := f.sink.Attempt().Get(ctx, api.AttemptGetRequest_builder{Ref: api.AttemptRef_builder{Id: al.GetCandidates()[0].GetAttemptId()}.Build()}.Build())
 		require.NoError(t, err)
-		requireTime(t, v.GetDateExpires(), al.GetDateExpires(), "a look-ahead's expiry")
+		requireTime(t, v.GetDateExpired(), al.GetDateExpired(), "a look-ahead's expiry")
 	}
 }
 

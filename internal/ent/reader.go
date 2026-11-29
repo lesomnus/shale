@@ -49,8 +49,8 @@ type Reader struct {
 	DateAdopted *time.Time `json:"date_adopted,omitempty"`
 	// DateSeen holds the value of the "date_seen" field.
 	DateSeen *time.Time `json:"date_seen,omitempty"`
-	// DateCertExpires holds the value of the "date_cert_expires" field.
-	DateCertExpires *time.Time `json:"date_cert_expires,omitempty"`
+	// DateCertExpired holds the value of the "date_cert_expired" field.
+	DateCertExpired *time.Time `json:"date_cert_expired,omitempty"`
 	// Version holds the value of the "version" field.
 	Version string `json:"version,omitempty"`
 	// AllSites holds the value of the "all_sites" field.
@@ -98,7 +98,7 @@ func (*Reader) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case reader.FieldAlias, reader.FieldName, reader.FieldDesc, reader.FieldHardwareId, reader.FieldHostname, reader.FieldCertSerial, reader.FieldVersion, reader.FieldCaHash:
 			values[i] = new(sql.NullString)
-		case reader.FieldDateUpdated, reader.FieldDateErased, reader.FieldDateCreated, reader.FieldDateAdopted, reader.FieldDateSeen, reader.FieldDateCertExpires:
+		case reader.FieldDateUpdated, reader.FieldDateErased, reader.FieldDateCreated, reader.FieldDateAdopted, reader.FieldDateSeen, reader.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
 		case reader.FieldId, reader.FieldTenantId:
 			values[i] = new(uuid.UUID)
@@ -214,12 +214,12 @@ func (_m *Reader) assignValues(columns []string, values []any) error {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case reader.FieldDateCertExpires:
+		case reader.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_cert_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
-				_m.DateCertExpires = new(time.Time)
-				*_m.DateCertExpires = value.Time
+				_m.DateCertExpired = new(time.Time)
+				*_m.DateCertExpired = value.Time
 			}
 		case reader.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
@@ -334,8 +334,8 @@ func (_m *Reader) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.DateCertExpires; v != nil {
-		builder.WriteString("date_cert_expires=")
+	if v := _m.DateCertExpired; v != nil {
+		builder.WriteString("date_cert_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

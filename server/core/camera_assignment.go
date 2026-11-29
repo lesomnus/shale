@@ -267,7 +267,7 @@ func (s Core) producerCatalogOwner(ctx context.Context, actor, tenant pdid.Id, a
 			return err
 		}
 		prior, ok := f.Row.(*api.Producer)
-		if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpires() == nil || !p.GetDateCertExpires().AsTime().After(s.d.now()) {
+		if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpired() == nil || !p.GetDateCertExpired().AsTime().After(s.d.now()) {
 			return denied("camera Producer", "Producer certificate expired or was revoked")
 		}
 	}

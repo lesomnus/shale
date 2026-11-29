@@ -40,7 +40,7 @@ message CameraFactoryTLSPlan {
   CameraBootstrapProfile bootstrap = 6;
   string endpoint = 7;
   google.protobuf.Timestamp date_issued = 8;
-  google.protobuf.Timestamp date_expires = 9;
+  google.protobuf.Timestamp date_expired = 9;
   google.protobuf.Timestamp network_version = 10;
   string operation_key = 11;
 }
@@ -82,7 +82,7 @@ message CameraTransportGrant {
   // https://<the candidate's host>:<the pinned bootstrap web port>
   string endpoint = 11;
   google.protobuf.Timestamp date_issued = 12;
-  google.protobuf.Timestamp date_expires = 13;
+  google.protobuf.Timestamp date_expired = 13;
 }
 // An unauthenticated observation of a camera at other endpoints than its
 // authorized ones. Recording it never changes those endpoints; only a
@@ -106,7 +106,7 @@ message CameraTransportCandidate {
   // The recovery job an accepted candidate created.
   bytes job_id = 11;
   google.protobuf.Timestamp date_observed = 12;
-  google.protobuf.Timestamp date_expires = 13;
+  google.protobuf.Timestamp date_expired = 13;
   google.protobuf.Timestamp date_decided = 14;
 }
 // Bounded, expiring transport candidates, kept apart from the endpoints.

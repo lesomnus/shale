@@ -48,8 +48,8 @@ type Node struct {
 	DateAdopted *time.Time `json:"date_adopted,omitempty"`
 	// DateSeen holds the value of the "date_seen" field.
 	DateSeen *time.Time `json:"date_seen,omitempty"`
-	// DateCertExpires holds the value of the "date_cert_expires" field.
-	DateCertExpires *time.Time `json:"date_cert_expires,omitempty"`
+	// DateCertExpired holds the value of the "date_cert_expired" field.
+	DateCertExpired *time.Time `json:"date_cert_expired,omitempty"`
 	// Interfaces holds the value of the "interfaces" field.
 	Interfaces []*api.HostInterface `json:"interfaces,omitempty"`
 	// KeyIds holds the value of the "key_ids" field.
@@ -84,7 +84,7 @@ func (*Node) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case node.FieldAlias, node.FieldName, node.FieldDesc, node.FieldHardwareId, node.FieldHostname, node.FieldCertSerial, node.FieldCaHash, node.FieldVersion, node.FieldControlAddress, node.FieldDataAddress:
 			values[i] = new(sql.NullString)
-		case node.FieldDateUpdated, node.FieldDateErased, node.FieldDateCreated, node.FieldDateAdopted, node.FieldDateSeen, node.FieldDateCertExpires, node.FieldDateScored:
+		case node.FieldDateUpdated, node.FieldDateErased, node.FieldDateCreated, node.FieldDateAdopted, node.FieldDateSeen, node.FieldDateCertExpired, node.FieldDateScored:
 			values[i] = new(sql.NullTime)
 		case node.FieldId:
 			values[i] = new(uuid.UUID)
@@ -204,12 +204,12 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case node.FieldDateCertExpires:
+		case node.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_cert_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
-				_m.DateCertExpires = new(time.Time)
-				*_m.DateCertExpires = value.Time
+				_m.DateCertExpired = new(time.Time)
+				*_m.DateCertExpired = value.Time
 			}
 		case node.FieldInterfaces:
 			if value, err := node.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
@@ -352,8 +352,8 @@ func (_m *Node) String() string {
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")
-	if v := _m.DateCertExpires; v != nil {
-		builder.WriteString("date_cert_expires=")
+	if v := _m.DateCertExpired; v != nil {
+		builder.WriteString("date_cert_expired=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
 	builder.WriteString(", ")

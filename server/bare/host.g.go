@@ -152,8 +152,8 @@ func (st NodeServiceServer) create(ctx context.Context, req *api.NodeAddRequest)
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	if u := req.GetInterfaces(); len(u) > 0 {
 		q.SetInterfaces(u)
@@ -347,8 +347,8 @@ func NodeSelectedFields(m *api.NodeSelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, node.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, node.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, node.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
 		vs = append(vs, node.FieldInterfaces)
@@ -452,7 +452,7 @@ func NodeGetKey(ctx context.Context, db *ent.Client, ref *api.NodeRef) (uuid.UUI
 var nodeOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Node")
 
 var nodePatchColumns = entpatch.Columns{
-	1: node.FieldId, 4: node.FieldAlias, 5: node.FieldName, 6: node.FieldDesc, 7: node.FieldLabels, 8: node.FieldHardwareId, 9: node.FieldHostname, 10: node.FieldState, 11: node.FieldCertSerial, 12: node.FieldJoin, 13: node.FieldDateUpdated, 14: node.FieldDateErased, 15: node.FieldDateCreated, 16: node.FieldDateAdopted, 17: node.FieldDateSeen, 18: node.FieldDateCertExpires, 19: node.FieldInterfaces, 20: node.FieldKeyIds, 21: node.FieldCaHash, 22: node.FieldVersion, 23: node.FieldControlAddress, 24: node.FieldDataAddress, 25: node.FieldStatus, 26: node.FieldFailureScore, 27: node.FieldDateScored}
+	1: node.FieldId, 4: node.FieldAlias, 5: node.FieldName, 6: node.FieldDesc, 7: node.FieldLabels, 8: node.FieldHardwareId, 9: node.FieldHostname, 10: node.FieldState, 11: node.FieldCertSerial, 12: node.FieldJoin, 13: node.FieldDateUpdated, 14: node.FieldDateErased, 15: node.FieldDateCreated, 16: node.FieldDateAdopted, 17: node.FieldDateSeen, 18: node.FieldDateCertExpired, 19: node.FieldInterfaces, 20: node.FieldKeyIds, 21: node.FieldCaHash, 22: node.FieldVersion, 23: node.FieldControlAddress, 24: node.FieldDataAddress, 25: node.FieldStatus, 26: node.FieldFailureScore, 27: node.FieldDateScored}
 
 func (s NodeServiceServer) apply(ctx context.Context, ref *api.NodeRef, doc *patchpb.Patch, by string) (*api.Node, error) {
 	plan := &ormpatch.Plan{Entity: nodeOrmEntity}
@@ -822,8 +822,8 @@ func (st RelayServiceServer) create(ctx context.Context, req *api.RelayAddReques
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	if u := req.GetInterfaces(); len(u) > 0 {
 		q.SetInterfaces(u)
@@ -1013,8 +1013,8 @@ func RelaySelectedFields(m *api.RelaySelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, relay.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, relay.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, relay.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
 		vs = append(vs, relay.FieldInterfaces)
@@ -1112,7 +1112,7 @@ func RelayGetKey(ctx context.Context, db *ent.Client, ref *api.RelayRef) (uuid.U
 var relayOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Relay")
 
 var relayPatchColumns = entpatch.Columns{
-	1: relay.FieldId, 4: relay.FieldAlias, 5: relay.FieldName, 6: relay.FieldDesc, 7: relay.FieldLabels, 8: relay.FieldHardwareId, 9: relay.FieldHostname, 10: relay.FieldState, 11: relay.FieldCertSerial, 12: relay.FieldJoin, 13: relay.FieldDateUpdated, 14: relay.FieldDateErased, 15: relay.FieldDateCreated, 16: relay.FieldDateAdopted, 17: relay.FieldDateSeen, 18: relay.FieldDateCertExpires, 19: relay.FieldInterfaces, 20: relay.FieldKeyIds, 21: relay.FieldCaHash, 22: relay.FieldVersion, 23: relay.FieldIngestAddress, 24: relay.FieldWhepAddress, 25: relay.FieldStatus}
+	1: relay.FieldId, 4: relay.FieldAlias, 5: relay.FieldName, 6: relay.FieldDesc, 7: relay.FieldLabels, 8: relay.FieldHardwareId, 9: relay.FieldHostname, 10: relay.FieldState, 11: relay.FieldCertSerial, 12: relay.FieldJoin, 13: relay.FieldDateUpdated, 14: relay.FieldDateErased, 15: relay.FieldDateCreated, 16: relay.FieldDateAdopted, 17: relay.FieldDateSeen, 18: relay.FieldDateCertExpired, 19: relay.FieldInterfaces, 20: relay.FieldKeyIds, 21: relay.FieldCaHash, 22: relay.FieldVersion, 23: relay.FieldIngestAddress, 24: relay.FieldWhepAddress, 25: relay.FieldStatus}
 
 func (s RelayServiceServer) apply(ctx context.Context, ref *api.RelayRef, doc *patchpb.Patch, by string) (*api.Relay, error) {
 	plan := &ormpatch.Plan{Entity: relayOrmEntity}
@@ -1482,8 +1482,8 @@ func (st SatelliteServiceServer) create(ctx context.Context, req *api.SatelliteA
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	if u := req.GetInterfaces(); len(u) > 0 {
 		q.SetInterfaces(u)
@@ -1672,8 +1672,8 @@ func SatelliteSelectedFields(m *api.SatelliteSelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, satellite.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, satellite.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, satellite.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
 		vs = append(vs, satellite.FieldInterfaces)
@@ -1768,7 +1768,7 @@ func SatelliteGetKey(ctx context.Context, db *ent.Client, ref *api.SatelliteRef)
 var satelliteOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Satellite")
 
 var satellitePatchColumns = entpatch.Columns{
-	1: satellite.FieldId, 4: satellite.FieldAlias, 5: satellite.FieldName, 6: satellite.FieldDesc, 7: satellite.FieldLabels, 8: satellite.FieldHardwareId, 9: satellite.FieldHostname, 10: satellite.FieldState, 11: satellite.FieldCertSerial, 12: satellite.FieldJoin, 13: satellite.FieldDateUpdated, 14: satellite.FieldDateErased, 15: satellite.FieldDateCreated, 16: satellite.FieldDateAdopted, 17: satellite.FieldDateSeen, 18: satellite.FieldDateCertExpires, 19: satellite.FieldInterfaces, 20: satellite.FieldKeyIds, 21: satellite.FieldCaHash, 22: satellite.FieldVersion, 23: satellite.FieldUploadAddress, 24: satellite.FieldStatus}
+	1: satellite.FieldId, 4: satellite.FieldAlias, 5: satellite.FieldName, 6: satellite.FieldDesc, 7: satellite.FieldLabels, 8: satellite.FieldHardwareId, 9: satellite.FieldHostname, 10: satellite.FieldState, 11: satellite.FieldCertSerial, 12: satellite.FieldJoin, 13: satellite.FieldDateUpdated, 14: satellite.FieldDateErased, 15: satellite.FieldDateCreated, 16: satellite.FieldDateAdopted, 17: satellite.FieldDateSeen, 18: satellite.FieldDateCertExpired, 19: satellite.FieldInterfaces, 20: satellite.FieldKeyIds, 21: satellite.FieldCaHash, 22: satellite.FieldVersion, 23: satellite.FieldUploadAddress, 24: satellite.FieldStatus}
 
 func (s SatelliteServiceServer) apply(ctx context.Context, ref *api.SatelliteRef, doc *patchpb.Patch, by string) (*api.Satellite, error) {
 	plan := &ormpatch.Plan{Entity: satelliteOrmEntity}
@@ -2237,8 +2237,8 @@ func (st ProducerServiceServer) create(ctx context.Context, req *api.ProducerAdd
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	if req.HasRelay() {
 		if k, err := RelayGetKey(ctx, st.Db, req.GetRelay()); err != nil {
@@ -2449,8 +2449,8 @@ func ProducerSelectedFields(m *api.ProducerSelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, producer.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, producer.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, producer.FieldDateCertExpired)
 	}
 	if m.GetStatus() {
 		vs = append(vs, producer.FieldStatus)
@@ -2642,7 +2642,7 @@ func ProducerGetKey(ctx context.Context, db *ent.Client, ref *api.ProducerRef) (
 var producerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Producer")
 
 var producerPatchColumns = entpatch.Columns{
-	1: producer.FieldId, 2: producer.TenantColumn, 3: producer.SiteColumn, 4: producer.FieldAlias, 5: producer.FieldName, 6: producer.FieldDesc, 7: producer.FieldLabels, 8: producer.SetColumn, 9: producer.FieldHardwareId, 10: producer.FieldHostname, 11: producer.FieldState, 12: producer.FieldCertSerial, 13: producer.FieldDateUpdated, 14: producer.FieldDateErased, 15: producer.FieldDateCreated, 16: producer.FieldJoin, 17: producer.FieldDateAdopted, 18: producer.FieldDateSeen, 19: producer.FieldDateCertExpires, 20: producer.RelayColumn, 21: producer.FieldStatus, 22: producer.FieldVersion, 23: producer.FieldLive, 24: producer.FieldCaHash, 25: producer.SatelliteColumn}
+	1: producer.FieldId, 2: producer.TenantColumn, 3: producer.SiteColumn, 4: producer.FieldAlias, 5: producer.FieldName, 6: producer.FieldDesc, 7: producer.FieldLabels, 8: producer.SetColumn, 9: producer.FieldHardwareId, 10: producer.FieldHostname, 11: producer.FieldState, 12: producer.FieldCertSerial, 13: producer.FieldDateUpdated, 14: producer.FieldDateErased, 15: producer.FieldDateCreated, 16: producer.FieldJoin, 17: producer.FieldDateAdopted, 18: producer.FieldDateSeen, 19: producer.FieldDateCertExpired, 20: producer.RelayColumn, 21: producer.FieldStatus, 22: producer.FieldVersion, 23: producer.FieldLive, 24: producer.FieldCaHash, 25: producer.SatelliteColumn}
 
 func (s ProducerServiceServer) apply(ctx context.Context, ref *api.ProducerRef, doc *patchpb.Patch, by string) (*api.Producer, error) {
 	plan := &ormpatch.Plan{Entity: producerOrmEntity}
@@ -3043,8 +3043,8 @@ func (st ReaderServiceServer) create(ctx context.Context, req *api.ReaderAddRequ
 	if req.HasDateSeen() {
 		q.SetDateSeen(written(req.GetDateSeen().AsTime()))
 	}
-	if req.HasDateCertExpires() {
-		q.SetDateCertExpires(written(req.GetDateCertExpires().AsTime()))
+	if req.HasDateCertExpired() {
+		q.SetDateCertExpired(written(req.GetDateCertExpired().AsTime()))
 	}
 	q.SetVersion(req.GetVersion())
 	q.SetAllSites(req.GetAllSites())
@@ -3228,8 +3228,8 @@ func ReaderSelectedFields(m *api.ReaderSelect) []string {
 	if m.GetDateSeen() {
 		vs = append(vs, reader.FieldDateSeen)
 	}
-	if m.GetDateCertExpires() {
-		vs = append(vs, reader.FieldDateCertExpires)
+	if m.GetDateCertExpired() {
+		vs = append(vs, reader.FieldDateCertExpired)
 	}
 	if m.GetVersion() {
 		vs = append(vs, reader.FieldVersion)
@@ -3330,7 +3330,7 @@ func ReaderGetKey(ctx context.Context, db *ent.Client, ref *api.ReaderRef) (uuid
 var readerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Reader")
 
 var readerPatchColumns = entpatch.Columns{
-	1: reader.FieldId, 2: reader.TenantColumn, 4: reader.FieldAlias, 5: reader.FieldName, 6: reader.FieldDesc, 7: reader.FieldLabels, 8: reader.FieldHardwareId, 9: reader.FieldHostname, 10: reader.FieldState, 11: reader.FieldCertSerial, 12: reader.FieldJoin, 13: reader.FieldDateUpdated, 14: reader.FieldDateErased, 15: reader.FieldDateCreated, 16: reader.FieldDateAdopted, 17: reader.FieldDateSeen, 18: reader.FieldDateCertExpires, 19: reader.FieldVersion, 20: reader.FieldAllSites, 21: reader.FieldCaHash}
+	1: reader.FieldId, 2: reader.TenantColumn, 4: reader.FieldAlias, 5: reader.FieldName, 6: reader.FieldDesc, 7: reader.FieldLabels, 8: reader.FieldHardwareId, 9: reader.FieldHostname, 10: reader.FieldState, 11: reader.FieldCertSerial, 12: reader.FieldJoin, 13: reader.FieldDateUpdated, 14: reader.FieldDateErased, 15: reader.FieldDateCreated, 16: reader.FieldDateAdopted, 17: reader.FieldDateSeen, 18: reader.FieldDateCertExpired, 19: reader.FieldVersion, 20: reader.FieldAllSites, 21: reader.FieldCaHash}
 
 func (s ReaderServiceServer) apply(ctx context.Context, ref *api.ReaderRef, doc *patchpb.Patch, by string) (*api.Reader, error) {
 	plan := &ormpatch.Plan{Entity: readerOrmEntity}
