@@ -163,6 +163,30 @@ do not cancel an executing job. Session cancellation and certificate renewal
 cancel and join discovery cleanup before closing the old CP connection. Injected
 discoverers must honor context cancellation.
 
+Every neighbour a scan finds on the camera network is offered to the CP, a
+camera or not, and Observe is called for each at every scan. The steps the
+Worker then runs for a device (`factory_tls`, `transport`, `clock`) are held
+per device and step once one fails: it is tried again after one scan, then
+after twice as long each time, up to once an hour, and at once when it
+succeeds or the CP asks something else of it (another endpoint, policy
+revision, assignment generation or network version; a new plan or grant for
+the same thing does not count). This memory is the Worker's own and a restart
+clears it. So a device that is no camera, a switch or a recorder, is tried at
+lengthening intervals, and said once: the first failure of a step, or one of
+another kind, is `WARN camera worker step failed for a device; trying again
+later`, a repeat is `DEBUG`, a success after failures is `INFO`. The line has
+`phase`, `code`, `next` (the delay before the next try), `devices` (how many
+devices wait on that step, which tells one stuck switch from a network of
+failing cameras) and `kind`, a fixed word told from the error without its
+text: `refused` (nothing listens there, or the host is unreachable),
+`timeout`, `tls` (a handshake that failed, or no usable certificate),
+`not_factory` (the device is set up already: no factory TLS can be trusted
+for it, and its TLS key needs an operator's approval, see
+[camera TLS identity](camera-tls-identity.md)), `unsupported` (the plan's
+compatibility profile is not one this Worker drives), `forbidden` (the plan,
+grant or scope did not hold here), `control_plane` (the CP refused; `code` is
+its code) and `other`. No line names the device, its address or its answer.
+
 ### Initial observations before ONVIF activation
 
 Some factory cameras do not answer WS-Discovery until their first password is
