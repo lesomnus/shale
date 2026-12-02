@@ -170,14 +170,14 @@ func (_u *DelegationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if _u.mutation.SourcesCleared() {
 		_spec.ClearField(delegation.FieldSources, field.TypeJson)
 	}
-	if _u.mutation.RecordingsFromCleared() {
-		_spec.ClearField(delegation.FieldRecordingsFrom, field.TypeTime)
+	if _u.mutation.DateRecordingsFromCleared() {
+		_spec.ClearField(delegation.FieldDateRecordingsFrom, field.TypeTime)
 	}
-	if _u.mutation.RecordingsToCleared() {
-		_spec.ClearField(delegation.FieldRecordingsTo, field.TypeTime)
+	if _u.mutation.DateRecordingsToCleared() {
+		_spec.ClearField(delegation.FieldDateRecordingsTo, field.TypeTime)
 	}
-	if _u.mutation.DateEndsCleared() {
-		_spec.ClearField(delegation.FieldDateEnds, field.TypeTime)
+	if _u.mutation.DateEndedCleared() {
+		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
 		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)
@@ -408,14 +408,14 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 	if _u.mutation.SourcesCleared() {
 		_spec.ClearField(delegation.FieldSources, field.TypeJson)
 	}
-	if _u.mutation.RecordingsFromCleared() {
-		_spec.ClearField(delegation.FieldRecordingsFrom, field.TypeTime)
+	if _u.mutation.DateRecordingsFromCleared() {
+		_spec.ClearField(delegation.FieldDateRecordingsFrom, field.TypeTime)
 	}
-	if _u.mutation.RecordingsToCleared() {
-		_spec.ClearField(delegation.FieldRecordingsTo, field.TypeTime)
+	if _u.mutation.DateRecordingsToCleared() {
+		_spec.ClearField(delegation.FieldDateRecordingsTo, field.TypeTime)
 	}
-	if _u.mutation.DateEndsCleared() {
-		_spec.ClearField(delegation.FieldDateEnds, field.TypeTime)
+	if _u.mutation.DateEndedCleared() {
+		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
 		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)

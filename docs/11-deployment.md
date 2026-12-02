@@ -218,6 +218,16 @@ next start and is recognized by its hardware identity
   naming the console's origin. `shale init --k8s-secret` then makes the CA,
   the KEK, the CP certificate and the first signing key, and the Secret
   holding them, and **makes nobody** at roster ([§33.4](10-security.md#334-joining-and-adoption)).
+  People's keys for Shale, for their scripts, are made on the console's
+  *Tokens* page through roster's account app, the front door: roster's
+  operator turns the terminal's sign-in on there (`account.terminal`, off
+  unless said), and `auth.roster.account` is the account app's address as
+  the control plane reaches it, at a name roster serves the tenant at --
+  the account app tells whose front door a request is by that name -- and
+  the person is sent to the address the account app answers to say yes.
+  Listing and ending them is Shale's own at roster, through the
+  `app-administrator` `app install --serves` binds it, and needs neither
+  ([§33.1](10-security.md#331-trust-model)).
   For the wed cluster:
 
   ```yaml
@@ -226,9 +236,15 @@ next start and is recognized by its hardware identity
       addr: roster-data.app-roster.svc.cluster.local:8080
       insecure: true                 # in-cluster; TLS ends at the ingress
       # An rk_ on roster's control plane, minted with
-      #   roster control key add --allow /roster.NominationService/List shale
-      # and answered in each tenant that nominated it (roster app install).
+      #   roster --as <operator> control key add --allow /roster.NominationService/List shale
+      # and answered in each tenant that nominated it (roster app install, §33.1).
       key: file:/run/shale/roster/key
+      # roster's account app, where a person's key for Shale is made from
+      # the console's Tokens page: a terminal's sign-in for one key, which
+      # roster's operator turns on there (account.terminal: true), at a name
+      # roster serves the tenant at. Without it the page says to make one on
+      # the account page; listing and ending need none (§33.1).
+      # account: https://<the account app's name>
     operators:
       tenant: hday                   # whose people operate the cluster
     oidc:
@@ -263,7 +279,12 @@ next start and is recognized by its hardware identity
   under the cookie's name, and the name is the surface's since the console
   ([§40.1](17-console.md#401-two-surfaces-two-sign-ins)): a session minted
   before that is not read after the upgrade, so people — the CLI included —
-  sign in again once.
+  sign in again once. Recovering a camera's credential is an operator's
+  act now ([§33.1](10-security.md#331-trust-model)). Without
+  `auth.operators`, nobody may recover a credential after the upgrade, so a
+  deployment that used recovery names operators first and grants
+  `/shale.CameraCredentialService/Resolve` at roster. Camera workers and
+  producers are not affected.
 
 ### 34.6 Ubuntu with systemd
 
@@ -364,6 +385,13 @@ are direct, idempotent, and repeat until acknowledged.
   is at-least-once. An event about a sink that is no longer attached to the
   sending node is still applied when the attempt it names was allocated to
   that sink on that node ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)).
+- An event refused for what it says (another node's sink, a lamina it
+  cannot be applied to) is logged and left out of `applied`, and the rest of
+  the batch is applied. An event the store could not apply just then (a
+  deadlock or serialization abort, a connection lost, a database busy) is
+  tried again in the CP, three times in all; if it still does not go
+  through, `PushEvents` fails with `Unavailable` and the node sends the
+  batch again, the events already applied included.
 - Events lost in a node crash are covered by reconciliation below.
 
 **Directives: CP → node.** The CP calls the node's control API
@@ -389,10 +417,10 @@ The leader compares the state with what every live node was told every
 node's heartbeats come from, with the port the node reports, and checks the
 node's certificate by the ID it names rather than by that address.
 
-**Reconciliation.** `NodeControl.Reconcile {sink, since, deleting}` makes the
+**Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
-`since`, and say which of the `deleting` keys are already absent. The CP runs
-it, with `since` = the newest `date_committed` it knows for that sink minus a
+`date_since`, and say which of the `deleting` keys are already absent. The CP runs
+it, with `date_since` = the newest `date_committed` it knows for that sink minus a
 margin:
 
 - when a node is adopted or re-joins, for each of its sinks,
@@ -522,7 +550,7 @@ policy's TSIG key. Setting it up is in
   never answered with: no `Get`, `List`, `Add`, `Patch` or `Activate`
   carries it, the trail keeps no value of it
   ([§26.5](08-sizing.md#265-the-control-planes-database)), and no log
-  line names it. `Apply` is closed on the entity, since a patch document
+  line names it. The entity has no `Apply`, since a patch document
   would store it unsealed, and `params.dns_tsig_secret`, where it was
   declared before, is refused. Rotating it is writing it again.
 - A policy that stops being `dns` removes nothing: its records stay until

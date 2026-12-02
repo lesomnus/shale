@@ -142,7 +142,7 @@ func (Attempt) Fields() []ent.Field {
 		field.Time("date_created").
 			Immutable().
 			Optional(),
-		field.Time("date_expires").
+		field.Time("date_expired").
 			Optional(),
 		field.Time("date_finished").
 			Nillable().
@@ -197,7 +197,7 @@ func (Attempt) Indexes() []ent.Index {
 			StorageKey("attempt_page"),
 		index.Fields("lamina_id", "date_created").
 			StorageKey("attempt_lamina"),
-		index.Fields("state", "date_expires").
+		index.Fields("state", "date_expired").
 			StorageKey("attempt_open"),
 	}
 }

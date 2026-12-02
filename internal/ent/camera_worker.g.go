@@ -48,8 +48,8 @@ func (e *CameraWorker) Proto() *api.CameraWorker {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	x.SetVersion(e.Version)
 	x.SetApprovedKeyFingerprint(e.ApprovedKeyFingerprint)

@@ -44,15 +44,21 @@ people, and per tenant on top of that (`rpc_rate`,
 [§36.1](13-configuration.md#361-configuration-reference)). A caller over its
 rate is answered `RESOURCE_EXHAUSTED` with a retry delay.
 
-**General writes.** payday closes `Patch` and `Apply` by default, since
-they can write anything the schema has. Shale serves `Patch` for the rows
-[§32](09-operations.md#32-cli--processes) says people and operators edit
-(a set's retention and placement, a source, a site, a person, a tenant's
-share, a relay's labels, a producer's live policy, the policies) and keeps
-it closed for what the system writes (laminae, attempts) and for readers,
-nodes, devices, sinks, and keys, whose states move only through their own
-verbs; a producer's or a relay's `Patch` takes the fields a person owns and
-refuses the rest of the row. `Apply` stays closed.
+**General writes.** Each entity names the generated verbs it has
+(`rpc` in its `(orm.message)`, `proto/shale/`): the ones something of
+Shale's calls or serves, and no more. No entity has an `Apply`, the
+patch document, since nothing here writes with one. Shale serves `Patch`
+for the rows [§32](09-operations.md#32-cli--processes) says people and
+operators edit (a set's retention and placement, a source, a site, a
+person, a tenant's share, a relay's labels, a producer's live policy, the
+policies) and keeps it closed for what the system writes (laminae,
+attempts) and for readers, nodes, devices, sinks, and keys, whose states
+move only through their own verbs; a producer's or a relay's `Patch`
+takes the fields a person owns and refuses the rest of the row. An entity
+nothing erases has no `Erase` (the camera rows but a worker, a device, a
+sink, a key, the policies, a delegation); a site membership, which is
+made and taken away, has no `Patch`, and a camera preset or policy, a
+revision written once, neither.
 
 ### 35.2 Two API surfaces
 
@@ -78,7 +84,7 @@ code rather than configuration, with one switch
 | person, roster says (`auth.operators`) | the reads behind the console (`Get`/`List`/`Watch` of sets, sources, laminae, sites, producers, readers; `Get`/`List` of attempts; `Set.Live`, `Source.Live`, `Lamina.Timeline`), and every other call a pattern roster grants them covers, but what the system writes | the people of the tenant `auth.operators` names whom roster grants all of Shale (`/shale.*/*`) there: everything but what the system writes. A narrower grant is nothing here, since every call here spans tenants |
 
 What the system writes is the same on both surfaces: laminae and attempts,
-the generated `Add` and `Apply` of every host, device, sink and key, and
+the generated `Add` of every host, device, sink and key, and
 `Patch` of nodes, readers, devices, sinks and keys, which change by the
 custom verbs of §32 alone (a key by `Rotate`), and every write of a CA,
 which `Rotate` and the leader make alone ([§33.5](10-security.md#335-tls)). `DelegationService` is
@@ -111,6 +117,7 @@ each surface that is made without a credential.
 | `Producer` | tenant | 22 | Get, Patch, List, Erase, Watch | tenant |
 | `Reader` | tenant | 23 | Get, Patch, List, Erase, Watch | tenant |
 | `Delegation` | tenant | 25 | none served: written by `DelegationService`'s own verbs | tenant |
+| `Reach` | tenant | 44 | Add, Get, Patch, Erase, List: each person their own ([§33.1](10-security.md#331-trust-model)) | tenant |
 | `Node` | **global** | 12 | Get, Patch, List, Erase, Watch | cluster |
 | `Relay` | **global** | 24 | Get, Patch, List, Erase, Watch | cluster |
 | `Satellite` | **global** | 43 | Get, Patch, List, Erase, Watch | cluster |
@@ -142,11 +149,16 @@ never reused.
 - **Field 3 is `site`**, payday's second permission axis
   ([§7](02-data-model.md#7-source-set-zone-epoch)). `Set` declares it,
   nullable and immutable. `Source`, `Lamina`, `Attempt`, and `Producer` carry
-  a copy, because payday narrows each row by its own field 3. A reader may see
-  several sites, so its sites are `SiteMember` rows, like a person's, or all
-  of them (`all_sites`) when it was adopted with none. Tenant admins see all
-  sites. A row in no site is in none of anybody's sites: only a caller that
-  sees all of them reads a set of no site and its sources and laminae.
+  a copy, because payday narrows each row by its own field 3. Immutable is
+  the generated contract's: `SetService/Place` is the one road that rewrites
+  a set's site and its copies, below the generated layer, in one
+  transaction. A reader may see
+  several sites, so its sites are `SiteMember` rows, or all of them
+  (`all_sites`) when it was adopted with none. A person sees the sites a
+  site's `visibility` and its `SiteMember` rows give them, or every site
+  when they see every site ([§33.1](10-security.md#331-trust-model)). A row
+  in no site is in none of anybody's sites: only a caller that sees all of
+  them reads a set of no site and its sources and laminae.
 - **Erasure.** A `Set` or `Source` is soft-erased (`date_erased`): its cameras
   stop being allocated for, and their recorded laminae stay readable until
   retention removes them. A host is soft-erased too, and an erased host's
@@ -166,7 +178,8 @@ Key fields, beyond payday's `id`, `tenant`, `alias`, and `date_*`:
 ```text
 Tenant           capacity_share (overlay on payday's Tenant, §21.4)
 Site             name, description, relay_selector (labels, §39.2),
-                 satellite_selector (labels, §41.2)
+                 satellite_selector (labels, §41.2), visibility (members |
+                 company | everybody; unspecified is members, §7)
 SiteMember       site, and one of holder | reader
 Set              site, epoch, set_spread, retention (expire, delete), checksum,
                  max_bitrate_total (optional cap, §12.6), auto_raise (§38.5),
@@ -188,8 +201,11 @@ Reader           hardware_id, hostname, state, certificate serial,
                  date_adopted, date_seen; sites through SiteMember
 Delegation       holder (the person), app (its holder at roster), client_id,
                  secret_hash, live, recordings, sets, sources,
-                 recordings_from/to, date_ends, date_revoked, date_used
+                 date_recordings_from/to, date_ended, date_revoked, date_used
                  (§33.8)
+Reach            name, holder (its person), cameras (sites, sources): a
+                 person's own list of cameras, which a key may carry
+                 (§33.1)
 Lamina           source, set, sink, lamina_key, date_started, date_ended, size,
                  site, state, incomplete, date_expired, date_deleted,
                  dates_synced (§20.3), placement_version, date_committed
@@ -230,6 +246,18 @@ service SetService {
   // Live viewing: per member, the relay's endpoints, a view token, and the
   // WHEP URL (§39.4).
   rpc Live(SetLiveRequest) returns (SetLiveResponse);
+  // Puts a set that exists into a site, or moves it to another (§7): the
+  // set, its sources, their laminae and attempts and its producer, and for
+  // a set whose cameras Shale manages its camera network with everything
+  // of it, in one transaction, answered with the set as it is now, the
+  // site it was in, and how many rows of each kind moved. `dry_run` counts
+  // and writes nothing, and says in `refused` what would be refused and
+  // why; a set already there is answered and nothing is written. Whoever
+  // sees every site may; no site (INVALID_ARGUMENT), another tenant's
+  // (NOT_FOUND), an erased one and a camera row shared with what does not
+  // move (FAILED_PRECONDITION) are refused, and so is anybody else
+  // (PERMISSION_DENIED).
+  rpc Place(SetPlaceRequest) returns (SetPlaceResponse);
 }
 
 service SourceService {
@@ -314,16 +342,24 @@ service ReaderService {
 - `Holder` has no custom RPCs. People sign in through payday
   ([§33.1](10-security.md#331-trust-model)).
 - `DelegationService` is an app's, viewing on a person's behalf
-  ([§33.8](10-security.md#338-viewing-on-a-persons-behalf)). Its four
+  ([§33.8](10-security.md#338-viewing-on-a-persons-behalf)). Its six
   verbs take the app's exchange token from roster as `authorization:
   Bearer rd_…` and nothing else: no session, no certificate, and its
-  generated verbs are served to nobody. `Live` and `Timeline` are also the
-  permission methods a tenant binds to the app's holder at roster.
+  generated verbs are served to nobody. `Live`, `Timeline` and `Catalog`
+  are also the permission methods a tenant binds to the app's holder at
+  roster; `Export` goes with `Timeline`. `Catalog` is `SetService.List`
+  and `SourceService.List` for the person, narrowed to the handle, as a
+  catalogue shows them: a set's id, alias, name, labels and site (id,
+  alias, name, `visibility`), and its cameras' id, alias, name, ordinal,
+  content type and labels in ordinal order -- nothing of a host. It is
+  paged by `SetService.List`'s cursor, `size` (20, at most 100) and order
+  (`date_created`, then `id`); with `set` it is that set or an empty
+  answer, never `NOT_FOUND`.
 
 ```proto
 service DelegationService {
   // The person's access token for Shale's API and the app's exchange
-  // token, bound; answers a handle, until date_ends.
+  // token, bound; answers a handle, until date_ended.
   rpc Start(DelegationStartRequest) returns (DelegationStartResponse);
   // SetService.Live or SourceService.Live for the person, within the
   // handle; asking again is the renewal.
@@ -332,6 +368,9 @@ service DelegationService {
   rpc Timeline(DelegationTimelineRequest) returns (LaminaTimelineResponse);
   // Native MP4 download within the same delegated recording permission.
   rpc Export(DelegationExportRequest) returns (LaminaExportResponse);
+  // The sets the person sees now, with their sites and cameras, paged as
+  // SetService.List; with a set, it or nothing. Mints nothing.
+  rpc Catalog(DelegationCatalogRequest) returns (DelegationCatalogResponse);
   // Ends a handle.
   rpc Revoke(DelegationRevokeRequest) returns (DelegationRevokeResponse);
 }
@@ -561,7 +600,7 @@ service NodeControl {
   rpc Locate(NodeLocateRequest) returns (NodeLocateResponse);
   // Run a GC round on a sink now (`shale gc run`).
   rpc Gc(NodeGcRequest) returns (NodeGcResponse);
-  // Records of every complete file on a sink newer than `since`, streamed,
+  // Records of every complete file on a sink newer than `date_since`, streamed,
   // and which of the given DELETING keys are absent (§34.9, §29).
   rpc Reconcile(NodeReconcileRequest) returns (stream NodeReconcileResponse);
   // A new certificate chain for the node's current key (§33.5).
@@ -586,7 +625,7 @@ service RelayIngest {
   rpc Attach(stream AttachRequest) returns (stream AttachResponse);
 }
 // AttachRequest:  Hello {publish_token} once, then Data {source, bytes,
-//                 read_at, sent_at}, one init segment or one whole fragment,
+//                 date_read, date_sent}, one init segment or one whole fragment,
 //                 for every source the relay has started, with when the
 //                 producer had it and sent it (§39.3); Reset {source,
 //                 capture_epoch, stopped}; and from a satellite, Feed

@@ -7,7 +7,7 @@
 package api
 
 import (
-	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -86,7 +86,7 @@ type CertificateAuthorityAddRequest struct {
 	xxx_hidden_PrivateKey  []byte                    `protobuf:"bytes,9,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State       CertificateAuthorityState `protobuf:"varint,10,opt,name=state,enum=shale.CertificateAuthorityState"`
 	xxx_hidden_Fingerprint string                    `protobuf:"bytes,11,opt,name=fingerprint"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp    `protobuf:"bytes,12,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateCreated *timestamppb.Timestamp    `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	xxx_hidden_DateActive  *timestamppb.Timestamp    `protobuf:"bytes,16,opt,name=date_active,json=dateActive"`
 	xxx_hidden_DateRetired *timestamppb.Timestamp    `protobuf:"bytes,17,opt,name=date_retired,json=dateRetired"`
@@ -184,9 +184,9 @@ func (x *CertificateAuthorityAddRequest) GetFingerprint() string {
 	return ""
 }
 
-func (x *CertificateAuthorityAddRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityAddRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -260,8 +260,8 @@ func (x *CertificateAuthorityAddRequest) SetFingerprint(v string) {
 	x.xxx_hidden_Fingerprint = v
 }
 
-func (x *CertificateAuthorityAddRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthorityAddRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *CertificateAuthorityAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -297,11 +297,11 @@ func (x *CertificateAuthorityAddRequest) HasPrivateKey() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 6)
 }
 
-func (x *CertificateAuthorityAddRequest) HasDateExpires() bool {
+func (x *CertificateAuthorityAddRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *CertificateAuthorityAddRequest) HasDateCreated() bool {
@@ -340,8 +340,8 @@ func (x *CertificateAuthorityAddRequest) ClearPrivateKey() {
 	x.xxx_hidden_PrivateKey = nil
 }
 
-func (x *CertificateAuthorityAddRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CertificateAuthorityAddRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *CertificateAuthorityAddRequest) ClearDateCreated() {
@@ -368,7 +368,7 @@ type CertificateAuthorityAddRequest_builder struct {
 	PrivateKey  []byte
 	State       CertificateAuthorityState
 	Fingerprint string
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	DateCreated *timestamppb.Timestamp
 	DateActive  *timestamppb.Timestamp
 	DateRetired *timestamppb.Timestamp
@@ -396,7 +396,7 @@ func (b0 CertificateAuthorityAddRequest_builder) Build() *CertificateAuthorityAd
 	}
 	x.xxx_hidden_State = b.State
 	x.xxx_hidden_Fingerprint = b.Fingerprint
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateCreated = b.DateCreated
 	x.xxx_hidden_DateActive = b.DateActive
 	x.xxx_hidden_DateRetired = b.DateRetired
@@ -673,7 +673,7 @@ type CertificateAuthoritySelect struct {
 	xxx_hidden_PrivateKey  bool                   `protobuf:"varint,9,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State       bool                   `protobuf:"varint,10,opt,name=state"`
 	xxx_hidden_Fingerprint bool                   `protobuf:"varint,11,opt,name=fingerprint"`
-	xxx_hidden_DateExpires bool                   `protobuf:"varint,12,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired bool                   `protobuf:"varint,12,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateUpdated bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased  bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
@@ -773,9 +773,9 @@ func (x *CertificateAuthoritySelect) GetFingerprint() bool {
 	return false
 }
 
-func (x *CertificateAuthoritySelect) GetDateExpires() bool {
+func (x *CertificateAuthoritySelect) GetDateExpired() bool {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return false
 }
@@ -860,8 +860,8 @@ func (x *CertificateAuthoritySelect) SetFingerprint(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 15)
 }
 
-func (x *CertificateAuthoritySelect) SetDateExpires(v bool) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthoritySelect) SetDateExpired(v bool) {
+	x.xxx_hidden_DateExpired = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 15)
 }
 
@@ -953,7 +953,7 @@ func (x *CertificateAuthoritySelect) HasFingerprint() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
 }
 
-func (x *CertificateAuthoritySelect) HasDateExpires() bool {
+func (x *CertificateAuthoritySelect) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
@@ -1040,9 +1040,9 @@ func (x *CertificateAuthoritySelect) ClearFingerprint() {
 	x.xxx_hidden_Fingerprint = false
 }
 
-func (x *CertificateAuthoritySelect) ClearDateExpires() {
+func (x *CertificateAuthoritySelect) ClearDateExpired() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 9)
-	x.xxx_hidden_DateExpires = false
+	x.xxx_hidden_DateExpired = false
 }
 
 func (x *CertificateAuthoritySelect) ClearDateUpdated() {
@@ -1082,7 +1082,7 @@ type CertificateAuthoritySelect_builder struct {
 	PrivateKey  *bool
 	State       *bool
 	Fingerprint *bool
-	DateExpires *bool
+	DateExpired *bool
 	DateUpdated *bool
 	DateErased  *bool
 	DateCreated *bool
@@ -1130,9 +1130,9 @@ func (b0 CertificateAuthoritySelect_builder) Build() *CertificateAuthoritySelect
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 15)
 		x.xxx_hidden_Fingerprint = *b.Fingerprint
 	}
-	if b.DateExpires != nil {
+	if b.DateExpired != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 15)
-		x.xxx_hidden_DateExpires = *b.DateExpires
+		x.xxx_hidden_DateExpired = *b.DateExpired
 	}
 	if b.DateUpdated != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 15)
@@ -1168,8 +1168,8 @@ type CertificateAuthorityPatchRequest struct {
 	xxx_hidden_PrivateKey       []byte                    `protobuf:"bytes,18,opt,name=private_key,json=privateKey"`
 	xxx_hidden_State            CertificateAuthorityState `protobuf:"varint,20,opt,name=state,enum=shale.CertificateAuthorityState"`
 	xxx_hidden_Fingerprint      *string                   `protobuf:"bytes,22,opt,name=fingerprint"`
-	xxx_hidden_DateExpires      *timestamppb.Timestamp    `protobuf:"bytes,24,opt,name=date_expires,json=dateExpires"`
-	xxx_hidden_DateExpiresNull  bool                      `protobuf:"varint,25,opt,name=date_expires_null,json=dateExpiresNull"`
+	xxx_hidden_DateExpired      *timestamppb.Timestamp    `protobuf:"bytes,24,opt,name=date_expired,json=dateExpired"`
+	xxx_hidden_DateExpiredNull  bool                      `protobuf:"varint,25,opt,name=date_expired_null,json=dateExpiredNull"`
 	xxx_hidden_DateUpdated      *timestamppb.Timestamp    `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce bool                      `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	xxx_hidden_DateActive       *timestamppb.Timestamp    `protobuf:"bytes,32,opt,name=date_active,json=dateActive"`
@@ -1284,16 +1284,16 @@ func (x *CertificateAuthorityPatchRequest) GetFingerprint() string {
 	return ""
 }
 
-func (x *CertificateAuthorityPatchRequest) GetDateExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityPatchRequest) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
 
-func (x *CertificateAuthorityPatchRequest) GetDateExpiresNull() bool {
+func (x *CertificateAuthorityPatchRequest) GetDateExpiredNull() bool {
 	if x != nil {
-		return x.xxx_hidden_DateExpiresNull
+		return x.xxx_hidden_DateExpiredNull
 	}
 	return false
 }
@@ -1389,12 +1389,12 @@ func (x *CertificateAuthorityPatchRequest) SetFingerprint(v string) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 17)
 }
 
-func (x *CertificateAuthorityPatchRequest) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *CertificateAuthorityPatchRequest) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
-func (x *CertificateAuthorityPatchRequest) SetDateExpiresNull(v bool) {
-	x.xxx_hidden_DateExpiresNull = v
+func (x *CertificateAuthorityPatchRequest) SetDateExpiredNull(v bool) {
+	x.xxx_hidden_DateExpiredNull = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 17)
 }
 
@@ -1481,14 +1481,14 @@ func (x *CertificateAuthorityPatchRequest) HasFingerprint() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 8)
 }
 
-func (x *CertificateAuthorityPatchRequest) HasDateExpires() bool {
+func (x *CertificateAuthorityPatchRequest) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *CertificateAuthorityPatchRequest) HasDateExpiresNull() bool {
+func (x *CertificateAuthorityPatchRequest) HasDateExpiredNull() bool {
 	if x == nil {
 		return false
 	}
@@ -1576,13 +1576,13 @@ func (x *CertificateAuthorityPatchRequest) ClearFingerprint() {
 	x.xxx_hidden_Fingerprint = nil
 }
 
-func (x *CertificateAuthorityPatchRequest) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *CertificateAuthorityPatchRequest) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
-func (x *CertificateAuthorityPatchRequest) ClearDateExpiresNull() {
+func (x *CertificateAuthorityPatchRequest) ClearDateExpiredNull() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
-	x.xxx_hidden_DateExpiresNull = false
+	x.xxx_hidden_DateExpiredNull = false
 }
 
 func (x *CertificateAuthorityPatchRequest) ClearDateUpdated() {
@@ -1624,12 +1624,12 @@ type CertificateAuthorityPatchRequest_builder struct {
 	PrivateKey  []byte
 	State       *CertificateAuthorityState
 	Fingerprint *string
-	DateExpires *timestamppb.Timestamp
-	// Clear date_expires instead of writing it.
+	DateExpired *timestamppb.Timestamp
+	// Clear date_expired instead of writing it.
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
-	// outright: setting both this and date_expires clears.
-	DateExpiresNull *bool
+	// outright: setting both this and date_expired clears.
+	DateExpiredNull *bool
 	// The version this update requires the stored date_updated to be.
 	// It is a precondition, not a write: the update applies only if the row
 	// still holds this value, and the server stamps the new version itself.
@@ -1692,10 +1692,10 @@ func (b0 CertificateAuthorityPatchRequest_builder) Build() *CertificateAuthority
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 17)
 		x.xxx_hidden_Fingerprint = b.Fingerprint
 	}
-	x.xxx_hidden_DateExpires = b.DateExpires
-	if b.DateExpiresNull != nil {
+	x.xxx_hidden_DateExpired = b.DateExpired
+	if b.DateExpiredNull != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 17)
-		x.xxx_hidden_DateExpiresNull = *b.DateExpiresNull
+		x.xxx_hidden_DateExpiredNull = *b.DateExpiredNull
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
@@ -1715,99 +1715,6 @@ func (b0 CertificateAuthorityPatchRequest_builder) Build() *CertificateAuthority
 	return m0
 }
 
-type CertificateAuthorityApplyRequest struct {
-	state            protoimpl.MessageState   `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *CertificateAuthorityRef `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch           `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *CertificateAuthorityApplyRequest) Reset() {
-	*x = CertificateAuthorityApplyRequest{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CertificateAuthorityApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CertificateAuthorityApplyRequest) ProtoMessage() {}
-
-func (x *CertificateAuthorityApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *CertificateAuthorityApplyRequest) GetRef() *CertificateAuthorityRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *CertificateAuthorityApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *CertificateAuthorityApplyRequest) SetRef(v *CertificateAuthorityRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *CertificateAuthorityApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *CertificateAuthorityApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *CertificateAuthorityApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *CertificateAuthorityApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *CertificateAuthorityApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type CertificateAuthorityApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *CertificateAuthorityRef
-	Patch *patchpb.Patch
-}
-
-func (b0 CertificateAuthorityApplyRequest_builder) Build() *CertificateAuthorityApplyRequest {
-	m0 := &CertificateAuthorityApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
 type CertificateAuthorityEraseResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Erased      bool                   `protobuf:"varint,1,opt,name=erased"`
@@ -1819,7 +1726,7 @@ type CertificateAuthorityEraseResponse struct {
 
 func (x *CertificateAuthorityEraseResponse) Reset() {
 	*x = CertificateAuthorityEraseResponse{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[6]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1831,7 +1738,7 @@ func (x *CertificateAuthorityEraseResponse) String() string {
 func (*CertificateAuthorityEraseResponse) ProtoMessage() {}
 
 func (x *CertificateAuthorityEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[6]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1894,13 +1801,14 @@ type CertificateAuthorityListRequest struct {
 	xxx_hidden_Size    int32                          `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                         `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                           `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *CertificateAuthoritySelect    `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *CertificateAuthorityListRequest) Reset() {
 	*x = CertificateAuthorityListRequest{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[7]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1912,7 +1820,7 @@ func (x *CertificateAuthorityListRequest) String() string {
 func (*CertificateAuthorityListRequest) ProtoMessage() {}
 
 func (x *CertificateAuthorityListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[7]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1953,6 +1861,13 @@ func (x *CertificateAuthorityListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *CertificateAuthorityListRequest) GetSelect() *CertificateAuthoritySelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *CertificateAuthorityListRequest) SetFilters(v []*CertificateAuthorityFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -1967,6 +1882,21 @@ func (x *CertificateAuthorityListRequest) SetAfter(v string) {
 
 func (x *CertificateAuthorityListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *CertificateAuthorityListRequest) SetSelect(v *CertificateAuthoritySelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *CertificateAuthorityListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *CertificateAuthorityListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type CertificateAuthorityListRequest_builder struct {
@@ -1989,6 +1919,15 @@ type CertificateAuthorityListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *CertificateAuthoritySelect
 }
 
 func (b0 CertificateAuthorityListRequest_builder) Build() *CertificateAuthorityListRequest {
@@ -1999,6 +1938,7 @@ func (b0 CertificateAuthorityListRequest_builder) Build() *CertificateAuthorityL
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -2012,7 +1952,7 @@ type CertificateAuthorityListResponse struct {
 
 func (x *CertificateAuthorityListResponse) Reset() {
 	*x = CertificateAuthorityListResponse{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[8]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2024,7 +1964,7 @@ func (x *CertificateAuthorityListResponse) String() string {
 func (*CertificateAuthorityListResponse) ProtoMessage() {}
 
 func (x *CertificateAuthorityListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[8]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2091,7 +2031,7 @@ type CertificateAuthorityFilter struct {
 
 func (x *CertificateAuthorityFilter) Reset() {
 	*x = CertificateAuthorityFilter{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[9]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2103,7 +2043,7 @@ func (x *CertificateAuthorityFilter) String() string {
 func (*CertificateAuthorityFilter) ProtoMessage() {}
 
 func (x *CertificateAuthorityFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[9]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2160,7 +2100,7 @@ type CertificateAuthorityWatchRequest struct {
 
 func (x *CertificateAuthorityWatchRequest) Reset() {
 	*x = CertificateAuthorityWatchRequest{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[10]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2172,7 +2112,7 @@ func (x *CertificateAuthorityWatchRequest) String() string {
 func (*CertificateAuthorityWatchRequest) ProtoMessage() {}
 
 func (x *CertificateAuthorityWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[10]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2210,13 +2150,15 @@ func (x *CertificateAuthorityWatchRequest) SetSkipSnapshot(v bool) {
 type CertificateAuthorityWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*CertificateAuthorityFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2244,7 +2186,7 @@ type CertificateAuthorityWatchResponse struct {
 
 func (x *CertificateAuthorityWatchResponse) Reset() {
 	*x = CertificateAuthorityWatchResponse{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[11]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2256,7 +2198,7 @@ func (x *CertificateAuthorityWatchResponse) String() string {
 func (*CertificateAuthorityWatchResponse) ProtoMessage() {}
 
 func (x *CertificateAuthorityWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[11]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2308,7 +2250,7 @@ type CertificateAuthorityWatchItem struct {
 
 func (x *CertificateAuthorityWatchItem) Reset() {
 	*x = CertificateAuthorityWatchItem{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[12]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2320,7 +2262,7 @@ func (x *CertificateAuthorityWatchItem) String() string {
 func (*CertificateAuthorityWatchItem) ProtoMessage() {}
 
 func (x *CertificateAuthorityWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[12]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2397,7 +2339,7 @@ type CertificateAuthorityWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2405,7 +2347,8 @@ type CertificateAuthorityWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *CertificateAuthority
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -2437,7 +2380,7 @@ type CertificateAuthorityRotateRequest struct {
 
 func (x *CertificateAuthorityRotateRequest) Reset() {
 	*x = CertificateAuthorityRotateRequest{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[13]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2449,7 +2392,7 @@ func (x *CertificateAuthorityRotateRequest) String() string {
 func (*CertificateAuthorityRotateRequest) ProtoMessage() {}
 
 func (x *CertificateAuthorityRotateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[13]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2480,7 +2423,7 @@ type CertificateAuthorityStatusRequest struct {
 
 func (x *CertificateAuthorityStatusRequest) Reset() {
 	*x = CertificateAuthorityStatusRequest{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[14]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2492,7 +2435,7 @@ func (x *CertificateAuthorityStatusRequest) String() string {
 func (*CertificateAuthorityStatusRequest) ProtoMessage() {}
 
 func (x *CertificateAuthorityStatusRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[14]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2530,7 +2473,7 @@ type CertificateAuthorityStatusResponse struct {
 
 func (x *CertificateAuthorityStatusResponse) Reset() {
 	*x = CertificateAuthorityStatusResponse{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[15]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2542,7 +2485,7 @@ func (x *CertificateAuthorityStatusResponse) String() string {
 func (*CertificateAuthorityStatusResponse) ProtoMessage() {}
 
 func (x *CertificateAuthorityStatusResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[15]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2691,14 +2634,14 @@ type CertificateAuthorityWaiting struct {
 	xxx_hidden_OldCertificate  bool                   `protobuf:"varint,5,opt,name=old_certificate,json=oldCertificate"`
 	xxx_hidden_Version         string                 `protobuf:"bytes,6,opt,name=version"`
 	xxx_hidden_DateSeen        *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_seen,json=dateSeen"`
-	xxx_hidden_DateCertExpires *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_cert_expires,json=dateCertExpires"`
+	xxx_hidden_DateCertExpired *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_cert_expired,json=dateCertExpired"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *CertificateAuthorityWaiting) Reset() {
 	*x = CertificateAuthorityWaiting{}
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[16]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2710,7 +2653,7 @@ func (x *CertificateAuthorityWaiting) String() string {
 func (*CertificateAuthorityWaiting) ProtoMessage() {}
 
 func (x *CertificateAuthorityWaiting) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[16]
+	mi := &file_shale_certificate_authority_svc_g_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2770,9 +2713,9 @@ func (x *CertificateAuthorityWaiting) GetDateSeen() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *CertificateAuthorityWaiting) GetDateCertExpires() *timestamppb.Timestamp {
+func (x *CertificateAuthorityWaiting) GetDateCertExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCertExpires
+		return x.xxx_hidden_DateCertExpired
 	}
 	return nil
 }
@@ -2808,8 +2751,8 @@ func (x *CertificateAuthorityWaiting) SetDateSeen(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateSeen = v
 }
 
-func (x *CertificateAuthorityWaiting) SetDateCertExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCertExpires = v
+func (x *CertificateAuthorityWaiting) SetDateCertExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCertExpired = v
 }
 
 func (x *CertificateAuthorityWaiting) HasDateSeen() bool {
@@ -2819,19 +2762,19 @@ func (x *CertificateAuthorityWaiting) HasDateSeen() bool {
 	return x.xxx_hidden_DateSeen != nil
 }
 
-func (x *CertificateAuthorityWaiting) HasDateCertExpires() bool {
+func (x *CertificateAuthorityWaiting) HasDateCertExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCertExpires != nil
+	return x.xxx_hidden_DateCertExpired != nil
 }
 
 func (x *CertificateAuthorityWaiting) ClearDateSeen() {
 	x.xxx_hidden_DateSeen = nil
 }
 
-func (x *CertificateAuthorityWaiting) ClearDateCertExpires() {
-	x.xxx_hidden_DateCertExpires = nil
+func (x *CertificateAuthorityWaiting) ClearDateCertExpired() {
+	x.xxx_hidden_DateCertExpired = nil
 }
 
 type CertificateAuthorityWaiting_builder struct {
@@ -2851,7 +2794,7 @@ type CertificateAuthorityWaiting_builder struct {
 	DateSeen       *timestamppb.Timestamp
 	// It is waited for until then, when its certificate expires and it has
 	// to be adopted again anyway.
-	DateCertExpires *timestamppb.Timestamp
+	DateCertExpired *timestamppb.Timestamp
 }
 
 func (b0 CertificateAuthorityWaiting_builder) Build() *CertificateAuthorityWaiting {
@@ -2865,7 +2808,7 @@ func (b0 CertificateAuthorityWaiting_builder) Build() *CertificateAuthorityWaiti
 	x.xxx_hidden_OldCertificate = b.OldCertificate
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_DateSeen = b.DateSeen
-	x.xxx_hidden_DateCertExpires = b.DateCertExpires
+	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	return m0
 }
 
@@ -2873,9 +2816,9 @@ var File_shale_certificate_authority_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"'shale/certificate_authority_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\x1a!shale/certificate_authority.proto\"\xae\x05\n" +
-	"\x1eCertificateAuthorityAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12\x1b\n" +
+	"'shale/certificate_authority_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a!shale/certificate_authority.proto\"\xb6\x05\n" +
+	"\x1eCertificateAuthorityAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
 	"\x04name\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x19\n" +
 	"\x04desc\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04desc\x12I\n" +
@@ -2886,7 +2829,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\x0e2 .shale.CertificateAuthorityStateB\x05\xaa\x01\x02\b\x02R\x05state\x12'\n" +
 	"\vfingerprint\x18\v \x01(\tB\x05\xaa\x01\x02\b\x02R\vfingerprint\x12=\n" +
-	"\fdate_expires\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12=\n" +
+	"\fdate_expired\x18\f \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x12;\n" +
 	"\vdate_active\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
 	"dateActive\x12=\n" +
@@ -2896,9 +2839,9 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\x8d\x01\n" +
 	"\x1eCertificateAuthorityGetRequest\x120\n" +
 	"\x03ref\x18\x01 \x01(\v2\x1e.shale.CertificateAuthorityRefR\x03ref\x129\n" +
-	"\x06select\x18\x02 \x01(\v2!.shale.CertificateAuthoritySelectR\x06select\"J\n" +
-	"\x17CertificateAuthorityRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12\x16\n" +
+	"\x06select\x18\x02 \x01(\v2!.shale.CertificateAuthoritySelectR\x06select\"R\n" +
+	"\x17CertificateAuthorityRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05aliasB\x05\n" +
 	"\x03key\"\xcd\x03\n" +
 	"\x1aCertificateAuthoritySelect\x12\x10\n" +
@@ -2913,7 +2856,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x05state\x18\n" +
 	" \x01(\bR\x05state\x12 \n" +
 	"\vfingerprint\x18\v \x01(\bR\vfingerprint\x12!\n" +
-	"\fdate_expires\x18\f \x01(\bR\vdateExpires\x12!\n" +
+	"\fdate_expired\x18\f \x01(\bR\vdateExpired\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
@@ -2933,8 +2876,8 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"privateKey\x126\n" +
 	"\x05state\x18\x14 \x01(\x0e2 .shale.CertificateAuthorityStateR\x05state\x12 \n" +
 	"\vfingerprint\x18\x16 \x01(\tR\vfingerprint\x12=\n" +
-	"\fdate_expires\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12*\n" +
-	"\x11date_expires_null\x18\x19 \x01(\bR\x0fdateExpiresNull\x12=\n" +
+	"\fdate_expired\x18\x18 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12*\n" +
+	"\x11date_expired_null\x18\x19 \x01(\bR\x0fdateExpiredNull\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x12;\n" +
 	"\vdate_active\x18  \x01(\v2\x1a.google.protobuf.TimestampR\n" +
@@ -2944,17 +2887,15 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x11date_retired_null\x18# \x01(\bR\x0fdateRetiredNull\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"x\n" +
-	" CertificateAuthorityApplyRequest\x120\n" +
-	"\x03ref\x18\x01 \x01(\v2\x1e.shale.CertificateAuthorityRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\";\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\";\n" +
 	"!CertificateAuthorityEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xb7\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xf2\x01\n" +
 	"\x1fCertificateAuthorityListRequest\x12;\n" +
 	"\afilters\x18\x01 \x03(\v2!.shale.CertificateAuthorityFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"p\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x129\n" +
+	"\x06select\x18\x06 \x01(\v2!.shale.CertificateAuthoritySelectR\x06select\"p\n" +
 	" CertificateAuthorityListResponse\x121\n" +
 	"\x05items\x18\x01 \x03(\v2\x1b.shale.CertificateAuthorityR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"N\n" +
@@ -2988,17 +2929,16 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x0fold_certificate\x18\x05 \x01(\bB\x05\xaa\x01\x02\b\x02R\x0eoldCertificate\x12\x1f\n" +
 	"\aversion\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x127\n" +
 	"\tdate_seen\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\bdateSeen\x12F\n" +
-	"\x11date_cert_expires\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpires*\xc7\x01\n" +
+	"\x11date_cert_expired\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\x0fdateCertExpired*\xc7\x01\n" +
 	"\x19CertificateAuthorityPhase\x12+\n" +
 	"'CERTIFICATE_AUTHORITY_PHASE_UNSPECIFIED\x10\x00\x12$\n" +
 	" CERTIFICATE_AUTHORITY_PHASE_IDLE\x10\x01\x12,\n" +
 	"(CERTIFICATE_AUTHORITY_PHASE_DISTRIBUTING\x10\x02\x12)\n" +
-	"%CERTIFICATE_AUTHORITY_PHASE_REPLACING\x10\x032\x8b\x06\n" +
+	"%CERTIFICATE_AUTHORITY_PHASE_REPLACING\x10\x032\xbc\x05\n" +
 	"\x1bCertificateAuthorityService\x12I\n" +
 	"\x03Add\x12%.shale.CertificateAuthorityAddRequest\x1a\x1b.shale.CertificateAuthority\x12I\n" +
 	"\x03Get\x12%.shale.CertificateAuthorityGetRequest\x1a\x1b.shale.CertificateAuthority\x12M\n" +
-	"\x05Patch\x12'.shale.CertificateAuthorityPatchRequest\x1a\x1b.shale.CertificateAuthority\x12M\n" +
-	"\x05Apply\x12'.shale.CertificateAuthorityApplyRequest\x1a\x1b.shale.CertificateAuthority\x12Q\n" +
+	"\x05Patch\x12'.shale.CertificateAuthorityPatchRequest\x1a\x1b.shale.CertificateAuthority\x12Q\n" +
 	"\x05Erase\x12\x1e.shale.CertificateAuthorityRef\x1a(.shale.CertificateAuthorityEraseResponse\x12W\n" +
 	"\x04List\x12&.shale.CertificateAuthorityListRequest\x1a'.shale.CertificateAuthorityListResponse\x12\\\n" +
 	"\x05Watch\x12'.shale.CertificateAuthorityWatchRequest\x1a(.shale.CertificateAuthorityWatchResponse0\x01\x12O\n" +
@@ -3006,7 +2946,7 @@ const file_shale_certificate_authority_svc_g_proto_rawDesc = "" +
 	"\x06Status\x12(.shale.CertificateAuthorityStatusRequest\x1a).shale.CertificateAuthorityStatusResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
 var file_shale_certificate_authority_svc_g_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_shale_certificate_authority_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_shale_certificate_authority_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_shale_certificate_authority_svc_g_proto_goTypes = []any{
 	(CertificateAuthorityPhase)(0),             // 0: shale.CertificateAuthorityPhase
 	(*CertificateAuthorityAddRequest)(nil),     // 1: shale.CertificateAuthorityAddRequest
@@ -3014,78 +2954,73 @@ var file_shale_certificate_authority_svc_g_proto_goTypes = []any{
 	(*CertificateAuthorityRef)(nil),            // 3: shale.CertificateAuthorityRef
 	(*CertificateAuthoritySelect)(nil),         // 4: shale.CertificateAuthoritySelect
 	(*CertificateAuthorityPatchRequest)(nil),   // 5: shale.CertificateAuthorityPatchRequest
-	(*CertificateAuthorityApplyRequest)(nil),   // 6: shale.CertificateAuthorityApplyRequest
-	(*CertificateAuthorityEraseResponse)(nil),  // 7: shale.CertificateAuthorityEraseResponse
-	(*CertificateAuthorityListRequest)(nil),    // 8: shale.CertificateAuthorityListRequest
-	(*CertificateAuthorityListResponse)(nil),   // 9: shale.CertificateAuthorityListResponse
-	(*CertificateAuthorityFilter)(nil),         // 10: shale.CertificateAuthorityFilter
-	(*CertificateAuthorityWatchRequest)(nil),   // 11: shale.CertificateAuthorityWatchRequest
-	(*CertificateAuthorityWatchResponse)(nil),  // 12: shale.CertificateAuthorityWatchResponse
-	(*CertificateAuthorityWatchItem)(nil),      // 13: shale.CertificateAuthorityWatchItem
-	(*CertificateAuthorityRotateRequest)(nil),  // 14: shale.CertificateAuthorityRotateRequest
-	(*CertificateAuthorityStatusRequest)(nil),  // 15: shale.CertificateAuthorityStatusRequest
-	(*CertificateAuthorityStatusResponse)(nil), // 16: shale.CertificateAuthorityStatusResponse
-	(*CertificateAuthorityWaiting)(nil),        // 17: shale.CertificateAuthorityWaiting
-	nil,                                        // 18: shale.CertificateAuthorityAddRequest.LabelsEntry
-	nil,                                        // 19: shale.CertificateAuthorityPatchRequest.LabelsEntry
-	(CertificateAuthorityState)(0),             // 20: shale.CertificateAuthorityState
-	(*timestamppb.Timestamp)(nil),              // 21: google.protobuf.Timestamp
-	(*patchpb.Patch)(nil),                      // 22: patch.Patch
-	(*CertificateAuthority)(nil),               // 23: shale.CertificateAuthority
+	(*CertificateAuthorityEraseResponse)(nil),  // 6: shale.CertificateAuthorityEraseResponse
+	(*CertificateAuthorityListRequest)(nil),    // 7: shale.CertificateAuthorityListRequest
+	(*CertificateAuthorityListResponse)(nil),   // 8: shale.CertificateAuthorityListResponse
+	(*CertificateAuthorityFilter)(nil),         // 9: shale.CertificateAuthorityFilter
+	(*CertificateAuthorityWatchRequest)(nil),   // 10: shale.CertificateAuthorityWatchRequest
+	(*CertificateAuthorityWatchResponse)(nil),  // 11: shale.CertificateAuthorityWatchResponse
+	(*CertificateAuthorityWatchItem)(nil),      // 12: shale.CertificateAuthorityWatchItem
+	(*CertificateAuthorityRotateRequest)(nil),  // 13: shale.CertificateAuthorityRotateRequest
+	(*CertificateAuthorityStatusRequest)(nil),  // 14: shale.CertificateAuthorityStatusRequest
+	(*CertificateAuthorityStatusResponse)(nil), // 15: shale.CertificateAuthorityStatusResponse
+	(*CertificateAuthorityWaiting)(nil),        // 16: shale.CertificateAuthorityWaiting
+	nil,                                        // 17: shale.CertificateAuthorityAddRequest.LabelsEntry
+	nil,                                        // 18: shale.CertificateAuthorityPatchRequest.LabelsEntry
+	(CertificateAuthorityState)(0),             // 19: shale.CertificateAuthorityState
+	(*timestamppb.Timestamp)(nil),              // 20: google.protobuf.Timestamp
+	(*CertificateAuthority)(nil),               // 21: shale.CertificateAuthority
 }
 var file_shale_certificate_authority_svc_g_proto_depIdxs = []int32{
-	18, // 0: shale.CertificateAuthorityAddRequest.labels:type_name -> shale.CertificateAuthorityAddRequest.LabelsEntry
-	20, // 1: shale.CertificateAuthorityAddRequest.state:type_name -> shale.CertificateAuthorityState
-	21, // 2: shale.CertificateAuthorityAddRequest.date_expires:type_name -> google.protobuf.Timestamp
-	21, // 3: shale.CertificateAuthorityAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	21, // 4: shale.CertificateAuthorityAddRequest.date_active:type_name -> google.protobuf.Timestamp
-	21, // 5: shale.CertificateAuthorityAddRequest.date_retired:type_name -> google.protobuf.Timestamp
+	17, // 0: shale.CertificateAuthorityAddRequest.labels:type_name -> shale.CertificateAuthorityAddRequest.LabelsEntry
+	19, // 1: shale.CertificateAuthorityAddRequest.state:type_name -> shale.CertificateAuthorityState
+	20, // 2: shale.CertificateAuthorityAddRequest.date_expired:type_name -> google.protobuf.Timestamp
+	20, // 3: shale.CertificateAuthorityAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	20, // 4: shale.CertificateAuthorityAddRequest.date_active:type_name -> google.protobuf.Timestamp
+	20, // 5: shale.CertificateAuthorityAddRequest.date_retired:type_name -> google.protobuf.Timestamp
 	3,  // 6: shale.CertificateAuthorityGetRequest.ref:type_name -> shale.CertificateAuthorityRef
 	4,  // 7: shale.CertificateAuthorityGetRequest.select:type_name -> shale.CertificateAuthoritySelect
 	3,  // 8: shale.CertificateAuthorityPatchRequest.ref:type_name -> shale.CertificateAuthorityRef
-	19, // 9: shale.CertificateAuthorityPatchRequest.labels:type_name -> shale.CertificateAuthorityPatchRequest.LabelsEntry
-	20, // 10: shale.CertificateAuthorityPatchRequest.state:type_name -> shale.CertificateAuthorityState
-	21, // 11: shale.CertificateAuthorityPatchRequest.date_expires:type_name -> google.protobuf.Timestamp
-	21, // 12: shale.CertificateAuthorityPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	21, // 13: shale.CertificateAuthorityPatchRequest.date_active:type_name -> google.protobuf.Timestamp
-	21, // 14: shale.CertificateAuthorityPatchRequest.date_retired:type_name -> google.protobuf.Timestamp
-	3,  // 15: shale.CertificateAuthorityApplyRequest.ref:type_name -> shale.CertificateAuthorityRef
-	22, // 16: shale.CertificateAuthorityApplyRequest.patch:type_name -> patch.Patch
-	10, // 17: shale.CertificateAuthorityListRequest.filters:type_name -> shale.CertificateAuthorityFilter
-	23, // 18: shale.CertificateAuthorityListResponse.items:type_name -> shale.CertificateAuthority
-	3,  // 19: shale.CertificateAuthorityFilter.ref:type_name -> shale.CertificateAuthorityRef
-	10, // 20: shale.CertificateAuthorityWatchRequest.filters:type_name -> shale.CertificateAuthorityFilter
-	13, // 21: shale.CertificateAuthorityWatchResponse.items:type_name -> shale.CertificateAuthorityWatchItem
-	23, // 22: shale.CertificateAuthorityWatchItem.value:type_name -> shale.CertificateAuthority
-	0,  // 23: shale.CertificateAuthorityStatusResponse.phase:type_name -> shale.CertificateAuthorityPhase
-	23, // 24: shale.CertificateAuthorityStatusResponse.authorities:type_name -> shale.CertificateAuthority
-	21, // 25: shale.CertificateAuthorityStatusResponse.date_rollover:type_name -> google.protobuf.Timestamp
-	17, // 26: shale.CertificateAuthorityStatusResponse.waiting:type_name -> shale.CertificateAuthorityWaiting
-	21, // 27: shale.CertificateAuthorityWaiting.date_seen:type_name -> google.protobuf.Timestamp
-	21, // 28: shale.CertificateAuthorityWaiting.date_cert_expires:type_name -> google.protobuf.Timestamp
-	1,  // 29: shale.CertificateAuthorityService.Add:input_type -> shale.CertificateAuthorityAddRequest
-	2,  // 30: shale.CertificateAuthorityService.Get:input_type -> shale.CertificateAuthorityGetRequest
-	5,  // 31: shale.CertificateAuthorityService.Patch:input_type -> shale.CertificateAuthorityPatchRequest
-	6,  // 32: shale.CertificateAuthorityService.Apply:input_type -> shale.CertificateAuthorityApplyRequest
-	3,  // 33: shale.CertificateAuthorityService.Erase:input_type -> shale.CertificateAuthorityRef
-	8,  // 34: shale.CertificateAuthorityService.List:input_type -> shale.CertificateAuthorityListRequest
-	11, // 35: shale.CertificateAuthorityService.Watch:input_type -> shale.CertificateAuthorityWatchRequest
-	14, // 36: shale.CertificateAuthorityService.Rotate:input_type -> shale.CertificateAuthorityRotateRequest
-	15, // 37: shale.CertificateAuthorityService.Status:input_type -> shale.CertificateAuthorityStatusRequest
-	23, // 38: shale.CertificateAuthorityService.Add:output_type -> shale.CertificateAuthority
-	23, // 39: shale.CertificateAuthorityService.Get:output_type -> shale.CertificateAuthority
-	23, // 40: shale.CertificateAuthorityService.Patch:output_type -> shale.CertificateAuthority
-	23, // 41: shale.CertificateAuthorityService.Apply:output_type -> shale.CertificateAuthority
-	7,  // 42: shale.CertificateAuthorityService.Erase:output_type -> shale.CertificateAuthorityEraseResponse
-	9,  // 43: shale.CertificateAuthorityService.List:output_type -> shale.CertificateAuthorityListResponse
-	12, // 44: shale.CertificateAuthorityService.Watch:output_type -> shale.CertificateAuthorityWatchResponse
-	23, // 45: shale.CertificateAuthorityService.Rotate:output_type -> shale.CertificateAuthority
-	16, // 46: shale.CertificateAuthorityService.Status:output_type -> shale.CertificateAuthorityStatusResponse
-	38, // [38:47] is the sub-list for method output_type
-	29, // [29:38] is the sub-list for method input_type
-	29, // [29:29] is the sub-list for extension type_name
-	29, // [29:29] is the sub-list for extension extendee
-	0,  // [0:29] is the sub-list for field type_name
+	18, // 9: shale.CertificateAuthorityPatchRequest.labels:type_name -> shale.CertificateAuthorityPatchRequest.LabelsEntry
+	19, // 10: shale.CertificateAuthorityPatchRequest.state:type_name -> shale.CertificateAuthorityState
+	20, // 11: shale.CertificateAuthorityPatchRequest.date_expired:type_name -> google.protobuf.Timestamp
+	20, // 12: shale.CertificateAuthorityPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	20, // 13: shale.CertificateAuthorityPatchRequest.date_active:type_name -> google.protobuf.Timestamp
+	20, // 14: shale.CertificateAuthorityPatchRequest.date_retired:type_name -> google.protobuf.Timestamp
+	9,  // 15: shale.CertificateAuthorityListRequest.filters:type_name -> shale.CertificateAuthorityFilter
+	4,  // 16: shale.CertificateAuthorityListRequest.select:type_name -> shale.CertificateAuthoritySelect
+	21, // 17: shale.CertificateAuthorityListResponse.items:type_name -> shale.CertificateAuthority
+	3,  // 18: shale.CertificateAuthorityFilter.ref:type_name -> shale.CertificateAuthorityRef
+	9,  // 19: shale.CertificateAuthorityWatchRequest.filters:type_name -> shale.CertificateAuthorityFilter
+	12, // 20: shale.CertificateAuthorityWatchResponse.items:type_name -> shale.CertificateAuthorityWatchItem
+	21, // 21: shale.CertificateAuthorityWatchItem.value:type_name -> shale.CertificateAuthority
+	0,  // 22: shale.CertificateAuthorityStatusResponse.phase:type_name -> shale.CertificateAuthorityPhase
+	21, // 23: shale.CertificateAuthorityStatusResponse.authorities:type_name -> shale.CertificateAuthority
+	20, // 24: shale.CertificateAuthorityStatusResponse.date_rollover:type_name -> google.protobuf.Timestamp
+	16, // 25: shale.CertificateAuthorityStatusResponse.waiting:type_name -> shale.CertificateAuthorityWaiting
+	20, // 26: shale.CertificateAuthorityWaiting.date_seen:type_name -> google.protobuf.Timestamp
+	20, // 27: shale.CertificateAuthorityWaiting.date_cert_expired:type_name -> google.protobuf.Timestamp
+	1,  // 28: shale.CertificateAuthorityService.Add:input_type -> shale.CertificateAuthorityAddRequest
+	2,  // 29: shale.CertificateAuthorityService.Get:input_type -> shale.CertificateAuthorityGetRequest
+	5,  // 30: shale.CertificateAuthorityService.Patch:input_type -> shale.CertificateAuthorityPatchRequest
+	3,  // 31: shale.CertificateAuthorityService.Erase:input_type -> shale.CertificateAuthorityRef
+	7,  // 32: shale.CertificateAuthorityService.List:input_type -> shale.CertificateAuthorityListRequest
+	10, // 33: shale.CertificateAuthorityService.Watch:input_type -> shale.CertificateAuthorityWatchRequest
+	13, // 34: shale.CertificateAuthorityService.Rotate:input_type -> shale.CertificateAuthorityRotateRequest
+	14, // 35: shale.CertificateAuthorityService.Status:input_type -> shale.CertificateAuthorityStatusRequest
+	21, // 36: shale.CertificateAuthorityService.Add:output_type -> shale.CertificateAuthority
+	21, // 37: shale.CertificateAuthorityService.Get:output_type -> shale.CertificateAuthority
+	21, // 38: shale.CertificateAuthorityService.Patch:output_type -> shale.CertificateAuthority
+	6,  // 39: shale.CertificateAuthorityService.Erase:output_type -> shale.CertificateAuthorityEraseResponse
+	8,  // 40: shale.CertificateAuthorityService.List:output_type -> shale.CertificateAuthorityListResponse
+	11, // 41: shale.CertificateAuthorityService.Watch:output_type -> shale.CertificateAuthorityWatchResponse
+	21, // 42: shale.CertificateAuthorityService.Rotate:output_type -> shale.CertificateAuthority
+	15, // 43: shale.CertificateAuthorityService.Status:output_type -> shale.CertificateAuthorityStatusResponse
+	36, // [36:44] is the sub-list for method output_type
+	28, // [28:36] is the sub-list for method input_type
+	28, // [28:28] is the sub-list for extension type_name
+	28, // [28:28] is the sub-list for extension extendee
+	0,  // [0:28] is the sub-list for field type_name
 }
 
 func init() { file_shale_certificate_authority_svc_g_proto_init() }
@@ -3104,7 +3039,7 @@ func file_shale_certificate_authority_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_certificate_authority_svc_g_proto_rawDesc), len(file_shale_certificate_authority_svc_g_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   19,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

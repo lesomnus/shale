@@ -23,6 +23,23 @@ import (
 // node's final word about what is on its device (§14), LaminaDeleted
 // confirms a deletion (§21.2), LaminaMissing says a key is gone.
 
+// eventPauses are the pauses before an event's transaction is run again,
+// once the store refused it (storeRefused): three tries in all.
+var eventPauses = [...]time.Duration{25 * time.Millisecond, 250 * time.Millisecond}
+
+// eventRetries is how many transactions one call runs again in all. The
+// node gives a call thirty seconds, and a batch is up to 500 events: ten
+// retries pause 1.4 s at most (five events that each use both pauses), and
+// a deadlock abort also waits for PostgreSQL's deadlock detection, a second
+// by default, before it is answered; about thirteen seconds in the worst
+// case, beyond the batch's first tries, under the node's thirty.
+const eventRetries = 10
+
+// errEventsUnavailable is the call failed as a whole: the node keeps the
+// batch and sends it again, and the events applied already are applied
+// again, idempotently. It names nothing of the event.
+var errEventsUnavailable = status.Error(codes.Unavailable, "the store could not apply an event of the batch just now; send the batch again")
+
 func (s coreNode) PushEvents(ctx context.Context, req *api.NodePushEventsRequest) (*api.NodePushEventsResponse, error) {
 	f, err := actor(ctx)
 	if err != nil {
@@ -32,36 +49,69 @@ func (s coreNode) PushEvents(ctx context.Context, req *api.NodePushEventsRequest
 		return nil, status.Error(codes.PermissionDenied, "only a node pushes events")
 	}
 
-	applied := 0
+	applied, retries := 0, 0
 	for _, ev := range req.GetEvents() {
-		var err error
-		switch {
-		case ev.GetStored() != nil:
-			err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				return s.applyStored(ctx, own, f.Actor, ev.GetStored())
-			})
-		case ev.GetDeleted() != nil:
-			err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				return s.applyDeleted(ctx, own, f.Actor, ev.GetDeleted())
-			})
-		case ev.GetMissing() != nil:
-			err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				return s.applyMissing(ctx, own, f.Actor, ev.GetMissing())
-			})
-		default:
+		apply := s.applier(f.Actor, ev)
+		if apply == nil {
 			continue
 		}
-		if err != nil {
-			// One bad event does not hold the batch: the node resends
-			// nothing it was answered for, and logs are where a refused
-			// event goes.
-			s.d.log().Warn("event refused", "node", f.Actor.String(), "err", err.Error())
-			continue
+		for try := 0; ; try++ {
+			err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+				if s.d.eventTried != nil {
+					if err := s.d.eventTried(ctx, ev); err != nil {
+						return err
+					}
+				}
+				return apply(ctx, own)
+			})
+			if err == nil {
+				applied++
+				break
+			}
+			if !storeRefused(err) {
+				// Refused for what it says: one bad event does not hold
+				// the batch, and logs are where it goes.
+				s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the event", "err", err.Error())
+				break
+			}
+			// Refused by the store: tried again, and if it still does not
+			// go through the call fails, so that the node keeps the batch.
+			if try >= len(eventPauses) || retries >= eventRetries || ctx.Err() != nil {
+				s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the store", "tries", try+1, "err", err.Error())
+				return nil, errEventsUnavailable
+			}
+			s.d.log().Info("event tried again", "node", f.Actor.String(), "err", err.Error())
+			retries++
+			select {
+			case <-ctx.Done():
+				return nil, errEventsUnavailable
+			case <-time.After(eventPauses[try]):
+			}
 		}
-		applied++
 	}
 
 	return api.NodePushEventsResponse_builder{Applied: int32(applied)}.Build(), nil
+}
+
+// applier is what applies an event in its transaction, or nil for an
+// event of no kind this CP knows.
+func (s coreNode) applier(nodeId pdid.Id, ev *api.Event) func(ctx context.Context, own api.Server) error {
+	switch {
+	case ev.GetStored() != nil:
+		return func(ctx context.Context, own api.Server) error {
+			return s.applyStored(ctx, own, nodeId, ev.GetStored())
+		}
+	case ev.GetDeleted() != nil:
+		return func(ctx context.Context, own api.Server) error {
+			return s.applyDeleted(ctx, own, nodeId, ev.GetDeleted())
+		}
+	case ev.GetMissing() != nil:
+		return func(ctx context.Context, own api.Server) error {
+			return s.applyMissing(ctx, own, nodeId, ev.GetMissing())
+		}
+	}
+
+	return nil
 }
 
 // sinkOnNode checks that the event's sink is one the node may speak for: the
@@ -111,9 +161,26 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	if err != nil && !ent.IsNotFound(err) {
 		return err
 	}
+	// The set's site as it is now, and its row held before anything is
+	// written: a lamina recreated and an attempt the CP did not know carry
+	// it, and not the site a record or a row read before said, since a set
+	// placed in a site since moved every row it had (§7).
+	var setId []byte
+	if obj != nil {
+		setId = obj.SetId[:]
+	} else if rec := ev.GetRecord(); rec != nil {
+		setId = rec.GetSetId()
+	}
+	var siteId []byte
+	if len(setId) > 0 {
+		if siteId, err = s.heldSite(ctx, setId); err != nil && !ent.IsNotFound(err) {
+			return err
+		}
+	}
 
 	// A row that was removed, or never known (a lost DB, reconciliation):
-	// recreated from the record (§14, §29).
+	// recreated from the record (§14, §29). Its site is the set's now: the
+	// record's is the site the set had when the bytes were written.
 	if obj == nil {
 		rec := ev.GetRecord()
 		if rec == nil || len(rec.GetTenantId()) == 0 || len(rec.GetSetId()) == 0 || len(rec.GetSourceId()) == 0 {
@@ -136,9 +203,7 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 			Epoch:            placement.Epoch(rec.GetDateStartedMs()/1000, int64(epochOf(set).Seconds())),
 			CaptureEpoch:     z.Ptr(rec.GetCaptureEpoch()),
 		}
-		if len(rec.GetSiteId()) > 0 {
-			add.Site = api.SiteRef_builder{Id: rec.GetSiteId()}.Build()
-		}
+		add.Site = siteRefOf(siteId)
 		if rec.GetDateDeletedMs() > 0 {
 			add.DateDeleted = timestamppb.New(time.UnixMilli(rec.GetDateDeletedMs()).UTC())
 		}
@@ -151,8 +216,8 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 			Id: objId.Uuid(), TenantId: mustId(rec.GetTenantId()).Uuid(), SetId: mustId(rec.GetSetId()).Uuid(), SourceId: mustId(rec.GetSourceId()).Uuid(),
 			State: int32(api.LaminaState_LAMINA_STATE_PENDING), CaptureEpoch: rec.GetCaptureEpoch(), DateStarted: add.DateStarted.AsTime(), DateExpired: add.DateExpired.AsTime(), DatesSynced: true,
 		}
-		if len(rec.GetSiteId()) > 0 {
-			obj.SiteId = mustId(rec.GetSiteId()).Uuid()
+		if len(siteId) > 0 {
+			obj.SiteId = mustId(siteId).Uuid()
 		}
 	}
 
@@ -162,25 +227,21 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 
 	// And the attempt, when the node knows one the CP does not.
 	if at == nil {
-		var siteRef *api.SiteRef
-		if !isZero(obj.SiteId) {
-			siteRef = api.SiteRef_builder{Id: obj.SiteId[:]}.Build()
-		}
 		if _, err := own.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 			Id:          atId.Bytes(),
 			Tenant:      api.TenantRef_builder{Id: obj.TenantId[:]}.Build(),
-			Site:        siteRef,
+			Site:        siteRefOf(siteId),
 			Lamina:      api.LaminaRef_builder{Id: objId.Bytes()}.Build(),
 			Sink:        api.SinkRef_builder{Id: ev.GetSinkId()}.Build(),
 			Node:        api.NodeRef_builder{Id: nodeId.Bytes()}.Build(),
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-			DateExpires: timestamppb.New(now),
+			DateExpired: timestamppb.New(now),
 		}.Build()); err != nil {
 			return err
 		}
 		at = &ent.Attempt{
-			Id: atId.Uuid(), TenantId: obj.TenantId, SiteId: obj.SiteId, LaminaId: objId.Uuid(), SinkId: mustId(ev.GetSinkId()).Uuid(), NodeId: nodeId.Uuid(),
-			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpires: now,
+			Id: atId.Uuid(), TenantId: obj.TenantId, LaminaId: objId.Uuid(), SinkId: mustId(ev.GetSinkId()).Uuid(), NodeId: nodeId.Uuid(),
+			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpired: now,
 		}
 	}
 
@@ -209,6 +270,13 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 				}.Build()); err != nil {
 					return err
 				}
+			}
+			// The truncated file is no longer the lamina's: its size, which
+			// the row carries, is taken away before the complete one's is
+			// added (§21.4). A second application stops at the redelivery
+			// above, so this happens once.
+			if err := s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size); err != nil {
+				return err
 			}
 		} else {
 			winner = false
@@ -267,6 +335,11 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	}
 	if len(ev.GetChecksum()) > 0 {
 		patch.Checksum = ev.GetChecksum()
+	}
+	// A lamina a producer skipped and a node stored after all is stored,
+	// and no longer says why it was skipped.
+	if obj.SkipReason != 0 {
+		patch.SkipReason = z.Ptr(api.LaminaSkipReason_LAMINA_SKIP_REASON_UNSPECIFIED)
 	}
 	if _, err := own.Lamina().Patch(ctx, patch.Build()); err != nil {
 		return err
@@ -403,15 +476,10 @@ func (s Core) applyDeleted(ctx context.Context, own api.Server, nodeId pdid.Id, 
 		return err
 	}
 	if obj == nil {
-		// A duplicate's or an orphan's file: nothing in the index changes.
-		if len(ev.GetAttemptId()) > 0 {
-			if at, err := s.ent(ctx).Attempt.Query().Where(attempt.IdEQ(mustId(ev.GetAttemptId()).Uuid())).First(ctx); err == nil && at.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) {
-				if o, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(at.LaminaId)).First(ctx); err == nil {
-					return s.storedBytes(ctx, own, pdid.Id(o.TenantId), -ev.GetSize())
-				}
-			}
-		}
-
+		// A duplicate's or an orphan's file: nothing in the index changes,
+		// and no bytes move. A duplicate that never won was never counted,
+		// and one that had won was taken away when the file that replaced
+		// it was stored (§21.4).
 		return nil
 	}
 	if obj.State == int32(api.LaminaState_LAMINA_STATE_DELETED) {
@@ -429,6 +497,11 @@ func (s Core) applyDeleted(ctx context.Context, own api.Server, nodeId pdid.Id, 
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return err
+	}
+	// Only a file that still counts is taken away: a LOST lamina's was
+	// taken away when it was lost.
+	if obj.State != int32(api.LaminaState_LAMINA_STATE_COMMITTED) && obj.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
+		return nil
 	}
 
 	return s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size)

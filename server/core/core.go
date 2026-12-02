@@ -30,6 +30,7 @@ import (
 	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
+	"github.com/lesomnus/shale/server/bare"
 )
 
 // Domains of the entities, as declared in the schema (§35.3). They are read
@@ -65,6 +66,7 @@ const (
 	DomCameraCredential        pdid.Domain = 32
 	DomCameraCredentialVersion pdid.Domain = 33
 	DomSatellite               pdid.Domain = 43
+	DomReach                   pdid.Domain = 44
 )
 
 // Deps is what the layer needs besides the servers below it.
@@ -126,6 +128,9 @@ type Deps struct {
 	// what people read is granted too (`auth.operators.reads`).
 	Operators Operators
 	Reads     bool
+	// Company says who is of the company, whom a COMPANY site shows its
+	// cameras (§33.1); nil is nobody, as NoCompany.
+	Company Company
 	// Delegations proves an app and a person for viewing on the person's
 	// behalf (§33.8); nil where nothing is configured for it.
 	Delegations      Delegations
@@ -147,7 +152,23 @@ type Deps struct {
 	// AllocationTTL is `allocation_ttl` (§12.1) when set; zero derives it
 	// from the set's link and the source's profile.
 	AllocationTTL time.Duration
-	// Now is the clock.
+	// KeyRemembered is how long what roster said of a person's key is
+	// believed (`auth.operators.ttl`): what EndKey says a stream opened
+	// with the key may still run (§33.1). Zero is identity.OperatorsTtl.
+	KeyRemembered time.Duration
+	// Reaches is what the scope beside the wall holds a key that carries a
+	// list of cameras to (§33.1): the lists, remembered no longer than
+	// KeyRemembered and dropped when one is written. cmd/serve.go mounts
+	// its scope; nil is a layer built without it (a test), where nothing
+	// is remembered to drop.
+	Reaches *Reaches
+	// Recorder is what the servers below are told every write with, the
+	// trail first (cmd/serve.go): a write this layer makes below the
+	// generated servers -- a set placed in a site -- is told to it the same
+	// way (Place). Nil records nothing, as a server built without one.
+	Recorder bare.Recorder
+	// Now is the clock; the core reads it through now, which cuts what it
+	// says to what the database keeps.
 	Now func() time.Time
 	Log *slog.Logger
 	// M are the instruments; made from a bare context when nil.
@@ -160,6 +181,35 @@ type Deps struct {
 	PrepareCameraEnrollment func(context.Context, CameraEnrollmentPreparation) (CameraEnrollmentCredentials, error)
 
 	pol policies
+
+	// placeHeld, set by a test, runs inside Place's transaction once every
+	// row is written and before it commits, so that a test can hold a move
+	// open and allocate meanwhile.
+	placeHeld func(context.Context)
+	// publishHeld, set by a test, runs inside CameraJobService/Publish's
+	// transaction once the Source is read and before it is patched.
+	publishHeld func(context.Context)
+	// negotiateHeld, set by a test, runs inside SetService/Negotiate's
+	// transaction, for a set whose cameras Shale does not manage, once the
+	// set and its sources are read and before any is patched.
+	negotiateHeld func(context.Context)
+	// joinHeld, set by a test, runs inside every kind of host's Join once
+	// the host's row is read and before it is written, each time the poll
+	// reads it.
+	joinHeld func(context.Context)
+	// lostHeld, set by a test, runs inside satelliteLost once the
+	// satellite's PENDING laminae are read and before any is written.
+	lostHeld func(context.Context)
+	// abandonHeld, set by a test, runs inside the leader's jobs once the
+	// expired attempts are read and before any is abandoned.
+	abandonHeld func(context.Context)
+	// eventTried, set by a test, runs inside each transaction a node's
+	// event is applied in, before it is applied: an error it answers
+	// fails that transaction.
+	eventTried func(context.Context, *api.Event) error
+	// failureHeld, set by a test, runs inside ReportFailure's transaction
+	// once the first of the lamina's open attempts is written.
+	failureHeld func(context.Context)
 
 	// cas is the CA set as this process read it (§33.5).
 	casOnce sync.Once
@@ -221,12 +271,28 @@ func (d *Deps) allowReport(node, producer pdid.Id, now time.Time) bool {
 	return true
 }
 
+// now is the core's clock, in UTC and at the microsecond: what the
+// clock (Now, else the wall's) says, cut to what PostgreSQL's timestamptz
+// keeps and the generated store writes on every database. Everything the
+// core stamps, compares and answers from it is then one value, and it is
+// the value a read of the row gives again: an answer built from now
+// beside a row just written agrees with the row. It carries no monotonic
+// reading, so a span between two of its readings is the wall's.
 func (d *Deps) now() time.Time {
 	if d.Now != nil {
-		return d.Now()
+		return written(d.Now())
 	}
 
-	return time.Now()
+	return written(time.Now())
+}
+
+// written is a time the core writes past the generated store, or answers
+// as written, that comes from a request or an event rather than from now:
+// in UTC and cut to the microsecond, as the generated store cuts what it
+// is handed and the database keeps. It is also what a time from outside
+// is cut to before it is compared for equality with a stored one.
+func written(t time.Time) time.Time {
+	return t.UTC().Truncate(time.Microsecond)
 }
 
 // nodeDownAfter is §27's `node_down_after`, which says when a Storage

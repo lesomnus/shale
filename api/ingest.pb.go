@@ -558,8 +558,8 @@ type AttachRequest_Data struct {
 	xxx_hidden_SourceId     []byte                 `protobuf:"bytes,1,opt,name=source_id,json=sourceId"`
 	xxx_hidden_Payload      []byte                 `protobuf:"bytes,2,opt,name=payload"`
 	xxx_hidden_CaptureEpoch string                 `protobuf:"bytes,3,opt,name=capture_epoch,json=captureEpoch"`
-	xxx_hidden_ReadAt       *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=read_at,json=readAt"`
-	xxx_hidden_SentAt       *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=sent_at,json=sentAt"`
+	xxx_hidden_DateRead     *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_read,json=dateRead"`
+	xxx_hidden_DateSent     *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_sent,json=dateSent"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -610,16 +610,16 @@ func (x *AttachRequest_Data) GetCaptureEpoch() string {
 	return ""
 }
 
-func (x *AttachRequest_Data) GetReadAt() *timestamppb.Timestamp {
+func (x *AttachRequest_Data) GetDateRead() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ReadAt
+		return x.xxx_hidden_DateRead
 	}
 	return nil
 }
 
-func (x *AttachRequest_Data) GetSentAt() *timestamppb.Timestamp {
+func (x *AttachRequest_Data) GetDateSent() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_SentAt
+		return x.xxx_hidden_DateSent
 	}
 	return nil
 }
@@ -642,34 +642,34 @@ func (x *AttachRequest_Data) SetCaptureEpoch(v string) {
 	x.xxx_hidden_CaptureEpoch = v
 }
 
-func (x *AttachRequest_Data) SetReadAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ReadAt = v
+func (x *AttachRequest_Data) SetDateRead(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRead = v
 }
 
-func (x *AttachRequest_Data) SetSentAt(v *timestamppb.Timestamp) {
-	x.xxx_hidden_SentAt = v
+func (x *AttachRequest_Data) SetDateSent(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateSent = v
 }
 
-func (x *AttachRequest_Data) HasReadAt() bool {
+func (x *AttachRequest_Data) HasDateRead() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ReadAt != nil
+	return x.xxx_hidden_DateRead != nil
 }
 
-func (x *AttachRequest_Data) HasSentAt() bool {
+func (x *AttachRequest_Data) HasDateSent() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_SentAt != nil
+	return x.xxx_hidden_DateSent != nil
 }
 
-func (x *AttachRequest_Data) ClearReadAt() {
-	x.xxx_hidden_ReadAt = nil
+func (x *AttachRequest_Data) ClearDateRead() {
+	x.xxx_hidden_DateRead = nil
 }
 
-func (x *AttachRequest_Data) ClearSentAt() {
-	x.xxx_hidden_SentAt = nil
+func (x *AttachRequest_Data) ClearDateSent() {
+	x.xxx_hidden_DateSent = nil
 }
 
 type AttachRequest_Data_builder struct {
@@ -683,8 +683,8 @@ type AttachRequest_Data_builder struct {
 	// handed it to this stream (t2), on the producer's clock (§39.3). The
 	// relay measures the producer's queue and the uplink from them; a
 	// producer that predates them sends neither.
-	ReadAt *timestamppb.Timestamp
-	SentAt *timestamppb.Timestamp
+	DateRead *timestamppb.Timestamp
+	DateSent *timestamppb.Timestamp
 }
 
 func (b0 AttachRequest_Data_builder) Build() *AttachRequest_Data {
@@ -694,8 +694,8 @@ func (b0 AttachRequest_Data_builder) Build() *AttachRequest_Data {
 	x.xxx_hidden_SourceId = b.SourceId
 	x.xxx_hidden_Payload = b.Payload
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
-	x.xxx_hidden_ReadAt = b.ReadAt
-	x.xxx_hidden_SentAt = b.SentAt
+	x.xxx_hidden_DateRead = b.DateRead
+	x.xxx_hidden_DateSent = b.DateSent
 	return m0
 }
 
@@ -1032,20 +1032,20 @@ var File_shale_ingest_proto protoreflect.FileDescriptor
 
 const file_shale_ingest_proto_rawDesc = "" +
 	"\n" +
-	"\x12shale/ingest.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\"\xe8\x04\n" +
+	"\x12shale/ingest.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\"\xf0\x04\n" +
 	"\rAttachRequest\x122\n" +
 	"\x05hello\x18\x01 \x01(\v2\x1a.shale.AttachRequest.HelloH\x00R\x05hello\x12/\n" +
 	"\x04data\x18\x02 \x01(\v2\x19.shale.AttachRequest.DataH\x00R\x04data\x122\n" +
 	"\x05reset\x18\x03 \x01(\v2\x1a.shale.AttachRequest.ResetH\x00R\x05reset\x12/\n" +
 	"\x04feed\x18\x04 \x01(\v2\x19.shale.AttachRequest.FeedH\x00R\x04feed\x1a,\n" +
 	"\x05Hello\x12#\n" +
-	"\rpublish_token\x18\x01 \x01(\tR\fpublishToken\x1a\xcc\x01\n" +
+	"\rpublish_token\x18\x01 \x01(\tR\fpublishToken\x1a\xd4\x01\n" +
 	"\x04Data\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\fR\bsourceId\x12\x18\n" +
 	"\apayload\x18\x02 \x01(\fR\apayload\x12#\n" +
-	"\rcapture_epoch\x18\x03 \x01(\tR\fcaptureEpoch\x123\n" +
-	"\aread_at\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\x06readAt\x123\n" +
-	"\asent_at\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x06sentAt\x1ac\n" +
+	"\rcapture_epoch\x18\x03 \x01(\tR\fcaptureEpoch\x127\n" +
+	"\tdate_read\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\bdateRead\x127\n" +
+	"\tdate_sent\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\bdateSent\x1ac\n" +
 	"\x05Reset\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\fR\bsourceId\x12#\n" +
 	"\rcapture_epoch\x18\x02 \x01(\tR\fcaptureEpoch\x12\x18\n" +
@@ -1088,8 +1088,8 @@ var file_shale_ingest_proto_depIdxs = []int32{
 	6,  // 4: shale.AttachResponse.start:type_name -> shale.AttachResponse.Start
 	7,  // 5: shale.AttachResponse.stop:type_name -> shale.AttachResponse.Stop
 	8,  // 6: shale.AttachResponse.welcome:type_name -> shale.AttachResponse.Welcome
-	9,  // 7: shale.AttachRequest.Data.read_at:type_name -> google.protobuf.Timestamp
-	9,  // 8: shale.AttachRequest.Data.sent_at:type_name -> google.protobuf.Timestamp
+	9,  // 7: shale.AttachRequest.Data.date_read:type_name -> google.protobuf.Timestamp
+	9,  // 8: shale.AttachRequest.Data.date_sent:type_name -> google.protobuf.Timestamp
 	0,  // 9: shale.RelayIngest.Attach:input_type -> shale.AttachRequest
 	1,  // 10: shale.RelayIngest.Attach:output_type -> shale.AttachResponse
 	10, // [10:11] is the sub-list for method output_type

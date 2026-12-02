@@ -159,7 +159,7 @@ func TestNodeDiesMidUpload(t *testing.T) {
 		return err == nil && o.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED && o.GetSize() == int64(len(body))
 	}, 15*time.Second, 200*time.Millisecond, "the lamina commits")
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set: api.SetRef_builder{Id: set.GetId()}.Build(), From: timestamppb.New(al.GetDateStarted().AsTime().Add(-time.Minute)), To: timestamppb.New(al.GetDateStarted().AsTime().Add(time.Hour)), Size: 10,
+		Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(al.GetDateStarted().AsTime().Add(-time.Minute)), DateTo: timestamppb.New(al.GetDateStarted().AsTime().Add(time.Hour)), Size: 10,
 	}.Build())
 	require.NoError(t, err)
 	var got []byte

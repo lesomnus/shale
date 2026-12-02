@@ -83,7 +83,7 @@ func TestSourceCatalogFactoryDeferredAndFractionalCopy(t *testing.T) {
 }
 
 func TestSourceCatalogInitialBoundaries(t *testing.T) {
-	for _, field := range []string{"producer", "tenant", "set", "site"} {
+	for _, field := range []string{"producer", "tenant", "set"} {
 		t.Run(field, func(t *testing.T) {
 			p, v := catalogRuntime(t, Config{SourceProvider: testCatalog{}})
 			switch field {
@@ -93,8 +93,6 @@ func TestSourceCatalogInitialBoundaries(t *testing.T) {
 				v.Scope.TenantID = pdid.New(1).String()
 			case "set":
 				v.Scope.SetID = pdid.New(7).String()
-			case "site":
-				v.Scope.SiteID = pdid.New(19).String()
 			}
 			p.cfg.SourceProvider = testCatalog{value: v}
 			require.ErrorIs(t, p.loadSourceCatalog(context.Background()), catalog.ErrConflict)
@@ -238,4 +236,63 @@ func TestCredentialScopeIsOpenedAfterBeginBeforeEveryAcquire(t *testing.T) {
 	}
 	require.Equal(t, []string{"begin", "scope", "acquire", "begin", "scope", "acquire"}, auth.events)
 	require.Len(t, auth.seen, 2)
+}
+
+// A CP answers a failure that carried no status as Internal, where it once
+// answered Unknown (payday's grpcx): the producer waits it out as it did.
+func TestProviderErrorReadsInternalAsUnknownWas(t *testing.T) {
+	for _, code := range []codes.Code{codes.Unknown, codes.Internal} {
+		require.ErrorIs(t, providerError(status.Error(code, "the server failed to answer this; it is on its log")), catalog.ErrUnavailable, code.String())
+	}
+	require.Equal(t, codes.PermissionDenied, status.Code(providerError(status.Error(codes.PermissionDenied, "no"))))
+}
+
+// Which site the set is in is the control plane's to say. A catalogue that
+// names another site than the one the set was in when the producer started
+// (a placing, §7, made since) is taken, and its sources' scopes carry the
+// site it names; so does a camera's profile. Another set's or another
+// producer's is still refused (#337).
+func TestSourceCatalogOfAnotherSiteIsTaken(t *testing.T) {
+	for _, from := range []string{"another site", "no site"} {
+		t.Run(from, func(t *testing.T) {
+			p, v := catalogRuntime(t, Config{SourceProvider: testCatalog{}})
+			if from == "no site" {
+				p.set.ClearSite()
+			}
+			v.Scope.SiteID = pdid.New(19).String()
+			v.Sources[0].Credential = &catalog.CredentialRef{Provider: "cp", ID: pdid.New(32).String(), Version: "1", Purpose: "streaming"}
+			p.cfg.SourceProvider = testCatalog{value: v}
+			p.cfg.AuthProvider = &sourceAuthProbe{}
+			require.NoError(t, p.loadSourceCatalog(context.Background()))
+			require.Len(t, p.order, 1)
+			s := p.order[0]
+			require.Equal(t, v.Scope.SiteID, s.cfg.Scope.SiteID, "the site the catalogue names")
+			require.Equal(t, s.cfg.Scope, s.cfg.InputCredential.Scope)
+			require.Equal(t, v.Scope.SiteID, p.acceptedCatalog().Scope.SiteID)
+			require.NoError(t, p.validateCameraAssignmentSources(p.stagedSources()))
+		})
+	}
+}
+
+func TestCameraProfileOfAnotherSiteIsTaken(t *testing.T) {
+	p, _ := catalogRuntime(t, Config{SourceProvider: testCatalog{}})
+	scope := camera.EnrollmentScope{TenantID: mustId(p.set.GetTenant().GetId()).String(), SiteID: pdid.New(19).String(), SetID: mustId(p.set.GetId()).String(), ProducerID: p.id.String(), NetworkID: pdid.New(26).String()}
+	of := func(scope camera.EnrollmentScope) []*source {
+		ref := camera.CredentialRef{Provider: "cp", ID: pdid.New(32).String(), Version: "1", Scope: scope, Purpose: camera.AuthStreaming, Recoverable: true}
+		return []*source{{cfg: SourceConfig{Alias: "door", Input: "rtsp://192.0.2.10/main", Scope: scope, InputCredential: &ref}}}
+	}
+	require.NoError(t, p.validateCameraAssignmentSources(of(scope)), "another site than the set was in at the start")
+	p.set.ClearSite()
+	require.NoError(t, p.validateCameraAssignmentSources(of(scope)), "a site, where the set was in none")
+	for name, edit := range map[string]func(*camera.EnrollmentScope){
+		"set":      func(v *camera.EnrollmentScope) { v.SetID = pdid.New(7).String() },
+		"producer": func(v *camera.EnrollmentScope) { v.ProducerID = pdid.New(22).String() },
+		"tenant":   func(v *camera.EnrollmentScope) { v.TenantID = pdid.New(1).String() },
+	} {
+		t.Run("another "+name, func(t *testing.T) {
+			other := scope
+			edit(&other)
+			require.ErrorIs(t, p.validateCameraAssignmentSources(of(other)), camera.ErrForbidden)
+		})
+	}
 }

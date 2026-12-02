@@ -140,16 +140,16 @@ func (_c *RelayCreate) SetNillableDateSeen(v *time.Time) *RelayCreate {
 	return _c
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_c *RelayCreate) SetDateCertExpires(v time.Time) *RelayCreate {
-	_c.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_c *RelayCreate) SetDateCertExpired(v time.Time) *RelayCreate {
+	_c.mutation.SetDateCertExpired(v)
 	return _c
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_c *RelayCreate) SetNillableDateCertExpires(v *time.Time) *RelayCreate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_c *RelayCreate) SetNillableDateCertExpired(v *time.Time) *RelayCreate {
 	if v != nil {
-		_c.SetDateCertExpires(*v)
+		_c.SetDateCertExpired(*v)
 	}
 	return _c
 }
@@ -392,9 +392,9 @@ func (_c *RelayCreate) createSpec() (*Relay, *sqlgraph.CreateSpec, error) {
 		_spec.SetField(relay.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
-	if value, ok := _c.mutation.DateCertExpires(); ok {
-		_spec.SetField(relay.FieldDateCertExpires, field.TypeTime, value)
-		_node.DateCertExpires = &value
+	if value, ok := _c.mutation.DateCertExpired(); ok {
+		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
+		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Interfaces(); ok {
 		vv, err := relay.ValueScanner.Interfaces.Value(value)

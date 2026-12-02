@@ -26,66 +26,81 @@ import (
 // Resolver turns a claim into the frame a request is served in.
 //
 // Two kinds of principal exist (§33.1): people, who are Holders and arrive
-// with a session or, in development, a plain header; and hosts, whose
-// certificate names their row. A host is served only while its row is
-// adopted and records the serial of the certificate it presented, which is
-// how an erased host or a replaced certificate is refused without a
-// revocation list (§33.4).
+// with a session, a key of theirs for Shale, or, in development, a plain
+// header; and hosts, whose certificate names their row. A host is served
+// only while its row is adopted and records the serial of the certificate
+// it presented, which is how an erased host or a replaced certificate is
+// refused without a revocation list (§33.4).
 //
 // It reads through the server the wall was never installed on: working out
 // who is calling happens before there is anybody to be walled by.
 func Resolver(s *Server) auth.Resolver {
-	own := s.Ungated
-
 	return auth.ResolverFunc(func(ctx context.Context, id auth.Identity) (*frame.Frame, error) {
-		if id.Id == "" {
-			// A name: a person.
-			if id.Tenant == "" || id.Alias == "" {
-				return nil, fmt.Errorf("names nobody: %w", auth.ErrNoCredential)
-			}
-			ref := api.HolderRef_builder{
-				Slug: api.HolderRefBySlug_builder{
-					Alias:  z.Ptr(id.Alias),
-					Tenant: api.TenantRef_builder{Alias: z.Ptr(id.Tenant)}.Build(),
-				}.Build(),
-			}.Build()
-			f, err := holderFrame(ctx, own, ref)
-			if err == nil || !errors.Is(err, auth.ErrNoCredential) || s.Identity == nil {
-				return f, err
-			}
-			// Nobody here by that name: somebody roster knows arriving for
-			// the first time gets their rows now (§33.1). The credential
-			// itself was believed by whoever handed it over, which for a
-			// name is the plain header of development mode.
-			p, err := s.Identity.Lookup(ctx, id.Tenant, id.Alias)
-			if err != nil {
-				if errors.Is(err, identity.ErrNoPerson) || errors.Is(err, identity.ErrNoTenant) || errors.Is(err, identity.ErrRefused) {
-					return nil, fmt.Errorf("%w: %s", auth.ErrNoCredential, err)
-				}
-
-				return nil, fmt.Errorf("%w: roster: %w", auth.ErrUnavailable, err)
-			}
-			if _, err := s.Provision(ctx, p); err != nil {
-				return nil, err
-			}
-
-			return holderFrame(ctx, own, ref)
+		f, err := resolve(ctx, s, id)
+		if err == nil && f.Actor.Domain() == core.DomHolder {
+			// Every road a person comes by passes here, a session whose row
+			// is there already among them, which Provision does not see.
+			s.seen(ctx, f.Tenant, f.Actor)
 		}
 
-		k, err := pdid.Parse(id.Id)
-		if err != nil {
-			return nil, fmt.Errorf("%w: %s", auth.ErrNoCredential, err)
-		}
-
-		switch k.Domain() {
-		case core.DomHolder:
-			return holderFrame(ctx, own, api.HolderRef_builder{Id: k.Bytes()}.Build())
-		case core.DomProducer, core.DomReader, core.DomNode, core.DomRelay, core.DomSatellite, core.DomCameraWorker:
-			return hostFrame(ctx, own, k, id)
-		default:
-			return nil, fmt.Errorf("%w: a %s cannot call", auth.ErrNoCredential, k.Domain())
-		}
+		return f, err
 	})
+}
+
+// resolve is the frame a claim names; see [Resolver].
+func resolve(ctx context.Context, s *Server, id auth.Identity) (*frame.Frame, error) {
+	own := s.Ungated
+	if id.Id == "" {
+		// A name: a person.
+		if id.Tenant == "" || id.Alias == "" {
+			return nil, fmt.Errorf("names nobody: %w", auth.ErrNoCredential)
+		}
+		ref := api.HolderRef_builder{
+			Slug: api.HolderRefBySlug_builder{
+				Alias:  z.Ptr(id.Alias),
+				Tenant: api.TenantRef_builder{Alias: z.Ptr(id.Tenant)}.Build(),
+			}.Build(),
+		}.Build()
+		f, err := holderFrame(ctx, own, ref)
+		if err == nil || !errors.Is(err, auth.ErrNoCredential) || s.Identity == nil {
+			return f, err
+		}
+		// Nobody here by that name: somebody roster knows arriving for
+		// the first time gets their rows now (§33.1). The credential
+		// itself was believed by whoever handed it over, which for a
+		// name is the plain header of development mode.
+		p, err := s.Identity.Lookup(ctx, id.Tenant, id.Alias)
+		if err != nil {
+			if errors.Is(err, identity.ErrNoPerson) || errors.Is(err, identity.ErrNoTenant) || errors.Is(err, identity.ErrRefused) {
+				return nil, fmt.Errorf("%w: %s", auth.ErrNoCredential, err)
+			}
+
+			return nil, fmt.Errorf("%w: roster: %w", auth.ErrUnavailable, err)
+		}
+		if _, err := s.Provision(ctx, p); err != nil {
+			return nil, err
+		}
+
+		return holderFrame(ctx, own, ref)
+	}
+
+	k, err := pdid.Parse(id.Id)
+	if err != nil {
+		return nil, fmt.Errorf("%w: %s", auth.ErrNoCredential, err)
+	}
+
+	switch k.Domain() {
+	case core.DomHolder:
+		if id.Authority == authorityKey {
+			return keyFrame(ctx, s, k, id)
+		}
+
+		return holderFrame(ctx, own, api.HolderRef_builder{Id: k.Bytes()}.Build())
+	case core.DomProducer, core.DomReader, core.DomNode, core.DomRelay, core.DomSatellite, core.DomCameraWorker:
+		return hostFrame(ctx, own, k, id)
+	default:
+		return nil, fmt.Errorf("%w: a %s cannot call", auth.ErrNoCredential, k.Domain())
+	}
 }
 
 func holderFrame(ctx context.Context, own api.Server, ref *api.HolderRef) (*frame.Frame, error) {
@@ -110,6 +125,55 @@ func holderFrame(ctx context.Context, own api.Server, ref *api.HolderRef) (*fram
 	}
 
 	return frame.New(actor, tenant, frame.Grant{}).WithRow(v), nil
+}
+
+// keyFrame is the person a key of theirs for Shale names (§33.1), resolved
+// to Shale's own row as a sign-in resolves them: somebody arriving for the
+// first time gets their rows now, read from roster as Shale in the tenant
+// roster answered the key in, since `Introspect` says who by identifier
+// and not by name; somebody roster has suspended is refused as at a
+// sign-in, and so is a key whose holder roster has no more.
+//
+// The frame is the person's, and the gate decides for them as for a
+// session (`TenantPolicy.May`, `auth.operators`); payday's interceptor
+// puts the key's grant on it -- its methods -- and refuses a method it
+// does not name before anything here is asked.
+//
+// A key's scope -- the word Shale has roster keep on a key when it is
+// minted, answered back by `Introspect` (`ApiKey.scope`, payday's
+// `TokenIntrospectResponse.scope`) -- is not put here. payday's
+// interceptor puts it on the frame each call is served with, beside the
+// grant and over whatever this answered; the scope beside `pd.Wall` and
+// `pd.Grouped` reads it there (`core.Reaches`: a list of cameras the key
+// is narrowed to), and so does the gate, which refuses such a key every
+// method a list does not confine. It is the key's, not the person's:
+// nothing that is kept per person (`Sites.Of`, `identity.Operators`, the
+// standing of sessions) may hold it, what [keys] keeps is per key, and
+// the list is remembered by its own identifier.
+func keyFrame(ctx context.Context, s *Server, k pdid.Id, id auth.Identity) (*frame.Frame, error) {
+	own := s.Ungated
+	ref := api.HolderRef_builder{Id: k.Bytes()}.Build()
+	f, err := holderFrame(ctx, own, ref)
+	if err == nil || !errors.Is(err, auth.ErrNoCredential) || s.Identity == nil {
+		return f, err
+	}
+	tenant, err := pdid.Parse(id.TenantId)
+	if err != nil {
+		return nil, fmt.Errorf("%w: roster named no tenant for the key: %s", auth.ErrNoCredential, err)
+	}
+	p, err := s.Identity.PersonIn(ctx, tenant, k)
+	if err != nil {
+		if errors.Is(err, identity.ErrNoPerson) || errors.Is(err, identity.ErrNoTenant) || errors.Is(err, identity.ErrRefused) {
+			return nil, fmt.Errorf("%w: %s", auth.ErrNoCredential, err)
+		}
+
+		return nil, fmt.Errorf("%w: roster: %w", auth.ErrUnavailable, err)
+	}
+	if _, err := s.Provision(ctx, p); err != nil {
+		return nil, err
+	}
+
+	return holderFrame(ctx, own, ref)
 }
 
 // hostFrame resolves a host by its row, and refuses it unless adopted and,

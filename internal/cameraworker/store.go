@@ -245,7 +245,7 @@ func runObservation(r provision.Run, prior *api.CameraJobObservation) (*api.Came
 		}
 	}
 	if v := r.Verified; v != nil {
-		o.SetVerified(api.CameraMediaEvidence_builder{Profile: captureProfile(v.Profile), Decoded: v.Decoded, DecodedFrames: v.DecodedFrames, DurationSeconds: v.Duration.Seconds(), ObservedAt: timestamppb.New(v.ObservedAt)}.Build())
+		o.SetVerified(api.CameraMediaEvidence_builder{Profile: captureProfile(v.Profile), Decoded: v.Decoded, DecodedFrames: v.DecodedFrames, DurationSeconds: v.Duration.Seconds(), DateObserved: timestamppb.New(v.ObservedAt)}.Build())
 	}
 	// Readiness facts are collected through the job observer after publication.
 	// A workflow checkpoint cannot manufacture Producer/live acknowledgments.
@@ -253,8 +253,8 @@ func runObservation(r provision.Run, prior *api.CameraJobObservation) (*api.Came
 		o.SetAppliedRevision(prior.GetAppliedRevision())
 		o.SetLiveCaptureEpoch(prior.GetLiveCaptureEpoch())
 		o.SetLiveDecodedFrames(prior.GetLiveDecodedFrames())
-		o.SetLiveFirstFrameAt(prior.GetLiveFirstFrameAt())
-		o.SetLiveLastFrameAt(prior.GetLiveLastFrameAt())
+		o.SetDateLiveFirstFrame(prior.GetDateLiveFirstFrame())
+		o.SetDateLiveLastFrame(prior.GetDateLiveLastFrame())
 	}
 	return o, nil
 }

@@ -227,7 +227,7 @@ func TestCameraTransportRecoveryKeepsRecording(t *testing.T) {
 	require.NoError(t, err)
 	require.Len(t, sources.GetItems(), 1, "no second Source")
 	for _, lamina := range []*api.Lamina{history, newer} {
-		download, err := api.NewLaminaServiceClient(admin).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), From: lamina.GetDateStarted(), To: lamina.GetDateEnded()}.Build())
+		download, err := api.NewLaminaServiceClient(admin).Export(ctx, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: binding.GetSource().GetId()}.Build(), DateFrom: lamina.GetDateStarted(), DateTo: lamina.GetDateEnded()}.Build())
 		require.NoError(t, err)
 		playback := exportDownload(t, exportHTTPBase(t, c, cmd.SurfaceTenant), download)
 		stream, _ := videoExportPackets(t, playback.Media)

@@ -133,7 +133,7 @@ func newProfileHintFixture(t *testing.T, hint int64) *profileHintFixture {
 	node := pdid.New(24).Bytes()
 	signed, err := key.Sign(api.TokenClaims_builder{Exp: timestamppb.New(time.Now().Add(time.Hour)), Iat: timestamppb.Now(), Aud: node, Op: api.TokenOp_TOKEN_OP_PUT, CaptureEpoch: "old-frozen-epoch", MaxLength: budget, Mode: api.UploadMode_UPLOAD_MODE_LIVE}.Build())
 	require.NoError(t, err)
-	allocation := api.Allocation_builder{SourceId: old.row.GetId(), LaminaId: pdid.New(9).Bytes(), ProfileVersion: 1, CaptureEpoch: "old-frozen-epoch", Profile: profile, MaxLength: budget, DateStarted: timestamppb.New(started), DateExpires: timestamppb.New(time.Now().Add(time.Hour)), Candidates: []*api.Candidate{api.Candidate_builder{Token: signed, NodeId: node}.Build()}}.Build()
+	allocation := api.Allocation_builder{SourceId: old.row.GetId(), LaminaId: pdid.New(9).Bytes(), ProfileVersion: 1, CaptureEpoch: "old-frozen-epoch", Profile: profile, MaxLength: budget, DateStarted: timestamppb.New(started), DateExpired: timestamppb.New(time.Now().Add(time.Hour)), Candidates: []*api.Candidate{api.Candidate_builder{Token: signed, NodeId: node}.Build()}}.Build()
 	cp := &profileHintCP{hint: hint, allocation: allocation, response: newProfileHintGate(t)}
 	cp.version.Store(1)
 	lis, err := net.Listen("tcp", "127.0.0.1:0")

@@ -86,7 +86,7 @@ func (s Core) relayAssignment(ctx context.Context, producerId pdid.Id, set *api.
 		RelayId:      chosen.Id[:],
 		Endpoints:    s.relayEndpoints(chosen, chosen.IngestAddress, callerOf(ctx), address),
 		PublishToken: tok,
-		DateExpires:  timestamppb.New(exp),
+		DateExpired:  timestamppb.New(exp),
 		Live:         live,
 	}.Build(), nil
 }
@@ -366,7 +366,7 @@ func (s Core) liveSourcesUntil(ctx context.Context, f *frame.Frame, set *api.Set
 			WhepUrl:      endpointURL(eps[0], "whep/"+mustId(src.GetId()).String(), nil),
 			RecentUrl:    endpointURL(eps[0], "recent/"+mustId(src.GetId()).String(), nil),
 			ViewToken:    tok,
-			DateExpires:  claims.Exp,
+			DateExpired:  claims.Exp,
 			CaptureEpoch: epoch,
 		}.Build())
 	}
@@ -398,6 +398,9 @@ func (s coreSet) Live(ctx context.Context, req *api.SetLiveRequest) (*api.SetLiv
 func (s coreSource) Live(ctx context.Context, req *api.SourceLiveRequest) (*api.SourceLiveResponse, error) {
 	f, err := actor(ctx)
 	if err != nil {
+		return nil, err
+	}
+	if err := s.reachGone(ctx); err != nil {
 		return nil, err
 	}
 	src, err := s.SourceServiceServer.Get(ctx, api.SourceGetRequest_builder{Ref: req.GetRef()}.Build())

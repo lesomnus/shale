@@ -30,7 +30,7 @@ func factoryTLSPlanScope(v *api.CameraWorkerAssignment, worker []byte, observed 
 	if !bytes.Equal(p.GetAssignmentId(), a.GetId()) || p.GetAssignmentGeneration() != a.GetGeneration() || !bytes.Equal(p.GetDeviceId(), d.GetId()) || p.GetObservationRevision() != d.GetObservationRevision() || !bytes.Equal(d.GetNetwork().GetId(), n.GetId()) || !bytes.Equal(d.GetTenant().GetId(), a.GetTenant().GetId()) || !bytes.Equal(d.GetSite().GetId(), a.GetSite().GetId()) || !proto.Equal(n.GetDateUpdated(), p.GetNetworkVersion()) || cameraID(n.GetActivePolicyId()) != p.GetPolicy().GetId() || p.GetPolicy().GetRevision() == "" || p.GetOperationKey() == "" {
 		return camera.ErrForbidden
 	}
-	if p.GetDateIssued() == nil || p.GetDateExpires() == nil || p.GetDateIssued().CheckValid() != nil || p.GetDateExpires().CheckValid() != nil || !now.Before(p.GetDateExpires().AsTime()) || p.GetDateIssued().AsTime().After(now) || p.GetDateExpires().AsTime().Sub(p.GetDateIssued().AsTime()) > 2*time.Minute {
+	if p.GetDateIssued() == nil || p.GetDateExpired() == nil || p.GetDateIssued().CheckValid() != nil || p.GetDateExpired().CheckValid() != nil || !now.Before(p.GetDateExpired().AsTime()) || p.GetDateIssued().AsTime().After(now) || p.GetDateExpired().AsTime().Sub(p.GetDateIssued().AsTime()) > 2*time.Minute {
 		return camera.ErrForbidden
 	}
 	b := p.GetBootstrap()
@@ -113,7 +113,7 @@ func (w *Worker) completeFactoryTLS(ctx context.Context, workers api.CameraWorke
 	if selected == nil || factoryTLSPlanScope(selected, w.ID().Bytes(), observed, time.Now()) != nil {
 		return camera.ErrForbidden
 	}
-	ctx, expire := context.WithDeadline(ctx, p.GetDateExpires().AsTime())
+	ctx, expire := context.WithDeadline(ctx, p.GetDateExpired().AsTime())
 	defer expire()
 	pin, err := probe(ctx, proto.Clone(p).(*api.CameraFactoryTLSPlan))
 	if err != nil {

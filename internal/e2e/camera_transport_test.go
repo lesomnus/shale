@@ -489,7 +489,7 @@ func TestCameraTransportCandidateFailsClosed(t *testing.T) {
 		c := state.GetCandidates()[0]
 		g = proto.Clone(g).(*api.CameraTransportGrant)
 		g.SetDateIssued(timestamppb.New(time.Now().Add(-3 * time.Minute)))
-		g.SetDateExpires(timestamppb.New(time.Now().Add(-time.Minute)))
+		g.SetDateExpired(timestamppb.New(time.Now().Add(-time.Minute)))
 		c.SetGrant(g)
 		_, err := f.server.Ent.CameraDevice.Update().Where(cameradevice.IdEQ(uuidOf(t, f.device.GetId()))).SetTransport(state).Save(f.ctx)
 		require.NoError(t, err)
@@ -499,7 +499,7 @@ func TestCameraTransportCandidateFailsClosed(t *testing.T) {
 		f := newTransportFixture(t, transportOptions{pin: true})
 		g := granted(t, f, "127.0.0.3")
 		state := proto.Clone(f.get(t).GetTransport()).(*api.CameraTransportState)
-		state.GetCandidates()[0].SetDateExpires(timestamppb.New(time.Now().Add(-time.Second)))
+		state.GetCandidates()[0].SetDateExpired(timestamppb.New(time.Now().Add(-time.Second)))
 		_, err := f.server.Ent.CameraDevice.Update().Where(cameradevice.IdEQ(uuidOf(t, f.device.GetId()))).SetTransport(state).Save(f.ctx)
 		require.NoError(t, err)
 		fresh := granted(t, f, "127.0.0.3")
@@ -597,7 +597,7 @@ func TestCameraTransportCandidateRacesAndReplays(t *testing.T) {
 		func(g *api.CameraTransportGrant) { g.SetEndpoint("https://127.0.0.5:" + strconv.Itoa(f.port)) },
 		func(g *api.CameraTransportGrant) { g.SetObservationRevision(g.GetObservationRevision() + 1) },
 		func(g *api.CameraTransportGrant) { g.GetTrust().SetSpkiSha256(cameratest.NewWebKey(t).SPKI) },
-		func(g *api.CameraTransportGrant) { g.SetDateExpires(timestamppb.New(time.Now().Add(time.Hour))) },
+		func(g *api.CameraTransportGrant) { g.SetDateExpired(timestamppb.New(time.Now().Add(time.Hour))) },
 	} {
 		changed := proto.Clone(g).(*api.CameraTransportGrant)
 		edit(changed)

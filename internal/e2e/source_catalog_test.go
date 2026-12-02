@@ -93,7 +93,7 @@ func sourceCatalogPrepare(t *testing.T, admin *grpc.ClientConn, assignment *api.
 	device, err = devices.Observe(ctx, api.CameraDeviceObserveRequest_builder{
 		Ref: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), ExpectedVersion: device.GetDateUpdated(),
 		Identity:  api.CameraIdentityEvidence_builder{Authenticated: true, Manufacturer: "synthetic", Serial: alias}.Build(),
-		Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{Uri: endpoint, Provenance: "authenticated", ObservedAt: timestamppb.Now()}.Build()},
+		Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{Uri: endpoint, Provenance: "authenticated", DateObserved: timestamppb.Now()}.Build()},
 	}.Build())
 	require.NoError(t, err)
 	binding, err := api.NewCameraBindingServiceClient(admin).Bind(ctx, api.CameraBindingBindRequest_builder{
@@ -112,7 +112,7 @@ func sourceCatalogPrepare(t *testing.T, admin *grpc.ClientConn, assignment *api.
 	job, err = jobs.Claim(ctx, api.CameraJobClaimRequest_builder{Ref: jref, ExpectedVersion: job.GetDateUpdated(), OperationKey: alias + "-claim", LeaseSeconds: 300}.Build())
 	require.NoError(t, err)
 	observed := api.CameraJobObservation_builder{Effective: profile,
-		Verified: api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 20, ObservedAt: timestamppb.Now()}.Build(),
+		Verified: api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 20, DateObserved: timestamppb.Now()}.Build(),
 	}.Build()
 	job, err = jobs.Report(ctx, api.CameraJobReportRequest_builder{
 		Ref: jref, ExpectedVersion: job.GetDateUpdated(), OperationKey: alias + "-verified", Stage: api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING,
@@ -281,7 +281,7 @@ func TestSourceCatalogProducerLoadsAfterAuthentication(t *testing.T) {
 			case <-ctx.Done():
 				return nil, ctx.Err()
 			}
-			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, CallTimeout: time.Second})
+			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SetID: session.SetID, CallTimeout: time.Second})
 		},
 	})
 	require.NoError(t, err)

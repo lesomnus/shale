@@ -44,8 +44,12 @@ type acceptFixture struct {
 }
 
 func newAcceptFixture(t *testing.T) *acceptFixture {
+	return newAcceptFixtureOn(t, config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "shale.db") + "?_pragma=foreign_keys(1)"})
+}
+
+// newAcceptFixtureOn is the fixture over the database cfg names.
+func newAcceptFixtureOn(t *testing.T, cfg config.DbConfig) *acceptFixture {
 	ctx := t.Context()
-	cfg := config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "shale.db") + "?_pragma=foreign_keys(1)"}
 	db, dialect, err := cfg.Open(ctx)
 	require.NoError(t, err)
 	driver := sql.OpenDB(dialect, db)
@@ -108,7 +112,7 @@ func (f *acceptFixture) lamina(ttl time.Duration) (pdid.Id, pdid.Id) {
 	_, err = f.sink.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 		Id: at.Bytes(), Tenant: f.tenant, Lamina: api.LaminaRef_builder{Id: id.Bytes()}.Build(),
 		Sink: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(), Node: api.NodeRef_builder{Id: f.node.Bytes()}.Build(),
-		State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpires: timestamppb.New(f.now.Add(ttl)),
+		State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpired: timestamppb.New(f.now.Add(ttl)),
 	}.Build())
 	require.NoError(f.t, err)
 

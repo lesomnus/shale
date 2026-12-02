@@ -22,11 +22,14 @@ const (
 	HolderService_Add_FullMethodName           = "/shale.HolderService/Add"
 	HolderService_Get_FullMethodName           = "/shale.HolderService/Get"
 	HolderService_Patch_FullMethodName         = "/shale.HolderService/Patch"
-	HolderService_Apply_FullMethodName         = "/shale.HolderService/Apply"
 	HolderService_Erase_FullMethodName         = "/shale.HolderService/Erase"
 	HolderService_List_FullMethodName          = "/shale.HolderService/List"
 	HolderService_Watch_FullMethodName         = "/shale.HolderService/Watch"
 	HolderService_IssuePassword_FullMethodName = "/shale.HolderService/IssuePassword"
+	HolderService_BeginKey_FullMethodName      = "/shale.HolderService/BeginKey"
+	HolderService_PollKey_FullMethodName       = "/shale.HolderService/PollKey"
+	HolderService_ListKeys_FullMethodName      = "/shale.HolderService/ListKeys"
+	HolderService_EndKey_FullMethodName        = "/shale.HolderService/EndKey"
 )
 
 // HolderServiceClient is the client API for HolderService service.
@@ -39,29 +42,55 @@ type HolderServiceClient interface {
 	Get(ctx context.Context, in *HolderGetRequest, opts ...grpc.CallOption) (*Holder, error)
 	// Patch updates an existing Holder
 	Patch(ctx context.Context, in *HolderPatchRequest, opts ...grpc.CallOption) (*Holder, error)
-	// Apply applies a patch document to an existing Holder
-	Apply(ctx context.Context, in *HolderApplyRequest, opts ...grpc.CallOption) (*Holder, error)
 	// Erase deletes a Holder
 	Erase(ctx context.Context, in *HolderRef, opts ...grpc.CallOption) (*HolderEraseResponse, error)
 	// List reads Holders a page at a time.
 	List(ctx context.Context, in *HolderListRequest, opts ...grpc.CallOption) (*HolderListResponse, error)
 	// Watch the Holders this caller may see, as they are now and as they change.
 	//
-	// What arrives is **state and never a delta**, so a client converges rather
-	// than replays: it keeps what it was last told about a row and replaces it.
-	// An event it did not receive is one it does not need, since the next one
-	// about that row carries the whole of it.
+	// What arrives is **state and never a delta**: an item is the whole of a row
+	// as this caller's Get reads it when the item is sent, and a client replaces
+	// what it held of that row. An item is sent when a write touches a row the
+	// stream is about, so a row erased, or taken out of this caller's sight by a
+	// write, arrives with no value. A row that leaves this caller's sight with no
+	// write to it -- what they may see changed, not the row -- is not said, and a
+	// client goes on holding it for as long as the stream is open.
+	//
+	// A stream that cannot keep up is ended, and is not let skip: an open stream
+	// has missed nothing. One that ended has, and asking again is how it is put
+	// right, since the first message of the new one is everything that matches
+	// then; a row that stopped matching in between is in no message of either.
 	//
 	// The first message is everything that matches right now, so a client does
 	// not have to List first and race the subscription. A row may arrive twice --
 	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless for the same reason.
+	// being read -- and that is harmless, since each is the whole row.
 	Watch(ctx context.Context, in *HolderWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[HolderWatchResponse], error)
 	// IssuePassword gives a person a fresh password, replacing whatever they
 	// had, and answers it once. Only a person who sees every site may, and
 	// only where roster runs in this process; at an external roster the
 	// operator does it there.
 	IssuePassword(ctx context.Context, in *HolderIssuePasswordRequest, opts ...grpc.CallOption) (*HolderIssuePasswordResponse, error)
+	// BeginKey begins making the caller a key for Shale. Where roster is
+	// elsewhere it is a terminal's sign-in for one key at roster's account
+	// app (`auth.roster.account`): the answer is where to send the caller's
+	// browser to say yes at the identity service and a handle for PollKey,
+	// and nothing is made without that yes. Where roster runs in this
+	// process the key is made at once and answered once, since this console
+	// is roster's front door there; a call made with a key does not make
+	// one there.
+	BeginKey(ctx context.Context, in *HolderBeginKeyRequest, opts ...grpc.CallOption) (*HolderBeginKeyResponse, error)
+	// PollKey asks whether the key BeginKey began is made yet: not yet,
+	// refused -- by the person, or by roster after their yes, in roster's
+	// sentence -- lapsed, or made, with its token this once. Only the session
+	// or the key that began it may ask.
+	PollKey(ctx context.Context, in *HolderPollKeyRequest, opts ...grpc.CallOption) (*HolderPollKeyResponse, error)
+	// ListKeys is the caller's own keys for Shale, as roster holds them.
+	ListKeys(ctx context.Context, in *HolderListKeysRequest, opts ...grpc.CallOption) (*HolderListKeysResponse, error)
+	// EndKey ends one of the caller's keys for Shale at roster. Anything
+	// else -- somebody else's key, one of roster's own or for another app,
+	// one that is gone -- is NotFound.
+	EndKey(ctx context.Context, in *HolderEndKeyRequest, opts ...grpc.CallOption) (*HolderEndKeyResponse, error)
 }
 
 type holderServiceClient struct {
@@ -96,16 +125,6 @@ func (c *holderServiceClient) Patch(ctx context.Context, in *HolderPatchRequest,
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Holder)
 	err := c.cc.Invoke(ctx, HolderService_Patch_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *holderServiceClient) Apply(ctx context.Context, in *HolderApplyRequest, opts ...grpc.CallOption) (*Holder, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Holder)
-	err := c.cc.Invoke(ctx, HolderService_Apply_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -161,6 +180,46 @@ func (c *holderServiceClient) IssuePassword(ctx context.Context, in *HolderIssue
 	return out, nil
 }
 
+func (c *holderServiceClient) BeginKey(ctx context.Context, in *HolderBeginKeyRequest, opts ...grpc.CallOption) (*HolderBeginKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolderBeginKeyResponse)
+	err := c.cc.Invoke(ctx, HolderService_BeginKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *holderServiceClient) PollKey(ctx context.Context, in *HolderPollKeyRequest, opts ...grpc.CallOption) (*HolderPollKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolderPollKeyResponse)
+	err := c.cc.Invoke(ctx, HolderService_PollKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *holderServiceClient) ListKeys(ctx context.Context, in *HolderListKeysRequest, opts ...grpc.CallOption) (*HolderListKeysResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolderListKeysResponse)
+	err := c.cc.Invoke(ctx, HolderService_ListKeys_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *holderServiceClient) EndKey(ctx context.Context, in *HolderEndKeyRequest, opts ...grpc.CallOption) (*HolderEndKeyResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolderEndKeyResponse)
+	err := c.cc.Invoke(ctx, HolderService_EndKey_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // HolderServiceServer is the server API for HolderService service.
 // All implementations must embed UnimplementedHolderServiceServer
 // for forward compatibility.
@@ -171,29 +230,55 @@ type HolderServiceServer interface {
 	Get(context.Context, *HolderGetRequest) (*Holder, error)
 	// Patch updates an existing Holder
 	Patch(context.Context, *HolderPatchRequest) (*Holder, error)
-	// Apply applies a patch document to an existing Holder
-	Apply(context.Context, *HolderApplyRequest) (*Holder, error)
 	// Erase deletes a Holder
 	Erase(context.Context, *HolderRef) (*HolderEraseResponse, error)
 	// List reads Holders a page at a time.
 	List(context.Context, *HolderListRequest) (*HolderListResponse, error)
 	// Watch the Holders this caller may see, as they are now and as they change.
 	//
-	// What arrives is **state and never a delta**, so a client converges rather
-	// than replays: it keeps what it was last told about a row and replaces it.
-	// An event it did not receive is one it does not need, since the next one
-	// about that row carries the whole of it.
+	// What arrives is **state and never a delta**: an item is the whole of a row
+	// as this caller's Get reads it when the item is sent, and a client replaces
+	// what it held of that row. An item is sent when a write touches a row the
+	// stream is about, so a row erased, or taken out of this caller's sight by a
+	// write, arrives with no value. A row that leaves this caller's sight with no
+	// write to it -- what they may see changed, not the row -- is not said, and a
+	// client goes on holding it for as long as the stream is open.
+	//
+	// A stream that cannot keep up is ended, and is not let skip: an open stream
+	// has missed nothing. One that ended has, and asking again is how it is put
+	// right, since the first message of the new one is everything that matches
+	// then; a row that stopped matching in between is in no message of either.
 	//
 	// The first message is everything that matches right now, so a client does
 	// not have to List first and race the subscription. A row may arrive twice --
 	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless for the same reason.
+	// being read -- and that is harmless, since each is the whole row.
 	Watch(*HolderWatchRequest, grpc.ServerStreamingServer[HolderWatchResponse]) error
 	// IssuePassword gives a person a fresh password, replacing whatever they
 	// had, and answers it once. Only a person who sees every site may, and
 	// only where roster runs in this process; at an external roster the
 	// operator does it there.
 	IssuePassword(context.Context, *HolderIssuePasswordRequest) (*HolderIssuePasswordResponse, error)
+	// BeginKey begins making the caller a key for Shale. Where roster is
+	// elsewhere it is a terminal's sign-in for one key at roster's account
+	// app (`auth.roster.account`): the answer is where to send the caller's
+	// browser to say yes at the identity service and a handle for PollKey,
+	// and nothing is made without that yes. Where roster runs in this
+	// process the key is made at once and answered once, since this console
+	// is roster's front door there; a call made with a key does not make
+	// one there.
+	BeginKey(context.Context, *HolderBeginKeyRequest) (*HolderBeginKeyResponse, error)
+	// PollKey asks whether the key BeginKey began is made yet: not yet,
+	// refused -- by the person, or by roster after their yes, in roster's
+	// sentence -- lapsed, or made, with its token this once. Only the session
+	// or the key that began it may ask.
+	PollKey(context.Context, *HolderPollKeyRequest) (*HolderPollKeyResponse, error)
+	// ListKeys is the caller's own keys for Shale, as roster holds them.
+	ListKeys(context.Context, *HolderListKeysRequest) (*HolderListKeysResponse, error)
+	// EndKey ends one of the caller's keys for Shale at roster. Anything
+	// else -- somebody else's key, one of roster's own or for another app,
+	// one that is gone -- is NotFound.
+	EndKey(context.Context, *HolderEndKeyRequest) (*HolderEndKeyResponse, error)
 	mustEmbedUnimplementedHolderServiceServer()
 }
 
@@ -213,9 +298,6 @@ func (UnimplementedHolderServiceServer) Get(context.Context, *HolderGetRequest) 
 func (UnimplementedHolderServiceServer) Patch(context.Context, *HolderPatchRequest) (*Holder, error) {
 	return nil, status.Error(codes.Unimplemented, "method Patch not implemented")
 }
-func (UnimplementedHolderServiceServer) Apply(context.Context, *HolderApplyRequest) (*Holder, error) {
-	return nil, status.Error(codes.Unimplemented, "method Apply not implemented")
-}
 func (UnimplementedHolderServiceServer) Erase(context.Context, *HolderRef) (*HolderEraseResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Erase not implemented")
 }
@@ -227,6 +309,18 @@ func (UnimplementedHolderServiceServer) Watch(*HolderWatchRequest, grpc.ServerSt
 }
 func (UnimplementedHolderServiceServer) IssuePassword(context.Context, *HolderIssuePasswordRequest) (*HolderIssuePasswordResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method IssuePassword not implemented")
+}
+func (UnimplementedHolderServiceServer) BeginKey(context.Context, *HolderBeginKeyRequest) (*HolderBeginKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method BeginKey not implemented")
+}
+func (UnimplementedHolderServiceServer) PollKey(context.Context, *HolderPollKeyRequest) (*HolderPollKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PollKey not implemented")
+}
+func (UnimplementedHolderServiceServer) ListKeys(context.Context, *HolderListKeysRequest) (*HolderListKeysResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListKeys not implemented")
+}
+func (UnimplementedHolderServiceServer) EndKey(context.Context, *HolderEndKeyRequest) (*HolderEndKeyResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EndKey not implemented")
 }
 func (UnimplementedHolderServiceServer) mustEmbedUnimplementedHolderServiceServer() {}
 func (UnimplementedHolderServiceServer) testEmbeddedByValue()                       {}
@@ -303,24 +397,6 @@ func _HolderService_Patch_Handler(srv interface{}, ctx context.Context, dec func
 	return interceptor(ctx, in, info, handler)
 }
 
-func _HolderService_Apply_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HolderApplyRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(HolderServiceServer).Apply(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: HolderService_Apply_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(HolderServiceServer).Apply(ctx, req.(*HolderApplyRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _HolderService_Erase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HolderRef)
 	if err := dec(in); err != nil {
@@ -386,6 +462,78 @@ func _HolderService_IssuePassword_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _HolderService_BeginKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolderBeginKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HolderServiceServer).BeginKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HolderService_BeginKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HolderServiceServer).BeginKey(ctx, req.(*HolderBeginKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HolderService_PollKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolderPollKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HolderServiceServer).PollKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HolderService_PollKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HolderServiceServer).PollKey(ctx, req.(*HolderPollKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HolderService_ListKeys_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolderListKeysRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HolderServiceServer).ListKeys(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HolderService_ListKeys_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HolderServiceServer).ListKeys(ctx, req.(*HolderListKeysRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _HolderService_EndKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolderEndKeyRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HolderServiceServer).EndKey(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HolderService_EndKey_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HolderServiceServer).EndKey(ctx, req.(*HolderEndKeyRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // HolderService_ServiceDesc is the grpc.ServiceDesc for HolderService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -406,10 +554,6 @@ var HolderService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _HolderService_Patch_Handler,
 		},
 		{
-			MethodName: "Apply",
-			Handler:    _HolderService_Apply_Handler,
-		},
-		{
 			MethodName: "Erase",
 			Handler:    _HolderService_Erase_Handler,
 		},
@@ -420,6 +564,22 @@ var HolderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "IssuePassword",
 			Handler:    _HolderService_IssuePassword_Handler,
+		},
+		{
+			MethodName: "BeginKey",
+			Handler:    _HolderService_BeginKey_Handler,
+		},
+		{
+			MethodName: "PollKey",
+			Handler:    _HolderService_PollKey_Handler,
+		},
+		{
+			MethodName: "ListKeys",
+			Handler:    _HolderService_ListKeys_Handler,
+		},
+		{
+			MethodName: "EndKey",
+			Handler:    _HolderService_EndKey_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

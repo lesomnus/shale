@@ -541,7 +541,7 @@ func cameraProgressMedia(run provision.Run, candidate camera.PresetSettings, obs
 		return invalid("progress.verified", "complete verification must retain the selected profile revision and firmware")
 	}
 	proof := observed.GetVerified()
-	if !proof.GetDecoded() || proof.GetDecodedFrames() != actual.DecodedFrames || proof.GetDurationSeconds() != actual.Duration.Seconds() || proof.GetObservedAt() == nil || !proof.GetObservedAt().AsTime().Equal(actual.ObservedAt) || proof.GetProfile().GetMaxBitrateBps() != actual.Profile.Bitrate {
+	if !proof.GetDecoded() || proof.GetDecodedFrames() != actual.DecodedFrames || proof.GetDurationSeconds() != actual.Duration.Seconds() || proof.GetDateObserved() == nil || !proof.GetDateObserved().AsTime().Equal(actual.ObservedAt) || proof.GetProfile().GetMaxBitrateBps() != actual.Profile.Bitrate {
 		return invalid("progress.verified", "reported media facts differ from the durable independent verification")
 	}
 	if p := proof.GetProfile(); p.GetCodec() != actual.Profile.Codec || int(p.GetWidth()) != actual.Profile.Width || int(p.GetHeight()) != actual.Profile.Height || p.GetFps() != actual.Profile.FPS {

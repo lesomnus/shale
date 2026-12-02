@@ -19,7 +19,8 @@ import (
 //
 // Empty is the rule a deployment had before it: the people of
 // `control.cluster_tenant` operate the cluster, and every person
-// administers their own tenant.
+// administers their own tenant, but nobody recovers a camera's credential
+// (core.TenantPolicy).
 type OperatorsConfig struct {
 	// Tenant is the alias of the tenant whose people the cluster API
 	// serves, which is a tenant this deployment serves: a person of it may
@@ -28,12 +29,15 @@ type OperatorsConfig struct {
 	// Ttl is how long an answer about a person is believed before roster
 	// is asked again; 30 s by default. A grant taken away at roster stops
 	// working within it, and so does a session of somebody signed out
-	// everywhere or suspended there, whether or not the rest is set.
+	// everywhere or suspended there, and a key for Shale ended there,
+	// whether or not the rest is set.
 	Ttl time.Duration `yaml:"ttl"`
-	// Reads is who reads what the console's pages read: `everybody` of
-	// the tenant (the default), or `granted`, as far as a role at roster
-	// covers it like any other call -- so a person who should only view
-	// through an app (§33.8) is granted nothing here.
+	// Reads is who calls the basics, the reads and views of cameras and
+	// sites: `everybody` of the tenant (the default), who hold them at
+	// roster too, through Shale's group there (Basics); or `granted`, as
+	// far as a role at roster covers it like any other call -- so a person
+	// who should only view through an app (§33.8) is granted nothing here
+	// -- and Shale writes nothing at roster for it.
 	Reads string `yaml:"reads"`
 
 	// Team and Site named the team operators were, before a team stopped
@@ -74,8 +78,8 @@ const Everything = "/shale.*/*"
 var ErrTeam = errors.New("auth.operators.team: operators are not a team any more")
 
 // Operators answers what a person may change, by roster's grant (§33.1):
-// a role at roster naming Shale's methods, bound to them or to a group
-// they are in, asked with `HolderService.Reaches` and read from its
+// a role of Shale's at roster (`Role.app`) naming its methods, bound to
+// them or to a group of Shale's they are in, asked with `HolderService.Reaches` and read from its
 // `everywhere`. Answers are kept for Ttl; when roster cannot be asked the
 // answer is no, and the log says why.
 //
@@ -113,8 +117,8 @@ type grantEntry struct {
 func NewOperators(s *Store, cfg OperatorsConfig, log *slog.Logger) (*Operators, error) {
 	if cfg.Team != "" || cfg.Site != "" {
 		return nil, fmt.Errorf("%w: a membership is not a permission at roster, so anybody who may add one could make an operator. "+
-			"What a person may change is what roster grants them -- bind a role naming %s, or the services they look after, "+
-			"to them or to a group they are in -- and drop team and site (§33.1)", ErrTeam, Everything)
+			"What a person may change is what roster grants them -- bind a role of Shale's naming %s, or the services they look after, "+
+			"to them or to a group of Shale's they are in -- and drop team and site (§33.1)", ErrTeam, Everything)
 	}
 	if cfg.Tenant == "" {
 		return nil, errors.New("auth.operators.tenant: say whose people operate the cluster")

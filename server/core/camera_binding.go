@@ -58,8 +58,9 @@ func (s coreCameraBinding) bind(ctx context.Context, r *api.CameraBindingBindReq
 	}
 	var out *api.CameraBinding
 	err := s.tx(ctx, func(ctx context.Context, nx api.Server) (result error) {
-		// Return the database's persisted timestamp precision (PostgreSQL uses
-		// microseconds), not the unsaved in-memory nanosecond mutation value.
+		// Answered as a read gives the row. The generated store's Add and
+		// Patch answer what was written, at the microsecond the database
+		// keeps, so this read is no longer what makes the times agree.
 		defer func() {
 			if result == nil && out != nil {
 				out, result = nx.CameraBinding().Get(ctx, api.CameraBindingGetRequest_builder{Ref: api.CameraBindingRef_builder{Id: out.GetId()}.Build()}.Build())
@@ -101,6 +102,15 @@ func (s coreCameraBinding) bind(ctx context.Context, r *api.CameraBindingBindReq
 			if err != nil {
 				return err
 			}
+			// Held, and read again, before it is patched with the version
+			// read (camera.go's order).
+			if err := c.lockSources(ctx, src.GetId()); err != nil {
+				return err
+			}
+			src, err = nx.Source().Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: src.GetId()}.Build()}.Build())
+			if err != nil {
+				return err
+			}
 			if alias != "" && alias != src.GetAlias() {
 				return invalid("source_alias", "alias does not match the explicitly imported Source")
 			}
@@ -114,6 +124,9 @@ func (s coreCameraBinding) bind(ctx context.Context, r *api.CameraBindingBindReq
 			if err == nil {
 				if existing.SetId != mustId(a.GetSet().GetId()).Uuid() || existing.Labels[cameraBindingLabel] != r.GetLogicalKey() || existing.Labels[cameraDeviceLabel] != d.GetDeviceKey() {
 					return status.Error(codes.AlreadyExists, "source alias is reserved; importing a manual Source requires an explicit reference")
+				}
+				if err := c.lockSources(ctx, existing.Id[:]); err != nil {
+					return err
 				}
 				src, err = nx.Source().Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: existing.Id[:]}.Build()}.Build())
 				if err != nil {
@@ -172,8 +185,9 @@ func (s coreCameraBinding) SetCollect(ctx context.Context, r *api.CameraBindingS
 	}
 	var out *api.CameraBinding
 	err := s.tx(ctx, func(ctx context.Context, nx api.Server) (result error) {
-		// Return the database's persisted timestamp precision (PostgreSQL uses
-		// microseconds), not the unsaved in-memory nanosecond mutation value.
+		// Answered as a read gives the row. The generated store's Add and
+		// Patch answer what was written, at the microsecond the database
+		// keeps, so this read is no longer what makes the times agree.
 		defer func() {
 			if result == nil && out != nil {
 				out, result = nx.CameraBinding().Get(ctx, api.CameraBindingGetRequest_builder{Ref: api.CameraBindingRef_builder{Id: out.GetId()}.Build()}.Build())
@@ -212,7 +226,7 @@ func (s coreCameraBinding) SetCollect(ctx context.Context, r *api.CameraBindingS
 				if cameraTerminalStage(api.CameraJobStage(j.Stage)) {
 					continue
 				}
-				if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.Id[:]}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), LeaseExpires: timestamppb.New(c.d.now()), DateUpdated: timestamppb.New(j.DateUpdated)}.Build()); err != nil {
+				if _, err := nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.Id[:]}.Build(), Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), DateLeaseExpired: timestamppb.New(c.d.now()), DateUpdated: timestamppb.New(j.DateUpdated)}.Build()); err != nil {
 					return err
 				}
 			}

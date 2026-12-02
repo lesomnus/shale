@@ -139,7 +139,7 @@ var (
 		{Name: "failure_reason", Type: field.TypeString},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
-		{Name: "date_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "date_finished", Type: field.TypeTime, Nullable: true},
 		{Name: "rank", Type: field.TypeInt32},
 		{Name: "tenant_id", Type: field.TypeUuid},
@@ -208,6 +208,9 @@ var (
 		{Name: "id", Type: field.TypeUuid, Unique: true},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "actor_id", Type: field.TypeUuid},
+		{Name: "caller_id", Type: field.TypeUuid, Nullable: true},
+		{Name: "caller_tenant_id", Type: field.TypeUuid, Nullable: true},
+		{Name: "presence", Type: field.TypeString, Nullable: true},
 		{Name: "trace_id", Type: field.TypeBytes},
 		{Name: "action", Type: field.TypeString},
 		{Name: "object_id", Type: field.TypeUuid},
@@ -230,42 +233,42 @@ var (
 			{
 				Name:    "audit_object",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[5]},
+				Columns: []*schema.Column{AuditColumns[8]},
 			},
 			{
 				Name:    "audit_trail",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[1], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[1], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_actor_tenant",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[8], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[11], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_counterpart",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[10], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[13], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_domain",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[11], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[14], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_tenant_domain",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[1], AuditColumns[11], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[1], AuditColumns[14], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_actor",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[2], AuditColumns[7]},
+				Columns: []*schema.Column{AuditColumns[2], AuditColumns[10]},
 			},
 			{
 				Name:    "audit_by_time",
 				Unique:  false,
-				Columns: []*schema.Column{AuditColumns[7], AuditColumns[0]},
+				Columns: []*schema.Column{AuditColumns[10], AuditColumns[0]},
 			},
 		},
 	}
@@ -639,7 +642,7 @@ var (
 		{Name: "lease_generation", Type: field.TypeInt64},
 		{Name: "assignment_generation", Type: field.TypeInt64},
 		{Name: "lease_owner", Type: field.TypeUuid, Nullable: true},
-		{Name: "lease_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_lease_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "inputs", Type: field.TypeJson, Nullable: true},
 		{Name: "observed", Type: field.TypeJson, Nullable: true},
 		{Name: "published_revision", Type: field.TypeInt64},
@@ -875,7 +878,7 @@ var (
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "version", Type: field.TypeString},
 		{Name: "approved_key_fingerprint", Type: field.TypeString},
 		{Name: "date_cert_issued", Type: field.TypeTime, Nullable: true},
@@ -935,7 +938,7 @@ var (
 		{Name: "private_key", Type: field.TypeBytes, Nullable: true},
 		{Name: "state", Type: field.TypeInt32},
 		{Name: "fingerprint", Type: field.TypeString},
-		{Name: "date_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
@@ -973,9 +976,9 @@ var (
 		{Name: "recordings", Type: field.TypeBool},
 		{Name: "sets", Type: field.TypeJson, Nullable: true},
 		{Name: "sources", Type: field.TypeJson, Nullable: true},
-		{Name: "recordings_from", Type: field.TypeTime, Nullable: true},
-		{Name: "recordings_to", Type: field.TypeTime, Nullable: true},
-		{Name: "date_ends", Type: field.TypeTime, Nullable: true},
+		{Name: "date_recordings_from", Type: field.TypeTime, Nullable: true},
+		{Name: "date_recordings_to", Type: field.TypeTime, Nullable: true},
+		{Name: "date_ended", Type: field.TypeTime, Nullable: true},
 		{Name: "date_revoked", Type: field.TypeTime, Nullable: true},
 		{Name: "date_used", Type: field.TypeTime, Nullable: true},
 		{Name: "date_updated", Type: field.TypeTime},
@@ -1245,7 +1248,7 @@ var (
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
 		{Name: "key_ids", Type: field.TypeJson, Nullable: true},
 		{Name: "ca_hash", Type: field.TypeString},
@@ -1293,6 +1296,8 @@ var (
 		{Name: "patch", Type: field.TypeBytes},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "event", Type: field.TypeBytes, Nullable: true},
+		{Name: "routes", Type: field.TypeBytes, Nullable: true},
+		{Name: "signal", Type: field.TypeBytes, Nullable: true},
 	}
 	// OutboxTable holds the schema information for the "outbox" table.
 	OutboxTable = &schema.Table{
@@ -1388,7 +1393,7 @@ var (
 		{Name: "join", Type: field.TypeJson, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "status", Type: field.TypeJson, Nullable: true},
 		{Name: "version", Type: field.TypeString},
 		{Name: "live", Type: field.TypeInt32, Nullable: true, Default: 0},
@@ -1457,6 +1462,48 @@ var (
 			},
 		},
 	}
+	// ReachColumns holds the columns for the "reach" table.
+	ReachColumns = []*schema.Column{
+		{Name: "id", Type: field.TypeUuid, Unique: true},
+		{Name: "name", Type: field.TypeString},
+		{Name: "cameras", Type: field.TypeJson, Nullable: true},
+		{Name: "date_updated", Type: field.TypeTime},
+		{Name: "date_created", Type: field.TypeTime, Nullable: true},
+		{Name: "tenant_id", Type: field.TypeUuid},
+		{Name: "holder_id", Type: field.TypeUuid},
+	}
+	// ReachTable holds the schema information for the "reach" table.
+	ReachTable = &schema.Table{
+		Name:       "reach",
+		Columns:    ReachColumns,
+		PrimaryKey: []*schema.Column{ReachColumns[0]},
+		ForeignKeys: []*schema.ForeignKey{
+			{
+				Symbol:     "reach_tenant_tenant",
+				Columns:    []*schema.Column{ReachColumns[5]},
+				RefColumns: []*schema.Column{TenantColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+			{
+				Symbol:     "reach_holder_holder",
+				Columns:    []*schema.Column{ReachColumns[6]},
+				RefColumns: []*schema.Column{HolderColumns[0]},
+				OnDelete:   schema.NoAction,
+			},
+		},
+		Indexes: []*schema.Index{
+			{
+				Name:    "reach_page",
+				Unique:  false,
+				Columns: []*schema.Column{ReachColumns[5], ReachColumns[4], ReachColumns[0]},
+			},
+			{
+				Name:    "reach_holder",
+				Unique:  false,
+				Columns: []*schema.Column{ReachColumns[6], ReachColumns[4]},
+			},
+		},
+	}
 	// ReaderColumns holds the columns for the "reader" table.
 	ReaderColumns = []*schema.Column{
 		{Name: "id", Type: field.TypeUuid, Unique: true},
@@ -1474,7 +1521,7 @@ var (
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "version", Type: field.TypeString},
 		{Name: "all_sites", Type: field.TypeBool},
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
@@ -1531,7 +1578,7 @@ var (
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
 		{Name: "key_ids", Type: field.TypeJson, Nullable: true},
 		{Name: "ca_hash", Type: field.TypeString},
@@ -1596,7 +1643,7 @@ var (
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
 		{Name: "date_adopted", Type: field.TypeTime, Nullable: true},
 		{Name: "date_seen", Type: field.TypeTime, Nullable: true},
-		{Name: "date_cert_expires", Type: field.TypeTime, Nullable: true},
+		{Name: "date_cert_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
 		{Name: "key_ids", Type: field.TypeJson, Nullable: true},
 		{Name: "ca_hash", Type: field.TypeString},
@@ -1798,6 +1845,7 @@ var (
 		{Name: "labels", Type: field.TypeJson, Nullable: true},
 		{Name: "relay_selector", Type: field.TypeJson, Nullable: true},
 		{Name: "satellite_selector", Type: field.TypeJson, Nullable: true},
+		{Name: "visibility", Type: field.TypeInt32, Nullable: true, Default: 0},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
@@ -1811,7 +1859,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "site_tenant_tenant",
-				Columns:    []*schema.Column{SiteColumns[10]},
+				Columns:    []*schema.Column{SiteColumns[11]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1820,12 +1868,12 @@ var (
 			{
 				Name:    "site_page",
 				Unique:  false,
-				Columns: []*schema.Column{SiteColumns[10], SiteColumns[9], SiteColumns[0]},
+				Columns: []*schema.Column{SiteColumns[11], SiteColumns[10], SiteColumns[0]},
 			},
 			{
 				Name:    "site_slug",
 				Unique:  true,
-				Columns: []*schema.Column{SiteColumns[1], SiteColumns[10]},
+				Columns: []*schema.Column{SiteColumns[1], SiteColumns[11]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -2054,6 +2102,7 @@ var (
 		OwedTable,
 		PlacementpolicyTable,
 		ProducerTable,
+		ReachTable,
 		ReaderTable,
 		RelayTable,
 		RowsealTable,
@@ -2198,6 +2247,11 @@ func init() {
 	ProducerTable.ForeignKeys[4].RefTable = SatelliteTable
 	ProducerTable.Annotation = &entsql.Annotation{
 		Table: "producer",
+	}
+	ReachTable.ForeignKeys[0].RefTable = TenantTable
+	ReachTable.ForeignKeys[1].RefTable = HolderTable
+	ReachTable.Annotation = &entsql.Annotation{
+		Table: "reach",
 	}
 	ReaderTable.ForeignKeys[0].RefTable = TenantTable
 	ReaderTable.Annotation = &entsql.Annotation{

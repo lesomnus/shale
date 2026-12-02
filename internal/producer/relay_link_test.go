@@ -46,7 +46,7 @@ func (f *fakeIngest) Attach(stream api.RelayIngest_AttachServer) error {
 		}
 		if d := msg.GetData(); d != nil {
 			f.data.Add(1)
-			if d.HasReadAt() && d.HasSentAt() && !d.GetSentAt().AsTime().Before(d.GetReadAt().AsTime()) {
+			if d.HasDateRead() && d.HasDateSent() && !d.GetDateSent().AsTime().Before(d.GetDateRead().AsTime()) {
 				f.stamped.Add(1)
 			}
 		}

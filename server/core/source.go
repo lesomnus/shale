@@ -23,9 +23,23 @@ func (s Core) Source() api.SourceServiceServer {
 	return coreSource{s, s.Next().Source()}
 }
 
+// Get is the generated read, behind the wall and the scope beside it; a
+// key whose list of cameras is gone is told so (§33.1).
+func (s coreSource) Get(ctx context.Context, req *api.SourceGetRequest) (*api.Source, error) {
+	if err := s.reachGone(ctx); err != nil {
+		return nil, err
+	}
+
+	return s.SourceServiceServer.Get(ctx, req)
+}
+
 // Add assigns the ordinal: one past the highest the set has ever had,
 // erased members included, so an ordinal is never reused (§7). The site is
 // copied from the set, because payday narrows each row by its own field 3.
+// What the caller says of the source is kept: alias, name, desc, labels,
+// zone, profile, its content type (§7, §38.9) and date_created. Not taken
+// from the request: tenant (the set's), observed and starvation (the CP's),
+// and live_capable, which its producer says when it negotiates (§39.3).
 func (s coreSource) Add(ctx context.Context, req *api.SourceAddRequest) (*api.Source, error) {
 	if req.GetSet() == nil {
 		return nil, invalid("set", "a source belongs to a set")
@@ -46,6 +60,12 @@ func (s coreSource) Add(ctx context.Context, req *api.SourceAddRequest) (*api.So
 
 	var out *api.Source
 	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		// The set's site as it is now, held: a set placed in a site
+		// meanwhile has this source placed with it (§7).
+		site, err := s.heldSite(ctx, set.GetId())
+		if err != nil {
+			return err
+		}
 		last, err := s.ent(ctx).Source.Query().
 			Where(source.SetIdEQ(mustId(set.GetId()).Uuid())).
 			Order(ent.Desc(source.FieldOrdinal)).
@@ -68,10 +88,9 @@ func (s coreSource) Add(ctx context.Context, req *api.SourceAddRequest) (*api.So
 			Ordinal:     ordinal,
 			Zone:        req.GetZone(),
 			Profile:     req.GetProfile(),
+			ContentType: req.GetContentType(),
 			DateCreated: req.GetDateCreated(),
-		}
-		if len(set.GetSite().GetId()) > 0 {
-			r.Site = api.SiteRef_builder{Id: set.GetSite().GetId()}.Build()
+			Site:        siteRefOf(site),
 		}
 		v, err := nx.Source().Add(ctx, r.Build())
 		out = v

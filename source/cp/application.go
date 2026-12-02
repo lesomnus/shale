@@ -65,7 +65,7 @@ func (p *Applications) Acknowledge(ctx context.Context, proof source.AppliedProo
 		return source.ErrInvalid
 	}
 	media := proof.Media
-	request := api.CameraAppliedRequest_builder{Target: target, Sequence: proof.Sequence, CaptureEpoch: proof.Epoch, Media: api.CameraRuntimeMedia_builder{Profile: api.CameraCaptureProfile_builder{Codec: media.Codec, Width: int32(media.Width), Height: int32(media.Height), Fps: media.FPS, MaxBitrateBps: media.Bitrate, KeyframeIntervalMs: media.KeyframeInterval.Milliseconds()}.Build(), FirstMediaAt: timestamppb.New(media.FirstMediaAt), LastMediaAt: timestamppb.New(media.LastMediaAt), Frames: media.Frames, Keyframes: media.Keyframes}.Build()}
+	request := api.CameraAppliedRequest_builder{Target: target, Sequence: proof.Sequence, CaptureEpoch: proof.Epoch, Media: api.CameraRuntimeMedia_builder{Profile: api.CameraCaptureProfile_builder{Codec: media.Codec, Width: int32(media.Width), Height: int32(media.Height), Fps: media.FPS, MaxBitrateBps: media.Bitrate, KeyframeIntervalMs: media.KeyframeInterval.Milliseconds()}.Build(), DateFirstMedia: timestamppb.New(media.FirstMediaAt), DateLastMedia: timestamppb.New(media.LastMediaAt), Frames: media.Frames, Keyframes: media.Keyframes}.Build()}
 	if ref := proof.UsedCredentialRef; ref != nil {
 		request.UsedCredential = api.CameraCredentialReference_builder{Provider: ref.Provider, Id: ref.ID, Version: ref.Version, Purpose: ref.Purpose}.Build()
 	}

@@ -95,7 +95,7 @@ func discoverySessionConn(t *testing.T, server *discoverySessionServer) *grpc.Cl
 
 func TestDiscoveryErrorsLeaveHeartbeatJobAndLeaseRunning(t *testing.T) {
 	w, assigned, ca := discoveryFixture(t)
-	j := api.CameraJob_builder{Id: pdid.New(30).Bytes(), LeaseOwner: w.ID().Bytes(), LeaseGeneration: 1, AssignmentGeneration: assigned.GetAssignment().GetGeneration(), LeaseExpires: timestamppb.New(time.Now().Add(time.Minute)), DateUpdated: timestamppb.Now()}.Build()
+	j := api.CameraJob_builder{Id: pdid.New(30).Bytes(), LeaseOwner: w.ID().Bytes(), LeaseGeneration: 1, AssignmentGeneration: assigned.GetAssignment().GetGeneration(), DateLeaseExpired: timestamppb.New(time.Now().Add(time.Minute)), DateUpdated: timestamppb.Now()}.Build()
 	server := &discoverySessionServer{assigned: assigned, ca: ca, work: api.CameraWorkerWork_builder{Job: j, Assignment: assigned.GetAssignment(), Network: assigned.GetNetwork()}.Build()}
 	conn := discoverySessionConn(t, server)
 	var scans atomic.Int32

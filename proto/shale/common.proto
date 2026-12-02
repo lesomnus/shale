@@ -155,7 +155,7 @@ message Allocation {
   google.protobuf.Timestamp date_started = 4;
   int64 profile_version = 5;
   repeated Candidate candidates = 6;
-  google.protobuf.Timestamp date_expires = 7;
+  google.protobuf.Timestamp date_expired = 7;
   int64 max_length = 8;
   int64 size_hint = 9;
   string lamina_key = 10;
@@ -169,7 +169,7 @@ message RelayAssignment {
   bytes relay_id = 1;
   repeated Endpoint endpoints = 2;
   string publish_token = 3;
-  google.protobuf.Timestamp date_expires = 4;
+  google.protobuf.Timestamp date_expired = 4;
   // The producer's live policy, so a change makes it attach again (§39.2).
   LivePolicy live = 5;
 }
@@ -180,7 +180,7 @@ message RelayAssignment {
 message SatelliteAssignment {
   bytes satellite_id = 1;
   repeated Endpoint endpoints = 2;
-  google.protobuf.Timestamp date_expires = 3;
+  google.protobuf.Timestamp date_expired = 3;
   // Whether the satellite takes `retain: accepted` (§41.9), as its last
   // heartbeat said. A producer hands it segments only when it does: one
   // that would not know the handoff would pass it on to a node.
@@ -629,8 +629,8 @@ message TokenClaims {
   bytes delegator = 20;
   // export: the exact admitted range of source. No storage URL or other
   // caller-controlled network address is carried by a capability.
-  google.protobuf.Timestamp export_from = 21;
-  google.protobuf.Timestamp export_to = 22;
+  google.protobuf.Timestamp date_export_from = 21;
+  google.protobuf.Timestamp date_export_to = 22;
   // view: never serve a different capture incarnation under this capability.
   string capture_epoch = 23;
   repeated CaptureEpochGrant capture_epochs = 24;

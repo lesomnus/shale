@@ -34,7 +34,7 @@ func (s Core) credentialProducerActor(ctx context.Context) (*api.Producer, error
 	if p.GetState() != api.HostState_HOST_STATE_ADOPTED || p.GetCertSerial() == "" || p.GetCertSerial() != prior.GetCertSerial() || !bytes.Equal(p.GetTenant().GetId(), f.Tenant.Bytes()) || !bytes.Equal(p.GetSet().GetId(), prior.GetSet().GetId()) {
 		return nil, denied("credential", "producer adoption, set or certificate was replaced")
 	}
-	if p.GetDateCertExpires() == nil || !p.GetDateCertExpires().AsTime().After(s.d.now()) {
+	if p.GetDateCertExpired() == nil || !p.GetDateCertExpired().AsTime().After(s.d.now()) {
 		return nil, denied("credential", "producer certificate expired")
 	}
 	return p, nil
@@ -90,7 +90,7 @@ func (s Core) credentialWorkerGrant(ctx context.Context, nx api.Server, r *api.C
 	if err != nil {
 		return credentialGrant{}, err
 	}
-	return credentialGrant{ref: ref, expires: minTime(j.GetLeaseExpires().AsTime(), w.GetDateCertExpires().AsTime()), delivery: api.CameraCredentialDelivery_builder{
+	return credentialGrant{ref: ref, expires: minTime(j.GetDateLeaseExpired().AsTime(), w.GetDateCertExpired().AsTime()), delivery: api.CameraCredentialDelivery_builder{
 		TenantId: a.GetTenant().GetId(), SiteId: a.GetSite().GetId(), SetId: a.GetSet().GetId(), ProducerId: a.GetProducer().GetId(),
 		NetworkId: a.GetNetwork().GetId(), DeviceId: d.GetId(), BindingId: b.GetId(), SourceId: b.GetSource().GetId(),
 		AssignmentId: a.GetId(), AssignmentGeneration: a.GetGeneration(), SourceRevision: b.GetDesired().GetRevision(),
@@ -202,7 +202,7 @@ func (s Core) credentialProducerGrant(ctx context.Context, nx api.Server, r *api
 			return credentialGrant{}, err
 		}
 	}
-	return credentialGrant{ref: ref, expires: p.GetDateCertExpires().AsTime(), delivery: api.CameraCredentialDelivery_builder{
+	return credentialGrant{ref: ref, expires: p.GetDateCertExpired().AsTime(), delivery: api.CameraCredentialDelivery_builder{
 		TenantId: a.GetTenant().GetId(), SiteId: a.GetSite().GetId(), SetId: a.GetSet().GetId(), ProducerId: p.GetId(), NetworkId: n.GetId(),
 		DeviceId: d.GetId(), BindingId: b.GetId(), SourceId: src.GetId(), AssignmentId: a.GetId(), AssignmentGeneration: a.GetGeneration(), SourceRevision: b.GetDesired().GetRevision(),
 	}.Build()}, nil
@@ -346,9 +346,9 @@ func (s coreCameraCredential) Resolve(ctx context.Context, r *api.CameraCredenti
 		if err != nil {
 			return credentialError(err)
 		}
-		out = api.CameraCredentialLease_builder{Material: payload, Credential: credentialWire(grant.ref), Expires: timestamppb.New(expires), Delivery: grant.delivery, Access: string(metadata.Access)}.Build()
+		out = api.CameraCredentialLease_builder{Material: payload, Credential: credentialWire(grant.ref), DateExpired: timestamppb.New(expires), Delivery: grant.delivery, Access: string(metadata.Access)}.Build()
 		if r.GetCacheSeconds() > 0 {
-			out.SetCacheUntil(timestamppb.New(minTime(grant.expires, c.d.now().Add(time.Duration(r.GetCacheSeconds())*time.Second))))
+			out.SetDateCachedUntil(timestamppb.New(minTime(grant.expires, c.d.now().Add(time.Duration(r.GetCacheSeconds())*time.Second))))
 		}
 		return nil
 	})
@@ -360,7 +360,7 @@ func (s coreCameraCredential) Resolve(ctx context.Context, r *api.CameraCredenti
 			_, err = s.credentialProducerActor(ctx)
 		}
 	}
-	if err == nil && (out == nil || out.GetExpires() == nil || !out.GetExpires().AsTime().After(s.d.now())) {
+	if err == nil && (out == nil || out.GetDateExpired() == nil || !out.GetDateExpired().AsTime().After(s.d.now())) {
 		err = status.Error(codes.DeadlineExceeded, "credential delivery grant expired")
 	}
 	if err != nil {

@@ -277,7 +277,7 @@ func (l *relayLink) attach(ctx context.Context, ra *api.RelayAssignment) (up boo
 				}
 				// t2 (§39.3): handed to the stream, so the relay tells this
 				// queue from the uplink.
-				q.msg.GetData().SetSentAt(timestamppb.Now())
+				q.msg.GetData().SetDateSent(timestamppb.Now())
 				if err := stream.Send(q.msg); err != nil {
 					errs <- err
 					return
@@ -487,7 +487,7 @@ func (l *relayLink) sendDataEpoch(id pdid.Id, epoch string, payload []byte) {
 	// t1 (§39.3): the producer has the payload, from its capture or, for a
 	// source whose audio is transcoded, from the live helper.
 	now := time.Now()
-	msg := api.AttachRequest_builder{Data: api.AttachRequest_Data_builder{SourceId: id.Bytes(), CaptureEpoch: epoch, Payload: append([]byte(nil), payload...), ReadAt: timestamppb.New(now)}.Build()}.Build()
+	msg := api.AttachRequest_builder{Data: api.AttachRequest_Data_builder{SourceId: id.Bytes(), CaptureEpoch: epoch, Payload: append([]byte(nil), payload...), DateRead: timestamppb.New(now)}.Build()}.Build()
 	if !l.currentData(msg) {
 		return
 	}

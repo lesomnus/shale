@@ -198,10 +198,11 @@ func (p *Producer) validateCameraAssignmentSources(sources []*source) error {
 			continue
 		}
 		expected := map[string]string{"tenant": mustId(p.set.GetTenant().GetId()).String(), "set": mustId(p.set.GetId()).String(), "producer": p.id.String()}
+		// Not the site: which site the set is in is the control plane's to
+		// say, and a managed source's scope carries what it last said, which
+		// a placing (§7) makes another than the one the set was in when this
+		// started (#337).
 		if scope.TenantID != "" && scope.TenantID != expected["tenant"] || scope.SetID != "" && scope.SetID != expected["set"] || scope.ProducerID != "" && scope.ProducerID != expected["producer"] {
-			return camera.ErrForbidden
-		}
-		if scope.SiteID != "" && (p.set.GetSite() == nil || scope.SiteID != mustId(p.set.GetSite().GetId()).String()) {
 			return camera.ErrForbidden
 		}
 	}

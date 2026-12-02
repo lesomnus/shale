@@ -332,20 +332,66 @@ in front (§33.1), Shale runs no roster of its own and takes no password:
    installs Shale in each tenant it serves:
 
    ```sh
-   roster control key add --allow /roster.NominationService/List shale
-   roster app install --tenant <tenant> \
-     --role /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get \
+   roster --as <operator> control key add --allow /roster.NominationService/List shale
+   roster --as <operator> app install --tenant <tenant> \
+     --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List \
+     --serves '/shale.*/*' --administer <people> \
      shale
    ```
 
+   The last two tell who is of the company, whom a site said `COMPANY`
+   shows its cameras: a proved address at a mail domain the tenant names
+   at roster, so the tenant names its mail domains there too (a
+   `MailDomain`, by name, with the connection it routes to). Without them
+   nobody is ([§33.1](../../docs/10-security.md#331-trust-model)).
+
    The key holds one method as itself -- listing the tenants that
-   nominated it -- and is answered in each of them as the holder that
-   tenant nominated (roster's `docs/apps.md`). Then a role naming
+   nominated it, and `/roster.SyncService/Watch` beside it where apps view
+   on people's behalf, or where a person's keys for Shale are to stop the
+   moment they are suspended rather than within `auth.operators.ttl` -- and
+   is answered in each of them as
+   the holder that tenant nominated (roster's `docs/apps.md`). Then a role
+   **of Shale's** (`"app"` the holder `shale` of the tenant) naming
    `/shale.*/*` (all of Shale) or the services somebody looks after, bound
-   to the operators or to a group they are in; `Host` rows for the two
+   to the operators or to a group of Shale's
+   ([§33.1](../../docs/10-security.md#331-trust-model)); `Host` rows for the two
    names below; and two OAuth clients -- the console's (confidential,
    authorization code, both callbacks) and the CLI's (public, device
-   grant).
+   grant). People's keys for Shale, for their scripts
+   ([§33.1](../../docs/10-security.md#331-trust-model)), need nothing more
+   to be taken, listed and ended: `/payday.TokenService/Introspect` in
+   `--allow` is how Shale checks one, and `--serves` binds Shale's holder
+   `app-administrator` for itself, which lists and ends the keys that are
+   for Shale (a tenant installed before `ApiKeyService`'s `Get`, `List`
+   and `Erase` were among that role's has it widened to them). **To make
+   one from the console's *Tokens* page**, roster's operator turns
+   `account.terminal: true` on in roster's file -- the terminal's sign-in
+   at the account app, off unless a deployment says so -- and Shale is told
+   where the account app is, `auth.roster.account`: its base URL as the
+   control plane reaches it, at a name roster serves the tenant at (a
+   `Host` of the tenant's at roster: the account app tells whose front
+   door a request is by that name). The person is sent to the address the
+   account app answers -- its own `account.base`, or the one Shale asked
+   at -- to say yes, signed in there; nothing is minted without it. With
+   neither, the page says a key is made on the identity service's account
+   page instead.
+
+   **What everybody holds, so that anybody can make a token.** Where
+   `auth.operators` is set and its `reads` are `everybody`, Shale makes
+   once in each tenant, as its holder there, its role `shale-basics` (the
+   reads and views of cameras and sites), its group `shale-people` and the
+   one bound to the other, which are the operator's to change after, and
+   puts each person it sees into the group
+   ([§33.1](../../docs/10-security.md#331-trust-model)). That needs nothing
+   more of the installation above: `--serves '/shale.*/*'` binds Shale's
+   holder `app-administrator` for itself, whose `ForAnApp` names the
+   `RoleService`, `GroupService`, `BindingService` and
+   `GroupMembershipService` verbs it uses, held to Shale's own rows, and
+   nothing is added to `--allow`. Installed without `--serves`, Shale says
+   so in its log once, and a token offers only what roles are bound by
+   hand. The hosts' reads (`ProducerService`, `ReaderService`) are not
+   among the basics: whoever looks after the hosts is given a role naming
+   them.
 2. **Two Secrets** in the `shale` namespace: the key, and the console
    client's secret, each mounted as a file in both API Deployments
    (`/run/shale/roster/key`, `/run/shale/oidc/client-secret`).

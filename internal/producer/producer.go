@@ -1462,7 +1462,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			continue
 		}
 
-		if al == nil || !al.GetDateExpires().AsTime().After(p.now().Add(time.Minute)) {
+		if al == nil || !al.GetDateExpired().AsTime().After(p.now().Add(time.Minute)) {
 			var err error
 			al, err = p.allocationFor(ctx, s, seg)
 			if err != nil {
@@ -1719,7 +1719,7 @@ func (p *Producer) allocationFor(ctx context.Context, s *source, seg *Segment) (
 	// The prefetch asks for the slot, and the CP answers the slot's lamina
 	// for as long as that is PENDING: it is the slot's first segment's.
 	// The segments after it ask for theirs, each naming the one before.
-	if al != nil && al.GetCaptureEpoch() == seg.CaptureEpoch && s.first(slot) && !s.another(al) && al.GetDateExpires().AsTime().After(p.now().Add(time.Minute)) && len(al.GetCandidates()) > 0 {
+	if al != nil && al.GetCaptureEpoch() == seg.CaptureEpoch && s.first(slot) && !s.another(al) && al.GetDateExpired().AsTime().After(p.now().Add(time.Minute)) && len(al.GetCandidates()) > 0 {
 		s.hand(al, slot)
 		s.mu.Unlock()
 
@@ -1788,7 +1788,7 @@ func (p *Producer) allocations(ctx context.Context) error {
 					s.allocs[s.sched.SlotOf(al.GetDateStarted().AsTime()).Unix()] = al
 					// Forget what has expired.
 					for k, v := range s.allocs {
-						if v.GetDateExpires().AsTime().Before(time.Now()) {
+						if v.GetDateExpired().AsTime().Before(time.Now()) {
 							delete(s.allocs, k)
 						}
 					}

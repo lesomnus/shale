@@ -36,6 +36,7 @@ import (
 	"github.com/lesomnus/shale/internal/ent/owed"
 	"github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/lesomnus/shale/internal/ent/producer"
+	"github.com/lesomnus/shale/internal/ent/reach"
 	"github.com/lesomnus/shale/internal/ent/reader"
 	"github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/lesomnus/shale/internal/ent/rowseal"
@@ -85,6 +86,7 @@ const (
 	TypeOwed                    = "Owed"
 	TypePlacementPolicy         = "PlacementPolicy"
 	TypeProducer                = "Producer"
+	TypeReach                   = "Reach"
 	TypeReader                  = "Reader"
 	TypeRelay                   = "Relay"
 	TypeRowSeal                 = "RowSeal"
@@ -1322,21 +1324,21 @@ func (m *AttemptMutation) OldDateCreated(ctx context.Context) (v time.Time, err 
 	return oldValue.DateCreated, nil
 }
 
-// OldDateExpires returns the old "date_expires" field's value of the Attempt entity.
+// OldDateExpired returns the old "date_expired" field's value of the Attempt entity.
 // If the Attempt object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *AttemptMutation) OldDateExpires(ctx context.Context) (v time.Time, err error) {
+func (m *AttemptMutation) OldDateExpired(ctx context.Context) (v time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateExpired: %w", err)
 	}
-	return oldValue.DateExpires, nil
+	return oldValue.DateExpired, nil
 }
 
 // OldDateFinished returns the old "date_finished" field's value of the Attempt entity.
@@ -1471,8 +1473,8 @@ func (m *AttemptMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDateUpdated(ctx)
 	case attempt.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case attempt.FieldDateExpires:
-		return m.OldDateExpires(ctx)
+	case attempt.FieldDateExpired:
+		return m.OldDateExpired(ctx)
 	case attempt.FieldDateFinished:
 		return m.OldDateFinished(ctx)
 	case attempt.FieldRank:
@@ -1634,6 +1636,57 @@ func (m *AuditMutation) OldActorId(ctx context.Context) (v uuid.UUID, err error)
 		return v, fmt.Errorf("querying old value for OldActorId: %w", err)
 	}
 	return oldValue.ActorId, nil
+}
+
+// OldCallerId returns the old "caller_id" field's value of the Audit entity.
+// If the Audit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditMutation) OldCallerId(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldCallerId is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldCallerId requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCallerId: %w", err)
+	}
+	return oldValue.CallerId, nil
+}
+
+// OldCallerTenantId returns the old "caller_tenant_id" field's value of the Audit entity.
+// If the Audit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditMutation) OldCallerTenantId(ctx context.Context) (v *uuid.UUID, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldCallerTenantId is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldCallerTenantId requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCallerTenantId: %w", err)
+	}
+	return oldValue.CallerTenantId, nil
+}
+
+// OldPresence returns the old "presence" field's value of the Audit entity.
+// If the Audit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditMutation) OldPresence(ctx context.Context) (v *string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldPresence is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldPresence requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldPresence: %w", err)
+	}
+	return oldValue.Presence, nil
 }
 
 // OldTraceId returns the old "trace_id" field's value of the Audit entity.
@@ -1849,6 +1902,12 @@ func (m *AuditMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldTenantId(ctx)
 	case audit.FieldActorId:
 		return m.OldActorId(ctx)
+	case audit.FieldCallerId:
+		return m.OldCallerId(ctx)
+	case audit.FieldCallerTenantId:
+		return m.OldCallerTenantId(ctx)
+	case audit.FieldPresence:
+		return m.OldPresence(ctx)
 	case audit.FieldTraceId:
 		return m.OldTraceId(ctx)
 	case audit.FieldAction:
@@ -4468,21 +4527,21 @@ func (m *CameraJobMutation) OldLeaseOwner(ctx context.Context) (v *uuid.UUID, er
 	return oldValue.LeaseOwner, nil
 }
 
-// OldLeaseExpires returns the old "lease_expires" field's value of the CameraJob entity.
+// OldDateLeaseExpired returns the old "date_lease_expired" field's value of the CameraJob entity.
 // If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CameraJobMutation) OldLeaseExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *CameraJobMutation) OldDateLeaseExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldLeaseExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateLeaseExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldLeaseExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateLeaseExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldLeaseExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateLeaseExpired: %w", err)
 	}
-	return oldValue.LeaseExpires, nil
+	return oldValue.DateLeaseExpired, nil
 }
 
 // OldInputs returns the old "inputs" field's value of the CameraJob entity.
@@ -4748,8 +4807,8 @@ func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldAssignmentGeneration(ctx)
 	case camerajob.FieldLeaseOwner:
 		return m.OldLeaseOwner(ctx)
-	case camerajob.FieldLeaseExpires:
-		return m.OldLeaseExpires(ctx)
+	case camerajob.FieldDateLeaseExpired:
+		return m.OldDateLeaseExpired(ctx)
 	case camerajob.FieldInputs:
 		return m.OldInputs(ctx)
 	case camerajob.FieldObserved:
@@ -6270,21 +6329,21 @@ func (m *CameraWorkerMutation) OldDateSeen(ctx context.Context) (v *time.Time, e
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the CameraWorker entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the CameraWorker entity.
 // If the CameraWorker object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CameraWorkerMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *CameraWorkerMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldVersion returns the old "version" field's value of the CameraWorker entity.
@@ -6439,8 +6498,8 @@ func (m *CameraWorkerMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldDateAdopted(ctx)
 	case cameraworker.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case cameraworker.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case cameraworker.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case cameraworker.FieldVersion:
 		return m.OldVersion(ctx)
 	case cameraworker.FieldApprovedKeyFingerprint:
@@ -6706,21 +6765,21 @@ func (m *CertificateAuthorityMutation) OldFingerprint(ctx context.Context) (v st
 	return oldValue.Fingerprint, nil
 }
 
-// OldDateExpires returns the old "date_expires" field's value of the CertificateAuthority entity.
+// OldDateExpired returns the old "date_expired" field's value of the CertificateAuthority entity.
 // If the CertificateAuthority object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *CertificateAuthorityMutation) OldDateExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *CertificateAuthorityMutation) OldDateExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateExpired: %w", err)
 	}
-	return oldValue.DateExpires, nil
+	return oldValue.DateExpired, nil
 }
 
 // OldDateUpdated returns the old "date_updated" field's value of the CertificateAuthority entity.
@@ -6829,8 +6888,8 @@ func (m *CertificateAuthorityMutation) OldField(ctx context.Context, name string
 		return m.OldState(ctx)
 	case certificateauthority.FieldFingerprint:
 		return m.OldFingerprint(ctx)
-	case certificateauthority.FieldDateExpires:
-		return m.OldDateExpires(ctx)
+	case certificateauthority.FieldDateExpired:
+		return m.OldDateExpired(ctx)
 	case certificateauthority.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case certificateauthority.FieldDateErased:
@@ -7075,55 +7134,55 @@ func (m *DelegationMutation) OldSources(ctx context.Context) (v [][]uint8, err e
 	return oldValue.Sources, nil
 }
 
-// OldRecordingsFrom returns the old "recordings_from" field's value of the Delegation entity.
+// OldDateRecordingsFrom returns the old "date_recordings_from" field's value of the Delegation entity.
 // If the Delegation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DelegationMutation) OldRecordingsFrom(ctx context.Context) (v *time.Time, err error) {
+func (m *DelegationMutation) OldDateRecordingsFrom(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldRecordingsFrom is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateRecordingsFrom is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldRecordingsFrom requires an Id field in the mutation")
+		return v, errors.New("OldDateRecordingsFrom requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRecordingsFrom: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateRecordingsFrom: %w", err)
 	}
-	return oldValue.RecordingsFrom, nil
+	return oldValue.DateRecordingsFrom, nil
 }
 
-// OldRecordingsTo returns the old "recordings_to" field's value of the Delegation entity.
+// OldDateRecordingsTo returns the old "date_recordings_to" field's value of the Delegation entity.
 // If the Delegation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DelegationMutation) OldRecordingsTo(ctx context.Context) (v *time.Time, err error) {
+func (m *DelegationMutation) OldDateRecordingsTo(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldRecordingsTo is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateRecordingsTo is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldRecordingsTo requires an Id field in the mutation")
+		return v, errors.New("OldDateRecordingsTo requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldRecordingsTo: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateRecordingsTo: %w", err)
 	}
-	return oldValue.RecordingsTo, nil
+	return oldValue.DateRecordingsTo, nil
 }
 
-// OldDateEnds returns the old "date_ends" field's value of the Delegation entity.
+// OldDateEnded returns the old "date_ended" field's value of the Delegation entity.
 // If the Delegation object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *DelegationMutation) OldDateEnds(ctx context.Context) (v time.Time, err error) {
+func (m *DelegationMutation) OldDateEnded(ctx context.Context) (v time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateEnds is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateEnded is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateEnds requires an Id field in the mutation")
+		return v, errors.New("OldDateEnded requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateEnds: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateEnded: %w", err)
 	}
-	return oldValue.DateEnds, nil
+	return oldValue.DateEnded, nil
 }
 
 // OldDateRevoked returns the old "date_revoked" field's value of the Delegation entity.
@@ -7264,12 +7323,12 @@ func (m *DelegationMutation) OldField(ctx context.Context, name string) (ent.Val
 		return m.OldSets(ctx)
 	case delegation.FieldSources:
 		return m.OldSources(ctx)
-	case delegation.FieldRecordingsFrom:
-		return m.OldRecordingsFrom(ctx)
-	case delegation.FieldRecordingsTo:
-		return m.OldRecordingsTo(ctx)
-	case delegation.FieldDateEnds:
-		return m.OldDateEnds(ctx)
+	case delegation.FieldDateRecordingsFrom:
+		return m.OldDateRecordingsFrom(ctx)
+	case delegation.FieldDateRecordingsTo:
+		return m.OldDateRecordingsTo(ctx)
+	case delegation.FieldDateEnded:
+		return m.OldDateEnded(ctx)
 	case delegation.FieldDateRevoked:
 		return m.OldDateRevoked(ctx)
 	case delegation.FieldDateUsed:
@@ -9004,21 +9063,21 @@ func (m *NodeMutation) OldDateSeen(ctx context.Context) (v *time.Time, err error
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the Node entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the Node entity.
 // If the Node object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *NodeMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *NodeMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldInterfaces returns the old "interfaces" field's value of the Node entity.
@@ -9207,8 +9266,8 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldDateAdopted(ctx)
 	case node.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case node.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case node.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case node.FieldInterfaces:
 		return m.OldInterfaces(ctx)
 	case node.FieldKeyIds:
@@ -9478,6 +9537,40 @@ func (m *OutboxMutation) OldEvent(ctx context.Context) (v *[]byte, err error) {
 	return oldValue.Event, nil
 }
 
+// OldRoutes returns the old "routes" field's value of the Outbox entity.
+// If the Outbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutboxMutation) OldRoutes(ctx context.Context) (v *[]byte, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRoutes is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRoutes requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRoutes: %w", err)
+	}
+	return oldValue.Routes, nil
+}
+
+// OldSignal returns the old "signal" field's value of the Outbox entity.
+// If the Outbox object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *OutboxMutation) OldSignal(ctx context.Context) (v *[]byte, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldSignal is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldSignal requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldSignal: %w", err)
+	}
+	return oldValue.Signal, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -9499,6 +9592,10 @@ func (m *OutboxMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldDateCreated(ctx)
 	case outbox.FieldEvent:
 		return m.OldEvent(ctx)
+	case outbox.FieldRoutes:
+		return m.OldRoutes(ctx)
+	case outbox.FieldSignal:
+		return m.OldSignal(ctx)
 	}
 	return nil, fmt.Errorf("unknown Outbox field %s", name)
 }
@@ -10358,21 +10455,21 @@ func (m *ProducerMutation) OldDateSeen(ctx context.Context) (v *time.Time, err e
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the Producer entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the Producer entity.
 // If the Producer object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ProducerMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *ProducerMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldStatus returns the old "status" field's value of the Producer entity.
@@ -10561,8 +10658,8 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldDateAdopted(ctx)
 	case producer.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case producer.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case producer.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case producer.FieldStatus:
 		return m.OldStatus(ctx)
 	case producer.FieldVersion:
@@ -10583,6 +10680,240 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldSatelliteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Producer field %s", name)
+}
+
+// ReachMutation represents an operation that mutates the Reach nodes in the graph.
+type ReachMutation struct {
+	reach.Mutation
+	config
+	id       *uuid.UUID
+	done     bool
+	oldValue func(context.Context) (*Reach, error)
+}
+
+var _ ent.Mutation = (*ReachMutation)(nil)
+
+// reachOption allows management of the mutation configuration using functional options.
+type reachOption func(*ReachMutation)
+
+// newReachMutation creates new mutation for the Reach entity.
+func newReachMutation(c config, op Op, opts ...reachOption) *ReachMutation {
+	m := &ReachMutation{
+		Mutation: *reach.NewMutation(op),
+		config:   c,
+	}
+	for _, opt := range opts {
+		opt(m)
+	}
+	return m
+}
+
+// SetId sets the value of the id field. Note that this
+// operation is only accepted on creation of Reach entities.
+func (m *ReachMutation) SetId(id uuid.UUID) {
+	m.id = &id
+}
+
+// Id returns the Id value in the mutation. Note that the Id is only available
+// if it was provided to the builder or after it was returned from the database.
+func (m *ReachMutation) Id() (id uuid.UUID, exists bool) {
+	if m.id == nil {
+		return
+	}
+	return *m.id, true
+}
+
+// withReachId sets the Id field of the mutation.
+func withReachId(id uuid.UUID) reachOption {
+	return func(m *ReachMutation) {
+		var (
+			err   error
+			once  sync.Once
+			value *Reach
+		)
+		m.oldValue = func(ctx context.Context) (*Reach, error) {
+			once.Do(func() {
+				if m.done {
+					err = errors.New("querying old values post mutation is not allowed")
+				} else {
+					value, err = m.Client().Reach.Get(ctx, id)
+				}
+			})
+			return value, err
+		}
+		m.id = &id
+	}
+}
+
+// withReach sets the old Reach of the mutation.
+func withReach(node *Reach) reachOption {
+	return func(m *ReachMutation) {
+		m.oldValue = func(context.Context) (*Reach, error) {
+			return node, nil
+		}
+		m.id = &node.Id
+	}
+}
+
+// Client returns a new `ent.Client` from the mutation. If the mutation was
+// executed in a transaction (ent.Tx), a transactional client is returned.
+func (m ReachMutation) Client() *Client {
+	client := &Client{config: m.config}
+	client.init()
+	return client
+}
+
+// Tx returns an `ent.Tx` for mutations that were executed in transactions;
+// it returns an error otherwise.
+func (m ReachMutation) Tx() (*Tx, error) {
+	if _, ok := m.driver.(*txDriver); !ok {
+		return nil, errors.New("ent: mutation is not running in a transaction")
+	}
+	tx := &Tx{config: m.config}
+	tx.init()
+	return tx, nil
+}
+
+// Ids queries the database and returns the entity ids that match the mutation's predicate.
+// That means, if the mutation is applied within a transaction with an isolation level such
+// as sql.LevelSerializable, the returned ids match the ids of the rows that will be updated
+// or updated by the mutation.
+func (m *ReachMutation) Ids(ctx context.Context) ([]uuid.UUID, error) {
+	switch {
+	case m.Op().Is(OpUpdateOne | OpDeleteOne):
+		id, exists := m.Id()
+		if exists {
+			return []uuid.UUID{id}, nil
+		}
+		fallthrough
+	case m.Op().Is(OpUpdate | OpDelete):
+		return m.Client().Reach.Query().Where(m.Predicates()...).Ids(ctx)
+	default:
+		return nil, fmt.Errorf("Ids is not allowed on %s operations", m.Op())
+	}
+}
+
+// OldName returns the old "name" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldName(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldName is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldName requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldName: %w", err)
+	}
+	return oldValue.Name, nil
+}
+
+// OldCameras returns the old "cameras" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldCameras(ctx context.Context) (v *api.ReachCameras, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldCameras is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldCameras requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldCameras: %w", err)
+	}
+	return oldValue.Cameras, nil
+}
+
+// OldDateUpdated returns the old "date_updated" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldDateUpdated(ctx context.Context) (v time.Time, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldDateUpdated is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldDateUpdated requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDateUpdated: %w", err)
+	}
+	return oldValue.DateUpdated, nil
+}
+
+// OldDateCreated returns the old "date_created" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldDateCreated(ctx context.Context) (v time.Time, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldDateCreated is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldDateCreated requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldDateCreated: %w", err)
+	}
+	return oldValue.DateCreated, nil
+}
+
+// OldTenantId returns the old "tenant_id" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldTenantId(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldTenantId is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldTenantId requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTenantId: %w", err)
+	}
+	return oldValue.TenantId, nil
+}
+
+// OldHolderId returns the old "holder_id" field's value of the Reach entity.
+// If the Reach object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReachMutation) OldHolderId(ctx context.Context) (v uuid.UUID, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldHolderId is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldHolderId requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldHolderId: %w", err)
+	}
+	return oldValue.HolderId, nil
+}
+
+// OldField returns the old value of the field from the database. An error is
+// returned if the mutation operation is not UpdateOne, or the query to the
+// database failed.
+func (m *ReachMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
+	switch name {
+	case reach.FieldName:
+		return m.OldName(ctx)
+	case reach.FieldCameras:
+		return m.OldCameras(ctx)
+	case reach.FieldDateUpdated:
+		return m.OldDateUpdated(ctx)
+	case reach.FieldDateCreated:
+		return m.OldDateCreated(ctx)
+	case reach.FieldTenantId:
+		return m.OldTenantId(ctx)
+	case reach.FieldHolderId:
+		return m.OldHolderId(ctx)
+	}
+	return nil, fmt.Errorf("unknown Reach field %s", name)
 }
 
 // ReaderMutation represents an operation that mutates the Reader nodes in the graph.
@@ -10934,21 +11265,21 @@ func (m *ReaderMutation) OldDateSeen(ctx context.Context) (v *time.Time, err err
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the Reader entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the Reader entity.
 // If the Reader object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *ReaderMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *ReaderMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldVersion returns the old "version" field's value of the Reader entity.
@@ -11052,8 +11383,8 @@ func (m *ReaderMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldDateAdopted(ctx)
 	case reader.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case reader.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case reader.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case reader.FieldVersion:
 		return m.OldVersion(ctx)
 	case reader.FieldAllSites:
@@ -11415,21 +11746,21 @@ func (m *RelayMutation) OldDateSeen(ctx context.Context) (v *time.Time, err erro
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the Relay entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the Relay entity.
 // If the Relay object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *RelayMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *RelayMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldInterfaces returns the old "interfaces" field's value of the Relay entity.
@@ -11584,8 +11915,8 @@ func (m *RelayMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldDateAdopted(ctx)
 	case relay.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case relay.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case relay.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case relay.FieldInterfaces:
 		return m.OldInterfaces(ctx)
 	case relay.FieldKeyIds:
@@ -12130,21 +12461,21 @@ func (m *SatelliteMutation) OldDateSeen(ctx context.Context) (v *time.Time, err 
 	return oldValue.DateSeen, nil
 }
 
-// OldDateCertExpires returns the old "date_cert_expires" field's value of the Satellite entity.
+// OldDateCertExpired returns the old "date_cert_expired" field's value of the Satellite entity.
 // If the Satellite object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
-func (m *SatelliteMutation) OldDateCertExpires(ctx context.Context) (v *time.Time, err error) {
+func (m *SatelliteMutation) OldDateCertExpired(ctx context.Context) (v *time.Time, err error) {
 	if !m.Op().Is(OpUpdateOne) {
-		return v, errors.New("OldDateCertExpires is only allowed on UpdateOne operations")
+		return v, errors.New("OldDateCertExpired is only allowed on UpdateOne operations")
 	}
 	if _, exists := m.Id(); !exists || m.oldValue == nil {
-		return v, errors.New("OldDateCertExpires requires an Id field in the mutation")
+		return v, errors.New("OldDateCertExpired requires an Id field in the mutation")
 	}
 	oldValue, err := m.oldValue(ctx)
 	if err != nil {
-		return v, fmt.Errorf("querying old value for OldDateCertExpires: %w", err)
+		return v, fmt.Errorf("querying old value for OldDateCertExpired: %w", err)
 	}
-	return oldValue.DateCertExpires, nil
+	return oldValue.DateCertExpired, nil
 }
 
 // OldInterfaces returns the old "interfaces" field's value of the Satellite entity.
@@ -12282,8 +12613,8 @@ func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldDateAdopted(ctx)
 	case satellite.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case satellite.FieldDateCertExpires:
-		return m.OldDateCertExpires(ctx)
+	case satellite.FieldDateCertExpired:
+		return m.OldDateCertExpired(ctx)
 	case satellite.FieldInterfaces:
 		return m.OldInterfaces(ctx)
 	case satellite.FieldKeyIds:
@@ -13842,6 +14173,23 @@ func (m *SiteMutation) OldSatelliteSelector(ctx context.Context) (v map[string]s
 	return oldValue.SatelliteSelector, nil
 }
 
+// OldVisibility returns the old "visibility" field's value of the Site entity.
+// If the Site object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SiteMutation) OldVisibility(ctx context.Context) (v int32, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldVisibility is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldVisibility requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldVisibility: %w", err)
+	}
+	return oldValue.Visibility, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the Site entity.
 // If the Site object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -13927,6 +14275,8 @@ func (m *SiteMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldRelaySelector(ctx)
 	case site.FieldSatelliteSelector:
 		return m.OldSatelliteSelector(ctx)
+	case site.FieldVisibility:
+		return m.OldVisibility(ctx)
 	case site.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case site.FieldDateErased:

@@ -68,7 +68,7 @@ func TestCameraAuthorityLeaseFence(t *testing.T) {
 	other := pdid.New(DomHolder)
 	jobId := pdid.New(DomCameraJob)
 	c := Core{d: &Deps{Now: func() time.Time { return now }}}
-	j := api.CameraJob_builder{Id: jobId.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING, LeaseGeneration: 3, AssignmentGeneration: 7, LeaseOwner: owner.Bytes(), LeaseExpires: timestamppb.New(now.Add(time.Minute))}.Build()
+	j := api.CameraJob_builder{Id: jobId.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING, LeaseGeneration: 3, AssignmentGeneration: 7, LeaseOwner: owner.Bytes(), DateLeaseExpired: timestamppb.New(now.Add(time.Minute))}.Build()
 	a := api.CameraAssignment_builder{Generation: 7}.Build()
 	d := api.CameraDevice_builder{ActiveJobId: jobId.Bytes(), ClaimGeneration: 3}.Build()
 	require.NoError(t, c.cameraLease(j, a, d, owner, 3, 7))
@@ -78,7 +78,7 @@ func TestCameraAuthorityLeaseFence(t *testing.T) {
 	changed.SetGeneration(8)
 	require.Equal(t, codes.Aborted, status.Code(c.cameraLease(j, changed, d, owner, 3, 7)))
 	expired := proto.Clone(j).(*api.CameraJob)
-	expired.SetLeaseExpires(timestamppb.New(now.Add(-time.Second)))
+	expired.SetDateLeaseExpired(timestamppb.New(now.Add(-time.Second)))
 	require.Error(t, c.cameraLease(expired, a, d, owner, 3, 7))
 	terminal := proto.Clone(j).(*api.CameraJob)
 	terminal.SetStage(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED)
@@ -104,7 +104,7 @@ func TestCameraAuthorityGateIsOperatorOnly(t *testing.T) {
 		}
 		require.Error(t, p.May(context.Background(), gate.Call{Tenant: tenant, Actor: pdid.New(DomReader), Action: method}))
 	}
-	for _, method := range []string{api.CameraJobService_Add_FullMethodName, api.CameraJobService_Patch_FullMethodName, api.CameraAssignmentService_Apply_FullMethodName, api.CameraDeviceService_Erase_FullMethodName} {
+	for _, method := range []string{api.CameraJobService_Add_FullMethodName, api.CameraJobService_Patch_FullMethodName, api.CameraAssignmentService_Patch_FullMethodName, api.CameraDeviceService_Patch_FullMethodName} {
 		require.Error(t, p.May(context.Background(), gate.Call{Tenant: tenant, Actor: admin, Action: method}))
 	}
 }
@@ -151,7 +151,7 @@ func TestCameraClaimReplayRequiresCurrentGrant(t *testing.T) {
 	owner := pdid.New(DomHolder)
 	id := pdid.New(DomCameraJob)
 	c := Core{d: &Deps{Now: func() time.Time { return now }}}
-	j := api.CameraJob_builder{Id: id.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_APPLYING, LeaseGeneration: 3, AssignmentGeneration: 7, LeaseOwner: owner.Bytes(), LeaseExpires: timestamppb.New(now.Add(time.Minute)), LastOperationKey: "claim-1", LastOperationHash: []byte("hash")}.Build()
+	j := api.CameraJob_builder{Id: id.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_APPLYING, LeaseGeneration: 3, AssignmentGeneration: 7, LeaseOwner: owner.Bytes(), DateLeaseExpired: timestamppb.New(now.Add(time.Minute)), LastOperationKey: "claim-1", LastOperationHash: []byte("hash")}.Build()
 	a := api.CameraAssignment_builder{Generation: 7}.Build()
 	d := api.CameraDevice_builder{ActiveJobId: id.Bytes(), ClaimGeneration: 3}.Build()
 	replay, err := c.cameraClaimReplay(j, a, d, owner, "claim-1", []byte("hash"))
@@ -161,10 +161,10 @@ func TestCameraClaimReplayRequiresCurrentGrant(t *testing.T) {
 	_, err = c.cameraClaimReplay(j, a, d, owner, "claim-1", []byte("hash"))
 	require.Error(t, err)
 	a.SetGeneration(7)
-	j.SetLeaseExpires(timestamppb.New(now.Add(-time.Second)))
+	j.SetDateLeaseExpired(timestamppb.New(now.Add(-time.Second)))
 	_, err = c.cameraClaimReplay(j, a, d, owner, "claim-1", []byte("hash"))
 	require.Error(t, err)
-	j.SetLeaseExpires(timestamppb.New(now.Add(time.Minute)))
+	j.SetDateLeaseExpired(timestamppb.New(now.Add(time.Minute)))
 	d.SetClaimGeneration(4)
 	_, err = c.cameraClaimReplay(j, a, d, owner, "claim-1", []byte("hash"))
 	require.Error(t, err)
@@ -172,7 +172,7 @@ func TestCameraClaimReplayRequiresCurrentGrant(t *testing.T) {
 func TestCameraUncertainExpiredJobMustSettleBeforeAnotherIntent(t *testing.T) {
 	old := pdid.New(DomCameraJob)
 	next := pdid.New(DomCameraJob)
-	j := api.CameraJob_builder{Id: old.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_APPLYING, LeaseExpires: timestamppb.New(time.Now().Add(-time.Hour))}.Build()
+	j := api.CameraJob_builder{Id: old.Bytes(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_APPLYING, DateLeaseExpired: timestamppb.New(time.Now().Add(-time.Hour))}.Build()
 	require.Error(t, cameraOtherJob(j, next.Bytes()), "expiry cannot fence an in-flight firmware write")
 	require.NoError(t, cameraOtherJob(j, old.Bytes()), "the same immutable job may reconcile after expiry")
 	j.SetStage(api.CameraJobStage_CAMERA_JOB_STAGE_FAILED)

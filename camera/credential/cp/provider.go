@@ -139,8 +139,15 @@ func rank(value camera.AccessLevel) int {
 	return 0
 }
 
+// knownScope is whether what is asked for or delivered is addressed to this
+// machine: its tenant, its set, its producer, and its cameras' network where
+// one is expected. Not the site: a set is in one site at a time, the control
+// plane is the one that knows which, and it stamps a delivery with the site
+// the assignment is in when it answers, which a placing of the set (§7)
+// changes while this runs (#337). Nothing a credential is sealed to names a
+// site.
 func knownScope(expected, got camera.EnrollmentScope) bool {
-	return expected.TenantID == got.TenantID && expected.SiteID == got.SiteID && expected.SetID == got.SetID && expected.ProducerID == got.ProducerID && (expected.NetworkID == "" || expected.NetworkID == got.NetworkID)
+	return expected.TenantID == got.TenantID && expected.SetID == got.SetID && expected.ProducerID == got.ProducerID && (expected.NetworkID == "" || expected.NetworkID == got.NetworkID)
 }
 
 func id(raw []byte, domain pdid.Domain, optional bool) (string, error) {
@@ -263,7 +270,7 @@ func (p *Provider) Acquire(ctx context.Context, request camera.AuthRequest) (cam
 			_ = p.opts.Cache.InvalidateSource(p.opts.SourceID)
 		}
 	}()
-	if response == nil || response.GetCredential() == nil || response.GetExpires() == nil || response.GetExpires().CheckValid() != nil || !response.GetExpires().AsTime().After(p.opts.Now()) || response.GetExpires().AsTime().After(p.opts.Now().Add(300*time.Second)) {
+	if response == nil || response.GetCredential() == nil || response.GetDateExpired() == nil || response.GetDateExpired().CheckValid() != nil || !response.GetDateExpired().AsTime().After(p.opts.Now()) || response.GetDateExpired().AsTime().After(p.opts.Now().Add(300*time.Second)) {
 		return nil, ErrInvalidLease
 	}
 	r := response.GetCredential()
@@ -301,7 +308,7 @@ func (p *Provider) Acquire(ctx context.Context, request camera.AuthRequest) (cam
 	}
 	var lease camera.CredentialLease
 	err = decoded.Use(ctx, func(value camera.CredentialMaterial) error {
-		lease = camera.NewCredentialLease(ref, value, response.GetExpires().AsTime())
+		lease = camera.NewCredentialLease(ref, value, response.GetDateExpired().AsTime())
 		return nil
 	})
 	if err != nil {

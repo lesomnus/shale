@@ -7,7 +7,7 @@
 package api
 
 import (
-	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -23,27 +23,27 @@ const (
 )
 
 type DelegationAddRequest struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Id             []byte                 `protobuf:"bytes,1,opt,name=id"`
-	xxx_hidden_Tenant         *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Holder         *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
-	xxx_hidden_App            []byte                 `protobuf:"bytes,9,opt,name=app"`
-	xxx_hidden_ClientId       string                 `protobuf:"bytes,10,opt,name=client_id,json=clientId"`
-	xxx_hidden_SecretHash     []byte                 `protobuf:"bytes,11,opt,name=secret_hash,json=secretHash"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,12,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,16,opt,name=recordings"`
-	xxx_hidden_Sets           [][]byte               `protobuf:"bytes,17,rep,name=sets"`
-	xxx_hidden_Sources        [][]byte               `protobuf:"bytes,18,rep,name=sources"`
-	xxx_hidden_RecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnds       *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ends,json=dateEnds"`
-	xxx_hidden_DateRevoked    *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_revoked,json=dateRevoked"`
-	xxx_hidden_DateUsed       *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=date_used,json=dateUsed"`
-	xxx_hidden_DateCreated    *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
-	XXX_presence              [1]uint32
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id                 []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Tenant             *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
+	xxx_hidden_Holder             *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
+	xxx_hidden_App                []byte                 `protobuf:"bytes,9,opt,name=app"`
+	xxx_hidden_ClientId           string                 `protobuf:"bytes,10,opt,name=client_id,json=clientId"`
+	xxx_hidden_SecretHash         []byte                 `protobuf:"bytes,11,opt,name=secret_hash,json=secretHash"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,12,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,16,opt,name=recordings"`
+	xxx_hidden_Sets               [][]byte               `protobuf:"bytes,17,rep,name=sets"`
+	xxx_hidden_Sources            [][]byte               `protobuf:"bytes,18,rep,name=sources"`
+	xxx_hidden_DateRecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,19,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,20,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_ended,json=dateEnded"`
+	xxx_hidden_DateRevoked        *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_revoked,json=dateRevoked"`
+	xxx_hidden_DateUsed           *timestamppb.Timestamp `protobuf:"bytes,23,opt,name=date_used,json=dateUsed"`
+	xxx_hidden_DateCreated        *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
+	XXX_raceDetectHookData        protoimpl.RaceDetectHookData
+	XXX_presence                  [1]uint32
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationAddRequest) Reset() {
@@ -141,23 +141,23 @@ func (x *DelegationAddRequest) GetSources() [][]byte {
 	return nil
 }
 
-func (x *DelegationAddRequest) GetRecordingsFrom() *timestamppb.Timestamp {
+func (x *DelegationAddRequest) GetDateRecordingsFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return nil
 }
 
-func (x *DelegationAddRequest) GetRecordingsTo() *timestamppb.Timestamp {
+func (x *DelegationAddRequest) GetDateRecordingsTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return nil
 }
 
-func (x *DelegationAddRequest) GetDateEnds() *timestamppb.Timestamp {
+func (x *DelegationAddRequest) GetDateEnded() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateEnds
+		return x.xxx_hidden_DateEnded
 	}
 	return nil
 }
@@ -233,16 +233,16 @@ func (x *DelegationAddRequest) SetSources(v [][]byte) {
 	x.xxx_hidden_Sources = v
 }
 
-func (x *DelegationAddRequest) SetRecordingsFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationAddRequest) SetDateRecordingsFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsFrom = v
 }
 
-func (x *DelegationAddRequest) SetRecordingsTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationAddRequest) SetDateRecordingsTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsTo = v
 }
 
-func (x *DelegationAddRequest) SetDateEnds(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateEnds = v
+func (x *DelegationAddRequest) SetDateEnded(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateEnded = v
 }
 
 func (x *DelegationAddRequest) SetDateRevoked(v *timestamppb.Timestamp) {
@@ -278,25 +278,25 @@ func (x *DelegationAddRequest) HasHolder() bool {
 	return x.xxx_hidden_Holder != nil
 }
 
-func (x *DelegationAddRequest) HasRecordingsFrom() bool {
+func (x *DelegationAddRequest) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsFrom != nil
+	return x.xxx_hidden_DateRecordingsFrom != nil
 }
 
-func (x *DelegationAddRequest) HasRecordingsTo() bool {
+func (x *DelegationAddRequest) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsTo != nil
+	return x.xxx_hidden_DateRecordingsTo != nil
 }
 
-func (x *DelegationAddRequest) HasDateEnds() bool {
+func (x *DelegationAddRequest) HasDateEnded() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateEnds != nil
+	return x.xxx_hidden_DateEnded != nil
 }
 
 func (x *DelegationAddRequest) HasDateRevoked() bool {
@@ -333,16 +333,16 @@ func (x *DelegationAddRequest) ClearHolder() {
 	x.xxx_hidden_Holder = nil
 }
 
-func (x *DelegationAddRequest) ClearRecordingsFrom() {
-	x.xxx_hidden_RecordingsFrom = nil
+func (x *DelegationAddRequest) ClearDateRecordingsFrom() {
+	x.xxx_hidden_DateRecordingsFrom = nil
 }
 
-func (x *DelegationAddRequest) ClearRecordingsTo() {
-	x.xxx_hidden_RecordingsTo = nil
+func (x *DelegationAddRequest) ClearDateRecordingsTo() {
+	x.xxx_hidden_DateRecordingsTo = nil
 }
 
-func (x *DelegationAddRequest) ClearDateEnds() {
-	x.xxx_hidden_DateEnds = nil
+func (x *DelegationAddRequest) ClearDateEnded() {
+	x.xxx_hidden_DateEnded = nil
 }
 
 func (x *DelegationAddRequest) ClearDateRevoked() {
@@ -360,22 +360,22 @@ func (x *DelegationAddRequest) ClearDateCreated() {
 type DelegationAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Id             []byte
-	Tenant         *TenantRef
-	Holder         *HolderRef
-	App            []byte
-	ClientId       string
-	SecretHash     []byte
-	Live           bool
-	Recordings     bool
-	Sets           [][]byte
-	Sources        [][]byte
-	RecordingsFrom *timestamppb.Timestamp
-	RecordingsTo   *timestamppb.Timestamp
-	DateEnds       *timestamppb.Timestamp
-	DateRevoked    *timestamppb.Timestamp
-	DateUsed       *timestamppb.Timestamp
-	DateCreated    *timestamppb.Timestamp
+	Id                 []byte
+	Tenant             *TenantRef
+	Holder             *HolderRef
+	App                []byte
+	ClientId           string
+	SecretHash         []byte
+	Live               bool
+	Recordings         bool
+	Sets               [][]byte
+	Sources            [][]byte
+	DateRecordingsFrom *timestamppb.Timestamp
+	DateRecordingsTo   *timestamppb.Timestamp
+	DateEnded          *timestamppb.Timestamp
+	DateRevoked        *timestamppb.Timestamp
+	DateUsed           *timestamppb.Timestamp
+	DateCreated        *timestamppb.Timestamp
 }
 
 func (b0 DelegationAddRequest_builder) Build() *DelegationAddRequest {
@@ -395,9 +395,9 @@ func (b0 DelegationAddRequest_builder) Build() *DelegationAddRequest {
 	x.xxx_hidden_Recordings = b.Recordings
 	x.xxx_hidden_Sets = b.Sets
 	x.xxx_hidden_Sources = b.Sources
-	x.xxx_hidden_RecordingsFrom = b.RecordingsFrom
-	x.xxx_hidden_RecordingsTo = b.RecordingsTo
-	x.xxx_hidden_DateEnds = b.DateEnds
+	x.xxx_hidden_DateRecordingsFrom = b.DateRecordingsFrom
+	x.xxx_hidden_DateRecordingsTo = b.DateRecordingsTo
+	x.xxx_hidden_DateEnded = b.DateEnded
 	x.xxx_hidden_DateRevoked = b.DateRevoked
 	x.xxx_hidden_DateUsed = b.DateUsed
 	x.xxx_hidden_DateCreated = b.DateCreated
@@ -624,29 +624,29 @@ type delegationRef_Id struct {
 func (*delegationRef_Id) isDelegationRef_Key() {}
 
 type DelegationSelect struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_All            bool                   `protobuf:"varint,1,opt,name=all"`
-	xxx_hidden_Tenant         *TenantSelect          `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Holder         *HolderSelect          `protobuf:"bytes,8,opt,name=holder"`
-	xxx_hidden_App            bool                   `protobuf:"varint,9,opt,name=app"`
-	xxx_hidden_ClientId       bool                   `protobuf:"varint,10,opt,name=client_id,json=clientId"`
-	xxx_hidden_SecretHash     bool                   `protobuf:"varint,11,opt,name=secret_hash,json=secretHash"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,12,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,16,opt,name=recordings"`
-	xxx_hidden_Sets           bool                   `protobuf:"varint,17,opt,name=sets"`
-	xxx_hidden_Sources        bool                   `protobuf:"varint,18,opt,name=sources"`
-	xxx_hidden_RecordingsFrom bool                   `protobuf:"varint,19,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   bool                   `protobuf:"varint,20,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnds       bool                   `protobuf:"varint,21,opt,name=date_ends,json=dateEnds"`
-	xxx_hidden_DateRevoked    bool                   `protobuf:"varint,22,opt,name=date_revoked,json=dateRevoked"`
-	xxx_hidden_DateUsed       bool                   `protobuf:"varint,23,opt,name=date_used,json=dateUsed"`
-	xxx_hidden_DateUpdated    bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
-	xxx_hidden_DateErased     bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
-	xxx_hidden_DateCreated    bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
-	XXX_raceDetectHookData    protoimpl.RaceDetectHookData
-	XXX_presence              [1]uint32
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_All                bool                   `protobuf:"varint,1,opt,name=all"`
+	xxx_hidden_Tenant             *TenantSelect          `protobuf:"bytes,2,opt,name=tenant"`
+	xxx_hidden_Holder             *HolderSelect          `protobuf:"bytes,8,opt,name=holder"`
+	xxx_hidden_App                bool                   `protobuf:"varint,9,opt,name=app"`
+	xxx_hidden_ClientId           bool                   `protobuf:"varint,10,opt,name=client_id,json=clientId"`
+	xxx_hidden_SecretHash         bool                   `protobuf:"varint,11,opt,name=secret_hash,json=secretHash"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,12,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,16,opt,name=recordings"`
+	xxx_hidden_Sets               bool                   `protobuf:"varint,17,opt,name=sets"`
+	xxx_hidden_Sources            bool                   `protobuf:"varint,18,opt,name=sources"`
+	xxx_hidden_DateRecordingsFrom bool                   `protobuf:"varint,19,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   bool                   `protobuf:"varint,20,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          bool                   `protobuf:"varint,21,opt,name=date_ended,json=dateEnded"`
+	xxx_hidden_DateRevoked        bool                   `protobuf:"varint,22,opt,name=date_revoked,json=dateRevoked"`
+	xxx_hidden_DateUsed           bool                   `protobuf:"varint,23,opt,name=date_used,json=dateUsed"`
+	xxx_hidden_DateUpdated        bool                   `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
+	xxx_hidden_DateErased         bool                   `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
+	xxx_hidden_DateCreated        bool                   `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
+	XXX_raceDetectHookData        protoimpl.RaceDetectHookData
+	XXX_presence                  [1]uint32
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationSelect) Reset() {
@@ -744,23 +744,23 @@ func (x *DelegationSelect) GetSources() bool {
 	return false
 }
 
-func (x *DelegationSelect) GetRecordingsFrom() bool {
+func (x *DelegationSelect) GetDateRecordingsFrom() bool {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return false
 }
 
-func (x *DelegationSelect) GetRecordingsTo() bool {
+func (x *DelegationSelect) GetDateRecordingsTo() bool {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return false
 }
 
-func (x *DelegationSelect) GetDateEnds() bool {
+func (x *DelegationSelect) GetDateEnded() bool {
 	if x != nil {
-		return x.xxx_hidden_DateEnds
+		return x.xxx_hidden_DateEnded
 	}
 	return false
 }
@@ -848,18 +848,18 @@ func (x *DelegationSelect) SetSources(v bool) {
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 18)
 }
 
-func (x *DelegationSelect) SetRecordingsFrom(v bool) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationSelect) SetDateRecordingsFrom(v bool) {
+	x.xxx_hidden_DateRecordingsFrom = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 18)
 }
 
-func (x *DelegationSelect) SetRecordingsTo(v bool) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationSelect) SetDateRecordingsTo(v bool) {
+	x.xxx_hidden_DateRecordingsTo = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 18)
 }
 
-func (x *DelegationSelect) SetDateEnds(v bool) {
-	x.xxx_hidden_DateEnds = v
+func (x *DelegationSelect) SetDateEnded(v bool) {
+	x.xxx_hidden_DateEnded = v
 	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 18)
 }
 
@@ -958,21 +958,21 @@ func (x *DelegationSelect) HasSources() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 9)
 }
 
-func (x *DelegationSelect) HasRecordingsFrom() bool {
+func (x *DelegationSelect) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 10)
 }
 
-func (x *DelegationSelect) HasRecordingsTo() bool {
+func (x *DelegationSelect) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 11)
 }
 
-func (x *DelegationSelect) HasDateEnds() bool {
+func (x *DelegationSelect) HasDateEnded() bool {
 	if x == nil {
 		return false
 	}
@@ -1062,19 +1062,19 @@ func (x *DelegationSelect) ClearSources() {
 	x.xxx_hidden_Sources = false
 }
 
-func (x *DelegationSelect) ClearRecordingsFrom() {
+func (x *DelegationSelect) ClearDateRecordingsFrom() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 10)
-	x.xxx_hidden_RecordingsFrom = false
+	x.xxx_hidden_DateRecordingsFrom = false
 }
 
-func (x *DelegationSelect) ClearRecordingsTo() {
+func (x *DelegationSelect) ClearDateRecordingsTo() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 11)
-	x.xxx_hidden_RecordingsTo = false
+	x.xxx_hidden_DateRecordingsTo = false
 }
 
-func (x *DelegationSelect) ClearDateEnds() {
+func (x *DelegationSelect) ClearDateEnded() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 12)
-	x.xxx_hidden_DateEnds = false
+	x.xxx_hidden_DateEnded = false
 }
 
 func (x *DelegationSelect) ClearDateRevoked() {
@@ -1105,24 +1105,24 @@ func (x *DelegationSelect) ClearDateCreated() {
 type DelegationSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	All            *bool
-	Tenant         *TenantSelect
-	Holder         *HolderSelect
-	App            *bool
-	ClientId       *bool
-	SecretHash     *bool
-	Live           *bool
-	Recordings     *bool
-	Sets           *bool
-	Sources        *bool
-	RecordingsFrom *bool
-	RecordingsTo   *bool
-	DateEnds       *bool
-	DateRevoked    *bool
-	DateUsed       *bool
-	DateUpdated    *bool
-	DateErased     *bool
-	DateCreated    *bool
+	All                *bool
+	Tenant             *TenantSelect
+	Holder             *HolderSelect
+	App                *bool
+	ClientId           *bool
+	SecretHash         *bool
+	Live               *bool
+	Recordings         *bool
+	Sets               *bool
+	Sources            *bool
+	DateRecordingsFrom *bool
+	DateRecordingsTo   *bool
+	DateEnded          *bool
+	DateRevoked        *bool
+	DateUsed           *bool
+	DateUpdated        *bool
+	DateErased         *bool
+	DateCreated        *bool
 }
 
 func (b0 DelegationSelect_builder) Build() *DelegationSelect {
@@ -1163,17 +1163,17 @@ func (b0 DelegationSelect_builder) Build() *DelegationSelect {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 18)
 		x.xxx_hidden_Sources = *b.Sources
 	}
-	if b.RecordingsFrom != nil {
+	if b.DateRecordingsFrom != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 18)
-		x.xxx_hidden_RecordingsFrom = *b.RecordingsFrom
+		x.xxx_hidden_DateRecordingsFrom = *b.DateRecordingsFrom
 	}
-	if b.RecordingsTo != nil {
+	if b.DateRecordingsTo != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 18)
-		x.xxx_hidden_RecordingsTo = *b.RecordingsTo
+		x.xxx_hidden_DateRecordingsTo = *b.DateRecordingsTo
 	}
-	if b.DateEnds != nil {
+	if b.DateEnded != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 18)
-		x.xxx_hidden_DateEnds = *b.DateEnds
+		x.xxx_hidden_DateEnded = *b.DateEnded
 	}
 	if b.DateRevoked != nil {
 		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 18)
@@ -1453,196 +1453,23 @@ func (b0 DelegationPatchRequest_builder) Build() *DelegationPatchRequest {
 	return m0
 }
 
-type DelegationApplyRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *DelegationRef         `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch         `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *DelegationApplyRequest) Reset() {
-	*x = DelegationApplyRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DelegationApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DelegationApplyRequest) ProtoMessage() {}
-
-func (x *DelegationApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *DelegationApplyRequest) GetRef() *DelegationRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *DelegationApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *DelegationApplyRequest) SetRef(v *DelegationRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *DelegationApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *DelegationApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *DelegationApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *DelegationApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *DelegationApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type DelegationApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *DelegationRef
-	Patch *patchpb.Patch
-}
-
-func (b0 DelegationApplyRequest_builder) Build() *DelegationApplyRequest {
-	m0 := &DelegationApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
-type DelegationEraseResponse struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Erased      bool                   `protobuf:"varint,1,opt,name=erased"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
-}
-
-func (x *DelegationEraseResponse) Reset() {
-	*x = DelegationEraseResponse{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DelegationEraseResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DelegationEraseResponse) ProtoMessage() {}
-
-func (x *DelegationEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *DelegationEraseResponse) GetErased() bool {
-	if x != nil {
-		return x.xxx_hidden_Erased
-	}
-	return false
-}
-
-func (x *DelegationEraseResponse) SetErased(v bool) {
-	x.xxx_hidden_Erased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
-}
-
-func (x *DelegationEraseResponse) HasErased() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
-}
-
-func (x *DelegationEraseResponse) ClearErased() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
-	x.xxx_hidden_Erased = false
-}
-
-type DelegationEraseResponse_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	// Erased is whether this call is the one that erased the row.
-	//
-	// False for a row that was already gone, was never there, or is out
-	// of this caller's reach -- which are one answer on purpose, and the
-	// reason the RPC does not fail instead.
-	Erased *bool
-}
-
-func (b0 DelegationEraseResponse_builder) Build() *DelegationEraseResponse {
-	m0 := &DelegationEraseResponse{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.Erased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
-		x.xxx_hidden_Erased = *b.Erased
-	}
-	return m0
-}
-
 type DelegationStartRequest struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_AccessToken    string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken"`
-	xxx_hidden_Live           bool                   `protobuf:"varint,2,opt,name=live"`
-	xxx_hidden_Recordings     bool                   `protobuf:"varint,3,opt,name=recordings"`
-	xxx_hidden_Sets           *[]*SetRef             `protobuf:"bytes,4,rep,name=sets"`
-	xxx_hidden_Sources        *[]*SourceRef          `protobuf:"bytes,5,rep,name=sources"`
-	xxx_hidden_RecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=recordings_from,json=recordingsFrom"`
-	xxx_hidden_RecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=recordings_to,json=recordingsTo"`
-	xxx_hidden_DateEnds       *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_ends,json=dateEnds"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_AccessToken        string                 `protobuf:"bytes,1,opt,name=access_token,json=accessToken"`
+	xxx_hidden_Live               bool                   `protobuf:"varint,2,opt,name=live"`
+	xxx_hidden_Recordings         bool                   `protobuf:"varint,3,opt,name=recordings"`
+	xxx_hidden_Sets               *[]*SetRef             `protobuf:"bytes,4,rep,name=sets"`
+	xxx_hidden_Sources            *[]*SourceRef          `protobuf:"bytes,5,rep,name=sources"`
+	xxx_hidden_DateRecordingsFrom *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_recordings_from,json=dateRecordingsFrom"`
+	xxx_hidden_DateRecordingsTo   *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_recordings_to,json=dateRecordingsTo"`
+	xxx_hidden_DateEnded          *timestamppb.Timestamp `protobuf:"bytes,8,opt,name=date_ended,json=dateEnded"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DelegationStartRequest) Reset() {
 	*x = DelegationStartRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[7]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1654,7 +1481,7 @@ func (x *DelegationStartRequest) String() string {
 func (*DelegationStartRequest) ProtoMessage() {}
 
 func (x *DelegationStartRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[7]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1704,23 +1531,23 @@ func (x *DelegationStartRequest) GetSources() []*SourceRef {
 	return nil
 }
 
-func (x *DelegationStartRequest) GetRecordingsFrom() *timestamppb.Timestamp {
+func (x *DelegationStartRequest) GetDateRecordingsFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsFrom
+		return x.xxx_hidden_DateRecordingsFrom
 	}
 	return nil
 }
 
-func (x *DelegationStartRequest) GetRecordingsTo() *timestamppb.Timestamp {
+func (x *DelegationStartRequest) GetDateRecordingsTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_RecordingsTo
+		return x.xxx_hidden_DateRecordingsTo
 	}
 	return nil
 }
 
-func (x *DelegationStartRequest) GetDateEnds() *timestamppb.Timestamp {
+func (x *DelegationStartRequest) GetDateEnded() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateEnds
+		return x.xxx_hidden_DateEnded
 	}
 	return nil
 }
@@ -1745,49 +1572,49 @@ func (x *DelegationStartRequest) SetSources(v []*SourceRef) {
 	x.xxx_hidden_Sources = &v
 }
 
-func (x *DelegationStartRequest) SetRecordingsFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsFrom = v
+func (x *DelegationStartRequest) SetDateRecordingsFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsFrom = v
 }
 
-func (x *DelegationStartRequest) SetRecordingsTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_RecordingsTo = v
+func (x *DelegationStartRequest) SetDateRecordingsTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateRecordingsTo = v
 }
 
-func (x *DelegationStartRequest) SetDateEnds(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateEnds = v
+func (x *DelegationStartRequest) SetDateEnded(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateEnded = v
 }
 
-func (x *DelegationStartRequest) HasRecordingsFrom() bool {
+func (x *DelegationStartRequest) HasDateRecordingsFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsFrom != nil
+	return x.xxx_hidden_DateRecordingsFrom != nil
 }
 
-func (x *DelegationStartRequest) HasRecordingsTo() bool {
+func (x *DelegationStartRequest) HasDateRecordingsTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_RecordingsTo != nil
+	return x.xxx_hidden_DateRecordingsTo != nil
 }
 
-func (x *DelegationStartRequest) HasDateEnds() bool {
+func (x *DelegationStartRequest) HasDateEnded() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateEnds != nil
+	return x.xxx_hidden_DateEnded != nil
 }
 
-func (x *DelegationStartRequest) ClearRecordingsFrom() {
-	x.xxx_hidden_RecordingsFrom = nil
+func (x *DelegationStartRequest) ClearDateRecordingsFrom() {
+	x.xxx_hidden_DateRecordingsFrom = nil
 }
 
-func (x *DelegationStartRequest) ClearRecordingsTo() {
-	x.xxx_hidden_RecordingsTo = nil
+func (x *DelegationStartRequest) ClearDateRecordingsTo() {
+	x.xxx_hidden_DateRecordingsTo = nil
 }
 
-func (x *DelegationStartRequest) ClearDateEnds() {
-	x.xxx_hidden_DateEnds = nil
+func (x *DelegationStartRequest) ClearDateEnded() {
+	x.xxx_hidden_DateEnded = nil
 }
 
 type DelegationStartRequest_builder struct {
@@ -1803,11 +1630,11 @@ type DelegationStartRequest_builder struct {
 	Sets    []*SetRef
 	Sources []*SourceRef
 	// Recordings from and to these times; unset is without that bound.
-	RecordingsFrom *timestamppb.Timestamp
-	RecordingsTo   *timestamppb.Timestamp
+	DateRecordingsFrom *timestamppb.Timestamp
+	DateRecordingsTo   *timestamppb.Timestamp
 	// When the app wants it to end, at most `delegation_max_ttl` from now;
 	// unset is that.
-	DateEnds *timestamppb.Timestamp
+	DateEnded *timestamppb.Timestamp
 }
 
 func (b0 DelegationStartRequest_builder) Build() *DelegationStartRequest {
@@ -1819,9 +1646,9 @@ func (b0 DelegationStartRequest_builder) Build() *DelegationStartRequest {
 	x.xxx_hidden_Recordings = b.Recordings
 	x.xxx_hidden_Sets = &b.Sets
 	x.xxx_hidden_Sources = &b.Sources
-	x.xxx_hidden_RecordingsFrom = b.RecordingsFrom
-	x.xxx_hidden_RecordingsTo = b.RecordingsTo
-	x.xxx_hidden_DateEnds = b.DateEnds
+	x.xxx_hidden_DateRecordingsFrom = b.DateRecordingsFrom
+	x.xxx_hidden_DateRecordingsTo = b.DateRecordingsTo
+	x.xxx_hidden_DateEnded = b.DateEnded
 	return m0
 }
 
@@ -1835,7 +1662,7 @@ type DelegationStartResponse struct {
 
 func (x *DelegationStartResponse) Reset() {
 	*x = DelegationStartResponse{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[8]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1847,7 +1674,7 @@ func (x *DelegationStartResponse) String() string {
 func (*DelegationStartResponse) ProtoMessage() {}
 
 func (x *DelegationStartResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[8]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1919,7 +1746,7 @@ type DelegationLiveRequest struct {
 
 func (x *DelegationLiveRequest) Reset() {
 	*x = DelegationLiveRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[9]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1931,7 +1758,7 @@ func (x *DelegationLiveRequest) String() string {
 func (*DelegationLiveRequest) ProtoMessage() {}
 
 func (x *DelegationLiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[9]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2026,7 +1853,7 @@ type DelegationTimelineRequest struct {
 
 func (x *DelegationTimelineRequest) Reset() {
 	*x = DelegationTimelineRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[10]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2038,7 +1865,7 @@ func (x *DelegationTimelineRequest) String() string {
 func (*DelegationTimelineRequest) ProtoMessage() {}
 
 func (x *DelegationTimelineRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[10]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2108,7 +1935,7 @@ type DelegationExportRequest struct {
 
 func (x *DelegationExportRequest) Reset() {
 	*x = DelegationExportRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[11]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2120,7 +1947,7 @@ func (x *DelegationExportRequest) String() string {
 func (*DelegationExportRequest) ProtoMessage() {}
 
 func (x *DelegationExportRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[11]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2180,6 +2007,577 @@ func (b0 DelegationExportRequest_builder) Build() *DelegationExportRequest {
 	return m0
 }
 
+type DelegationCatalogRequest struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Handle string                 `protobuf:"bytes,1,opt,name=handle"`
+	xxx_hidden_Set    *SetRef                `protobuf:"bytes,2,opt,name=set"`
+	xxx_hidden_Size   int32                  `protobuf:"varint,3,opt,name=size"`
+	xxx_hidden_After  string                 `protobuf:"bytes,4,opt,name=after"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *DelegationCatalogRequest) Reset() {
+	*x = DelegationCatalogRequest{}
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DelegationCatalogRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DelegationCatalogRequest) ProtoMessage() {}
+
+func (x *DelegationCatalogRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DelegationCatalogRequest) GetHandle() string {
+	if x != nil {
+		return x.xxx_hidden_Handle
+	}
+	return ""
+}
+
+func (x *DelegationCatalogRequest) GetSet() *SetRef {
+	if x != nil {
+		return x.xxx_hidden_Set
+	}
+	return nil
+}
+
+func (x *DelegationCatalogRequest) GetSize() int32 {
+	if x != nil {
+		return x.xxx_hidden_Size
+	}
+	return 0
+}
+
+func (x *DelegationCatalogRequest) GetAfter() string {
+	if x != nil {
+		return x.xxx_hidden_After
+	}
+	return ""
+}
+
+func (x *DelegationCatalogRequest) SetHandle(v string) {
+	x.xxx_hidden_Handle = v
+}
+
+func (x *DelegationCatalogRequest) SetSet(v *SetRef) {
+	x.xxx_hidden_Set = v
+}
+
+func (x *DelegationCatalogRequest) SetSize(v int32) {
+	x.xxx_hidden_Size = v
+}
+
+func (x *DelegationCatalogRequest) SetAfter(v string) {
+	x.xxx_hidden_After = v
+}
+
+func (x *DelegationCatalogRequest) HasSet() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Set != nil
+}
+
+func (x *DelegationCatalogRequest) ClearSet() {
+	x.xxx_hidden_Set = nil
+}
+
+type DelegationCatalogRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Handle string
+	// One set, by id or alias: answered alone if the person sees it, and
+	// nothing if not or if there is none. Unset is every set, a page at a
+	// time.
+	Set *SetRef
+	// As `SetService.List`'s: how many sets a page holds (its default and
+	// its most), and the `next` of the page before.
+	Size  int32
+	After string
+}
+
+func (b0 DelegationCatalogRequest_builder) Build() *DelegationCatalogRequest {
+	m0 := &DelegationCatalogRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Handle = b.Handle
+	x.xxx_hidden_Set = b.Set
+	x.xxx_hidden_Size = b.Size
+	x.xxx_hidden_After = b.After
+	return m0
+}
+
+type DelegationCatalogResponse struct {
+	state            protoimpl.MessageState   `protogen:"opaque.v1"`
+	xxx_hidden_Items *[]*DelegationCatalogSet `protobuf:"bytes,1,rep,name=items"`
+	xxx_hidden_Next  string                   `protobuf:"bytes,2,opt,name=next"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *DelegationCatalogResponse) Reset() {
+	*x = DelegationCatalogResponse{}
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DelegationCatalogResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DelegationCatalogResponse) ProtoMessage() {}
+
+func (x *DelegationCatalogResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DelegationCatalogResponse) GetItems() []*DelegationCatalogSet {
+	if x != nil {
+		if x.xxx_hidden_Items != nil {
+			return *x.xxx_hidden_Items
+		}
+	}
+	return nil
+}
+
+func (x *DelegationCatalogResponse) GetNext() string {
+	if x != nil {
+		return x.xxx_hidden_Next
+	}
+	return ""
+}
+
+func (x *DelegationCatalogResponse) SetItems(v []*DelegationCatalogSet) {
+	x.xxx_hidden_Items = &v
+}
+
+func (x *DelegationCatalogResponse) SetNext(v string) {
+	x.xxx_hidden_Next = v
+}
+
+type DelegationCatalogResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// In `SetService.List`'s order: oldest first, then by id.
+	Items []*DelegationCatalogSet
+	// What to ask for next, as `SetService.List` answers it; empty when this
+	// was the last page.
+	Next string
+}
+
+func (b0 DelegationCatalogResponse_builder) Build() *DelegationCatalogResponse {
+	m0 := &DelegationCatalogResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Items = &b.Items
+	x.xxx_hidden_Next = b.Next
+	return m0
+}
+
+// A set as a catalogue shows it.
+type DelegationCatalogSet struct {
+	state              protoimpl.MessageState      `protogen:"opaque.v1"`
+	xxx_hidden_Id      []byte                      `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Alias   string                      `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_Name    string                      `protobuf:"bytes,3,opt,name=name"`
+	xxx_hidden_Labels  map[string]string           `protobuf:"bytes,4,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Site    *DelegationCatalogSite      `protobuf:"bytes,5,opt,name=site"`
+	xxx_hidden_Sources *[]*DelegationCatalogSource `protobuf:"bytes,6,rep,name=sources"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
+}
+
+func (x *DelegationCatalogSet) Reset() {
+	*x = DelegationCatalogSet{}
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DelegationCatalogSet) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DelegationCatalogSet) ProtoMessage() {}
+
+func (x *DelegationCatalogSet) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DelegationCatalogSet) GetId() []byte {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSet) GetAlias() string {
+	if x != nil {
+		return x.xxx_hidden_Alias
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSet) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSet) GetLabels() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Labels
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSet) GetSite() *DelegationCatalogSite {
+	if x != nil {
+		return x.xxx_hidden_Site
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSet) GetSources() []*DelegationCatalogSource {
+	if x != nil {
+		if x.xxx_hidden_Sources != nil {
+			return *x.xxx_hidden_Sources
+		}
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSet) SetId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Id = v
+}
+
+func (x *DelegationCatalogSet) SetAlias(v string) {
+	x.xxx_hidden_Alias = v
+}
+
+func (x *DelegationCatalogSet) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *DelegationCatalogSet) SetLabels(v map[string]string) {
+	x.xxx_hidden_Labels = v
+}
+
+func (x *DelegationCatalogSet) SetSite(v *DelegationCatalogSite) {
+	x.xxx_hidden_Site = v
+}
+
+func (x *DelegationCatalogSet) SetSources(v []*DelegationCatalogSource) {
+	x.xxx_hidden_Sources = &v
+}
+
+func (x *DelegationCatalogSet) HasSite() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Site != nil
+}
+
+func (x *DelegationCatalogSet) ClearSite() {
+	x.xxx_hidden_Site = nil
+}
+
+type DelegationCatalogSet_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id     []byte
+	Alias  string
+	Name   string
+	Labels map[string]string
+	// Unset for a set in no site, which only whoever sees every site sees.
+	Site *DelegationCatalogSite
+	// Its cameras the handle names, in the set's order (ordinal).
+	Sources []*DelegationCatalogSource
+}
+
+func (b0 DelegationCatalogSet_builder) Build() *DelegationCatalogSet {
+	m0 := &DelegationCatalogSet{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Labels = b.Labels
+	x.xxx_hidden_Site = b.Site
+	x.xxx_hidden_Sources = &b.Sources
+	return m0
+}
+
+type DelegationCatalogSite struct {
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id         []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Alias      string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_Name       string                 `protobuf:"bytes,3,opt,name=name"`
+	xxx_hidden_Visibility SiteVisibility         `protobuf:"varint,4,opt,name=visibility,enum=shale.SiteVisibility"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *DelegationCatalogSite) Reset() {
+	*x = DelegationCatalogSite{}
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DelegationCatalogSite) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DelegationCatalogSite) ProtoMessage() {}
+
+func (x *DelegationCatalogSite) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DelegationCatalogSite) GetId() []byte {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSite) GetAlias() string {
+	if x != nil {
+		return x.xxx_hidden_Alias
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSite) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSite) GetVisibility() SiteVisibility {
+	if x != nil {
+		return x.xxx_hidden_Visibility
+	}
+	return SiteVisibility_SITE_VISIBILITY_UNSPECIFIED
+}
+
+func (x *DelegationCatalogSite) SetId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Id = v
+}
+
+func (x *DelegationCatalogSite) SetAlias(v string) {
+	x.xxx_hidden_Alias = v
+}
+
+func (x *DelegationCatalogSite) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *DelegationCatalogSite) SetVisibility(v SiteVisibility) {
+	x.xxx_hidden_Visibility = v
+}
+
+type DelegationCatalogSite_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id    []byte
+	Alias string
+	Name  string
+	// Its kind: who sees it (§33.1).
+	Visibility SiteVisibility
+}
+
+func (b0 DelegationCatalogSite_builder) Build() *DelegationCatalogSite {
+	m0 := &DelegationCatalogSite{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Visibility = b.Visibility
+	return m0
+}
+
+type DelegationCatalogSource struct {
+	state                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Id          []byte                 `protobuf:"bytes,1,opt,name=id"`
+	xxx_hidden_Alias       string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_Name        string                 `protobuf:"bytes,3,opt,name=name"`
+	xxx_hidden_Ordinal     int32                  `protobuf:"varint,4,opt,name=ordinal"`
+	xxx_hidden_ContentType string                 `protobuf:"bytes,5,opt,name=content_type,json=contentType"`
+	xxx_hidden_Labels      map[string]string      `protobuf:"bytes,6,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	unknownFields          protoimpl.UnknownFields
+	sizeCache              protoimpl.SizeCache
+}
+
+func (x *DelegationCatalogSource) Reset() {
+	*x = DelegationCatalogSource{}
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DelegationCatalogSource) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DelegationCatalogSource) ProtoMessage() {}
+
+func (x *DelegationCatalogSource) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *DelegationCatalogSource) GetId() []byte {
+	if x != nil {
+		return x.xxx_hidden_Id
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSource) GetAlias() string {
+	if x != nil {
+		return x.xxx_hidden_Alias
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSource) GetName() string {
+	if x != nil {
+		return x.xxx_hidden_Name
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSource) GetOrdinal() int32 {
+	if x != nil {
+		return x.xxx_hidden_Ordinal
+	}
+	return 0
+}
+
+func (x *DelegationCatalogSource) GetContentType() string {
+	if x != nil {
+		return x.xxx_hidden_ContentType
+	}
+	return ""
+}
+
+func (x *DelegationCatalogSource) GetLabels() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_Labels
+	}
+	return nil
+}
+
+func (x *DelegationCatalogSource) SetId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_Id = v
+}
+
+func (x *DelegationCatalogSource) SetAlias(v string) {
+	x.xxx_hidden_Alias = v
+}
+
+func (x *DelegationCatalogSource) SetName(v string) {
+	x.xxx_hidden_Name = v
+}
+
+func (x *DelegationCatalogSource) SetOrdinal(v int32) {
+	x.xxx_hidden_Ordinal = v
+}
+
+func (x *DelegationCatalogSource) SetContentType(v string) {
+	x.xxx_hidden_ContentType = v
+}
+
+func (x *DelegationCatalogSource) SetLabels(v map[string]string) {
+	x.xxx_hidden_Labels = v
+}
+
+type DelegationCatalogSource_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Id      []byte
+	Alias   string
+	Name    string
+	Ordinal int32
+	// As the source says it; empty reads as `video/mp4` (§38.9).
+	ContentType string
+	Labels      map[string]string
+}
+
+func (b0 DelegationCatalogSource_builder) Build() *DelegationCatalogSource {
+	m0 := &DelegationCatalogSource{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Id = b.Id
+	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_Name = b.Name
+	x.xxx_hidden_Ordinal = b.Ordinal
+	x.xxx_hidden_ContentType = b.ContentType
+	x.xxx_hidden_Labels = b.Labels
+	return m0
+}
+
 type DelegationRevokeRequest struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Handle string                 `protobuf:"bytes,1,opt,name=handle"`
@@ -2189,7 +2587,7 @@ type DelegationRevokeRequest struct {
 
 func (x *DelegationRevokeRequest) Reset() {
 	*x = DelegationRevokeRequest{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[12]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2201,7 +2599,7 @@ func (x *DelegationRevokeRequest) String() string {
 func (*DelegationRevokeRequest) ProtoMessage() {}
 
 func (x *DelegationRevokeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[12]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2245,7 +2643,7 @@ type DelegationRevokeResponse struct {
 
 func (x *DelegationRevokeResponse) Reset() {
 	*x = DelegationRevokeResponse{}
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[13]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2257,7 +2655,7 @@ func (x *DelegationRevokeResponse) String() string {
 func (*DelegationRevokeResponse) ProtoMessage() {}
 
 func (x *DelegationRevokeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_delegation_svc_g_proto_msgTypes[13]
+	mi := &file_shale_delegation_svc_g_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2284,9 +2682,9 @@ var File_shale_delegation_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1cshale/delegation_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\x1a\x16shale/delegation.proto\x1a\x18shale/lamina_svc.g.proto\x1a\x1fshale/payday/holder_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x15shale/set_svc.g.proto\"\xc5\x05\n" +
-	"\x14DelegationAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12(\n" +
+	"\x1cshale/delegation_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x16shale/delegation.proto\x1a\x18shale/lamina_svc.g.proto\x1a\x1fshale/payday/holder_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x15shale/set_svc.g.proto\x1a\x10shale/site.proto\"\xe1\x05\n" +
+	"\x14DelegationAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12(\n" +
 	"\x06holder\x18\b \x01(\v2\x10.shale.HolderRefR\x06holder\x12\x17\n" +
 	"\x03app\x18\t \x01(\fB\x05\xaa\x01\x02\b\x02R\x03app\x12\"\n" +
@@ -2299,19 +2697,20 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x10 \x01(\bB\x05\xaa\x01\x02\b\x02R\n" +
 	"recordings\x12\x12\n" +
 	"\x04sets\x18\x11 \x03(\fR\x04sets\x12\x18\n" +
-	"\asources\x18\x12 \x03(\fR\asources\x12C\n" +
-	"\x0frecordings_from\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x0erecordingsFrom\x12?\n" +
-	"\rrecordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\frecordingsTo\x127\n" +
-	"\tdate_ends\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\bdateEnds\x12=\n" +
+	"\asources\x18\x12 \x03(\fR\asources\x12L\n" +
+	"\x14date_recordings_from\x18\x13 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateRecordingsFrom\x12H\n" +
+	"\x12date_recordings_to\x18\x14 \x01(\v2\x1a.google.protobuf.TimestampR\x10dateRecordingsTo\x129\n" +
+	"\n" +
+	"date_ended\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\tdateEnded\x12=\n" +
 	"\fdate_revoked\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\vdateRevoked\x127\n" +
 	"\tdate_used\x18\x17 \x01(\v2\x1a.google.protobuf.TimestampR\bdateUsed\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\"o\n" +
 	"\x14DelegationGetRequest\x12&\n" +
 	"\x03ref\x18\x01 \x01(\v2\x14.shale.DelegationRefR\x03ref\x12/\n" +
-	"\x06select\x18\x02 \x01(\v2\x17.shale.DelegationSelectR\x06select\"(\n" +
-	"\rDelegationRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02idB\x05\n" +
-	"\x03key\"\xc2\x04\n" +
+	"\x06select\x18\x02 \x01(\v2\x17.shale.DelegationSelectR\x06select\"0\n" +
+	"\rDelegationRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
+	"\x03key\"\xd6\x04\n" +
 	"\x10DelegationSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12+\n" +
@@ -2326,10 +2725,11 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x10 \x01(\bR\n" +
 	"recordings\x12\x12\n" +
 	"\x04sets\x18\x11 \x01(\bR\x04sets\x12\x18\n" +
-	"\asources\x18\x12 \x01(\bR\asources\x12'\n" +
-	"\x0frecordings_from\x18\x13 \x01(\bR\x0erecordingsFrom\x12#\n" +
-	"\rrecordings_to\x18\x14 \x01(\bR\frecordingsTo\x12\x1b\n" +
-	"\tdate_ends\x18\x15 \x01(\bR\bdateEnds\x12!\n" +
+	"\asources\x18\x12 \x01(\bR\asources\x120\n" +
+	"\x14date_recordings_from\x18\x13 \x01(\bR\x12dateRecordingsFrom\x12,\n" +
+	"\x12date_recordings_to\x18\x14 \x01(\bR\x10dateRecordingsTo\x12\x1d\n" +
+	"\n" +
+	"date_ended\x18\x15 \x01(\bR\tdateEnded\x12!\n" +
 	"\fdate_revoked\x18\x16 \x01(\bR\vdateRevoked\x12\x1b\n" +
 	"\tdate_used\x18\x17 \x01(\bR\bdateUsed\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
@@ -2343,12 +2743,7 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\tdate_used\x18. \x01(\v2\x1a.google.protobuf.TimestampR\bdateUsed\x12$\n" +
 	"\x0edate_used_null\x18/ \x01(\bR\fdateUsedNull\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
-	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"d\n" +
-	"\x16DelegationApplyRequest\x12&\n" +
-	"\x03ref\x18\x01 \x01(\v2\x14.shale.DelegationRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"1\n" +
-	"\x17DelegationEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x92\x03\n" +
+	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\"\xa6\x03\n" +
 	"\x16DelegationStartRequest\x12(\n" +
 	"\faccess_token\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\vaccessToken\x12\x19\n" +
 	"\x04live\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\x04live\x12%\n" +
@@ -2356,10 +2751,11 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"recordings\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\n" +
 	"recordings\x12!\n" +
 	"\x04sets\x18\x04 \x03(\v2\r.shale.SetRefR\x04sets\x12*\n" +
-	"\asources\x18\x05 \x03(\v2\x10.shale.SourceRefR\asources\x12C\n" +
-	"\x0frecordings_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0erecordingsFrom\x12?\n" +
-	"\rrecordings_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\frecordingsTo\x127\n" +
-	"\tdate_ends\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\bdateEnds\"k\n" +
+	"\asources\x18\x05 \x03(\v2\x10.shale.SourceRefR\asources\x12L\n" +
+	"\x14date_recordings_from\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateRecordingsFrom\x12H\n" +
+	"\x12date_recordings_to\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\x10dateRecordingsTo\x129\n" +
+	"\n" +
+	"date_ended\x18\b \x01(\v2\x1a.google.protobuf.TimestampR\tdateEnded\"k\n" +
 	"\x17DelegationStartResponse\x12\x1d\n" +
 	"\x06handle\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06handle\x121\n" +
 	"\n" +
@@ -2374,107 +2770,149 @@ const file_shale_delegation_svc_g_proto_rawDesc = "" +
 	"\btimeline\x18\x02 \x01(\v2\x1c.shale.LaminaTimelineRequestR\btimeline\"l\n" +
 	"\x17DelegationExportRequest\x12\x1d\n" +
 	"\x06handle\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06handle\x122\n" +
-	"\x06export\x18\x02 \x01(\v2\x1a.shale.LaminaExportRequestR\x06export\"8\n" +
+	"\x06export\x18\x02 \x01(\v2\x1a.shale.LaminaExportRequestR\x06export\"\x92\x01\n" +
+	"\x18DelegationCatalogRequest\x12\x1d\n" +
+	"\x06handle\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06handle\x12\x1f\n" +
+	"\x03set\x18\x02 \x01(\v2\r.shale.SetRefR\x03set\x12\x19\n" +
+	"\x04size\x18\x03 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
+	"\x05after\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\"i\n" +
+	"\x19DelegationCatalogResponse\x121\n" +
+	"\x05items\x18\x01 \x03(\v2\x1b.shale.DelegationCatalogSetR\x05items\x12\x19\n" +
+	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\xcd\x02\n" +
+	"\x14DelegationCatalogSet\x12\x15\n" +
+	"\x02id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x02id\x12\x1b\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
+	"\x04name\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12?\n" +
+	"\x06labels\x18\x04 \x03(\v2'.shale.DelegationCatalogSet.LabelsEntryR\x06labels\x120\n" +
+	"\x04site\x18\x05 \x01(\v2\x1c.shale.DelegationCatalogSiteR\x04site\x128\n" +
+	"\asources\x18\x06 \x03(\v2\x1e.shale.DelegationCatalogSourceR\asources\x1a9\n" +
+	"\vLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\xa4\x01\n" +
+	"\x15DelegationCatalogSite\x12\x15\n" +
+	"\x02id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x02id\x12\x1b\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
+	"\x04name\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12<\n" +
+	"\n" +
+	"visibility\x18\x04 \x01(\x0e2\x15.shale.SiteVisibilityB\x05\xaa\x01\x02\b\x02R\n" +
+	"visibility\"\xb2\x02\n" +
+	"\x17DelegationCatalogSource\x12\x15\n" +
+	"\x02id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x02id\x12\x1b\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
+	"\x04name\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x1f\n" +
+	"\aordinal\x18\x04 \x01(\x05B\x05\xaa\x01\x02\b\x02R\aordinal\x12(\n" +
+	"\fcontent_type\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\vcontentType\x12B\n" +
+	"\x06labels\x18\x06 \x03(\v2*.shale.DelegationCatalogSource.LabelsEntryR\x06labels\x1a9\n" +
+	"\vLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"8\n" +
 	"\x17DelegationRevokeRequest\x12\x1d\n" +
 	"\x06handle\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06handle\"\x1a\n" +
-	"\x18DelegationRevokeResponse2\x9b\x05\n" +
+	"\x18DelegationRevokeResponse2\xef\x04\n" +
 	"\x11DelegationService\x125\n" +
 	"\x03Add\x12\x1b.shale.DelegationAddRequest\x1a\x11.shale.Delegation\x125\n" +
 	"\x03Get\x12\x1b.shale.DelegationGetRequest\x1a\x11.shale.Delegation\x129\n" +
-	"\x05Patch\x12\x1d.shale.DelegationPatchRequest\x1a\x11.shale.Delegation\x129\n" +
-	"\x05Apply\x12\x1d.shale.DelegationApplyRequest\x1a\x11.shale.Delegation\x12=\n" +
-	"\x05Erase\x12\x14.shale.DelegationRef\x1a\x1e.shale.DelegationEraseResponse\x12F\n" +
+	"\x05Patch\x12\x1d.shale.DelegationPatchRequest\x1a\x11.shale.Delegation\x12F\n" +
 	"\x05Start\x12\x1d.shale.DelegationStartRequest\x1a\x1e.shale.DelegationStartResponse\x12<\n" +
 	"\x04Live\x12\x1c.shale.DelegationLiveRequest\x1a\x16.shale.SetLiveResponse\x12K\n" +
 	"\bTimeline\x12 .shale.DelegationTimelineRequest\x1a\x1d.shale.LaminaTimelineResponse\x12E\n" +
-	"\x06Export\x12\x1e.shale.DelegationExportRequest\x1a\x1b.shale.LaminaExportResponse\x12I\n" +
+	"\x06Export\x12\x1e.shale.DelegationExportRequest\x1a\x1b.shale.LaminaExportResponse\x12L\n" +
+	"\aCatalog\x12\x1f.shale.DelegationCatalogRequest\x1a .shale.DelegationCatalogResponse\x12I\n" +
 	"\x06Revoke\x12\x1e.shale.DelegationRevokeRequest\x1a\x1f.shale.DelegationRevokeResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
-var file_shale_delegation_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_shale_delegation_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
 var file_shale_delegation_svc_g_proto_goTypes = []any{
 	(*DelegationAddRequest)(nil),      // 0: shale.DelegationAddRequest
 	(*DelegationGetRequest)(nil),      // 1: shale.DelegationGetRequest
 	(*DelegationRef)(nil),             // 2: shale.DelegationRef
 	(*DelegationSelect)(nil),          // 3: shale.DelegationSelect
 	(*DelegationPatchRequest)(nil),    // 4: shale.DelegationPatchRequest
-	(*DelegationApplyRequest)(nil),    // 5: shale.DelegationApplyRequest
-	(*DelegationEraseResponse)(nil),   // 6: shale.DelegationEraseResponse
-	(*DelegationStartRequest)(nil),    // 7: shale.DelegationStartRequest
-	(*DelegationStartResponse)(nil),   // 8: shale.DelegationStartResponse
-	(*DelegationLiveRequest)(nil),     // 9: shale.DelegationLiveRequest
-	(*DelegationTimelineRequest)(nil), // 10: shale.DelegationTimelineRequest
-	(*DelegationExportRequest)(nil),   // 11: shale.DelegationExportRequest
-	(*DelegationRevokeRequest)(nil),   // 12: shale.DelegationRevokeRequest
-	(*DelegationRevokeResponse)(nil),  // 13: shale.DelegationRevokeResponse
-	(*TenantRef)(nil),                 // 14: shale.TenantRef
-	(*HolderRef)(nil),                 // 15: shale.HolderRef
-	(*timestamppb.Timestamp)(nil),     // 16: google.protobuf.Timestamp
-	(*TenantSelect)(nil),              // 17: shale.TenantSelect
-	(*HolderSelect)(nil),              // 18: shale.HolderSelect
-	(*patchpb.Patch)(nil),             // 19: patch.Patch
-	(*SetRef)(nil),                    // 20: shale.SetRef
-	(*SourceRef)(nil),                 // 21: shale.SourceRef
-	(*Delegation)(nil),                // 22: shale.Delegation
-	(*LaminaTimelineRequest)(nil),     // 23: shale.LaminaTimelineRequest
-	(*LaminaExportRequest)(nil),       // 24: shale.LaminaExportRequest
-	(*SetLiveResponse)(nil),           // 25: shale.SetLiveResponse
-	(*LaminaTimelineResponse)(nil),    // 26: shale.LaminaTimelineResponse
-	(*LaminaExportResponse)(nil),      // 27: shale.LaminaExportResponse
+	(*DelegationStartRequest)(nil),    // 5: shale.DelegationStartRequest
+	(*DelegationStartResponse)(nil),   // 6: shale.DelegationStartResponse
+	(*DelegationLiveRequest)(nil),     // 7: shale.DelegationLiveRequest
+	(*DelegationTimelineRequest)(nil), // 8: shale.DelegationTimelineRequest
+	(*DelegationExportRequest)(nil),   // 9: shale.DelegationExportRequest
+	(*DelegationCatalogRequest)(nil),  // 10: shale.DelegationCatalogRequest
+	(*DelegationCatalogResponse)(nil), // 11: shale.DelegationCatalogResponse
+	(*DelegationCatalogSet)(nil),      // 12: shale.DelegationCatalogSet
+	(*DelegationCatalogSite)(nil),     // 13: shale.DelegationCatalogSite
+	(*DelegationCatalogSource)(nil),   // 14: shale.DelegationCatalogSource
+	(*DelegationRevokeRequest)(nil),   // 15: shale.DelegationRevokeRequest
+	(*DelegationRevokeResponse)(nil),  // 16: shale.DelegationRevokeResponse
+	nil,                               // 17: shale.DelegationCatalogSet.LabelsEntry
+	nil,                               // 18: shale.DelegationCatalogSource.LabelsEntry
+	(*TenantRef)(nil),                 // 19: shale.TenantRef
+	(*HolderRef)(nil),                 // 20: shale.HolderRef
+	(*timestamppb.Timestamp)(nil),     // 21: google.protobuf.Timestamp
+	(*TenantSelect)(nil),              // 22: shale.TenantSelect
+	(*HolderSelect)(nil),              // 23: shale.HolderSelect
+	(*SetRef)(nil),                    // 24: shale.SetRef
+	(*SourceRef)(nil),                 // 25: shale.SourceRef
+	(*Delegation)(nil),                // 26: shale.Delegation
+	(*LaminaTimelineRequest)(nil),     // 27: shale.LaminaTimelineRequest
+	(*LaminaExportRequest)(nil),       // 28: shale.LaminaExportRequest
+	(SiteVisibility)(0),               // 29: shale.SiteVisibility
+	(*SetLiveResponse)(nil),           // 30: shale.SetLiveResponse
+	(*LaminaTimelineResponse)(nil),    // 31: shale.LaminaTimelineResponse
+	(*LaminaExportResponse)(nil),      // 32: shale.LaminaExportResponse
 }
 var file_shale_delegation_svc_g_proto_depIdxs = []int32{
-	14, // 0: shale.DelegationAddRequest.tenant:type_name -> shale.TenantRef
-	15, // 1: shale.DelegationAddRequest.holder:type_name -> shale.HolderRef
-	16, // 2: shale.DelegationAddRequest.recordings_from:type_name -> google.protobuf.Timestamp
-	16, // 3: shale.DelegationAddRequest.recordings_to:type_name -> google.protobuf.Timestamp
-	16, // 4: shale.DelegationAddRequest.date_ends:type_name -> google.protobuf.Timestamp
-	16, // 5: shale.DelegationAddRequest.date_revoked:type_name -> google.protobuf.Timestamp
-	16, // 6: shale.DelegationAddRequest.date_used:type_name -> google.protobuf.Timestamp
-	16, // 7: shale.DelegationAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	19, // 0: shale.DelegationAddRequest.tenant:type_name -> shale.TenantRef
+	20, // 1: shale.DelegationAddRequest.holder:type_name -> shale.HolderRef
+	21, // 2: shale.DelegationAddRequest.date_recordings_from:type_name -> google.protobuf.Timestamp
+	21, // 3: shale.DelegationAddRequest.date_recordings_to:type_name -> google.protobuf.Timestamp
+	21, // 4: shale.DelegationAddRequest.date_ended:type_name -> google.protobuf.Timestamp
+	21, // 5: shale.DelegationAddRequest.date_revoked:type_name -> google.protobuf.Timestamp
+	21, // 6: shale.DelegationAddRequest.date_used:type_name -> google.protobuf.Timestamp
+	21, // 7: shale.DelegationAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	2,  // 8: shale.DelegationGetRequest.ref:type_name -> shale.DelegationRef
 	3,  // 9: shale.DelegationGetRequest.select:type_name -> shale.DelegationSelect
-	17, // 10: shale.DelegationSelect.tenant:type_name -> shale.TenantSelect
-	18, // 11: shale.DelegationSelect.holder:type_name -> shale.HolderSelect
+	22, // 10: shale.DelegationSelect.tenant:type_name -> shale.TenantSelect
+	23, // 11: shale.DelegationSelect.holder:type_name -> shale.HolderSelect
 	2,  // 12: shale.DelegationPatchRequest.ref:type_name -> shale.DelegationRef
-	16, // 13: shale.DelegationPatchRequest.date_revoked:type_name -> google.protobuf.Timestamp
-	16, // 14: shale.DelegationPatchRequest.date_used:type_name -> google.protobuf.Timestamp
-	16, // 15: shale.DelegationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,  // 16: shale.DelegationApplyRequest.ref:type_name -> shale.DelegationRef
-	19, // 17: shale.DelegationApplyRequest.patch:type_name -> patch.Patch
-	20, // 18: shale.DelegationStartRequest.sets:type_name -> shale.SetRef
-	21, // 19: shale.DelegationStartRequest.sources:type_name -> shale.SourceRef
-	16, // 20: shale.DelegationStartRequest.recordings_from:type_name -> google.protobuf.Timestamp
-	16, // 21: shale.DelegationStartRequest.recordings_to:type_name -> google.protobuf.Timestamp
-	16, // 22: shale.DelegationStartRequest.date_ends:type_name -> google.protobuf.Timestamp
-	22, // 23: shale.DelegationStartResponse.delegation:type_name -> shale.Delegation
-	20, // 24: shale.DelegationLiveRequest.set:type_name -> shale.SetRef
-	21, // 25: shale.DelegationLiveRequest.source:type_name -> shale.SourceRef
-	23, // 26: shale.DelegationTimelineRequest.timeline:type_name -> shale.LaminaTimelineRequest
-	24, // 27: shale.DelegationExportRequest.export:type_name -> shale.LaminaExportRequest
-	0,  // 28: shale.DelegationService.Add:input_type -> shale.DelegationAddRequest
-	1,  // 29: shale.DelegationService.Get:input_type -> shale.DelegationGetRequest
-	4,  // 30: shale.DelegationService.Patch:input_type -> shale.DelegationPatchRequest
-	5,  // 31: shale.DelegationService.Apply:input_type -> shale.DelegationApplyRequest
-	2,  // 32: shale.DelegationService.Erase:input_type -> shale.DelegationRef
-	7,  // 33: shale.DelegationService.Start:input_type -> shale.DelegationStartRequest
-	9,  // 34: shale.DelegationService.Live:input_type -> shale.DelegationLiveRequest
-	10, // 35: shale.DelegationService.Timeline:input_type -> shale.DelegationTimelineRequest
-	11, // 36: shale.DelegationService.Export:input_type -> shale.DelegationExportRequest
-	12, // 37: shale.DelegationService.Revoke:input_type -> shale.DelegationRevokeRequest
-	22, // 38: shale.DelegationService.Add:output_type -> shale.Delegation
-	22, // 39: shale.DelegationService.Get:output_type -> shale.Delegation
-	22, // 40: shale.DelegationService.Patch:output_type -> shale.Delegation
-	22, // 41: shale.DelegationService.Apply:output_type -> shale.Delegation
-	6,  // 42: shale.DelegationService.Erase:output_type -> shale.DelegationEraseResponse
-	8,  // 43: shale.DelegationService.Start:output_type -> shale.DelegationStartResponse
-	25, // 44: shale.DelegationService.Live:output_type -> shale.SetLiveResponse
-	26, // 45: shale.DelegationService.Timeline:output_type -> shale.LaminaTimelineResponse
-	27, // 46: shale.DelegationService.Export:output_type -> shale.LaminaExportResponse
-	13, // 47: shale.DelegationService.Revoke:output_type -> shale.DelegationRevokeResponse
-	38, // [38:48] is the sub-list for method output_type
-	28, // [28:38] is the sub-list for method input_type
-	28, // [28:28] is the sub-list for extension type_name
-	28, // [28:28] is the sub-list for extension extendee
-	0,  // [0:28] is the sub-list for field type_name
+	21, // 13: shale.DelegationPatchRequest.date_revoked:type_name -> google.protobuf.Timestamp
+	21, // 14: shale.DelegationPatchRequest.date_used:type_name -> google.protobuf.Timestamp
+	21, // 15: shale.DelegationPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	24, // 16: shale.DelegationStartRequest.sets:type_name -> shale.SetRef
+	25, // 17: shale.DelegationStartRequest.sources:type_name -> shale.SourceRef
+	21, // 18: shale.DelegationStartRequest.date_recordings_from:type_name -> google.protobuf.Timestamp
+	21, // 19: shale.DelegationStartRequest.date_recordings_to:type_name -> google.protobuf.Timestamp
+	21, // 20: shale.DelegationStartRequest.date_ended:type_name -> google.protobuf.Timestamp
+	26, // 21: shale.DelegationStartResponse.delegation:type_name -> shale.Delegation
+	24, // 22: shale.DelegationLiveRequest.set:type_name -> shale.SetRef
+	25, // 23: shale.DelegationLiveRequest.source:type_name -> shale.SourceRef
+	27, // 24: shale.DelegationTimelineRequest.timeline:type_name -> shale.LaminaTimelineRequest
+	28, // 25: shale.DelegationExportRequest.export:type_name -> shale.LaminaExportRequest
+	24, // 26: shale.DelegationCatalogRequest.set:type_name -> shale.SetRef
+	12, // 27: shale.DelegationCatalogResponse.items:type_name -> shale.DelegationCatalogSet
+	17, // 28: shale.DelegationCatalogSet.labels:type_name -> shale.DelegationCatalogSet.LabelsEntry
+	13, // 29: shale.DelegationCatalogSet.site:type_name -> shale.DelegationCatalogSite
+	14, // 30: shale.DelegationCatalogSet.sources:type_name -> shale.DelegationCatalogSource
+	29, // 31: shale.DelegationCatalogSite.visibility:type_name -> shale.SiteVisibility
+	18, // 32: shale.DelegationCatalogSource.labels:type_name -> shale.DelegationCatalogSource.LabelsEntry
+	0,  // 33: shale.DelegationService.Add:input_type -> shale.DelegationAddRequest
+	1,  // 34: shale.DelegationService.Get:input_type -> shale.DelegationGetRequest
+	4,  // 35: shale.DelegationService.Patch:input_type -> shale.DelegationPatchRequest
+	5,  // 36: shale.DelegationService.Start:input_type -> shale.DelegationStartRequest
+	7,  // 37: shale.DelegationService.Live:input_type -> shale.DelegationLiveRequest
+	8,  // 38: shale.DelegationService.Timeline:input_type -> shale.DelegationTimelineRequest
+	9,  // 39: shale.DelegationService.Export:input_type -> shale.DelegationExportRequest
+	10, // 40: shale.DelegationService.Catalog:input_type -> shale.DelegationCatalogRequest
+	15, // 41: shale.DelegationService.Revoke:input_type -> shale.DelegationRevokeRequest
+	26, // 42: shale.DelegationService.Add:output_type -> shale.Delegation
+	26, // 43: shale.DelegationService.Get:output_type -> shale.Delegation
+	26, // 44: shale.DelegationService.Patch:output_type -> shale.Delegation
+	6,  // 45: shale.DelegationService.Start:output_type -> shale.DelegationStartResponse
+	30, // 46: shale.DelegationService.Live:output_type -> shale.SetLiveResponse
+	31, // 47: shale.DelegationService.Timeline:output_type -> shale.LaminaTimelineResponse
+	32, // 48: shale.DelegationService.Export:output_type -> shale.LaminaExportResponse
+	11, // 49: shale.DelegationService.Catalog:output_type -> shale.DelegationCatalogResponse
+	16, // 50: shale.DelegationService.Revoke:output_type -> shale.DelegationRevokeResponse
+	42, // [42:51] is the sub-list for method output_type
+	33, // [33:42] is the sub-list for method input_type
+	33, // [33:33] is the sub-list for extension type_name
+	33, // [33:33] is the sub-list for extension extendee
+	0,  // [0:33] is the sub-list for field type_name
 }
 
 func init() { file_shale_delegation_svc_g_proto_init() }
@@ -2488,6 +2926,7 @@ func file_shale_delegation_svc_g_proto_init() {
 	file_shale_payday_tenant_svc_g_proto_init()
 	file_shale_set_proto_init()
 	file_shale_set_svc_g_proto_init()
+	file_shale_site_proto_init()
 	file_shale_delegation_svc_g_proto_msgTypes[2].OneofWrappers = []any{
 		(*delegationRef_Id)(nil),
 	}
@@ -2497,7 +2936,7 @@ func file_shale_delegation_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_delegation_svc_g_proto_rawDesc), len(file_shale_delegation_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   19,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

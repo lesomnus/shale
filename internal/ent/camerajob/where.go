@@ -101,9 +101,9 @@ func LeaseOwner(v uuid.UUID) predicate.CameraJob {
 	return predicate.CameraJob(sql.FieldEQ(FieldLeaseOwner, v))
 }
 
-// LeaseExpires applies equality check predicate on the "lease_expires" field. It's identical to LeaseExpiresEQ.
-func LeaseExpires(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldEQ(FieldLeaseExpires, v))
+// DateLeaseExpired applies equality check predicate on the "date_lease_expired" field. It's identical to DateLeaseExpiredEQ.
+func DateLeaseExpired(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldEQ(FieldDateLeaseExpired, v))
 }
 
 // PublishedRevision applies equality check predicate on the "published_revision" field. It's identical to PublishedRevisionEQ.
@@ -641,54 +641,54 @@ func LeaseOwnerNotNil() predicate.CameraJob {
 	return predicate.CameraJob(sql.FieldNotNull(FieldLeaseOwner))
 }
 
-// LeaseExpiresEQ applies the EQ predicate on the "lease_expires" field.
-func LeaseExpiresEQ(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldEQ(FieldLeaseExpires, v))
+// DateLeaseExpiredEQ applies the EQ predicate on the "date_lease_expired" field.
+func DateLeaseExpiredEQ(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldEQ(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresNEQ applies the NEQ predicate on the "lease_expires" field.
-func LeaseExpiresNEQ(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldNEQ(FieldLeaseExpires, v))
+// DateLeaseExpiredNEQ applies the NEQ predicate on the "date_lease_expired" field.
+func DateLeaseExpiredNEQ(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldNEQ(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresIn applies the In predicate on the "lease_expires" field.
-func LeaseExpiresIn(vs ...time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldIn(FieldLeaseExpires, vs...))
+// DateLeaseExpiredIn applies the In predicate on the "date_lease_expired" field.
+func DateLeaseExpiredIn(vs ...time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldIn(FieldDateLeaseExpired, vs...))
 }
 
-// LeaseExpiresNotIn applies the NotIn predicate on the "lease_expires" field.
-func LeaseExpiresNotIn(vs ...time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldNotIn(FieldLeaseExpires, vs...))
+// DateLeaseExpiredNotIn applies the NotIn predicate on the "date_lease_expired" field.
+func DateLeaseExpiredNotIn(vs ...time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldNotIn(FieldDateLeaseExpired, vs...))
 }
 
-// LeaseExpiresGT applies the GT predicate on the "lease_expires" field.
-func LeaseExpiresGT(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldGT(FieldLeaseExpires, v))
+// DateLeaseExpiredGT applies the GT predicate on the "date_lease_expired" field.
+func DateLeaseExpiredGT(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldGT(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresGTE applies the GTE predicate on the "lease_expires" field.
-func LeaseExpiresGTE(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldGTE(FieldLeaseExpires, v))
+// DateLeaseExpiredGTE applies the GTE predicate on the "date_lease_expired" field.
+func DateLeaseExpiredGTE(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldGTE(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresLT applies the LT predicate on the "lease_expires" field.
-func LeaseExpiresLT(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldLT(FieldLeaseExpires, v))
+// DateLeaseExpiredLT applies the LT predicate on the "date_lease_expired" field.
+func DateLeaseExpiredLT(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldLT(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresLTE applies the LTE predicate on the "lease_expires" field.
-func LeaseExpiresLTE(v time.Time) predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldLTE(FieldLeaseExpires, v))
+// DateLeaseExpiredLTE applies the LTE predicate on the "date_lease_expired" field.
+func DateLeaseExpiredLTE(v time.Time) predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldLTE(FieldDateLeaseExpired, v))
 }
 
-// LeaseExpiresIsNil applies the IsNil predicate on the "lease_expires" field.
-func LeaseExpiresIsNil() predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldIsNull(FieldLeaseExpires))
+// DateLeaseExpiredIsNil applies the IsNil predicate on the "date_lease_expired" field.
+func DateLeaseExpiredIsNil() predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldIsNull(FieldDateLeaseExpired))
 }
 
-// LeaseExpiresNotNil applies the NotNil predicate on the "lease_expires" field.
-func LeaseExpiresNotNil() predicate.CameraJob {
-	return predicate.CameraJob(sql.FieldNotNull(FieldLeaseExpires))
+// DateLeaseExpiredNotNil applies the NotNil predicate on the "date_lease_expired" field.
+func DateLeaseExpiredNotNil() predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldNotNull(FieldDateLeaseExpired))
 }
 
 // InputsIsNil applies the IsNil predicate on the "inputs" field.

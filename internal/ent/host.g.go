@@ -34,8 +34,8 @@ func (e *Node) Proto() *api.Node {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	x.SetInterfaces(e.Interfaces)
 	x.SetKeyIds(e.KeyIds)
@@ -77,8 +77,8 @@ func (e *Relay) Proto() *api.Relay {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	x.SetInterfaces(e.Interfaces)
 	x.SetKeyIds(e.KeyIds)
@@ -116,8 +116,8 @@ func (e *Satellite) Proto() *api.Satellite {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	x.SetInterfaces(e.Interfaces)
 	x.SetKeyIds(e.KeyIds)
@@ -175,8 +175,8 @@ func (e *Producer) Proto() *api.Producer {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	if v := e.Edges.Relay; v != nil {
 		x.SetRelay(v.Proto())
@@ -232,8 +232,8 @@ func (e *Reader) Proto() *api.Reader {
 	if e.DateSeen != nil {
 		x.SetDateSeen(timestamppb.New(*e.DateSeen))
 	}
-	if e.DateCertExpires != nil {
-		x.SetDateCertExpires(timestamppb.New(*e.DateCertExpires))
+	if e.DateCertExpired != nil {
+		x.SetDateCertExpired(timestamppb.New(*e.DateCertExpired))
 	}
 	x.SetVersion(e.Version)
 	x.SetAllSites(e.AllSites)

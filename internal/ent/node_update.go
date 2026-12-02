@@ -234,23 +234,23 @@ func (_u *NodeUpdate) ClearDateSeen() *NodeUpdate {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *NodeUpdate) SetDateCertExpires(v time.Time) *NodeUpdate {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *NodeUpdate) SetDateCertExpired(v time.Time) *NodeUpdate {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *NodeUpdate) SetNillableDateCertExpires(v *time.Time) *NodeUpdate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *NodeUpdate) SetNillableDateCertExpired(v *time.Time) *NodeUpdate {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *NodeUpdate) ClearDateCertExpires() *NodeUpdate {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *NodeUpdate) ClearDateCertExpired() *NodeUpdate {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -552,14 +552,14 @@ func (_u *NodeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(node.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(node.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(node.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(node.FieldDateCertExpires); ok {
-		_spec.SetField(node.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(node.FieldDateCertExpired); ok {
+		_spec.SetField(node.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(node.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(node.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := node.ValueScanner.Interfaces.Value(value)
@@ -879,23 +879,23 @@ func (_u *NodeUpdateOne) ClearDateSeen() *NodeUpdateOne {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *NodeUpdateOne) SetDateCertExpires(v time.Time) *NodeUpdateOne {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *NodeUpdateOne) SetDateCertExpired(v time.Time) *NodeUpdateOne {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *NodeUpdateOne) SetNillableDateCertExpires(v *time.Time) *NodeUpdateOne {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *NodeUpdateOne) SetNillableDateCertExpired(v *time.Time) *NodeUpdateOne {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *NodeUpdateOne) ClearDateCertExpires() *NodeUpdateOne {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *NodeUpdateOne) ClearDateCertExpired() *NodeUpdateOne {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -1227,14 +1227,14 @@ func (_u *NodeUpdateOne) sqlSave(ctx context.Context) (_node *Node, err error) {
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(node.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(node.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(node.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(node.FieldDateCertExpires); ok {
-		_spec.SetField(node.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(node.FieldDateCertExpired); ok {
+		_spec.SetField(node.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(node.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(node.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
 		vv, err := node.ValueScanner.Interfaces.Value(value)

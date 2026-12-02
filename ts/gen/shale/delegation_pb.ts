@@ -19,7 +19,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/delegation.proto.
  */
 export const file_shale_delegation: GenFile = /*@__PURE__*/
-  fileDesc("ChZzaGFsZS9kZWxlZ2F0aW9uLnByb3RvEgVzaGFsZSLXBgoKRGVsZWdhdGlvbhIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASJQoGdGVuYW50GAIgASgLMg0uc2hhbGUuVGVuYW50QgbyghYCQAESJQoGaG9sZGVyGAggASgLMg0uc2hhbGUuSG9sZGVyQgbyghYCQAESEwoDYXBwGAkgASgMQgbqghYCQAESGQoJY2xpZW50X2lkGAogASgJQgbqghYCQAESIQoLc2VjcmV0X2hhc2gYCyABKAxCDOqCFgJAAarBFgIIARIUCgRsaXZlGAwgASgIQgbqghYCQAESGgoKcmVjb3JkaW5ncxgQIAEoCEIG6oIWAkABEhQKBHNldHMYESADKAxCBuqCFgJAARIXCgdzb3VyY2VzGBIgAygMQgbqghYCQAESPQoPcmVjb3JkaW5nc19mcm9tGBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEII6oIWBDgBQAESOwoNcmVjb3JkaW5nc190bxgUIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCOqCFgQ4AUABEjgKCWRhdGVfZW5kcxgVIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBABI4CgxkYXRlX3Jldm9rZWQYFiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgbqghYCOAESNQoJZGF0ZV91c2VkGBcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIG6oIWAjgBEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBADpVyvwVSxICEAEaIBIEcGFnZRoQCgxkYXRlX2NyZWF0ZWQQDxoGCgJpZBABGiMSBmhvbGRlchoKCgZob2xkZXIQCBoNCglkYXRlX2VuZHMQFYq7FgIIGUIkWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday, file_shale_payday_holder, file_shale_payday_tenant]);
+  fileDesc("ChZzaGFsZS9kZWxlZ2F0aW9uLnByb3RvEgVzaGFsZSLqBgoKRGVsZWdhdGlvbhIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASJQoGdGVuYW50GAIgASgLMg0uc2hhbGUuVGVuYW50QgbyghYCQAESJQoGaG9sZGVyGAggASgLMg0uc2hhbGUuSG9sZGVyQgbyghYCQAESEwoDYXBwGAkgASgMQgbqghYCQAESGQoJY2xpZW50X2lkGAogASgJQgbqghYCQAESIQoLc2VjcmV0X2hhc2gYCyABKAxCDOqCFgJAAarBFgIIARIUCgRsaXZlGAwgASgIQgbqghYCQAESGgoKcmVjb3JkaW5ncxgQIAEoCEIG6oIWAkABEhQKBHNldHMYESADKAxCBuqCFgJAARIXCgdzb3VyY2VzGBIgAygMQgbqghYCQAESQgoUZGF0ZV9yZWNvcmRpbmdzX2Zyb20YEyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgjqghYEOAFAARJAChJkYXRlX3JlY29yZGluZ3NfdG8YFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgjqghYEOAFAARI5CgpkYXRlX2VuZGVkGBUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAEjgKDGRhdGVfcmV2b2tlZBgWIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCBuqCFgI4ARI1CglkYXRlX3VzZWQYFyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgbqghYCOAESOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAOl3K/BVTEgmCAQCKAQCSAQAaIBIEcGFnZRoQCgxkYXRlX2NyZWF0ZWQQDxoGCgJpZBABGiQSBmhvbGRlchoKCgZob2xkZXIQCBoOCgpkYXRlX2VuZGVkEBWKuxYCCBlCJFodZ2l0aHViLmNvbS9sZXNvbW51cy9zaGFsZS9hcGmSAwIIAmIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_payday, file_shale_payday_holder, file_shale_payday_tenant]);
 
 /**
  * Delegation is an app viewing on behalf of a person (§33.8): a portal that
@@ -99,23 +99,23 @@ export type Delegation = Message<"shale.Delegation"> & {
   sources: Uint8Array[];
 
   /**
-   * @generated from field: google.protobuf.Timestamp recordings_from = 19;
+   * @generated from field: google.protobuf.Timestamp date_recordings_from = 19;
    */
-  recordingsFrom?: Timestamp | undefined;
+  dateRecordingsFrom?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp recordings_to = 20;
+   * @generated from field: google.protobuf.Timestamp date_recordings_to = 20;
    */
-  recordingsTo?: Timestamp | undefined;
+  dateRecordingsTo?: Timestamp | undefined;
 
   /**
    * When it ends, which renewing does not move; when the app ended it, or
    * Shale did on hearing the person was signed out everywhere, suspended or
    * erased; and when it was last used.
    *
-   * @generated from field: google.protobuf.Timestamp date_ends = 21;
+   * @generated from field: google.protobuf.Timestamp date_ended = 21;
    */
-  dateEnds?: Timestamp | undefined;
+  dateEnded?: Timestamp | undefined;
 
   /**
    * @generated from field: google.protobuf.Timestamp date_revoked = 22;

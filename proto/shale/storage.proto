@@ -27,13 +27,15 @@ enum DeviceHealth {
 
 // DeviceQuarantine records why a device is where it is (§27).
 message DeviceQuarantine {
-  google.protobuf.Timestamp date = 1;
+  // When the device was put in the health it is in: quarantined, released,
+  // or moved by an operator. The cool-down is measured from it (§27).
+  google.protobuf.Timestamp date_health_changed = 1;
   string reason = 2;
   double score = 3;
   repeated string recent_errors = 4;
   // Probation after a release: weight × 0.5 until then (§27).
-  google.protobuf.Timestamp date_probation_ends = 5;
-  google.protobuf.Timestamp date_cooldown_ends = 6;
+  google.protobuf.Timestamp date_probation_ended = 5;
+  google.protobuf.Timestamp date_cooldown_ended = 6;
   bool operator = 7;
 }
 
@@ -75,7 +77,8 @@ message Device {
   google.protobuf.Timestamp date_seen = 22 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
-    rpc: {crud: true}
+    // Written by the system and the custom verbs of §32; none is served.
+    rpc: {add: {}, get: {}, patch: {}}
     indexes: [
       {
         name: "page"
@@ -176,7 +179,8 @@ message Sink {
   int64 laminae = 26;
 
   option (orm.message) = {
-    rpc: {crud: true}
+    // Written by the system and the custom verbs of §32; none is served.
+    rpc: {add: {}, get: {}, patch: {}}
     indexes: [
       {
         name: "page"

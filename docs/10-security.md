@@ -15,7 +15,8 @@ holds a credential.
 |---|---|---|---|---|
 | **Producer** | host, tenant entity | tenant API | host certificate (mTLS) | negotiate and allocate for its set; upload with the access tokens it is given |
 | **Reader** | host, tenant entity | tenant API | host certificate (mTLS) | query and read laminae of its sites |
-| **Person** | person (Holder) | tenant API | a session, after roster vouched for them | read its tenant's sets, cameras, live video, laminae, sites and hosts; where roster says what people may change (below), the rest as far as roster grants them |
+| **Person** | person (Holder) | tenant API | a session, after roster vouched for them | read the sets, cameras, live video, laminae and sites of the sites it sees (*Sites*, below), and its tenant's hosts where roster does not say what people may change; where it does (below), the basics, and the rest -- the hosts' reads among it -- as far as roster grants them |
+| **Person, by a key** | person (Holder) | tenant API | `Authorization: Bearer rt_…`, a key for Shale roster minted them (below) | what the person may, and of it only the methods the key names |
 | **Tenant admin** | person (Holder) | tenant API | a session, after roster vouched for them | manage its tenant's sites, sets, sources, producers, readers, and retention dates: every person of the tenant where operators are a tenant; where roster says, a person it grants all of Shale (`/shale.*/*`) |
 | **Storage Node** | host, global entity | cluster API | host certificate (mTLS) | report its own devices and sinks; push events; propose GC |
 | **Relay** | host, global entity | cluster API | host certificate (mTLS) | report its load; serve producers and viewers that carry tokens ([§39](16-relay.md#39-relay)) |
@@ -28,10 +29,71 @@ holds a credential.
   deployment is a cluster with one tenant, so the wall is always on, and
   multi-tenancy needs no code change
   ([§7](02-data-model.md#7-source-set-zone-epoch)).
-- **Sites.** Within a tenant, a person or a reader can be limited to the
-  sites it is a member of (payday's second axis, field 3). Tenant admins see
-  every site. A producer is issued *within* the site of the set it was adopted
-  for, so it is useless anywhere else
+- **Sites.** Within a tenant, what a person or a reader sees of cameras is
+  the sites it may see (payday's second axis, field 3), decided in one
+  place, `Sites.Of` (`server/core/gatepolicy.go`):
+
+  | caller | sees |
+  |---|---|
+  | a person who sees every site | every site, and every row in no site |
+  | any other person | the sites said `EVERYBODY`; the sites said `COMPANY` if they are of the company; the sites whose `SiteMember` rows name them, whatever they say |
+  | a reader | every site with `all_sites`; otherwise the sites it is a member of, and no site by its kind: a reader is a host and nobody |
+  | a producer | the site of its set, or every site when its set has none; read at each call and not kept, so a set placed in a site is the producer's at once |
+  | a camera worker | the site it was adopted for, or none; read at each call and not kept, so a set placed with its camera network is the worker's at once |
+  | a node, a relay, a satellite | every site; they read no camera of a tenant's |
+
+  **Who sees every site**: where roster says what people may change
+  (`auth.operators`, below), whoever roster grants all of Shale
+  (`/shale.*/*`), and nobody by their row; where it does not, whoever's row
+  has `all_sites` (the tenant's first person, and whom `holder add` or a
+  patch gives it). A site's kind is written when it is added and by a patch,
+  by whoever may write a site; one said nothing, and every site from before
+  the field, is `MEMBERS` ([§7](02-data-model.md#7-source-set-zone-epoch)).
+  Who is of the company is said in [§7](02-data-model.md#7-source-set-zone-epoch).
+
+  **Of the company** is roster's answer, asked as Shale in the tenant: the
+  person's addresses (`EmailService.List` filtered to them, the address
+  and `date_verified` alone selected) and the tenant's mail domains
+  (`MailDomainService.List`). A mail domain is the tenant's own statement
+  about its own people, which roster does not prove, and that is enough
+  here: it only sorts people inside that tenant. Shale keeps the answer and
+  never the address -- each is compared and dropped, in no log line, no
+  error, nothing stored -- for `auth.company.ttl` (10 minutes), longer than
+  a grant is kept because each reading of an address is written to
+  roster's access record; the tenant's mail domains as long. It **fails
+  closed**: an answer roster could not give is no, remembered 5 s and
+  logged once, and a roster that refuses the two reads
+  (`PERMISSION_DENIED`, Shale not allowed them there, *With a roster
+  elsewhere* below) is no with a line naming them. It is asked only when
+  it can matter: when the person's tenant has a site said `COMPANY`, not
+  erased, that a membership does not already show them; a tenant with no
+  such site has nobody's address read. Where roster runs inside Shale
+  everybody of the tenant is of the company, and roster is not asked.
+
+  **A row in no site** -- a set added without one, its sources, laminae,
+  attempts and producer -- matches no site, so it is seen by whoever sees
+  every site and by nobody else; no kind and no membership reaches it. A
+  camera is shown to others by its set being in a site, which is said when
+  the set is added, or later by **placing the set** (`SetService/Place`,
+  [§7](02-data-model.md#7-source-set-zone-epoch)), which moves every
+  recording the set ever made with it. **Only whoever sees every site
+  places a set** -- where roster says what people may change, whoever it
+  grants all of Shale, which covers `/shale.SetService/Place`; where it
+  does not, whoever's row has `all_sites` -- and somebody who sees only
+  some sites may not, even between two of theirs: a move changes who sees
+  everything the set recorded, before it as after, for the people of
+  sites that are not theirs to show. Out of a site into none is not
+  offered (a site of kind `MEMBERS` with nobody in it hides a set openly).
+
+  The answer is kept per caller for 10 seconds and not forgotten when a
+  site or a membership is written, so a kind changed, a membership added
+  or taken away, is seen within them (a grant at roster within
+  `auth.operators.ttl` besides): it is an administrator's change, and
+  somebody who loses a site reads it for those seconds at the most. A
+  person's session, their keys without a list, and an app viewing in their
+  name ([§33.8](#338-viewing-on-a-persons-behalf)) are the person, and see
+  the same. A producer is issued *within* the site of the set it was
+  adopted for, so it is useless anywhere else
   ([§7](02-data-model.md#7-source-set-zone-epoch)).
 - **Two surfaces.** Anything that must span tenants (Storage Nodes, cluster
   operators) uses the cluster API, which is a separate entry point on the
@@ -48,8 +110,10 @@ holds a credential.
   The rows are made **on demand**, the first time a credential roster
   vouched for names the person, and no other way: `holder add` makes the
   person at roster and then here, and a tenant is made at roster and its
-  row here follows its first person. The first person of a tenant sees every
-  site; everyone after sees what a Shale admin gives them.
+  row here follows its first person. Where roster does not say what people
+  may change, the first person of a tenant's row has `all_sites`, so they
+  see every site; everyone after sees what the sites' kinds and members
+  give them (*Sites*, above).
 - **Signing in with a password** is `POST /session {tenant, alias,
   password}` on the tenant API's HTTP listener: Shale asks roster
   (`VouchService.Verify`), and mints its own session cookie once roster said
@@ -110,6 +174,191 @@ holds a credential.
   once to learn who this is, which is roster's guidance, and Hydra's access
   tokens are opaque to anybody without its admin API -- and a session is
   what Shale already knows how to end.
+- **A person's key for Shale** is for a script. roster mints it the
+  person, **for the app Shale** (`ApiKey.app`), with some of Shale's
+  methods they hold there and an end if they give one: on the console's
+  *Tokens* page, on roster's account page (*keys*, *mint a key*, Shale as
+  the app), by `roster me issue-key --app shale`, or by a terminal's
+  sign-in naming the app (`roster sign-in --app shale`, where the
+  deployment turned `account.terminal` on). It is ended at roster too: on
+  the *Tokens* page, on the account page's *revoke*, by the person, or by
+  Shale's administrators there. The tenant API takes it as `Authorization: Bearer rt_…`, read
+  after the session cookie and before the certificate; it is told apart by
+  its prefix before anything is asked of roster, and any other bearer goes
+  the way it went, to the next credential or to nobody. The cluster API
+  does not take one.
+
+  | credential | minted by | ended by | checked |
+  |---|---|---|---|
+  | a person's key for Shale (`rt_`) | roster, as the person (`ApiKeyService/Issue`: the console's *Tokens* page, the account page, `roster me issue-key --app shale`, a terminal's sign-in) | roster: the *Tokens* page, the account page's *revoke*, `ApiKeyService/Erase` by the person or by Shale, its own end, the person suspended or erased | `TokenService/Introspect`, asked as Shale in the tenant |
+
+  **Where a key is made, listed and ended from Shale, and by whom.** Four
+  RPCs of Shale's own on the person's service, `HolderService`'s
+  `BeginKey`, `PollKey`, `ListKeys` and `EndKey`, which the console's
+  *Tokens* page calls. Each is about the caller and nobody else -- no
+  request names a person -- so every person may call them for themselves
+  on the tenant API whatever roles they hold, `reads: granted` included,
+  and nobody calls them about another person: an operator ends somebody
+  else's key at roster. The cluster API serves none of them.
+
+  | | roster elsewhere | roster in this process |
+  |---|---|---|
+  | **made** (`BeginKey`, `PollKey`) | a terminal's sign-in for one key at roster's account app (`auth.roster.account`, with `account.terminal` on there): Shale's server posts `/device/begin` naming the app `shale`, the key's name, methods, end and scope, and answers the caller where their browser says yes at the identity service, and a handle; `PollKey` posts `/device/poll` and answers *not yet*, *refused*, *lapsed* or the token, once; *refused* is the person's no, or their yes that roster would not make a key of (a method they do not hold at Shale, a name they already use), which roster's poll answers at once (`refused`, with `error_description`) and `PollKey` passes on in roster's sentence. Nothing is made without the person's yes at roster's front door, held there to what they hold at Shale | `ApiKeyService/Issue` as the person, in this process, answered at once by `BeginKey`: the console is roster's front door here. Held to what they hold at Shale, as roster holds it |
+  | **listed** (`ListKeys`) | `ApiKeyService/List` asked as Shale, by the caller and the app `shale`: name, methods, end, last used, made, scope; beside them what the caller holds at Shale (`HolderService/Reaches`' `everywhere`, as the tenant API's methods), which is all a key of theirs may be given, and of that what a key that carries a list of cameras may be given (`narrowed`) | the same |
+  | **ended** (`EndKey`) | read as Shale and found the caller's and for Shale (anything else is `NOT_FOUND`), then `ApiKeyService/Erase` as Shale; answers how long what was opened with it lives on, `auth.operators.ttl` | the same |
+  | **by a key** | lists and ends where its methods name `ListKeys` and `EndKey`, and begins one where they name `BeginKey` and `PollKey`, since the yes is the person's at roster's front door | lists and ends as elsewhere, and **does not begin one** |
+
+  **A handle** carries nothing in the clear and Shale holds nothing of the
+  person's between the two calls: what the account app answered -- the
+  device code, which is the whole of what a poll is held to -- is sealed
+  (AES-GCM, under a key derived from the KEK) with the person, their tenant,
+  when the code lapses and a digest of the credential that began it (the
+  session's cookie, or the key), and `PollKey` answers only a call made
+  with the same: another session of the same person presenting it is
+  `PERMISSION_DENIED`. The token is answered once and never kept, logged
+  or put on the trail by Shale; ending one is on roster's trail as
+  Shale's write.
+
+  **Making a token needs a role of Shale's**, since a key is held to what
+  its person holds at Shale, and so, on a deployment that carries its
+  roster inside, `auth.operators`: without it no role of Shale's exists,
+  and the *Tokens* page says so and what an operator sets. With
+  `auth.operators` and its reads everybody's, everybody holds one: the
+  basics, which Shale writes at roster and puts each person in the group of
+  (*Everybody holds the basics*, below), so a person nobody bound anything
+  makes a token of the basics, and a token made before a camera is theirs
+  to see sees it once it is.
+
+  **The one thing a key is refused that its person is not** is making a
+  key where roster runs in this process. There the console is roster's
+  front door, so a person's call to `BeginKey` *is* their yes; a key
+  presenting the same call would be a second credential saying yes for
+  them with nobody asked, and a key that mints keys is as wide as its
+  person -- what it mints is held to what the person holds, not to the
+  key's own list (roster's *a key that mints keys*). Where roster is
+  elsewhere the yes is asked of the person at roster's front door whoever
+  begins it, so a key may begin one there.
+
+  **What roster's operator has run** for listing and ending: nothing new.
+  `roster app install --serves '/shale.*/*'` binds Shale's holder
+  `app-administrator` for itself, which names `ApiKeyService`'s `Get`,
+  `List` and `Erase`, and the deployment key is answered with it under
+  `roster-at`; the key's own `--allow` does not grow. A tenant installed
+  before those verbs were among `app-administrator`'s holds one naming
+  fewer, and Shale is answered `FAILED_PRECONDITION` saying so until that
+  role names them. Making one from the console where roster is elsewhere
+  needs the account app's address here and `account.terminal` there
+  ([§34](11-deployment.md)).
+
+  Shale asks roster who it is as itself (`/payday.TokenService/Introspect`,
+  which `app install --allow` names already), in a tenant, since a key names
+  none and Shale's deployment key holds nothing without `roster-at`: in
+  each tenant this deployment serves, the way somebody is found by `sub`
+  -- one asking where the configuration says the tenant (a tenant key, or
+  one per tenant). roster answers a key **for Shale** with its person,
+  their tenant, its methods and its end, and anything else -- a key of
+  roster's own, a key for another app, one ended, one of somebody
+  suspended -- as `no such token`, and so does Shale. The caller is then
+  the person, resolved to their row as a sign-in resolves them (made at
+  their first arrival, read from roster by identifier), and the call is
+  held to **both**: payday refuses a method the key does not name
+  (`PERMISSION_DENIED`, *this credential is not for that*), and the gate
+  decides for the person as for a session, `auth.operators` and its
+  `reads` included. Nothing is closed to a key that is open to the person
+  but one: making a key where roster runs in this process (above) -- and,
+  for a key that carries a list of cameras, everything a list does not
+  confine (below).
+  **A key that watches names `Get` beside `Watch`**: payday reads each row
+  a stream sends as the entity's `Get` would (`/shale.SetService/Watch`
+  and `/shale.SetService/Get`), so a key naming `Watch` alone opens a
+  stream that sends nothing.
+  What roster said is kept **per key**, under a digest of it, for
+  `auth.operators.ttl` (30 s): the window in which a grant taken away at
+  roster already lands here, so a key ended at roster is refused within it
+  and no later; never beyond the key's end; and forgotten at once for a
+  person roster's sync stream says was signed out everywhere, suspended or
+  erased, where Shale's key may follow it (`/roster.SyncService/Watch`;
+  the embedded roster has none, and then it is the TTL). A roster that
+  cannot be asked is `UNAVAILABLE`, remembered for 5 s. **What is opened
+  with a key ends with it**: a stream (`Watch`) is cut, `UNAUTHENTICATED`,
+  at the key's end, by payday, which reads the end roster answered; when
+  its person is forgotten as above; and when the key is **ended at
+  roster**, within `auth.operators.ttl`: while a key has a stream open,
+  roster is asked about it again each time what it said runs out, and
+  `no such token` cuts that key's streams and no other key's of the same
+  person. A roster that cannot be asked at that moment cuts nothing -- the
+  stream is cut when roster answers that the key is none, or at the key's
+  end -- and nothing is asked about a key with no stream open. The view tokens `Live` signs, the
+  read tokens of `Timeline` and an export's ticket end no later than the
+  key, and a relay ends a live view at its token's end
+  ([§39.4](16-relay.md#394-viewers)).
+
+  **A key narrowed to some cameras.** A key may carry a list of cameras: a
+  `Reach`, a person's own row of a name, sites and sources
+  ([§7](02-data-model.md#7-source-set-zone-epoch)), which they add, read,
+  change and erase on `ReachService` for themselves and nobody else, of
+  sites they are a member of and sources they can read -- each resolved
+  through their own walled view when it is written, as a delegation's
+  sets and sources are. The key carries it by its identifier, the UUID
+  written out, as the scope roster keeps on a key (`ApiKey.scope`,
+  `BeginKey`'s `scope`), and roster answers it back at every
+  `Introspect`; payday puts it on the frame of every call made with the
+  key. `BeginKey` refuses a scope that is no list of the caller's
+  (`INVALID_ARGUMENT`, *no list of cameras of yours*), and a key whose
+  scope is set and whose methods name one outside the table below,
+  naming those methods. A key with no scope reaches what its person
+  reaches, as before.
+
+  What a call made with such a key may see is **what its person may see
+  and, of that, what the list names**: every source of each site it names
+  and each source it names -- sites and sources are one rule, so a list of
+  a site and of a camera of another site reaches both -- and one that names
+  nothing reaches nothing. It is a scope beside the wall and the sites
+  (`cmd/serve.go`: `bare.Scopes{pd.Wall(), pd.Grouped(…), Reaches}`), not
+  the tenant's second axis, so every generated read and stream honours
+  it:
+
+  | path | held by |
+  |---|---|
+  | `SourceService` `Get`, `List`, `Watch` | the scope: a source named, or of a site named; another is `NOT_FOUND`, as a row outside the wall |
+  | `SetService` `Get`, `List`, `Watch` | the scope: a set of a site named, or with a source named among its members |
+  | `LaminaService` `Get`, `List`, `Watch`; `AttemptService` `Get`, `List` | the scope, by the source each names (an attempt by its lamina's), or its site |
+  | `CameraBindingService` | refused to such a key at the door, though it names a source: the scope covers a binding by its source too, but nothing is offered to a narrowed key without a test of its path |
+  | `SetService/Live`, `SourceService/Live` | the sources are read through the scope, so a view token is signed for a source the list reaches and for no other; the relay trusts the token's `source` |
+  | `LaminaService/Timeline` | the sources through the scope; the laminae, read raw, are cut to those sources in the query and again per row, and read tokens are signed for theirs alone; the nodes trust the token |
+  | `LaminaService/Export` | the source through the scope, so a ticket is signed for a source the list reaches alone, and the download, which trusts its ticket, needs nothing more |
+  | a `Watch` | a row the list does not reach is never sent; one that leaves it -- the list changed -- is said once, at its next write, as gone (an item with no value), as a row that leaves the caller's sight is, and then not again |
+
+  **A key that carries a list calls only what the list can hold**: the
+  methods below, and is refused every other at `BeginKey` and at the door
+  (`PERMISSION_DENIED`, *this key carries a list of cameras*), whatever
+  its methods say -- `HolderService`'s own keys and `ReachService`
+  included. A key said to reach two cameras that could erase a third
+  source, read a producer's inventory or change a policy would not be
+  narrowed: the scope confines what it can be shown to confine, and
+  nothing else is let through on its word.
+
+  | service | methods |
+  |---|---|
+  | `SourceService` | `Get`, `List`, `Watch`, `Live` |
+  | `SetService` | `Get`, `List`, `Watch`, `Live` |
+  | `LaminaService` | `Get`, `List`, `Watch`, `Timeline`, `Export` |
+  | `AttemptService` | `Get`, `List` |
+
+  A method joins this table only with a test of its path.
+
+  The list is read at the call, by its identifier, **never per person**,
+  and remembered no longer than what roster said of the key is
+  (`auth.operators.ttl`, 30 s); writing it here forgets it at once in the
+  process that wrote it, so a list changed is what its keys reach from
+  their next call, and within `auth.operators.ttl` at another control
+  plane. It must be the key's person's at the time of the call: a list
+  **erased**, or another's, leaves the key reaching nothing -- a list is
+  empty, and a call that names a source is `FAILED_PRECONDITION`, *this
+  key's list of cameras is gone* -- and nothing else of the key changes;
+  its person ends it, or makes another with a list. Sessions, hosts, keys
+  without a list and an app's delegated viewing
+  ([§33.8](#338-viewing-on-a-persons-behalf)) are as they were.
 - **roster runs in the control plane's process or elsewhere.** With nothing
   configured, `shale serve all` and `shale serve control` run roster inside
   the process on a database of its own, reachable from that process only,
@@ -142,15 +391,21 @@ holds a credential.
   signs its people in through its own roster tenant has no second tenant to
   put operators in, and should not need one: roster already says who may do
   what, as **roles** naming methods, bound to a person or to a group they
-  are in. With `auth.operators` set (§36.1) -- the tenant whose people
+  are in. What somebody may do at Shale is a **role of Shale's** at roster
+  (`Role.app` is the holder Shale is answered as in the tenant), bound to
+  the person or to a group of Shale's: roster's gate reads roster's roles
+  alone, a role of roster's names roster's methods and nothing of
+  Shale's, and a role of an app's is held in no team. With `auth.operators` set (§36.1) -- the tenant whose people
   operate the cluster, which is one this deployment serves -- a person may
   call a method **if and only if a pattern roster grants them across their
   tenant covers it on its own**: Shale asks roster's data plane
-  (`HolderService.Reaches`) and reads `everywhere`, not `methods`, since
+  (`HolderService.Reaches`, asked as Shale and so answered of Shale's
+  roles alone) and reads `everywhere`, not `methods`, since
   `methods` is roster's gate's union, which roster's own wall narrows for
   a grant bound at one of its sites or held in a team, and Shale has no
-  such narrowing to apply. A role naming `/shale.*/*` is all of Shale; one
-  naming `/shale.SourceService/*` is the cameras and nothing else. Shale
+  such narrowing to apply. A role of Shale's naming `/shale.*/*` is all of
+  Shale; one naming `/shale.SourceService/*` is the cameras and nothing
+  else. Shale
   keeps the answer for `auth.operators.ttl` (30 s), and **fails closed**:
   while roster cannot be asked, nobody changes anything, the call is
   refused as `UNAVAILABLE` with the reason, the log says why, and the
@@ -185,46 +440,226 @@ holds a credential.
   hold. `auth.operators.team` is refused at start with what to do instead.
 
   The same setting changes the **tenant API** for people. Every person of
-  a tenant reads what the console's pages read -- sets, sources and their
-  live video, laminae and their timeline (playback and export), attempts,
-  sites, producers and readers, and the `Watch` that keeps each current --
-  and anything else (adopting a producer, a set, a source, a retention
-  date, a site, a person; people, site membership, the trail, passwords)
-  only as far as roster grants them. With `auth.operators.reads: granted`
-  the reads are as far as roster grants them too, so a person granted
-  nothing reads nothing; that is how people who should see cameras only
-  through an app beside Shale are kept to it
+  a tenant calls **the basics** -- the reads and views about cameras and
+  sites: `Get`, `List` and `Watch` of `SetService`, `SourceService`,
+  `LaminaService` and `SiteService`, `Live` of sets and sources, `Timeline`
+  and `Export` of laminae, `Get` and `List` of `AttemptService`, eighteen
+  methods (`BasicMethods`, `server/core/gatepolicy.go`: what a key that
+  carries a list of cameras may call, and the sites) -- and anything else
+  only as far as roster grants them: adopting a producer, a set, a source,
+  a retention date, a site, a person; people, site membership, the trail,
+  passwords; and **the hosts' reads**, `Get`, `List` and `Watch` of
+  `ProducerService` and `ReaderService`, which the console's *Hosts* page
+  and the producers' state on *Cameras* read. Those are not the basics: a
+  producer's and a reader's rows show the machine's hardware identity, its
+  hostname, the address it joined from, its certificate or request,
+  version and status, and a reader's are not narrowed by site at all, so
+  they are an operator's to hand out, a role of Shale's naming them as any
+  other call is. With `auth.operators.reads: granted` the basics are as far
+  as roster grants them too, so a person granted nothing reads nothing;
+  that is how people who should see cameras only through an app beside
+  Shale are kept to it
   ([§33.8](#338-viewing-on-a-persons-behalf); with
   `auth.delegation.persons: tenant` an app may view for any of them, and
-  the grant decides the console alone). Hosts are unchanged. Without
+  the grant decides the console alone). Hosts themselves -- a producer's,
+  a reader's calls -- are unchanged. Without
   `auth.operators` the rule is the one before it, and it is what an
   embedded roster, `--dev` and the tests run by default: every person
-  administers their own tenant, and only one who sees every site issues a
-  password.
+  administers their own tenant, except where an act hands somebody a
+  secret. Only a person who sees every site issues a password. **Nobody
+  recovers a camera's credential** (`CameraCredentialService.Resolve` as a
+  person), since its answer is the camera's administrator, management or
+  streaming password in plaintext. That is an operator's act, and here
+  nobody is named one. This holds for a site's member, a person who sees
+  every site and the tenant's first person alike. They are refused with
+  the reason, and a deployment that needs recovery names operators and
+  grants the method
+  ([camera credentials](camera-credentials.md#prepare-import-and-recover)).
+  A camera worker and a producer still receive the credential their job or
+  source pins. A new RPC whose answer hands a person a secret goes beside
+  these two in `TenantPolicy.May`.
 
-  **Sites, where roster says.** Reading is tenant-wide by default: a
-  person's row is made with `all_sites` on (not only the tenant's first
-  person's), so a new person reads every site. An administrator narrows
-  somebody the way it is done anywhere else -- `all_sites` off and
-  `SiteMember` rows for the sites they may see -- and the wall then narrows
-  their reads to those sites; it never widens what they may call. A person
-  roster grants all of Shale sees every site whatever their own row says.
+  **Sites, where roster says.** Whoever roster grants all of Shale sees
+  every site, and nobody else does, whatever their row's `all_sites` says:
+  it is not read here, and a person's row is made without it, the tenant's
+  first person's too. Everybody else sees the sites a site's kind and its
+  members give them (*Sites*, above), and the wall narrows their reads to
+  those; it never widens what they may call. Before this, every person's
+  row was made with `all_sites` on and read: such a person, not granted all
+  of Shale, now sees what the kinds give them, and with no site said
+  `EVERYBODY` or `COMPANY` and no membership, no camera
+  ([§32.3](09-operations.md#323-upgrading-to-sites-that-say-who-sees-them)).
 
-  With an external roster, the holder Shale is answered as in a tenant --
-  the one the tenant nominated for a deployment key, or the one a tenant
-  key hangs on -- needs a role at roster allowing
-  `/roster.HolderService/Get`, `/roster.HolderService/Reaches` and
-  `/roster.TenantService/Get` (and `/roster.MeService/Get` for a tenant
-  key, which is how Shale learns the key's tenant), plus
-  `/roster.VouchService/Verify` where people still sign in with a
-  password, and `/payday.TokenService/Introspect` where apps view on
-  people's behalf ([§33.8](#338-viewing-on-a-persons-behalf)). A
-  deployment key itself holds `/roster.NominationService/List` -- and
-  `/roster.SyncService/Watch` where apps view on people's behalf -- and
-  nothing else: `roster control key add --allow
-  /roster.NominationService/List shale`, then `roster app install
-  --tenant <tenant> --role … shale` for each tenant. The embedded roster's
-  `shale` holder is given what it needs itself.
+  **Everybody holds the basics, at roster too.** A token is made at roster,
+  and roster mints a key only for methods its person holds at Shale, so
+  what the gate lets everybody call is written down at roster as well:
+  where `auth.operators` is set and its reads are everybody's, Shale makes,
+  as its own holder in each tenant it serves,
+
+  - **`shale-basics`**, a role of Shale's (`Role.app`) naming exactly the
+    eighteen, and
+  - **`shale-people`**, a group of Shale's (`Group.app`),
+  - with the role **bound to the group**, in no site.
+
+  Each says in its `desc` that Shale made it. **Shale makes them once and
+  then leaves them to whoever operates the deployment**, as the roles an
+  app ships are the tenant's once written (roster's `docs/apps.md`, *The
+  roles an app ships*). They are looked at **at start**, in every tenant
+  served, and **when a tenant is first served** after it: each read, and
+  made if absent -- the role with the build's list -- unless Shale made them
+  there before. Once Shale has made them in a tenant it says so on its own
+  row of the tenant, the label `shale.basics`, and while that is there it
+  makes none of the three again: one that is absent was removed by an
+  operator. (roster cannot tell it: a role, a group or a binding erased is
+  read by nobody after, its alias is free for an `Add` again, and an erased
+  binding may be made again, so one removed and one never made answer
+  alike.) A second process doing the same at once is no error. A role or a
+  group of either name that is not Shale's is left as it is, and said.
+
+  **The role's methods are not written once it is there.** An operator
+  changes them at roster, with `roster role widen` and `roster role
+  narrow` -- exports not for everybody here, say:
+
+  ```sh
+  roster --as <operator> role narrow @acme/shale-basics '{"methods":["/shale.LaminaService/Export"]}'
+  ```
+
+  Where they differ from the build's list Shale says so once at start, in
+  one line that names what the role has that the list has not and what
+  the list has that the role has not, with the commands that would bring
+  it to the list, and changes nothing:
+
+  ```text
+  WARN basics: shale-basics at roster differs from this build's list of the basics, and Shale leaves it as it is; to bring it to the list, roster's operator runs: roster role widen @acme/shale-basics '{"methods":["/shale.LaminaService/Export"]}' tenant=acme not_in_the_list="" not_in_the_role=/shale.LaminaService/Export
+  ```
+
+  Equal, nothing is said. An upgrade that brings a method to the basics is
+  said the same way, and is the operator's to widen. What Shale made and an
+  operator removed is said once at start too (*… was removed at roster;
+  Shale made it once and does not make it again*). Taking the label off
+  Shale's row of the tenant (`TenantService` on the cluster API) makes
+  Shale make what is absent at its next start.
+
+  **Each person is put in `shale-people`** when a process first sees them,
+  on every road -- a session's call, a sign-in by password or through the
+  issuer, the CLI's token, a key's first arrival, a delegation's `Start`,
+  the plain header of development mode -- with
+  `GroupMembershipService/Add` as Shale, and remembered as put in for
+  **ten minutes**; after them the next call asks again, and puts back
+  somebody taken out. roster answers a second add of the same person
+  `ALREADY_EXISTS` (its unique index on a place counts the places not
+  erased, so somebody whose place was erased is put in again), and that is
+  the ordinary answer and no error. It is never in the way of the call
+  that brought them: bounded by two seconds, keeping the tenant's group
+  included; a failure logged once and remembered for 30 s, then tried
+  again; the call goes on with whatever the person holds. A roster that
+  refuses -- Shale installed without `--serves`, which is what binds it
+  roster's verbs for its own roles and groups -- is one line in the log
+  saying so, said again every ten minutes, and until then a token offers
+  only the roles an operator binds by hand. Nothing else changes.
+
+  **Nobody is left out by Shale.** There is no exclusion: somebody taken out
+  of `shale-people` at roster is put back when next seen. roster says why
+  there is none (`docs/apps.md`, *Reading an app's users*): *taking somebody
+  out of Loft is ending their place in its group, or their binding: there
+  is no exclusion and no denial, and nothing for a reader to subtract* --
+  and *an app that enrols people itself is the one that remembers whom it
+  took out*, which Shale does not: somebody who should not use Shale is
+  suspended at roster, or the deployment says `auth.operators.reads:
+  granted`. **Taking the basics away from the group**, without changing
+  `reads`, is removing the binding of `shale-basics` to `shale-people` at
+  roster, which Shale does not make again: people are still put in the
+  group, which then hands them nothing there, so a token offers them only
+  what roles are bound by hand, while the gate still lets them call the
+  basics with no role. **Taking them away from everybody** is `reads:
+  granted` as well. With `granted` Shale writes none of it and puts nobody
+  anywhere, since a group that hands the reads to everybody would undo the
+  operator's word; what an earlier `everybody` left is left, since an
+  operator may have come to rely on it, and said once at start, as
+  roster's to remove. Without `auth.operators` nothing of it runs: every
+  person administers their tenant, and roles of Shale's decide nothing.
+
+  **With the embedded roster** Shale installs itself in each tenant as an
+  app, as `roster app install` does (roster's `cli.InstallApp`): its holder
+  `shale`, `shale-app`, a role of roster's naming what Shale asks roster,
+  and `shale-everything`, a role of Shale's naming `/shale.*/*`, both bound
+  to it. `shale init` binds the first operator `shale-operator`, a role of
+  Shale's naming `/shale.*/*`. Where `auth.operators` is set and its reads
+  are everybody's, `shale-basics` and `shale-people` are made in every
+  tenant as above, through the same calls as Shale's holder there, which
+  `install` bound `app-administrator` for itself.
+
+  **With a roster elsewhere** Shale writes no role but its own two above:
+  roster's operator installs it, at the box, once per tenant, and the
+  tenant gives its people Shale's other roles. Writing the basics asks
+  nothing new of the installation: `--serves '/shale.*/*'` binds Shale's
+  holder `app-administrator` for itself, whose `ForAnApp` names
+  `RoleService` `Get` and `Add`, `GroupService` `Get`
+  and `Add`, `BindingService` `List` and `Add`, and
+  `GroupMembershipService/Add`, each held to Shale's own rows; and
+  `shale-everything` is what lets it hand the basics out at Shale. The
+  key's `--allow` does not grow:
+
+  ```sh
+  roster --as <operator> control key add --allow /roster.NominationService/List shale
+  roster --as <operator> app install --tenant acme \
+    --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List \
+    --serves '/shale.*/*' --administer admin shale
+  roster --as <operator> role add @acme/shale-operator \
+    '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}, "methods": ["/shale.*/*"]}'
+  roster --as <operator> binding add \
+    '{"role": {"slug": {"alias": "shale-operator", "tenant": {"alias": "acme"}}}, "holder": {"slug": {"alias": "olive", "tenant": {"alias": "acme"}}}}'
+  ```
+
+  The key holds, as itself, the list of the tenants that nominated it --
+  and `/roster.SyncService/Watch` where apps view on people's behalf
+  ([§33.8](#338-viewing-on-a-persons-behalf)), or where a person's keys
+  for Shale are to be forgotten the moment they stop being in good
+  standing rather than within `auth.operators.ttl` -- and nothing else; in each tenant it is answered as the
+  holder `install` made, which may call the methods `--allow` names
+  -- `/roster.VouchService/Verify` beside them where people sign in with a
+  password, and `/roster.MeService/Get` for a tenant key (`rt_`), which is
+  how Shale learns the key's tenant. The last two, `EmailService/List` and
+  `MailDomainService/List`, tell who is of the company; without them
+  nobody is, and a site said `COMPANY` is seen by the people it names. The
+  tenant also names its mail domains at roster, each by name with the
+  connection its people sign in through, as roster declares one
+  (roster's `docs/operating.md`, *Declaring the rows that are
+  configuration*):
+
+  ```yaml
+  resources:
+    - kind: MailDomain
+      tenant: acme
+      name: acme.example
+      routes: entra
+  ``` `--serves` writes `shale-everything`,
+  a role of Shale's, and `--administer` names the people of the tenant who
+  hold it -- all of Shale, so they administer it there, and operate the
+  cluster where theirs is the operators' tenant -- and who write Shale's
+  roles and bind them, as `role add` and `binding add` do above. An
+  operator is a role of Shale's naming `/shale.*/*`; somebody who looks
+  after the hosts where the basics are everybody's, one naming `Get`,
+  `List` and `Watch` of `ProducerService` and `ReaderService`; a viewer,
+  where `auth.operators.reads: granted`, one naming what the console reads --
+  `Get`, `List` and `Watch` of `SetService`, `SourceService`,
+  `LaminaService`, `SiteService`, `ProducerService` and `ReaderService`,
+  `Get` and `List` of `AttemptService`, `Live` of sets and sources, and
+  `Timeline` and `Export` of laminae (`PersonMay`, `server/core/gatepolicy.go`),
+  which is also what a key that *views and reads* names on the *Tokens*
+  page -- or, wider, `/shale.SetService/*`, `/shale.SourceService/*`,
+  `/shale.LaminaService/*` and `/shale.SiteService/*`. Each is bound to the
+  person, or to a group of Shale's and the person put in it, and is not
+  held through a team:
+
+  ```sh
+  roster --as <operator> group add @acme/shale-viewers '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}}'
+  roster --as <operator> binding add \
+    '{"role": {"slug": {"alias": "shale-viewer", "tenant": {"alias": "acme"}}}, "group": {"slug": {"alias": "shale-viewers", "tenant": {"alias": "acme"}}}}'
+  roster --as <operator> group-membership add \
+    '{"group": {"slug": {"alias": "shale-viewers", "tenant": {"alias": "acme"}}}, "holder": {"slug": {"alias": "vic", "tenant": {"alias": "acme"}}}}'
+  roster --as <operator> holder reaches @acme/vic '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}}'   # what Shale is answered
+  ```
 - **Storage Nodes and Relays know nothing about tenants or people.** On
   their data planes they trust one thing: a valid CP signature on each
   request or stream. On its control API a node trusts one peer: the Control
@@ -447,9 +882,21 @@ the CP can verify.
 `shale reader erase`). The CP resolves every mTLS peer to its row and compares
 the certificate serial the row records, so an erased host, or a host whose
 certificate was replaced, is refused on its next call without a revocation
-list. `shale node erase` is refused while sinks are attached to the node,
-unless `--detach` is given, which leaves their laminae UNAVAILABLE until the
-sinks are adopted elsewhere ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)).
+list. None of the three asks anything first: the row gets its
+`date_erased`, and nothing else is written. An erased node leaves DNS, is
+sent no directives, and placement skips its sinks. The sinks keep their rows
+as they were, still the erased node's, so within `node_down_after` of its
+last heartbeat (30 s) every lamina on them reads UNAVAILABLE, as on a node
+that died; nothing is deleted or marked LOST, and the bytes stay on the
+disks. Erasing does not reach the machine: one left running still answers a
+read token issued before, until the token ends (`read_token_ttl`, an hour),
+so stopping it is what ends that. Erasing is not undone. The same machine
+joins again as a new node, with a new `node_id` (a join looks its hardware
+identity up among the rows that are not erased; the erased node's alias is
+free to take), and is adopted; the sinks it reports are then pending
+adoption, and are adopted onto it by the leader once the erased node has been
+silent for `sink_auto_adopt_after` (10 minutes), or at once with
+`shale sink adopt` ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)).
 
 A **Reader** host is the machine that runs a media server, or the backend of
 a viewer of its own. `shale serve reader` is an agent beside it that keeps
@@ -629,7 +1076,7 @@ Running one is [§36.4](13-configuration.md#364-running-a-reader).
 | From → To | Protocol | Authentication |
 |---|---|---|
 | Producer / Reader → tenant API | gRPC over mTLS | host certificate |
-| Person / CLI → tenant or cluster API | gRPC over TLS | payday session or API token |
+| Person / CLI → tenant or cluster API | gRPC over TLS | a session; on the tenant API also a person's key for Shale (`Bearer rt_…`, [§33.1](#331-trust-model)) |
 | Producer / Reader → Storage Node | HTTP/1.1, HTTP/2, or HTTP/3 over TLS | CP-signed access token |
 | Producer → Satellite | HTTP/1.1 or HTTP/2 over mTLS ([§35.9](12-api.md#359-satellite-upload-proxy)) | producer certificate, and the CP-signed put token issued to it |
 | Satellite → Storage Node | HTTP/1.1 or HTTP/2 over TLS | the producer's CP-signed put token, forwarded |
@@ -654,6 +1101,7 @@ Running one is [§36.4](13-configuration.md#364-running-a-reader).
 | A producer's key | negotiate and allocate for that producer's set, and write laminae into it up to the set's ceilings ([§12.6](04-write-path.md#126-upload-profile-negotiation)) | erase the producer; mTLS refuses it at once, tokens in flight expire within `allocation_ttl` |
 | A reader's key | read the laminae of its sites | erase the reader; effective at once for new tokens, within `read_token_ttl` for issued ones |
 | A person's session | anything that person may do, inside **their tenant only**; the wall holds; for up to 24 h, unless its person stops being in good standing at roster | sign the person out everywhere at roster, or suspend them: every session minted before it is refused within `auth.operators.ttl` (30 s) ([§33.1](#331-trust-model)); reset the password |
+| A person's key for Shale | what that person may do, of the methods the key names, inside **their tenant only**, on the tenant API alone, until the key ends; a key that carries a list of cameras, the reads and views of the cameras it names, of those its person sees, and nothing else | its person ends it on the console's *Tokens* page, or it is revoked at roster (the account page, or Shale's administrators there), or the person is suspended: refused within `auth.operators.ttl` (30 s), which *end* says, at once where Shale follows roster's sync stream; streams opened with it end with it ([§33.1](#331-trust-model), [§32](09-operations.md#32-cli--processes)) |
 | A node's key | act as that node: serve or drop its own sinks' data, report its own devices and sinks. A report about a sink or a device another live node holds changes nothing, its SMART and pressure included, and a sink's capacity is stored clamped to `max_sink_capacity` ([§27](09-operations.md#27-node--device--sink-health-and-quarantine)) | erase the node and adopt the machine again under a new key |
 | A hardware identity | request adoption as a known host | nothing until an operator adopts it; with `readopt: auto`, impersonate that host, which is why the default is `manual` |
 | A cluster operator's session | manage the cluster and read across tenants, **from wherever the cluster API's sign-in listener answers**: the API binds to localhost unless `cluster.addr` names an interface, until the cluster tenant (or, with `auth.operators`, the operators' tenant) is known it serves no person at all, and a deployment that exposes the sign-in listener for the console ([§40.4](17-console.md#404-serving-it)) exposes exactly that — a person with a password, behind the gate | sign the operator out everywhere at roster, or suspend them: refused within `auth.operators.ttl`; take their grant of all of Shale away, which ends it on the cluster API within the same; keep the listener where the operators are |
@@ -675,15 +1123,18 @@ person*), and Shale is the receiving app.
 ```text
 portal ─ authorize, audience = Shale's API ─▶ issuer          (the person's browser)
        ◀─ JWT {sub: person, aud: Shale's API, client_id: portal}   minutes old
-portal ─ DelegationService/Exchange {audience: @<tenant>/shale} ─▶ roster
+portal ─ DelegationService/Exchange {app: @<tenant>/shale} ─▶ roster
        ◀─ rd_…   (about the portal, issued to Shale, 15 min)
 portal ─ DelegationService.Start {access_token, live, recordings, sets,
-         sources, recordings_from/to}   authorization: Bearer rd_… ─▶ Shale
-       ◀─ handle, until date_ends
-portal ─ DelegationService.Live / Timeline {handle, …}
+         sources, date_recordings_from/to}   authorization: Bearer rd_… ─▶ Shale
+       ◀─ handle, until date_ended
+portal ─ DelegationService.Catalog {handle, set?, size, after}
          authorization: Bearer rd_… (fresh) ─▶ Shale
-       ◀─ view tokens and WHEP URLs / laminae and signed URLs,
-          for the person, naming the portal
+       ◀─ the sets the person sees, with their sites and cameras
+portal ─ DelegationService.Live / Timeline / Export {handle, …}
+         authorization: Bearer rd_… (fresh) ─▶ Shale
+       ◀─ view tokens and WHEP URLs / laminae and signed URLs /
+          a download URL, for the person, naming the portal
 browser ─ WHEP, Range ─▶ relay, nodes                          (unchanged)
 portal ─ DelegationService.Revoke {handle} ─▶ Shale            (its own sign-out)
 ```
@@ -699,27 +1150,71 @@ portal ─ DelegationService.Revoke {handle} ─▶ Shale            (its own si
   whole credential at Shale in the portal's hands.
 - **The handle** is Shale's session of "this app, acting for this person":
   a `Delegation` row, written as the person, and a secret only the portal's
-  server is told. It ends at `date_ends` -- at most `auth.delegation.max_ttl`,
+  server is told. It ends at `date_ended` -- at most `auth.delegation.max_ttl`,
   12 h, and renewing does not move it -- when the portal revokes it, or when
   roster says the person was signed out everywhere, suspended or erased.
-- **Every use asks again.** `Live` and `Timeline` take the handle and a
-  fresh exchange token for the same app, ask roster again what it grants the
-  app's holder and the person (kept `auth.operators.ttl`, 30 s), and serve
-  the person as the gate would -- their tenant, their sites -- narrowed to
-  the handle. Asking `Live` again before its tokens lapse is the renewal, and
-  an open WHEP session takes the fresh token in place
-  ([§39.4](16-relay.md#394-viewers)).
+- **Every use asks again.** `Live`, `Timeline`, `Export` and `Catalog`
+  take the handle and a fresh exchange token for the same app, ask roster
+  again what it grants the app's holder and the person (kept
+  `auth.operators.ttl`, 30 s), and serve the person as the gate would --
+  their tenant, their sites -- narrowed to the handle. Asking `Live` again
+  before its tokens lapse is the renewal, and an open WHEP session takes the
+  fresh token in place ([§39.4](16-relay.md#394-viewers)). Each use is said
+  on the row as its last (below), `Catalog`'s as `Timeline`'s, and none
+  moves `date_ended`.
+- **What the person may see, asked by the app.** `Catalog` answers the
+  sets the person sees now, each with its site and its cameras: what
+  `SetService/List` and `SourceService/List` would answer the person
+  themselves, read by the same servers in the person's frame -- their
+  sites, the wall, a site's kind and its members as they are within the
+  10 s an answer about them is kept -- and narrowed to the sets and
+  sources the handle names. A set is its id, alias, name, labels and site;
+  a site its id, alias, name and kind (`visibility`); a camera its id,
+  alias, name, ordinal, content type and labels, in the set's order. It
+  never answers anything of a host -- no producer, relay or satellite, no
+  address, no state of one (whether a set's producer is up is
+  `ProducerService`'s, a grant of its own,
+  [§33.1](#331-trust-model)) -- and it mints nothing. It is paged as
+  `SetService/List` is, by the same cursor, `size` and its most (20 and
+  100), in its order: oldest first, then by id; a set's cameras come with
+  it. With `set` (by id or alias) it answers that set or nothing, so the
+  app can ask *may this person see this set* without minting a view; a set
+  the person does not see and one there is not are the same empty answer,
+  never `NOT_FOUND`: the app cannot tell them apart, any more than the
+  person can.
 - **What the portal may do** is what a tenant binds to the app's holder at
-  roster: a role naming `/shale.DelegationService/Live`,
-  `/shale.DelegationService/Timeline`, or both. Live and recordings are
-  granted apart. Nothing the portal says widens it.
+  roster: a **role of Shale's** naming `/shale.DelegationService/Live`,
+  `/shale.DelegationService/Timeline`, `/shale.DelegationService/Catalog`,
+  or any of them, bound to the portal's holder -- Shale asks
+  `HolderService/Reaches` about that holder, which is answered of Shale's
+  roles. A role of roster's names none, and one of the portal's own is the
+  portal's. Live, recordings and the catalogue are granted apart; `Export`
+  goes with `Timeline`. Nothing the portal says widens it. A role made for
+  an app before `Catalog` was does not name it (unless it names
+  `/shale.DelegationService/*`), and the app is refused
+  `PERMISSION_DENIED` naming the method until roster's operator adds it:
+
+  ```sh
+  roster --as <operator> role widen @acme/<the app's role> '{"methods":["/shale.DelegationService/Catalog"]}'
+  ```
+
+  or makes a role of Shale's for it and binds it to the app's holder:
+
+  ```sh
+  roster --as <operator> role add @acme/portal-catalog \
+    '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}, "methods": ["/shale.DelegationService/Catalog"]}'
+  roster --as <operator> binding add \
+    '{"role": {"slug": {"alias": "portal-catalog", "tenant": {"alias": "acme"}}}, "holder": {"slug": {"alias": "portal", "tenant": {"alias": "acme"}}}}'
+  ```
 - **What the person may do** is what they may read themselves: every
   person of the tenant, by default. With `auth.operators.reads: granted`,
   reads are as far as roster grants them like any other call, and a role
   naming the delegated methods (`/shale.DelegationService/*`) is as good as
-  one naming the reads -- which is how somebody views through a portal and
+  one naming the reads -- `Catalog` stands for two reads, `SetService/List` and
+  `SourceService/List`, and a person granted neither `Catalog` nor both
+  is refused it -- which is how somebody views through a portal and
   reads nothing here with a session of their own, since `DelegationService`
-  serves no session and no certificate: on the tenant API its four entries
+  serves no session and no certificate: on the tenant API its six entries
   take an app's exchange token alone and its generated verbs are refused to
   everybody, and the cluster API does not serve it at all.
   With `auth.delegation.persons: tenant`, any person of the tenant in good

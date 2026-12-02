@@ -154,6 +154,14 @@ continues as the same `node_id` with the same sinks
 6. laminae are readable again; no lamina rows change
 ```
 
+**The host is gone for good**: `shale node erase` says so, and is not undone
+([§33.4](10-security.md#334-joining-and-adoption), *Erasing a host*). Its
+sinks' laminae are UNAVAILABLE from then until the sinks are adopted, not
+LOST, exactly as when A is down above. They cannot be moved first: an
+adoption is refused while the sink's node still heartbeats ("erase or stop
+that node first"), so erasing or stopping A is the first step, and B adopts
+the sinks after it.
+
 A sink its node stops reporting, the disk pulled or the directory gone, is
 pending adoption from that heartbeat on: placement skips it, and the CP
 stops handing out tokens for it, so producers are not sent to a node that
@@ -371,6 +379,74 @@ The binary is also the CLI. payday generates `get`, `ls`, `watch`, `add`,
 are named by ID or slug ([§35.1](12-api.md#351-conventions)). The CLI signs
 in as a person (`shale login`) and keeps a session.
 
+A script calls the tenant API with a person's key for Shale instead
+([§33.1](10-security.md#331-trust-model)): made by its person on the
+console's *Tokens* page, or minted at roster for the app Shale with the
+methods the script calls -- on roster's account page, or `roster me
+issue-key --app shale` -- and handed to the CLI as `client.token`,
+in the file or as `SHALE_CLIENT_TOKEN`, which is sent as `Authorization:
+Bearer` on every call. There is no `--token` flag: a flag is in the shell's
+history and the process list, and the variable is not. The cluster API does
+not take a key.
+
+```bash
+export SHALE_CLIENT_TOKEN=rt_…             # from a secret store, not the command line
+shale --addr https://shale.example:7400 source ls
+shale --addr https://shale.example:7400 lamina timeline '{"source":{"id":"<source>"},"dateFrom":"<t>","dateTo":"<t>"}'
+```
+
+A key is held to its own methods and to what its person may do, both: a
+method it does not name is `PERMISSION_DENIED`, *this credential is not for
+that*; a key ended at roster, of somebody suspended there, or for another
+app is `UNAUTHENTICATED`, within `auth.operators.ttl` (30 s) of being
+ended. A `watch` opened with a key is cut at the key's end, and within the
+same 30 s of the key being ended at roster; a key that watches names the
+entity's `Get` beside its `Watch` (`/shale.SetService/Watch` and
+`/shale.SetService/Get`), since each row a stream sends is read as a `Get`.
+
+**A key that leaked** is ended by its person on the *Tokens* page
+(`HolderService/EndKey`), or at roster: on the account page's *revoke*, or
+by the tenant's administrators and Shale's (an operator of roster's who
+holds `app-administrator` for Shale ends anybody's key for Shale there,
+`ApiKeyService/Erase`); suspending the person ends every key of theirs.
+It lives on **for `auth.operators.ttl`** (30 s) at most after that: a call
+made with it is served while what roster said of it is believed, and a
+`watch` opened with it is cut when it runs out, since a key with a stream
+open is asked about again then; where Shale follows roster's sync stream, a
+suspension lands at once. What it signed before it was ended -- a view
+token, a read token, an export ticket -- runs out on its own clock, minutes
+at most ([§33.7](10-security.md#337-what-a-compromise-costs)). The
+trail at roster says who ended it; Shale's says nothing of a key, since
+none of its rows changed.
+
+**A script's token narrowed to some cameras** carries one of its person's
+lists of cameras, a `reach` ([§33.1](10-security.md#331-trust-model), *A
+key narrowed to some cameras*). The person makes the list -- sites and
+cameras they see -- and the token with it on the *Tokens* page, *which
+cameras*: *a list of cameras*; or makes the list with `shale reach add`
+signed in, and asks for the key with its identifier as the scope
+(`HolderService/BeginKey`'s `scope`). Such a token may call only the reads
+and views of cameras -- `source`, `set`, `lamina` and `attempt` reads and
+watches, `live`, `timeline` and `export` -- and
+answers only what the list reaches of what its person sees; anything else
+is `PERMISSION_DENIED`, *this key carries a list of cameras*, whatever the
+token was minted with.
+
+```bash
+shale reach add '{"name":"gate cameras","cameras":{"sites":["<site>"],"sources":["<source>"]}}'
+shale reach ls
+shale reach patch <reach> '{"cameras":{"sources":["<source>"]},"date_updated_force":true}'
+shale reach erase <reach>
+```
+
+**Changing its list** changes what every token that carries it reaches,
+from its next call (within `auth.operators.ttl` where several control
+planes serve the tenant); the token itself is not made again. **Erasing
+the list** leaves its tokens reaching nothing: a list answers empty, and a
+call that names a camera is `FAILED_PRECONDITION`, *this key's list of
+cameras is gone*. **Ending the token** is as for any key, above; its list
+stays, for other tokens to carry.
+
 ```bash
 # processes (§34.1)
 shale init [--tenant t] [--admin a] [--operator o]   # CA, signing key, first tenant, first operator and admin
@@ -378,7 +454,7 @@ shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session
 shale holder issue-password <holder>       # a fresh password, shown once; roster in this process only
-shale identity migrate                     # once, after upgrading a deployment that predates roster (§33.1)
+shale identity migrate                     # once, after upgrading a deployment that predates roster (§33.1); another roster: §32.1
 
 # Every entity has the generated verbs the schema declares: get|ls|watch|add|
 # patch|erase. Flags come before arguments. A custom verb takes a REF where
@@ -423,14 +499,537 @@ shale index rebuild [<sink>]
 shale set add|ls|get|patch|erase|watch   # patch: retention, placement, max_bitrate_total
 shale set negotiate|allocate|live <set>
 shale source add|ls|get|patch|erase|live
-shale site add|ls|erase
-shale site-member add|ls|erase           # which people and readers may see which site
+shale reach add|ls|get|patch|erase        # a person's own lists of cameras, which a token may carry (§33.1)
+shale site add|ls|get|patch|erase       # visibility: who sees it, its members, the company's people or everybody (§33.1)
+shale site-member add|ls|erase           # which people and readers a site names
 shale holder add|ls|patch|erase          # people: `add` makes them at roster first (§33.1)
 shale lamina get|ls|watch
 shale lamina reschedule <lamina> --expired <t> --deleted <t> --reason <text>
 shale lamina reschedule --set <set>|--source <source> --from <t> --to <t> --expired <t> --reason <text>
 shale lamina reschedule ... --delete-now --reason <text>   # both dates to now (§20.3)
                                          # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h)
-shale lamina timeline '{"set":{"id":"<set>"},"from":"<t>","to":"<t>","size":n,"after":"<cursor>"}'
+shale lamina timeline '{"set":{"id":"<set>"},"dateFrom":"<t>","dateTo":"<t>","size":n,"after":"<cursor>"}'
 shale live [--for d] <set>               # a WebRTC viewer per source, for a look (§39.4)
 ```
+
+### 32.1 Moving to another roster
+
+Shale keeps a tenant and a person by roster's identifier: `Tenant.id` is
+roster's tenant, `Holder.id` roster's holder and the `sub` of every token,
+and every row of a tenant hangs off its identifier
+([§33.1](10-security.md#331-trust-model)). Pointing a deployment at
+another roster -- a new instance, or one whose database was made again --
+keeps all of it only where that roster names the same tenant and the same
+people by the same identifiers. Both are written by roster's operator,
+before anybody signs in:
+
+```sh
+shale tenant ls                                  # each tenant's id, as this deployment has it (cluster API)
+roster --as <operator> tenant add @acme '{"id": "<that id>"}'
+shale holder ls                                  # each person's id, in their tenant
+roster --as <operator> holder add @acme/bob '{"id": "<that id>"}'
+```
+
+and then Shale is installed in the tenant as on any roster
+([§33.1](10-security.md#331-trust-model)).
+
+- **The tenant, by its identifier.** A sign-in for a tenant this
+  deployment has under another identifier than roster gives it is refused,
+  saying so and what to do, and logged once, at ERROR, with both
+  identifiers; nothing is made, and nothing is moved onto the new one. The
+  browser's and the command line's sign-in pages say it; the password form
+  answers 401, as it answers any sign-in that failed, and the reason is in
+  the log. roster's declared rows (the file
+  `roster serve` applies) cannot say a tenant's identifier, so a tenant
+  declared there is made with a new one unless it was added as above first.
+- **People, by theirs.** A person made with their old identifier is who
+  they were: their sites (`all_sites`, their site memberships) and the
+  delegations apps started for them are theirs. A person roster names by
+  another identifier than the row of their alias has is refused at sign-in
+  the same way, saying so and what to do, and logged once, at ERROR, with
+  both identifiers: roster's operator makes them again with the identifier
+  `shale holder ls` prints, or an administrator erases the row here
+  (`shale holder erase`). Erased, the person arrives as a new holder at
+  their next sign-in, and what was the old row's is not theirs: their site
+  memberships, an `all_sites` an administrator gave them, and a delegation
+  an app started for them. An administrator gives it again -- every site
+  with `shale holder patch` and `all_sites`, some with `shale site-member
+  add` -- where the new row does not have it already: a new person sees
+  the sites a site's kind gives everybody, and nothing else until given
+  it; with `auth.operators`, `all_sites` is not read, and every site is
+  whom roster grants all of Shale. What they may
+  do at Shale is what roster grants the new holder
+  ([§33.1](10-security.md#331-trust-model)).
+- `shale identity migrate` writes a deployment's tenants and people into
+  the roster in this process with their identifiers; it does not reach a
+  roster elsewhere.
+
+### 32.2 Upgrading past roster's v0.2.0 freeze, with roster in this process
+
+roster keeps nothing for an earlier roster until it is released, and the
+roster this build links reads no database an earlier one made. A
+deployment whose roster runs in the control plane's process (no
+`auth.roster.addr`) cannot carry its `roster.db` across: this build
+refuses to start on it, with roster's own words about its columns and
+then Shale's, naming this section. Shale's own database is read as it
+was. What it takes:
+
+```sh
+mv /var/lib/shale/control/roster.db /var/lib/shale/control/roster.db.before   # and its -wal and -shm
+shale identity migrate      # every tenant and person of Shale's, under their identifiers; a password each, printed once
+shale serve …
+```
+
+`identity migrate` makes again, from Shale's own rows, each tenant (its
+identifier, alias and name) and each person (identifier, alias, name),
+binds whoever sees every site to the role that administers the tenant at
+roster, and issues every person a new password. Nothing else of the old
+file comes across:
+
+- **the passwords**: every person signs in with the one printed;
+- **what roster bound** besides that one role: the operators' role
+  (`auth.operators`) and any role or binding a tenant administrator wrote
+  there, which are written again;
+- **people roster had and Shale had not met** (nobody who never signed in
+  has a row here), who are made again at roster;
+- whatever else that roster kept of anybody: addresses, second factors,
+  keys, and its own trail and access record.
+
+Shale's holder in each tenant, its role and the binding are written again
+on their own the first time Shale asks roster anything there. Where
+`auth.roster.db` names a database of its own, it is that database which is
+moved aside or emptied.
+
+### 32.3 Upgrading to sites that say who sees them
+
+A site now says who sees it: its members, the company's people, or
+everybody signed in ([§7](02-data-model.md#7-source-set-zone-epoch)). The
+database gains the column on its own when the control plane starts, and
+every site that exists reads as `MEMBERS`, so the kinds show nobody more
+than before.
+
+**One thing changes what somebody sees, where `auth.operators` is set.**
+Until now every person's row was made with `all_sites` on there, and it
+was read, so everybody saw every site and every camera in no site. A
+person's `all_sites` is not read there any more, and a row is no longer
+made with it: who sees every site is whoever roster grants all of Shale.
+**A person who is not granted all of Shale stops seeing every site** and
+sees the sites the kinds and memberships give them -- with no site said
+`EVERYBODY` or `COMPANY` and no membership, no camera at all -- and a set
+in no site is seen by whoever is granted all of Shale alone
+([§33.1](10-security.md#331-trust-model)). No row is rewritten. Without
+`auth.operators` nothing changes: `all_sites` is read as before.
+
+What to do, so that nobody loses a camera they should keep:
+
+- **Grant all of Shale** (`/shale.*/*`) at roster, before the upgrade, to
+  whoever should go on seeing every site and every camera in no site.
+- **Add the people a `MEMBERS` site names**, before or after: a
+  membership counts whatever the site's kind.
+- **Say each site's kind** once the upgrade is in: `EVERYBODY` for one
+  everybody signed in should see, `COMPANY` for the company's people, and
+  `MEMBERS`, which every site starts as, for one only the people it names
+  see (who is of the company: [§7](02-data-model.md#7-source-set-zone-epoch)).
+- **For `COMPANY`, at a roster elsewhere**, roster's operator adds
+  `/roster.EmailService/List` and `/roster.MailDomainService/List` to what
+  Shale may call in the tenant (`roster app install --allow`, beside the
+  methods named there already, [§33.1](10-security.md#331-trust-model)),
+  and the tenant names its mail domains at roster (a `MailDomain`, by
+  name, with the connection it routes to). Until both are so, nobody is of
+  the company, a `COMPANY` site is seen by the people it names, and the
+  log says which methods are missing. Where roster runs inside Shale,
+  everybody of the tenant is of the company and nothing is added.
+- **Cameras in no site** are not shown to anybody else by any kind. A
+  deployment that added its cameras before it used sites has every set in
+  no site, so after the upgrade: **make the sites** (`site add`), **say
+  each one's kind**, add the people a `MEMBERS` one names, and **place the
+  sets** in them (`set place`, [§32.4](#324-placing-a-set-in-a-site)),
+  each with everything it ever recorded. A set whose cameras Shale manages
+  moves with its camera network; a producer built before #353 is
+  restarted after it, one built from it on goes on
+  ([§32.4](#324-placing-a-set-in-a-site)).
+
+```sh
+shale set ls                     # a set with no site is seen by whoever is granted all of Shale alone
+shale site add '{"tenant":{"alias":"acme"},"alias":"hall","visibility":"SITE_VISIBILITY_EVERYBODY"}'
+shale site-member add '{"tenant":{"alias":"acme"},"site":{"id":"<site>"},"holder":{"id":"<person>"}}'
+shale site patch <site> '{"visibility":"SITE_VISIBILITY_EVERYBODY","date_updated_force":true}'
+shale set place --dry-run @acme/yard @acme/hall   # what would move
+shale set place @acme/yard @acme/hall
+```
+
+**Everybody holds the basics, at roster too, where `auth.operators` is
+set and its reads are everybody's** (the default,
+[§33.1](10-security.md#331-trust-model)). Two things change on the
+upgrade:
+
+- **Somebody who read hosts with no role no longer does.** What every
+  person calls with no role is now the basics -- the reads and views of
+  cameras and sites -- and the hosts' reads are not among them:
+  `Get`, `List` and `Watch` of `ProducerService` and `ReaderService`,
+  which the console's *Hosts* page reads, and *Cameras* for whether a
+  set's producer is up. They are refused `PERMISSION_DENIED`, and the two
+  pages say what it takes. Give whoever looks after the hosts a role of
+  Shale's naming them, bound to them or to a group of Shale's they are in:
+
+  ```sh
+  roster --as <operator> role add @acme/shale-hosts \
+    '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}, "methods": ["/shale.ProducerService/Get", "/shale.ProducerService/List", "/shale.ProducerService/Watch", "/shale.ReaderService/Get", "/shale.ReaderService/List", "/shale.ReaderService/Watch"]}'
+  roster --as <operator> binding add \
+    '{"role": {"slug": {"alias": "shale-hosts", "tenant": {"alias": "acme"}}}, "holder": {"slug": {"alias": "olive", "tenant": {"alias": "acme"}}}}'
+  ```
+
+  Whoever is granted all of Shale reads them as before. A producer's and a
+  reader's own calls are unchanged.
+- **Shale writes at roster**, as its own holder, in each tenant it serves:
+  the role `shale-basics` (Shale's, naming the eighteen methods of the
+  basics), the group `shale-people` (Shale's), the role bound to the
+  group in no site -- each made once, at start or when a tenant is first
+  served, and remembered on Shale's row of the tenant (`shale.basics`) --
+  and a place in `shale-people` for each person it sees, from their next
+  call. Each says in its `desc` that Shale made it. Nothing is asked of
+  roster's operator: it is what `roster app install --serves '/shale.*/*'`
+  lets an app write already. A roster that refuses (Shale installed
+  without `--serves`) is one line in the log, and a token then offers only
+  what roles an operator binds by hand.
+- **After that the three are the operator's.** Shale does not write the
+  role's methods again: `roster role widen` and `roster role narrow`
+  change them, and where they differ from the build's list Shale says so
+  once at start, naming the methods each way and the commands that would
+  bring the role to the list, and changes nothing. A later upgrade that
+  adds a method to the basics is said the same way and is the operator's
+  to widen. What an operator removes -- the role, the group, the binding --
+  is not made again, and said once at start. **Taking the basics away from
+  the group** without changing `reads` is removing the binding of
+  `shale-basics` to `shale-people` at roster (a token then offers only
+  roles bound by hand, and the gate still lets everybody call the basics);
+  **from everybody**, `auth.operators.reads: granted` as well, with which
+  Shale writes none of it, and says once at start what an earlier
+  `everybody` left there.
+
+```sh
+roster --as <operator> holder reaches @acme/vic '{"app": {"slug": {"alias": "shale", "tenant": {"alias": "acme"}}}}'   # the basics, once vic has called Shale
+```
+
+### 32.4 Placing a set in a site
+
+`shale set place <set> <site>` (`SetService/Place`) puts a set that exists
+into a site, or moves it from one to another, with every row that carries
+its site because of it: its sources, its laminae, their attempts, its
+producer ([§7](02-data-model.md#7-source-set-zone-epoch)). It prints where
+the set was and is, and how many rows of each kind moved; `--dry-run`
+counts them and moves nothing. Only whoever sees every site may (where
+roster says what people may change, whoever it grants all of Shale; else
+whoever's row has `all_sites`); for a set already in the site nothing is
+written; no site, another tenant's and an erased one are refused. A set
+whose cameras Shale manages moves with its camera network and everything
+of it, or not at all: what is refused, and why, is in
+[§7](02-data-model.md#7-source-set-zone-epoch), and `--dry-run` prints it.
+
+```text
+$ shale set place @acme/yard @acme/hall
+yard: in no site, now in hall
+moved 4 source(s), 2161 lamina(s), 2290 attempt(s), 1 producer(s)
+```
+
+**What it locks.** One transaction, five statements, the set's row first:
+
+| rows | statement | index |
+|---|---|---|
+| the set | `UPDATE set SET site_id, date_updated WHERE id = ? AND site_id` is what it was | the key |
+| its sources | `UPDATE source SET site_id WHERE set_id = ?` | `source_member` (`set_id`, `ordinal`) |
+| its laminae | `UPDATE lamina SET site_id WHERE set_id = ?` | `lamina_set_time` (`set_id`, `date_started`) |
+| their attempts | `UPDATE attempt SET site_id WHERE lamina_id IN (SELECT id FROM lamina WHERE set_id = ?)` | `attempt_lamina` (`lamina_id`, `date_created`), the laminae by `lamina_set_time` |
+| its producer | `UPDATE producer SET site_id, date_updated WHERE tenant_id = ? AND set_id = ?` | `producer_page` (`tenant_id`, …) for the tenant: `producer` has no index on `set_id`, so this reads the tenant's producers, one row per host |
+
+For a set whose cameras Shale manages, after the set's row and before the
+rest: its networks' rows held (`FOR UPDATE`), the plan read again under
+the hold, then one statement a kind, each `WHERE tenant_id = ? AND` the tie
+of [§7](02-data-model.md#7-source-set-zone-epoch), on each kind's
+`*_page` index for the tenant (these are rows per camera, not per
+recording): networks by id, devices by `network_id`, credentials by their
+device's network, credential versions by their credential's, assignments
+by id, bindings and jobs by `assignment_id`, policies by `network_id`,
+presets and the worker by id. Only `site_id` is written: no version
+moves, so no camera operation under way is refused for a row changed
+under it. The plan reads the tenant's camera jobs, to find the presets
+they name. Every camera operation on an assignment holds the set's row and
+then the network's (then, as it needs them, the assignment's, the device's
+and its Sources'), adding a device or a policy holds the network's, and
+a credential's store holds its device's: each waits for a placing, then
+reads the site it gave.
+
+A dry run is the same filters counted, a read that writes nothing. On
+PostgreSQL the move holds the set's row and every row it rewrites until it
+commits: an allocation, a source added, a producer adopted and a node's
+report for **that set** wait for it, then write the site the set is in;
+other sets go on. On SQLite every write of the control plane waits for
+it, as for any write (each transaction takes the database at its
+`BEGIN`).
+
+**How long it takes.** As long as rewriting that many rows: no index is
+on `site_id`, so none is rewritten, and the cost is the rows themselves.
+Measured on SQLite, on a small machine (4 CPUs), two attempts a lamina:
+
+| laminae | attempts | dry run | placing |
+|---|---|---|---|
+| 200,000 | 400,000 | 2 s | 8 s |
+| 1,000,000 | 2,000,000 | 28 s | 62 s |
+
+On PostgreSQL, seen at a deployment that was recording meanwhile: a set
+of 20,000 laminae and 41,000 attempts was placed in 43 seconds. That is
+slower a row than SQLite above, since the rewrite waits on that set's
+writers and writes every index of each row again. **A call that names no
+deadline is given `server.timeout`, thirty seconds unless the
+configuration says otherwise, and a placing that runs past it is undone**:
+`shale set place` names thirty minutes itself, and a program that calls
+`SetService/Place` names what it needs. A set that has recorded for months is
+millions of laminae. On SQLite that is every write of the control plane
+waiting a minute or more, and a write that waits longer than the busy
+timeout (a minute unless the DSN says `busy_timeout`) is refused
+`database is locked`: producers ask for their allocations again and hold
+what they record as their upload mode holds it
+([§12.2](04-write-path.md#122-resumable-part-uploads)), nodes push their
+events again. Place such a set when that is acceptable, with a longer
+`busy_timeout` for it, or run the control plane on PostgreSQL, where only
+that set's writes wait. On SQLite's default journal a dry run, a long
+read, holds other writes' commits for as long as it reads.
+
+**What is seen meanwhile.** Until it commits, nothing has moved: a viewer
+sees the set where it was, its producer goes on uploading what it has
+been allocated, and its next allocation waits. Once it commits, a person's
+sight follows within the ten seconds Shale keeps a person's sites; a
+producer's at once (its sites are read at each call). A key's list that
+named one of the set's sources still reaches it; one that named the site
+it left no longer does ([§7](02-data-model.md#7-source-set-zone-epoch)).
+The tokens of the relay and the nodes carry the source, not the site, and
+are unchanged. A producer's certificate names its row and nothing of a
+site, and its relay and satellite are kept while they are up; when one is
+assigned anew it is by the new site's selectors
+([§39.2](16-relay.md#392-assignment), [§41.2](18-satellite.md#412-assignment)).
+What a sink holds beside a lamina's bytes (its record,
+[§23.1](07-storage-node.md#231-self-describing-laminae)) says the site the
+set had when it was written: it is not rewritten, and a lamina rebuilt
+from it takes the set's site of the moment instead.
+**A set whose cameras Shale manages: its producer goes on, if it is new
+enough.** Shale delivers a camera's credential, and the producer's
+catalogue, in the site the assignment is in when it answers. A producer
+built from #353 on takes that site as it is delivered: what it checks is
+that a delivery is addressed to it (its tenant, its set, its own row and
+its cameras' network), and which site the set is in is the control
+plane's to say, so it goes on recording through the move with no restart.
+**A producer built before #353 is refused its cameras' next credential
+until it is restarted**: it read the site its set was in once, when it
+started, and refuses a delivery that names another. A credential is asked
+for each time a camera's capture connects, and a camera that has to
+connect again meanwhile does not record. The control plane cannot tell
+which build a producer is (its version is a commit, not an order), so
+restart a producer of an older build right after the move, or upgrade it
+first. Its certificate names its row and nothing of a site, and is
+unchanged. The camera worker's certificate names its row alone too; it
+reads its site and its assignments at each call and goes on without a
+restart.
+A credential's sealed payload is bound to its tenant, device, binding,
+credential, purpose and version, not to a site.
+
+The trail has one line, the set's, with who placed it and the site it was
+in and is in; the counts are in the answer and the log.
+
+
+### 32.5 Upgrading to times kept at the microsecond
+
+The control plane now writes and answers every time at the microsecond,
+in UTC: its own clock, what it writes past the generated rows, and the
+times it answers beside a row it has just written, such as an
+allocation's start and expiry. On SQLite it kept nanoseconds before, and
+an answer could carry digits no read gave again; PostgreSQL has always
+kept microseconds, so a deployment on PostgreSQL sees nothing change.
+
+**Nothing stored is rewritten, and nothing needs doing.** A row an
+earlier build wrote on SQLite keeps its nanoseconds and is read, compared
+and patched as it is: a version is compared as a read gave it, a page of
+the timeline goes on from the row it ended at, and no lamina, attempt or
+file is looked up by a time with digits a stored one has not, so none is
+missed, recorded twice or uploaded again.
+
+### 32.6 Upgrading to moments named in the past tense
+
+A field that holds a moment is named `date_` and its event in the past
+tense, so that its name does not turn wrong once the moment has passed:
+`date_expired`, not `date_expires`. Shale said both; it now says the
+first everywhere. Numbers and types are as they were.
+
+| was | is | columns (table) | messages |
+| --- | --- | --- | --- |
+| `date_expires` | `date_expired` | `attempt`, `certificateauthority` | `Attempt`, `CertificateAuthority`, `Allocation`, `RelayAssignment`, `SatelliteAssignment`, `SatelliteRouteResponse`, `LaminaExportResponse`, `LiveSource`, `CameraFactoryTLSPlan`, `CameraTransportGrant`, `CameraTransportCandidate` |
+| `date_cert_expires` | `date_cert_expired` | `cameraworker`, `node`, `producer`, `reader`, `relay`, `satellite` | the same entities, `CertificateAuthorityWaiting` |
+| `date_token_expires` | `date_token_expired` | | `TimelineLamina` |
+| `date_ends` | `date_ended` | `delegation` | `Delegation`, `DelegationStartRequest` |
+| `date_probation_ends`, `date_cooldown_ends` | `date_probation_ended`, `date_cooldown_ended` | | `DeviceQuarantine` |
+| `date_lapses` | `date_lapsed` | | `HolderBeginKeyResponse` |
+
+In JSON each is the same word in lowerCamel: `dateExpires` is
+`dateExpired`, `dateCertExpires` `dateCertExpired`, `dateEnds`
+`dateEnded`, and so on, in the generated requests that name them too
+(an entity's `Add` and `Patch`). No old name is kept beside the new one.
+
+**The database is carried in place.** The control plane's migration
+(`db.migrate: true`, or `shale init`) renames each of the nine columns,
+with what it holds, before it looks at the schema: on PostgreSQL one
+short change to the catalog each, on SQLite the table's own definition
+rewritten in place (SQLite 3.25 or later; Shale's driver bundles 3.53).
+Nothing is copied, and the indexes over `attempt.date_expired` and
+`delegation.date_ended` follow their columns. A column a migration left
+both under its old name and, empty, under the new one beside it is
+carried too: the old one's values into the new one where it holds none,
+and the old one dropped, in one transaction. Three columns hold a message whose members
+were renamed, as JSON by name: `device.quarantine` (`dateProbationEnds`,
+`dateCooldownEnds`), `cameradevice.factory_tls` (the plan's
+`dateExpires`) and `cameradevice.transport` (each candidate's
+`dateExpires`, and its grant's). The same migration rewrites those
+members under the new names, with their values, in the rows that hold
+one, a thousand rows to a transaction; a row that holds a member under
+both names keeps the new one.
+
+**Stop every control plane of the build before first**, where there is
+more than one, and start this build's once one of them has migrated. A
+control plane of the build before still running against the migrated
+database fails every statement that names one of the nine tables, since
+it asks for every column by name: an allocation and an attempt's report,
+a host's heartbeat, adoption and certificate renewal, a delegation, and
+anything else that reads those rows. While no control plane answers, a
+deployment rides on what [§12.1](04-write-path.md#121-flow) says of a
+control plane that is away: a producer records on the allocations it
+holds ahead, for `allocation_horizon` (ten minutes by default), and
+uploads straight to the storage nodes, which commit without the control
+plane and keep the `LaminaStored` events until it is back; reads stop
+until it is.
+
+Nothing refuses a control plane of the build before when it writes the
+three columns that hold a message: it goes on writing the old member
+names, and this build reads those rows as without them until its next
+migration carries them. What is lost in that window is a device's
+probation, if a device was released then (it is placed at full weight,
+and a failure does not quarantine it at once,
+[§27](#27-node--device--sink-health-and-quarantine)), and a camera's
+factory TLS plan or transport candidate in flight, which reads as
+expired. A control plane of either build started without `db.migrate`
+against a database of the other refuses to start: a column it names is
+missing.
+
+**Going back to the build before is not a restart.** Its migration would
+add the old columns again, empty, beside the new ones, and it would read
+no end for any certificate, attempt or delegation. Take each column back
+first, with the control planes of this build stopped. The statements are
+the same on PostgreSQL and on SQLite:
+
+```sql
+ALTER TABLE attempt RENAME COLUMN date_expired TO date_expires;
+ALTER TABLE cameraworker RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE certificateauthority RENAME COLUMN date_expired TO date_expires;
+ALTER TABLE delegation RENAME COLUMN date_ended TO date_ends;
+ALTER TABLE node RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE producer RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE reader RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE relay RENAME COLUMN date_cert_expired TO date_cert_expires;
+ALTER TABLE satellite RENAME COLUMN date_cert_expired TO date_cert_expires;
+```
+
+There is no statement for the members of the three columns that hold a
+message, and no build that takes them back: the build before reads a
+member under its new name as absent, so it reads no probation for a
+device and no end for a camera plan or candidate, with the losses above.
+Only payday's `rename.Members` with each name's old and new exchanged
+would carry them back, and no released build makes that call.
+
+**Who sees what.** A caller by binary protobuf sees nothing: producers,
+storage nodes, relays, satellites, readers, camera workers and edges of
+any build, the `shale` command, and another app's Go client built
+against an earlier Shale. The console speaks JSON to the control plane
+that served it, and a page left open across the upgrade shows these
+fields empty until it is reloaded. **A caller by JSON written for the
+build before must change first**, because nothing refuses the old names:
+the control plane drops a member it does not know, as it drops any. A
+`DelegationService/Start` that says `dateEnds` (or `date_ends`) is
+started without it, and the delegation runs to
+`auth.delegation.max_ttl` rather than to the end it asked for; a script
+that reads `dateExpires` out of `lamina export`'s answer
+([mp4-export](mp4-export.md)), a live source's or an attempt's reads no
+value. A request document for the `shale` command that names an old
+field is refused when it is read, and says which.
+
+### 32.7 Upgrading to every moment named `date_`
+
+The moments that were not `date_` fields at all are now, by the rule of
+[§32.6](#326-upgrading-to-moments-named-in-the-past-tense): `date_` and
+their event in the past tense. Numbers and types are as they were, and
+the carrying is §32.6's: the same migration, the same order, the same
+one transaction to a column and a thousand rows to a pass.
+
+Three columns are renamed, with what they hold: `camerajob.lease_expires`
+is `date_lease_expired`, and `delegation.recordings_from` and
+`recordings_to` are `date_recordings_from` and `date_recordings_to`. The
+camera part keeps most of its state as messages in columns
+(`cameradevice`, `camerabinding`, `camerajob`), and a device's
+quarantine is one too (`device.quarantine`): their members are rewritten
+under the new names, member by member, in every row that holds one.
+
+In JSON, as a request document or a script says them:
+
+| was | is | in |
+| --- | --- | --- |
+| `from`, `to` | `dateFrom`, `dateTo` | `LaminaService` `Export`, `Reschedule` and `Timeline`, a timeline's gaps |
+| `recordingsFrom`, `recordingsTo` | `dateRecordingsFrom`, `dateRecordingsTo` | `Delegation`, `DelegationService/Start` |
+| `now` | `dateNow` | `SetService/Allocate` |
+| `since` | `dateSince` | `NodeControl/Reconcile` |
+| `expires`, `cacheUntil` | `dateExpired`, `dateCachedUntil` | a camera credential's lease |
+| `leaseExpires` | `dateLeaseExpired` | `CameraJob` |
+| `observedAt` | `dateObserved` | a camera's endpoints, enrolment, clock and media evidence, a provisioning run's current and verified state |
+| `firstMediaAt`, `lastMediaAt` | `dateFirstMedia`, `dateLastMedia` | a camera application's media |
+| `drainCutoff`, `drainDeadline` | `dateDrainCutoff`, `dateDrainDeadline` | a camera application |
+| `liveFirstFrameAt`, `liveLastFrameAt` | `dateLiveFirstFrame`, `dateLiveLastFrame` | a camera job's observation |
+| `at` | `dateOccurred` | a provisioning run's evidence and events |
+| `deployedAt`, `committedAt` | `dateDeployed`, `dateCommitted` | a provisioning run's binding |
+| `createdAt`, `updatedAt` | `dateCreated`, `dateUpdated` | a provisioning run |
+| `exportFrom`, `exportTo` | `dateExportFrom`, `dateExportTo` | an export token's claims |
+| `readAt`, `sentAt` | `dateRead`, `dateSent` | a relay's ingest `Data` |
+| `date` | `dateHealthChanged` | a device's quarantine: when it was put in its health |
+
+A refusal names the field by its new name too (`date_from`,
+`date_recordings_to`, `clock.date_observed`). What stays: a version,
+which is a row's `date_updated` handed back to be compared
+(`expected_version`, `network_version`), the token's `exp` and `iat`
+beside `aud` (RFC 7519's words), and the flags (`--from`, `--to`).
+
+**Stop every control plane of the build before first**, as in §32.6. One
+still running fails every statement on `camerajob` and `delegation`, and
+goes on writing the old member names into the camera part's columns and
+a device's quarantine, which this build reads as without them until its
+next migration carries them: a quarantined device written then is not
+released after its cool-down, and a camera's application, observation or
+provisioning run reads as without the moments it is checked by.
+
+**Going back to the build before** takes the three columns back first,
+with the control planes of this build stopped, on PostgreSQL and on
+SQLite alike:
+
+```sql
+ALTER TABLE camerajob RENAME COLUMN date_lease_expired TO lease_expires;
+ALTER TABLE delegation RENAME COLUMN date_recordings_from TO recordings_from;
+ALTER TABLE delegation RENAME COLUMN date_recordings_to TO recordings_to;
+```
+
+The members, as in §32.6, have no statement and no build that takes them
+back, and the build before reads them as absent.
+
+**Who sees what.** A caller by binary protobuf sees nothing, of any
+build: producers, relays, satellites, storage nodes, camera workers,
+edges, readers and the `shale` command; a token signed before is read
+as it was, since its claims go by number. The console reads the new
+names after a reload. **A caller by JSON written for the build before
+must change first**: a `DelegationService/Start` that says
+`recordingsFrom` or `recordingsTo` is started without that bound, and
+the app may ask for recordings outside the range it meant; a timeline or
+an export that says `from` and `to` is refused for want of a range. A
+request document for the `shale` command that names an old field is
+refused when it is read.

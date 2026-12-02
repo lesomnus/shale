@@ -108,8 +108,9 @@ func (s coreCameraJob) create(ctx context.Context, r *api.CameraJobCreateRequest
 	}
 	var out *api.CameraJob
 	err := s.tx(ctx, func(ctx context.Context, nx api.Server) (result error) {
-		// Return the database's persisted timestamp precision (PostgreSQL uses
-		// microseconds), not the unsaved in-memory nanosecond mutation value.
+		// Answered as a read gives the row. The generated store's Add and
+		// Patch answer what was written, at the microsecond the database
+		// keeps, so this read is no longer what makes the times agree.
 		defer func() {
 			if result == nil && out != nil {
 				out, result = nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: out.GetId()}.Build()}.Build())
@@ -233,8 +234,9 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 	hash := cameraHash(canonical)
 	var out *api.CameraJob
 	err = s.cameraExecutionTx(ctx, func(ctx context.Context, nx api.Server) (result error) {
-		// Return the database's persisted timestamp precision (PostgreSQL uses
-		// microseconds), not the unsaved in-memory nanosecond mutation value.
+		// Answered as a read gives the row. The generated store's Add and
+		// Patch answer what was written, at the microsecond the database
+		// keeps, so this read is no longer what makes the times agree.
 		defer func() {
 			if result == nil && out != nil {
 				out, result = nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: out.GetId()}.Build()}.Build())
@@ -259,7 +261,7 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 			return failed("terminal enrollment job cannot be claimed")
 		}
 		now := c.d.now()
-		if j.GetLeaseExpires() != nil && j.GetLeaseExpires().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
+		if j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
 			return failed("enrollment job is leased to another executor")
 		}
 		if len(d.GetActiveJobId()) > 0 && !bytes.Equal(d.GetActiveJobId(), j.GetId()) {
@@ -279,7 +281,7 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 		if stage == api.CameraJobStage_CAMERA_JOB_STAGE_PENDING {
 			stage = api.CameraJobStage_CAMERA_JOB_STAGE_CLAIMED
 		}
-		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(stage), LeaseOwner: who.Bytes(), LeaseGeneration: z.Ptr(gen), LeaseExpires: timestamppb.New(now.Add(time.Duration(r.GetLeaseSeconds()) * time.Second)), AssignmentGeneration: z.Ptr(a.GetGeneration()), LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
+		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(stage), LeaseOwner: who.Bytes(), LeaseGeneration: z.Ptr(gen), DateLeaseExpired: timestamppb.New(now.Add(time.Duration(r.GetLeaseSeconds()) * time.Second)), AssignmentGeneration: z.Ptr(a.GetGeneration()), LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
 		return err
 	})
 	if err != nil {
@@ -298,7 +300,7 @@ func (s Core) cameraLease(j *api.CameraJob, a *api.CameraAssignment, d *api.Came
 }
 
 func (s Core) cameraLeaseFence(j *api.CameraJob, a *api.CameraAssignment, d *api.CameraDevice, who pdid.Id, lease, assignment int64) error {
-	if lease == 0 || lease != j.GetLeaseGeneration() || lease != d.GetClaimGeneration() || !bytes.Equal(d.GetActiveJobId(), j.GetId()) || !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) || j.GetLeaseExpires() == nil || !j.GetLeaseExpires().AsTime().After(s.d.now()) {
+	if lease == 0 || lease != j.GetLeaseGeneration() || lease != d.GetClaimGeneration() || !bytes.Equal(d.GetActiveJobId(), j.GetId()) || !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) || j.GetDateLeaseExpired() == nil || !j.GetDateLeaseExpired().AsTime().After(s.d.now()) {
 		return failed("camera job lease expired or was replaced")
 	}
 	if assignment == 0 || assignment != a.GetGeneration() || assignment != j.GetAssignmentGeneration() {
@@ -344,8 +346,9 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 	hash := cameraHash(canonical)
 	var out *api.CameraJob
 	err = s.cameraExecutionTx(ctx, func(ctx context.Context, nx api.Server) (result error) {
-		// Return the database's persisted timestamp precision (PostgreSQL uses
-		// microseconds), not the unsaved in-memory nanosecond mutation value.
+		// Answered as a read gives the row. The generated store's Add and
+		// Patch answer what was written, at the microsecond the database
+		// keeps, so this read is no longer what makes the times agree.
 		defer func() {
 			if result == nil && out != nil {
 				out, result = nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: out.GetId()}.Build()}.Build())
@@ -425,7 +428,7 @@ func (s Core) cameraActive(ctx context.Context, j *api.CameraJob, a *api.CameraA
 		return failed("the exact published capture requires its real Producer application acknowledgment")
 	}
 	after := app.GetDateStarted().AsTime().Add(-5 * time.Second)
-	if o.GetLiveCaptureEpoch() != app.GetCaptureEpoch() || o.GetLiveDecodedFrames() < 2 || !cameraFresh(o.GetLiveFirstFrameAt(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !cameraFresh(o.GetLiveLastFrameAt(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !o.GetLiveLastFrameAt().AsTime().After(o.GetLiveFirstFrameAt().AsTime()) {
+	if o.GetLiveCaptureEpoch() != app.GetCaptureEpoch() || o.GetLiveDecodedFrames() < 2 || !cameraFresh(o.GetDateLiveFirstFrame(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !cameraFresh(o.GetDateLiveLastFrame(), app.GetDateApplied().AsTime().Add(-5*time.Second)) || !o.GetDateLiveLastFrame().AsTime().After(o.GetDateLiveFirstFrame().AsTime()) {
 		return failed("advancing decoded live frames of the exact applied capture incarnation are required")
 	}
 
@@ -606,6 +609,13 @@ func (s coreCameraJob) Publish(ctx context.Context, r *api.CameraJobPublishReque
 		// The normal Producer registration path verifies configuration labels
 		// against its Source row. Publish their authority metadata atomically with
 		// the desired specification, preserving unrelated existing labels.
+		// The Source is held before it is read, after the device (camera.go's
+		// order): a heartbeat's starvation or a node's observed rate writes it
+		// outside any transaction, and on PostgreSQL would commit between this
+		// read and the patch below, which would then be refused.
+		if err := c.lockSources(ctx, b.GetSource().GetId()); err != nil {
+			return err
+		}
 		src, err := nx.Source().Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: b.GetSource().GetId()}.Build()}.Build())
 		if err != nil {
 			return err
@@ -627,6 +637,9 @@ func (s coreCameraJob) Publish(ctx context.Context, r *api.CameraJobPublishReque
 		}
 		for key, value := range labels {
 			merged[key] = value
+		}
+		if c.d.publishHeld != nil {
+			c.d.publishHeld(ctx)
 		}
 		patch := api.SourcePatchRequest_builder{Ref: api.SourceRef_builder{Id: src.GetId()}.Build(), Labels: merged, DateUpdated: src.GetDateUpdated()}
 		if ready.GetName() != "" {

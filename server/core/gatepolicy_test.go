@@ -3,6 +3,8 @@ package core
 import (
 	"context"
 	"errors"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/stretchr/testify/require"
@@ -64,11 +66,11 @@ func (f *fakeOperators) Administers(ctx context.Context, tenant, holder pdid.Id)
 }
 
 // The tenant API where roster says what people may change (§33.1): every
-// person reads what the console's pages read and nothing of people,
-// membership, the trail or passwords; the rest is called as far as a
-// pattern roster grants covers it -- all of Shale, or one service; a
-// roster that does not answer is a refusal, as Unavailable; and hosts are
-// untouched.
+// person calls the basics -- the reads and views about cameras and sites
+// -- and nothing of hosts, people, membership, the trail or passwords; the
+// rest is called as far as a pattern roster grants covers it -- all of
+// Shale, or one service; a roster that does not answer is a refusal, as
+// Unavailable; and hosts are untouched.
 func TestTenantPolicyByWhatRosterGrants(t *testing.T) {
 	tenant := pdid.New(DomTenant)
 	op, person, cameras := pdid.New(DomHolder), pdid.New(DomHolder), pdid.New(DomHolder)
@@ -84,10 +86,11 @@ func TestTenantPolicyByWhatRosterGrants(t *testing.T) {
 		api.LaminaService_Get_FullMethodName, api.LaminaService_List_FullMethodName, api.LaminaService_Watch_FullMethodName, api.LaminaService_Timeline_FullMethodName,
 		api.AttemptService_Get_FullMethodName, api.AttemptService_List_FullMethodName,
 		api.SiteService_Get_FullMethodName, api.SiteService_List_FullMethodName, api.SiteService_Watch_FullMethodName,
-		api.ProducerService_Get_FullMethodName, api.ProducerService_List_FullMethodName, api.ProducerService_Watch_FullMethodName,
-		api.ReaderService_Get_FullMethodName, api.ReaderService_List_FullMethodName, api.ReaderService_Watch_FullMethodName,
 	}
 	granted := []string{
+		// The hosts' reads, which the console reads and everybody does not.
+		api.ProducerService_Get_FullMethodName, api.ProducerService_List_FullMethodName, api.ProducerService_Watch_FullMethodName,
+		api.ReaderService_Get_FullMethodName, api.ReaderService_List_FullMethodName, api.ReaderService_Watch_FullMethodName,
 		// Writes of every kind a person could reach before.
 		api.SetService_Add_FullMethodName, api.SetService_Patch_FullMethodName, api.SetService_Erase_FullMethodName,
 		api.SourceService_Add_FullMethodName, api.SourceService_Patch_FullMethodName, api.SourceService_Erase_FullMethodName,
@@ -110,12 +113,12 @@ func TestTenantPolicyByWhatRosterGrants(t *testing.T) {
 	for _, m := range reads {
 		require.NoError(t, p.May(ctx, call(person, m)), "a person reads %s", m)
 		require.NoError(t, p.May(ctx, call(op, m)), "an operator reads %s", m)
-		require.True(t, PersonMay(m), m)
+		require.True(t, Basic(m), m)
 	}
 	for _, m := range granted {
 		require.Equal(t, codes.PermissionDenied, status.Code(p.May(ctx, call(person, m))), "a person granted nothing may not call %s", m)
 		require.NoError(t, p.May(ctx, call(op, m)), "a person granted all of Shale calls %s", m)
-		require.False(t, PersonMay(m), m)
+		require.False(t, Basic(m), m)
 	}
 
 	// A grant of one service is that service and no other.
@@ -149,9 +152,76 @@ func TestTenantPolicyByWhatRosterGrants(t *testing.T) {
 	require.NoError(t, p.May(ctx, call(rdr, api.LaminaService_Timeline_FullMethodName)))
 }
 
+// The basics are one list (§33.1): what a list of cameras confines
+// (keyScopeMay) and the three reads of SiteService, eighteen, all of them
+// among the console's reads (personMay) and none of them a host's -- a
+// producer's or a reader's rows show its hardware, its address and its
+// certificate, which are an operator's to hand out.
+func TestBasicsAreCamerasAndSites(t *testing.T) {
+	want := []string{
+		api.SiteService_Get_FullMethodName, api.SiteService_List_FullMethodName, api.SiteService_Watch_FullMethodName,
+	}
+	want = append(want, KeyScopeMethods()...)
+	require.ElementsMatch(t, want, BasicMethods())
+	require.Len(t, BasicMethods(), 18)
+	require.True(t, slices.IsSorted(BasicMethods()))
+
+	cameras := []string{"/shale.SetService/", "/shale.SourceService/", "/shale.LaminaService/", "/shale.AttemptService/", "/shale.SiteService/"}
+	for _, m := range BasicMethods() {
+		require.True(t, PersonMay(m), "%s is one of the console's reads", m)
+		require.True(t, IsTenantService(m), m)
+		require.True(t, slices.ContainsFunc(cameras, func(p string) bool { return strings.HasPrefix(m, p) }),
+			"%s: the basics are about cameras and sites; a host's reads are granted", m)
+		require.False(t, closedToEveryone(m), m)
+	}
+	for m := range personMay {
+		if strings.HasPrefix(m, "/shale.ProducerService/") || strings.HasPrefix(m, "/shale.ReaderService/") {
+			require.False(t, Basic(m), m)
+			continue
+		}
+		require.True(t, Basic(m), "%s: every other read of the console's is a basic one", m)
+	}
+}
+
+// Under `reads: everybody` the gate lets a person with no role call a basic
+// method without asking roster, and refuses a host's read but where roster
+// grants it, as any other call; under `granted` each is a grant, as before.
+func TestEverybodyCallsTheBasics(t *testing.T) {
+	ctx := context.Background()
+	tenant := pdid.New(DomTenant)
+	nobody, hosts := pdid.New(DomHolder), pdid.New(DomHolder)
+	ops := &fakeOperators{}
+	ops.grant(tenant, hosts, api.ProducerService_List_FullMethodName, "/shale.ReaderService/*")
+	call := func(actor pdid.Id, m string) gate.Call { return gate.Call{Actor: actor, Tenant: tenant, Action: m} }
+
+	everybody := TenantPolicy{Operators: ops}
+	for _, m := range BasicMethods() {
+		require.NoError(t, everybody.May(ctx, call(nobody, m)), m)
+	}
+	require.Zero(t, ops.asked, "a basic method asks roster nothing")
+	for _, m := range []string{api.ProducerService_List_FullMethodName, api.ProducerService_Get_FullMethodName, api.ReaderService_List_FullMethodName, api.ReaderService_Watch_FullMethodName} {
+		err := everybody.May(ctx, call(nobody, m))
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%s with no role: %v", m, err)
+		require.Contains(t, status.Convert(err).Message(), "a role of Shale's at roster naming it")
+	}
+	require.NoError(t, everybody.May(ctx, call(hosts, api.ProducerService_List_FullMethodName)), "a role naming it")
+	require.NoError(t, everybody.May(ctx, call(hosts, api.ReaderService_Get_FullMethodName)), "a role naming it")
+	require.Equal(t, codes.PermissionDenied, status.Code(everybody.May(ctx, call(hosts, api.ProducerService_Get_FullMethodName))), "a role naming another")
+
+	granted := TenantPolicy{Operators: ops, Reads: true}
+	for _, m := range BasicMethods() {
+		require.Equal(t, codes.PermissionDenied, status.Code(granted.May(ctx, call(nobody, m))), m)
+	}
+	require.NoError(t, granted.May(ctx, call(hosts, api.ProducerService_List_FullMethodName)))
+	ops.grant(tenant, nobody, api.SetService_List_FullMethodName)
+	require.NoError(t, granted.May(ctx, call(nobody, api.SetService_List_FullMethodName)))
+	require.Equal(t, codes.PermissionDenied, status.Code(granted.May(ctx, call(nobody, api.SetService_Live_FullMethodName))))
+}
+
 // Without operators the tenant API is the rule before it: a person may do
-// anything in their tenant, and only one who sees every site issues a
-// password.
+// anything in their tenant, only one who sees every site issues a
+// password, and nobody recovers a camera's credential
+// (TestCredentialRecoveryIsAnOperators).
 func TestTenantPolicyWithoutOperators(t *testing.T) {
 	tenant, person := pdid.New(DomTenant), pdid.New(DomHolder)
 	p := TenantPolicy{}
@@ -166,6 +236,56 @@ func TestTenantPolicyWithoutOperators(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(p.May(context.Background(), call)))
 	admin := frame.New(person, tenant, frame.Grant{}).WithRow(api.Holder_builder{AllSites: true}.Build())
 	require.NoError(t, p.May(frame.Into(context.Background(), admin), call))
+}
+
+// Recovering a camera's credential hands a person its plaintext (§33.1):
+// without operators nobody has it -- a site's member, a person who sees
+// every site, the tenant's first person alike -- while a camera worker and a
+// producer still receive theirs, which are decided by their kind; with
+// operators it is roster's grant of the method, like any other call.
+func TestCredentialRecoveryIsAnOperators(t *testing.T) {
+	ctx := context.Background()
+	tenant := pdid.New(DomTenant)
+	m := api.CameraCredentialService_Resolve_FullMethodName
+	const sentence = "recovering a camera's credential is an operator's act, and this deployment names no operators (auth.operators)"
+
+	p := TenantPolicy{}
+	member := pdid.New(DomHolder)
+	everySite := pdid.New(DomHolder)
+	first := pdid.New(DomHolder)
+	for _, who := range []struct {
+		name string
+		ctx  context.Context
+		id   pdid.Id
+	}{
+		{"a site's member", frame.Into(ctx, frame.New(member, tenant, frame.Grant{}).WithRow(api.Holder_builder{AllSites: false}.Build())), member},
+		{"a person who sees every site", frame.Into(ctx, frame.New(everySite, tenant, frame.Grant{}).WithRow(api.Holder_builder{AllSites: true}.Build())), everySite},
+		{"the tenant's first person", frame.Into(ctx, frame.New(first, tenant, frame.Grant{}).WithRow(api.Holder_builder{AllSites: true}.Build())), first},
+	} {
+		err := p.May(who.ctx, gate.Call{Actor: who.id, Tenant: tenant, Action: m})
+		require.Equal(t, codes.PermissionDenied, status.Code(err), who.name)
+		require.Equal(t, m+": "+sentence, status.Convert(err).Message(), who.name)
+	}
+	for _, d := range []pdid.Domain{DomCameraWorker, DomProducer} {
+		require.NoError(t, p.May(ctx, gate.Call{Actor: pdid.New(d), Tenant: tenant, Action: m}), "a machine's delivery is its kind's")
+	}
+	// Preparing and importing answer a reference and no material.
+	for _, other := range []string{api.CameraCredentialService_Prepare_FullMethodName, api.CameraCredentialService_Import_FullMethodName} {
+		require.NoError(t, p.May(ctx, gate.Call{Actor: member, Tenant: tenant, Action: other}), other)
+	}
+
+	ops := &fakeOperators{}
+	granted, other := pdid.New(DomHolder), pdid.New(DomHolder)
+	ops.grant(tenant, granted, m)
+	ops.grant(tenant, other, api.CameraCredentialService_Prepare_FullMethodName)
+	p = TenantPolicy{Operators: ops}
+	require.NoError(t, p.May(ctx, gate.Call{Actor: granted, Tenant: tenant, Action: m}))
+	err := p.May(ctx, gate.Call{Actor: other, Tenant: tenant, Action: m})
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.NotContains(t, err.Error(), sentence)
+	for _, d := range []pdid.Domain{DomCameraWorker, DomProducer} {
+		require.NoError(t, p.May(ctx, gate.Call{Actor: pdid.New(d), Tenant: tenant, Action: m}))
+	}
 }
 
 // The cluster API: where roster says what people may change, a person of
@@ -209,7 +329,7 @@ func TestClusterPolicyOperators(t *testing.T) {
 	// Closed to everybody, operators included.
 	for _, v := range []string{
 		api.LaminaService_Add_FullMethodName, api.AttemptService_Patch_FullMethodName, api.NodeService_Patch_FullMethodName,
-		api.SinkService_Apply_FullMethodName, api.ReaderService_Add_FullMethodName, api.RelayService_Add_FullMethodName,
+		api.SinkService_Patch_FullMethodName, api.ReaderService_Add_FullMethodName, api.RelayService_Add_FullMethodName,
 		api.DelegationService_Add_FullMethodName, api.DelegationService_Get_FullMethodName, api.DelegationService_Patch_FullMethodName,
 		api.DelegationService_Start_FullMethodName, api.DelegationService_Live_FullMethodName,
 	} {
@@ -279,9 +399,88 @@ func TestSatelliteHasOnlyItsOwnVerbs(t *testing.T) {
 	// theirs.
 	op := pdid.New(DomHolder)
 	byTenant := ClusterPolicy{ClusterTenant: cluster.ClusterTenant}
-	for _, m := range []string{api.SatelliteService_Add_FullMethodName, api.SatelliteService_Apply_FullMethodName} {
+	for _, m := range []string{api.SatelliteService_Add_FullMethodName} {
 		require.Equal(t, codes.PermissionDenied, status.Code(byTenant.May(ctx, gate.Call{Actor: op, Tenant: cluster.ClusterTenant, Action: m})), m)
 	}
 	require.NoError(t, byTenant.May(ctx, gate.Call{Actor: op, Tenant: cluster.ClusterTenant, Action: api.SatelliteService_Patch_FullMethodName}))
 	require.NoError(t, byTenant.May(ctx, gate.Call{Actor: op, Tenant: cluster.ClusterTenant, Action: api.SatelliteService_Adopt_FullMethodName}))
+}
+
+// A person's own keys for Shale are every person's to make, list and end
+// on the tenant API (§33.1), whatever roster grants them, with reads
+// granted or not and with roster down, since nothing about another person
+// is in them; no host's; and nobody's on the cluster API, an operator's
+// included.
+func TestOwnKeysAreEveryPersonsOnTheTenantApi(t *testing.T) {
+	ctx := context.Background()
+	tenant, person := pdid.New(DomTenant), pdid.New(DomHolder)
+	ops := &fakeOperators{tenant: tenant, down: true}
+	ops.grant(tenant, person, "/shale.*/*")
+	methods := []string{
+		api.HolderService_BeginKey_FullMethodName, api.HolderService_PollKey_FullMethodName,
+		api.HolderService_ListKeys_FullMethodName, api.HolderService_EndKey_FullMethodName,
+	}
+	for _, m := range methods {
+		for _, p := range []TenantPolicy{{}, {Operators: ops}, {Operators: ops, Reads: true}} {
+			require.NoError(t, p.May(ctx, gate.Call{Actor: person, Tenant: tenant, Action: m}), "%s, %+v", m, p)
+		}
+		require.Equal(t, codes.PermissionDenied, status.Code(TenantPolicy{}.May(ctx, gate.Call{Actor: pdid.New(DomProducer), Tenant: tenant, Action: m})), m)
+		require.Equal(t, codes.PermissionDenied, status.Code(TenantPolicy{}.May(ctx, gate.Call{Actor: pdid.New(DomReader), Tenant: tenant, Action: m})), m)
+		ops.down = false
+		err := ClusterPolicy{ClusterTenant: tenant, Operators: ops}.May(ctx, gate.Call{Actor: person, Tenant: tenant, Action: m})
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "%s on the cluster API, an operator: %v", m, err)
+		ops.down = true
+	}
+	require.Zero(t, ops.asked, "roster is not asked about a person's own keys")
+}
+
+// A key that carries a list of cameras (§33.1) calls only what a list
+// confines, whatever its methods say and whatever its person may: every
+// other method is refused at the door, ReachService and the person's own
+// keys included; a key that carries none, and a session, are as before.
+// A person's lists are every person's own on the tenant API, and the
+// cluster API serves none of them.
+func TestScopedKeyCallsOnlyWhatAListConfines(t *testing.T) {
+	ctx := context.Background()
+	tenant, person := pdid.New(DomTenant), pdid.New(DomHolder)
+	ops := &fakeOperators{tenant: tenant}
+	ops.grant(tenant, person, "/shale.*/*")
+	scoped := func(scope string) context.Context {
+		return frame.Into(ctx, frame.New(person, tenant, frame.Whole()).WithTokenScope(scope))
+	}
+	call := func(m string) gate.Call { return gate.Call{Actor: person, Tenant: tenant, Action: m} }
+
+	require.Len(t, KeyScopeMethods(), 15)
+	for _, m := range KeyScopeMethods() {
+		for _, p := range []TenantPolicy{{}, {Operators: ops}} {
+			require.NoError(t, p.May(scoped("x"), call(m)), "%s, %+v", m, p)
+		}
+	}
+	for _, m := range []string{
+		api.SourceService_Add_FullMethodName, api.SourceService_Erase_FullMethodName, api.SetService_Patch_FullMethodName,
+		api.ProducerService_List_FullMethodName, api.SiteService_List_FullMethodName, api.CameraPolicyService_List_FullMethodName,
+		api.HolderService_ListKeys_FullMethodName, api.HolderService_BeginKey_FullMethodName,
+		api.ReachService_List_FullMethodName, api.ReachService_Patch_FullMethodName,
+		api.CameraDeviceService_List_FullMethodName, api.SetService_Negotiate_FullMethodName,
+		api.CameraBindingService_List_FullMethodName, api.CameraBindingService_Get_FullMethodName, api.CameraBindingService_Watch_FullMethodName,
+	} {
+		for _, p := range []TenantPolicy{{}, {Operators: ops}} {
+			err := p.May(scoped("x"), call(m))
+			require.Equal(t, codes.PermissionDenied, status.Code(err), "%s, %+v: %v", m, p, err)
+			require.Contains(t, status.Convert(err).Message(), "carries a list of cameras")
+			require.NoError(t, p.May(scoped(""), call(m)), "a key that carries none: %s", m)
+		}
+	}
+
+	// A person's own lists.
+	ops.asked = 0
+	for _, m := range []string{api.ReachService_Add_FullMethodName, api.ReachService_Get_FullMethodName, api.ReachService_Patch_FullMethodName, api.ReachService_Erase_FullMethodName, api.ReachService_List_FullMethodName} {
+		require.True(t, IsTenantService(m), m)
+		for _, p := range []TenantPolicy{{}, {Operators: ops}, {Operators: ops, Reads: true}} {
+			require.NoError(t, p.May(ctx, call(m)), "%s, %+v", m, p)
+		}
+		require.Equal(t, codes.PermissionDenied, status.Code(TenantPolicy{}.May(ctx, gate.Call{Actor: pdid.New(DomProducer), Tenant: tenant, Action: m})), m)
+		require.Equal(t, codes.PermissionDenied, status.Code(ClusterPolicy{ClusterTenant: tenant, Operators: ops}.May(ctx, call(m))), "%s on the cluster API", m)
+	}
+	require.Zero(t, ops.asked, "roster is not asked about a person's own lists")
 }

@@ -69,7 +69,7 @@ func exportRecording(t *testing.T, c *cluster, admin *grpc.ClientConn) (*api.Sou
 		return err == nil && v.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED
 	}, 10*time.Second, 100*time.Millisecond, "the recording committed")
 
-	return src, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: src.GetId()}.Build(), From: timestamppb.New(from), To: timestamppb.New(to)}.Build()
+	return src, api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to)}.Build()
 }
 
 func exportHTTPBase(t *testing.T, c *cluster, surface cmd.Surface) string {
@@ -151,7 +151,7 @@ func TestNativeExportDownloadAndWall(t *testing.T) {
 	require.NoError(t, err)
 	out, err := api.NewLaminaServiceClient(c.dial("@acme/export-viewer")).Export(ctx, ex)
 	require.NoError(t, err)
-	require.WithinDuration(t, time.Now().Add(5*time.Minute), out.GetDateExpires().AsTime(), 5*time.Second)
+	require.WithinDuration(t, time.Now().Add(5*time.Minute), out.GetDateExpired().AsTime(), 5*time.Second)
 	exportDownload(t, base, out)
 
 	// A joined/adopted reader may issue a browser capability too.
@@ -224,7 +224,7 @@ func TestNativeExportIgnoresStaleIncompleteRecording(t *testing.T) {
 	admin := c.dial("@acme/admin")
 	src, ex := exportRecording(t, c, admin)
 	laminae := api.NewLaminaServiceClient(admin)
-	oldStart := ex.GetFrom().AsTime().Add(-time.Hour)
+	oldStart := ex.GetDateFrom().AsTime().Add(-time.Hour)
 	al, err := laminae.Allocate(ctx, api.LaminaAllocateRequest_builder{
 		Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateStarted: timestamppb.New(oldStart),
 	}.Build())
@@ -242,7 +242,7 @@ func TestNativeExportIgnoresStaleIncompleteRecording(t *testing.T) {
 	require.NoError(t, err)
 	_, err = c.running.CP.Deps.Ent.Lamina.UpdateOneId(id.Uuid()).ClearDateEnded().SetIncomplete(true).Save(ctx)
 	require.NoError(t, err)
-	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{Source: ex.GetSource(), From: ex.GetFrom(), To: ex.GetTo()}.Build())
+	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{Source: ex.GetSource(), DateFrom: ex.GetDateFrom(), DateTo: ex.GetDateTo()}.Build())
 	require.NoError(t, err)
 	stale := false
 	complete := false
@@ -252,7 +252,7 @@ func TestNativeExportIgnoresStaleIncompleteRecording(t *testing.T) {
 				stale = true
 				require.True(t, row.GetIncomplete())
 				require.True(t, row.GetEndedEstimated())
-				require.True(t, row.GetDateEnded().AsTime().Before(ex.GetFrom().AsTime()))
+				require.True(t, row.GetDateEnded().AsTime().Before(ex.GetDateFrom().AsTime()))
 			} else if !row.GetIncomplete() {
 				complete = true
 			}
@@ -287,6 +287,11 @@ func TestDelegatedNativeExport(t *testing.T) {
 	src, ex := exportRecording(t, c, admin)
 	base := exportHTTPBase(t, c, cmd.SurfaceTenant)
 	id := c.running.CP.Identity
+	// Bob sees the recording's site as everybody does, and holds nothing.
+	_, err := api.NewSiteServiceClient(admin).Patch(ctx, api.SitePatchRequest_builder{
+		Ref: api.SiteRef_builder{Id: src.GetSite().GetId()}.Build(), Visibility: z.Ptr(api.SiteVisibility_SITE_VISIBILITY_EVERYBODY), DateUpdatedForce: z.Ptr(true),
+	}.Build())
+	require.NoError(t, err)
 	bob, err := id.AddPerson(ctx, "acme", "export-bob", "Bob")
 	require.NoError(t, err)
 	portal, err := id.AddPerson(ctx, "acme", "portal", "Portal")
@@ -309,11 +314,11 @@ func TestDelegatedNativeExport(t *testing.T) {
 	defer conn.Close()
 	ds := api.NewDelegationServiceClient(conn)
 	var started *api.DelegationStartResponse
-	windowFrom, windowTo := ex.GetFrom().AsTime().Add(2*time.Second), ex.GetTo().AsTime().Add(-time.Second)
+	windowFrom, windowTo := ex.GetDateFrom().AsTime().Add(2*time.Second), ex.GetDateTo().AsTime().Add(-time.Second)
 	require.Eventually(t, func() bool {
 		started, err = ds.Start(exchange(), api.DelegationStartRequest_builder{
 			AccessToken: personToken(), Recordings: true, Sources: []*api.SourceRef{ex.GetSource()},
-			RecordingsFrom: timestamppb.New(windowFrom), RecordingsTo: timestamppb.New(windowTo),
+			DateRecordingsFrom: timestamppb.New(windowFrom), DateRecordingsTo: timestamppb.New(windowTo),
 		}.Build())
 		return err == nil
 	}, 10*time.Second, 200*time.Millisecond, "the app is granted recordings")
@@ -328,8 +333,8 @@ func TestDelegatedNativeExport(t *testing.T) {
 	require.Equal(t, bob.Id.Bytes(), claims.GetActor())
 	require.Equal(t, portal.Id.Bytes(), claims.GetDelegator())
 	require.Equal(t, src.GetId(), claims.GetSource())
-	require.Equal(t, windowFrom, claims.GetExportFrom().AsTime())
-	require.Equal(t, windowTo, claims.GetExportTo().AsTime(), "the capability contains the narrowed recording window")
+	require.Equal(t, windowFrom, claims.GetDateExportFrom().AsTime())
+	require.Equal(t, windowTo, claims.GetDateExportTo().AsTime(), "the capability contains the narrowed recording window")
 	exportDownload(t, base, out)
 
 	liveOnly, err := ds.Start(exchange(), api.DelegationStartRequest_builder{AccessToken: personToken(), Live: true}.Build())
@@ -337,8 +342,8 @@ func TestDelegatedNativeExport(t *testing.T) {
 	_, err = ds.Export(exchange(), api.DelegationExportRequest_builder{Handle: liveOnly.GetHandle(), Export: ex}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	outOfWindow := proto.CloneOf(ex)
-	outOfWindow.SetFrom(timestamppb.New(windowTo.Add(time.Minute)))
-	outOfWindow.SetTo(timestamppb.New(windowTo.Add(2 * time.Minute)))
+	outOfWindow.SetDateFrom(timestamppb.New(windowTo.Add(time.Minute)))
+	outOfWindow.SetDateTo(timestamppb.New(windowTo.Add(2 * time.Minute)))
 	_, err = ds.Export(exchange(), api.DelegationExportRequest_builder{Handle: started.GetHandle(), Export: outOfWindow}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	other, err := api.NewSourceServiceClient(admin).Add(ctx, api.SourceAddRequest_builder{Tenant: api.TenantRef_builder{Alias: z.Ptr("acme")}.Build(), Set: api.SetRef_builder{Id: src.GetSet().GetId()}.Build(), Alias: "another-camera"}.Build())

@@ -21,7 +21,7 @@ func transportEndpoints(uris ...string) []*api.CameraObservedEndpoint {
 }
 
 func transportCandidate(id, uri, state string, now time.Time, expires time.Duration) *api.CameraTransportCandidate {
-	return api.CameraTransportCandidate_builder{Id: id, Endpoints: transportEndpoints(uri), State: state, Code: cameraTransportRequired, AssignmentGeneration: 2, ObservationRevision: 5, DateObserved: timestamppb.New(now.Add(-time.Second)), DateExpires: timestamppb.New(now.Add(expires))}.Build()
+	return api.CameraTransportCandidate_builder{Id: id, Endpoints: transportEndpoints(uri), State: state, Code: cameraTransportRequired, AssignmentGeneration: 2, ObservationRevision: 5, DateObserved: timestamppb.New(now.Add(-time.Second)), DateExpired: timestamppb.New(now.Add(expires))}.Build()
 }
 
 func TestCameraTransportOriginIsOneHostOnThePinnedPort(t *testing.T) {
@@ -140,7 +140,7 @@ func TestCameraTransportGrantSyntax(t *testing.T) {
 	valid := api.CameraTransportGrant_builder{
 		CandidateId: strings.Repeat("a", 32), AssignmentId: mustId(make([]byte, 16)).Bytes(), DeviceId: make([]byte, 16), NetworkId: make([]byte, 16), JobId: make([]byte, 16),
 		Trust:      api.CameraDeviceTLSIdentity_builder{DeviceId: "019a0000-0000-7000-8000-000000000001", SpkiSha256: "sha256:" + strings.Repeat("0", 64)}.Build(),
-		DateIssued: timestamppb.Now(), DateExpires: timestamppb.Now(),
+		DateIssued: timestamppb.Now(), DateExpired: timestamppb.Now(),
 	}.Build()
 	require.Error(t, cameraTransportGrantValid(nil))
 	g := api.CameraTransportGrant_builder{CandidateId: "short"}.Build()

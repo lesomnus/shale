@@ -46,8 +46,8 @@ service LaminaService {
 
 message LaminaExportRequest {
   SourceRef source = 1;
-  google.protobuf.Timestamp from = 2;
-  google.protobuf.Timestamp to = 3;
+  google.protobuf.Timestamp date_from = 2;
+  google.protobuf.Timestamp date_to = 3;
 }
 
 message LaminaExportResponse {
@@ -55,7 +55,7 @@ message LaminaExportResponse {
   // to the tenant HTTP listener; public deployments may configure an
   // absolute URL. Expiry gates admission, not an already-running job.
   string url = 1 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_expires = 2;
+  google.protobuf.Timestamp date_expired = 2;
 }
 
 message LaminaAllocateRequest {
@@ -100,8 +100,8 @@ message LaminaRescheduleRequest {
   LaminaRef ref = 1;
   SetRef set = 2;
   SourceRef source = 3;
-  google.protobuf.Timestamp from = 4;
-  google.protobuf.Timestamp to = 5;
+  google.protobuf.Timestamp date_from = 4;
+  google.protobuf.Timestamp date_to = 5;
   // New dates; an absent one is left as it is. delete_now sets both to now.
   google.protobuf.Timestamp date_expired = 6;
   google.protobuf.Timestamp date_deleted = 7;
@@ -121,8 +121,8 @@ message LaminaTimelineRequest {
   // Exactly one of set or source.
   SetRef set = 1;
   SourceRef source = 2;
-  google.protobuf.Timestamp from = 3;
-  google.protobuf.Timestamp to = 4;
+  google.protobuf.Timestamp date_from = 3;
+  google.protobuf.Timestamp date_to = 4;
   // At most timeline_page laminae per answer.
   int32 size = 5 [features.field_presence = IMPLICIT];
   string after = 6 [features.field_presence = IMPLICIT];
@@ -165,12 +165,12 @@ message TimelineLamina {
   // clients that set headers.
   string url = 11 [features.field_presence = IMPLICIT];
   string token = 12 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_token_expires = 13;
+  google.protobuf.Timestamp date_token_expired = 13;
 }
 
 message TimelineGap {
-  google.protobuf.Timestamp from = 1;
-  google.protobuf.Timestamp to = 2;
+  google.protobuf.Timestamp date_from = 1;
+  google.protobuf.Timestamp date_to = 2;
   GapReason reason = 3 [features.field_presence = IMPLICIT];
 }
 

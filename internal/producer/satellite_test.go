@@ -92,7 +92,7 @@ func assignment(ep *api.Endpoint, expires time.Time) *api.SatelliteAssignment {
 	return api.SatelliteAssignment_builder{
 		SatelliteId: pdid.New(43).Bytes(),
 		Endpoints:   []*api.Endpoint{ep},
-		DateExpires: timestamppb.New(expires),
+		DateExpired: timestamppb.New(expires),
 	}.Build()
 }
 

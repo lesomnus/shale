@@ -247,7 +247,7 @@ func cameraTransportLive(c *api.CameraTransportCandidate, now time.Time) bool {
 	default:
 		return false
 	}
-	return c.GetDateExpires() != nil && now.Before(c.GetDateExpires().AsTime())
+	return c.GetDateExpired() != nil && now.Before(c.GetDateExpired().AsTime())
 }
 
 func cameraTransportDecide(c *api.CameraTransportCandidate, code string, now time.Time) {
@@ -377,7 +377,7 @@ func (s Core) cameraTransportObserve(ctx context.Context, a *api.CameraAssignmen
 			Id: hex.EncodeToString(key), Endpoints: eps, DiscoveryId: r.GetDiscoveryId(), Macs: slices.Clone(r.GetIdentity().GetMacs()),
 			AssignmentGeneration: a.GetGeneration(), ObservationRevision: d.GetObservationRevision(),
 			State: cameraTransportPending, Code: cameraTransportRequired,
-			DateObserved: timestamppb.New(now), DateExpires: timestamppb.New(now.Add(cameraTransportLifetime)),
+			DateObserved: timestamppb.New(now), DateExpired: timestamppb.New(now.Add(cameraTransportLifetime)),
 		}.Build()
 		if reason == "" {
 			c.SetGrant(api.CameraTransportGrant_builder{
@@ -385,7 +385,7 @@ func (s Core) cameraTransportObserve(ctx context.Context, a *api.CameraAssignmen
 				DeviceId: d.GetId(), NetworkId: n.GetId(), NetworkVersion: n.GetDateUpdated(), ObservationRevision: d.GetObservationRevision(),
 				JobId: trust.job.GetId(), Policy: proto.Clone(trust.job.GetInputs().GetPolicy()).(*api.CameraRevisionReference),
 				Trust: proto.Clone(trust.pin).(*api.CameraDeviceTLSIdentity), Endpoint: origin,
-				DateIssued: c.GetDateObserved(), DateExpires: c.GetDateExpires(),
+				DateIssued: c.GetDateObserved(), DateExpired: c.GetDateExpired(),
 			}.Build())
 		} else {
 			cameraTransportDecide(c, reason, now)
@@ -433,7 +433,7 @@ func cameraTransportCode(c *api.CameraTransportCandidate) string {
 }
 
 func cameraTransportGrantValid(g *api.CameraTransportGrant) error {
-	if g == nil || !cameraKey.MatchString(g.GetCandidateId()) || len(g.GetCandidateId()) != 32 || g.GetTrust() == nil || cameraTLSIdentity(g.GetTrust()) != nil || g.GetDateIssued() == nil || g.GetDateExpires() == nil || g.GetDateIssued().CheckValid() != nil || g.GetDateExpires().CheckValid() != nil {
+	if g == nil || !cameraKey.MatchString(g.GetCandidateId()) || len(g.GetCandidateId()) != 32 || g.GetTrust() == nil || cameraTLSIdentity(g.GetTrust()) != nil || g.GetDateIssued() == nil || g.GetDateExpired() == nil || g.GetDateIssued().CheckValid() != nil || g.GetDateExpired().CheckValid() != nil {
 		return invalid("grant", "an exact stored transport grant is required")
 	}
 	for _, raw := range [][]byte{g.GetAssignmentId(), g.GetDeviceId(), g.GetNetworkId(), g.GetJobId()} {
@@ -523,7 +523,7 @@ func (s coreCameraPolicy) VerifyTransport(ctx context.Context, r *api.CameraPoli
 		}
 		candidate.SetPresentedSpkiSha256(r.GetSpkiSha256())
 		switch {
-		case !now.Before(g.GetDateExpires().AsTime()) || g.GetDateIssued().AsTime().After(now):
+		case !now.Before(g.GetDateExpired().AsTime()) || g.GetDateIssued().AsTime().After(now):
 			decide(cameraTransportExpired)
 		case r.GetSpkiSha256() != g.GetTrust().GetSpkiSha256():
 			// Another key at the new address: a copied EPR or MAC is not this
@@ -571,7 +571,7 @@ func (s coreCameraPolicy) VerifyTransport(ctx context.Context, r *api.CameraPoli
 			}
 		}
 		// The device's observation code shows the outcome, as Observe's would.
-		patch.SetEnrollment(api.CameraEnrollmentObservation_builder{Code: cameraTransportCode(candidate), ObservedAt: timestamppb.New(now), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build())
+		patch.SetEnrollment(api.CameraEnrollmentObservation_builder{Code: cameraTransportCode(candidate), DateObserved: timestamppb.New(now), DiscoveryId: d.GetEnrollment().GetDiscoveryId()}.Build())
 		patch.SetDateUpdated(d.GetDateUpdated())
 		if _, err := nx.CameraDevice().Patch(ctx, patch); err != nil {
 			return err

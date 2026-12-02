@@ -2,6 +2,7 @@ package cameraworker
 
 import (
 	"context"
+	"errors"
 	"net/url"
 	"time"
 
@@ -88,7 +89,7 @@ func clockObservation(c camera.DeviceClock) (*api.CameraClockObservation, error)
 	}
 	// Rounded up: the uncertainty is never understated.
 	rtt := (c.RTT + time.Millisecond - 1) / time.Millisecond
-	return api.CameraClockObservation_builder{OffsetMs: c.OffsetMilliseconds(), RttMs: int64(rtt), Mode: mode, Tz: tz, ObservedAt: at}.Build(), nil
+	return api.CameraClockObservation_builder{OffsetMs: c.OffsetMilliseconds(), RttMs: int64(rtt), Mode: mode, Tz: tz, DateObserved: at}.Build(), nil
 }
 
 // observeClock reads the clock of a camera this scan placed at its
@@ -98,17 +99,36 @@ func clockObservation(c camera.DeviceClock) (*api.CameraClockObservation, error)
 // and nothing that sets its clock. An older CP, which records no clock, is not
 // an error.
 func (w *Worker) observeClock(ctx context.Context, policies api.CameraPolicyServiceClient, scope camera.DiscoveryScope, request *api.CameraPolicyObserveRequest, observed *api.CameraPolicyObserveResponse) error {
+	if err := w.readClock(ctx, policies, scope, request, observed); !errors.Is(err, errStepIdle) {
+		return err
+	}
+	return nil
+}
+
+// clockAsk is what a clock reading of this device is asked at: the endpoint
+// it would be read at, or nothing when no reading is asked.
+func (w *Worker) clockAsk(scope camera.DiscoveryScope, request *api.CameraPolicyObserveRequest, observed *api.CameraPolicyObserveResponse) string {
+	d := observed.GetDevice()
+	if w.cfg.Clocks == nil || cameraID(d.GetId()) == "" || d.GetDateErased() != nil {
+		return ""
+	}
+	endpoint, _ := clockEndpoint(request, d, scope.CIDRs)
+	return endpoint
+}
+
+// readClock is observeClock that answers errStepIdle when nothing was read.
+func (w *Worker) readClock(ctx context.Context, policies api.CameraPolicyServiceClient, scope camera.DiscoveryScope, request *api.CameraPolicyObserveRequest, observed *api.CameraPolicyObserveResponse) error {
 	if w.cfg.Clocks == nil {
-		return nil
+		return errStepIdle
 	}
 	d := observed.GetDevice()
 	id := cameraID(d.GetId())
 	if id == "" || d.GetDateErased() != nil {
-		return nil
+		return errStepIdle
 	}
 	endpoint, ok := clockEndpoint(request, d, scope.CIDRs)
-	if !ok || !w.clockDue(id, time.Now()) {
-		return nil
+	if !ok || !w.clockDue(id, w.now()) {
+		return errStepIdle
 	}
 	call, cancel := context.WithTimeout(ctx, clockReadTimeout)
 	clock, err := w.cfg.Clocks.ReadClock(call, scope, camera.DeviceHint{ID: camera.DeviceID(id), Endpoints: []camera.Endpoint{{URL: endpoint, NetworkScope: scope.ID}}})

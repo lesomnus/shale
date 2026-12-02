@@ -9,8 +9,9 @@
 // (§34.7).
 //
 // Whichever it is, Shale talks to it the same way: as the holder `shale`
-// in each tenant it serves, holding the role that lets it check a password,
-// read a person, and ask what roster grants them. On an external roster the
+// in each tenant it serves, an app installed there, holding the role of
+// roster's that lets it check a password, read a person, and ask what roster
+// grants them -- which is Shale's own roles, of the app Shale (#321). On an external roster the
 // key the operator hands over says how (roster's `docs/apps.md`): a
 // deployment key is answered as the holder each tenant nominated for it, a
 // tenant key as the holder it hangs on. On the embedded one Shale writes the
@@ -82,6 +83,19 @@ type Config struct {
 	// no key here is one this deployment does not serve, whatever roster
 	// holds. Not together with Key.
 	Keys map[string]string `yaml:"keys"`
+	// Account is roster's account app, its front door, by its base URL as
+	// this server reaches it (`https://account.example.com`): where a
+	// person's key for Shale is made from the console, as a terminal's
+	// sign-in for one key, when roster is elsewhere (§33.1). The name it is
+	// reached by is the one roster serves the tenant at (a `Host` of the
+	// tenant's at roster), which is how the account app tells whose front
+	// door a request is; and where the person is sent to say yes is the
+	// address the account app answers (its `account.base`, or this one).
+	// Its deployment turns the terminal's sign-in on (`account.terminal`).
+	// Empty is no key made from here; listing and ending them need none.
+	// Only with Addr: where roster runs in this process, this console is
+	// its front door.
+	Account string `yaml:"account"`
 	// Db is the embedded roster's database. Empty is SQLite beside the
 	// control plane's state; a deployment with more than one control plane
 	// names one they share.
@@ -94,16 +108,20 @@ func (c Config) Embedded() bool { return c.Addr == "" }
 // Agent is the alias of the holder Shale acts as in every tenant.
 const Agent = "shale"
 
-// AgentMethods is what that holder may call on the embedded roster:
+// AgentMethods is what that holder may call on the embedded roster, the
+// role of roster's `shale-app` that installing Shale there names:
 // checking a password, reading a person and the tenant, making a person,
 // asking what roster grants somebody (`auth.operators`, §33.1), and
-// introspecting an app's exchange token issued to Shale (§33.8).
+// introspecting an app's exchange token issued to Shale (§33.8) and a
+// person's key for Shale (§33.1).
 //
 // An external roster's holder needs less, since people are made and given
 // passwords there: `/roster.HolderService/Get`,
 // `/roster.HolderService/Reaches`, `/roster.TenantService/Get` and
 // `/payday.TokenService/Introspect` -- and `/roster.MeService/Get` for an
-// `rt_`, which is how Shale learns the key's own tenant.
+// `rt_`, which is how Shale learns the key's own tenant -- and more in one
+// way: [CompanyMethods], to tell who is of the company, which the embedded
+// roster is not asked (everybody is).
 var AgentMethods = []string{
 	"/roster.VouchService/Verify",
 	"/roster.HolderService/Get",
@@ -176,6 +194,8 @@ type Store struct {
 
 	// The embedded roster, nil for an external one.
 	em *embedded
+	// account is roster's account app, where one is named.
+	account *accountClient
 
 	mu     sync.Mutex
 	agents map[string]bool
@@ -203,6 +223,9 @@ func Open(ctx context.Context, cfg Config, stateDir string, log *slog.Logger) (*
 		log = slog.Default()
 	}
 	s := &Store{cfg: cfg, log: log, agents: map[string]bool{}, aliases: map[pdid.Id]string{}, now: time.Now}
+	if cfg.Embedded() && cfg.Account != "" && !cfg.None {
+		return nil, errors.New("auth.roster.account: roster runs in this process, whose front door is this console; the account app is named for a roster elsewhere (auth.roster.addr)")
+	}
 	if cfg.Embedded() {
 		em, err := openEmbedded(ctx, cfg, stateDir, log)
 		if err != nil {
@@ -218,6 +241,13 @@ func Open(ctx context.Context, cfg Config, stateDir string, log *slog.Logger) (*
 		return s, nil
 	}
 
+	if cfg.Account != "" {
+		a, err := newAccountClient(cfg)
+		if err != nil {
+			return nil, err
+		}
+		s.account = a
+	}
 	if cfg.Key != "" && len(cfg.Keys) > 0 {
 		return nil, errors.New("auth.roster: key or keys, not both -- one deployment key, or a tenant key per tenant")
 	}
@@ -619,7 +649,7 @@ func (s *Store) Verify(ctx context.Context, tenant, alias, password string) (Per
 		return Person{}, err
 	}
 	res, err := rstr.NewVouchServiceClient(s.conn).Verify(as, rstr.VouchVerifyRequest_builder{
-		Who:    rstr.VouchWho_builder{Tenant: tenant, Alias: alias}.Build(),
+		Who:    rstr.VouchWho_builder{Tenant: rstr.VouchTenant_builder{Alias: z.Ptr(tenant)}.Build(), Alias: alias}.Build(),
 		Kind:   "password",
 		Secret: []byte(password),
 	}.Build())
@@ -627,7 +657,7 @@ func (s *Store) Verify(ctx context.Context, tenant, alias, password string) (Per
 		return Person{}, fmt.Errorf("roster: %w", err)
 	}
 	if !res.GetOk() {
-		if t := res.GetDateLocked(); t != nil {
+		if t := res.GetDateUnlocked(); t != nil {
 			return Person{}, Locked{Until: t.AsTime()}
 		}
 

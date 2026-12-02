@@ -55,7 +55,7 @@ export function useLive(id: Uint8Array): { sources: LiveSource[] | undefined; er
 				setState({ sources: r.sources, error: null })
 				// Again a minute before the earliest token lapses, and not
 				// sooner than every ten seconds.
-				const exp = Math.min(...r.sources.map((v) => date(v.dateExpires)?.getTime() ?? Infinity))
+				const exp = Math.min(...r.sources.map((v) => date(v.dateExpired)?.getTime() ?? Infinity))
 				const wait = Number.isFinite(exp) ? Math.max(10_000, exp - Date.now() - 60_000) : 5 * 60_000
 				timer = setTimeout(() => void ask(), wait)
 			} catch (err) {

@@ -26,8 +26,8 @@ const downAfter = 3 * time.Second
 func timelineAround(t *testing.T, ctx context.Context, laminae api.LaminaServiceClient, set *api.Set, at time.Time) *api.TimelineSource {
 	t.Helper()
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set:  api.SetRef_builder{Id: set.GetId()}.Build(),
-		From: timestamppb.New(at.Add(-time.Minute)), To: timestamppb.New(at.Add(time.Hour)), Size: 20,
+		Set:      api.SetRef_builder{Id: set.GetId()}.Build(),
+		DateFrom: timestamppb.New(at.Add(-time.Minute)), DateTo: timestamppb.New(at.Add(time.Hour)), Size: 20,
 	}.Build())
 	require.NoError(t, err)
 	if len(tl.GetSources()) == 0 {
@@ -106,7 +106,7 @@ func TestReadsWhileNodeDown(t *testing.T) {
 			return false
 		}
 		for _, g := range ts.GetGaps() {
-			if g.GetReason() == api.GapReason_GAP_REASON_UNAVAILABLE && !g.GetFrom().AsTime().After(started) {
+			if g.GetReason() == api.GapReason_GAP_REASON_UNAVAILABLE && !g.GetDateFrom().AsTime().After(started) {
 				return true
 			}
 		}

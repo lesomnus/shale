@@ -94,14 +94,14 @@ func TestCameraControlScopeAndCAS(t *testing.T) {
 	const sentinel = "camera-test-password-never-persist"
 	_, err = api.NewCameraDeviceServiceClient(admin).Claim(ctx, api.CameraDeviceClaimRequest_builder{
 		Network: ref, DeviceKey: "userinfo", Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{
-			Uri: "rtsp://admin:" + sentinel + "@192.0.2.10/stream", Provenance: "seed", ObservedAt: timestamppb.Now(),
+			Uri: "rtsp://admin:" + sentinel + "@192.0.2.10/stream", Provenance: "seed", DateObserved: timestamppb.Now(),
 		}.Build()},
 	}.Build())
 	require.Equal(t, codes.InvalidArgument, status.Code(err))
 	require.NotContains(t, err.Error(), sentinel)
 	_, err = api.NewCameraDeviceServiceClient(admin).Claim(ctx, api.CameraDeviceClaimRequest_builder{
 		Network: ref, DeviceKey: "outside", Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{
-			Uri: "http://198.51.100.10/onvif/device_service", Provenance: "seed", ObservedAt: timestamppb.Now(),
+			Uri: "http://198.51.100.10/onvif/device_service", Provenance: "seed", DateObserved: timestamppb.Now(),
 		}.Build()},
 	}.Build())
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "camera endpoints must stay within the assigned camera LAN")
@@ -203,7 +203,7 @@ func TestCameraControlDurablePublication(t *testing.T) {
 		Ref: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), ExpectedVersion: device.GetDateUpdated(),
 		Identity: api.CameraIdentityEvidence_builder{Authenticated: true, Manufacturer: "fixture", Serial: "camera-1", Macs: []string{"02:00:00:00:00:01"}}.Build(),
 		Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{
-			Uri: "rtsp://192.0.2.10/stream", Provenance: "authenticated", ObservedAt: timestamppb.Now(),
+			Uri: "rtsp://192.0.2.10/stream", Provenance: "authenticated", DateObserved: timestamppb.Now(),
 		}.Build()},
 	}.Build())
 	require.NoError(t, err)
@@ -246,7 +246,7 @@ func TestCameraControlDurablePublication(t *testing.T) {
 	require.Equal(t, job.GetLeaseGeneration(), jobAgain.GetLeaseGeneration(), "a lost Claim response does not issue a second lease")
 	observed := api.CameraJobObservation_builder{
 		Effective: profile,
-		Verified:  api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 60, ObservedAt: timestamppb.Now()}.Build(),
+		Verified:  api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 60, DateObserved: timestamppb.Now()}.Build(),
 	}.Build()
 	job, err = jobs.Report(ctx, api.CameraJobReportRequest_builder{
 		Ref: jref, ExpectedVersion: job.GetDateUpdated(), OperationKey: "applying-1",
@@ -541,7 +541,7 @@ func TestCameraControlNewSourceAtomicityAndPendingStop(t *testing.T) {
 	jref := api.CameraJobRef_builder{Id: job.GetId()}.Build()
 	job, err = jobs.Claim(ctx, api.CameraJobClaimRequest_builder{Ref: jref, ExpectedVersion: job.GetDateUpdated(), OperationKey: "claim", LeaseSeconds: 60}.Build())
 	require.NoError(t, err)
-	observed := api.CameraJobObservation_builder{Effective: profile, Verified: api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 60, ObservedAt: timestamppb.Now()}.Build()}.Build()
+	observed := api.CameraJobObservation_builder{Effective: profile, Verified: api.CameraMediaEvidence_builder{Profile: profile, Decoded: true, DurationSeconds: 2, DecodedFrames: 60, DateObserved: timestamppb.Now()}.Build()}.Build()
 	job, err = jobs.Report(ctx, api.CameraJobReportRequest_builder{Ref: jref, ExpectedVersion: job.GetDateUpdated(), OperationKey: "verify", LeaseGeneration: job.GetLeaseGeneration(), AssignmentGeneration: job.GetAssignmentGeneration(), Stage: api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING, Observed: observed}.Build())
 	require.NoError(t, err)
 	_, err = bindings.SetCollect(ctx, api.CameraBindingSetCollectRequest_builder{Ref: api.CameraBindingRef_builder{Id: binding.GetId()}.Build(), ExpectedVersion: binding.GetDateUpdated(), Collect: false}.Build())

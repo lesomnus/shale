@@ -438,11 +438,11 @@ func (g *ingest) Attach(stream api.RelayIngest_AttachServer) error {
 					host = a.satellite
 				}
 				st := stamps{arrived: received.at, producer: host.String()}
-				if d.HasReadAt() {
-					st.read = d.GetReadAt().AsTime()
+				if d.HasDateRead() {
+					st.read = d.GetDateRead().AsTime()
 				}
-				if d.HasSentAt() {
-					st.sent = d.GetSentAt().AsTime()
+				if d.HasDateSent() {
+					st.sent = d.GetDateSent().AsTime()
 				}
 				s.feedTimed(a, d.GetCaptureEpoch(), d.GetPayload(), st)
 			}

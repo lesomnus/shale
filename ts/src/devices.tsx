@@ -138,7 +138,7 @@ function Quarantined(props: { device: Device }): ReactNode {
 				<dd>{q?.reason || '-'}</dd>
 				<dt>since</dt>
 				<dd>
-					<Ago at={q?.date} />
+					<Ago at={q?.dateHealthChanged} />
 					{q?.operator && <span className="dim"> by an operator</span>}
 				</dd>
 				<dt>score</dt>
@@ -149,11 +149,11 @@ function Quarantined(props: { device: Device }): ReactNode {
 						<dd className="mono">{q.recentErrors.slice(-3).join('; ')}</dd>
 					</>
 				)}
-				{q?.dateProbationEnds !== undefined && (
+				{q?.dateProbationEnded !== undefined && (
 					<>
 						<dt>probation ends</dt>
 						<dd>
-							<When at={q.dateProbationEnds} />
+							<When at={q.dateProbationEnded} />
 						</dd>
 					</>
 				)}

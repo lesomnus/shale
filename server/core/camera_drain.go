@@ -20,9 +20,9 @@ func cameraDrainApplication(app *api.CameraApplication, now time.Time) *api.Came
 		return app
 	}
 	out := proto.Clone(app).(*api.CameraApplication)
-	if out.GetDrainCutoff() == nil {
-		out.SetDrainCutoff(timestamppb.New(now))
-		out.SetDrainDeadline(timestamppb.New(now.Add(cameraDrainWindow)))
+	if out.GetDateDrainCutoff() == nil {
+		out.SetDateDrainCutoff(timestamppb.New(now))
+		out.SetDateDrainDeadline(timestamppb.New(now.Add(cameraDrainWindow)))
 	}
 	return out
 }
@@ -57,7 +57,7 @@ func cameraDrainHistory(b *api.CameraBinding, now time.Time) []*api.CameraApplic
 			continue
 		}
 		app := cameraDrainApplication(prior, now)
-		if app.GetDrainDeadline() == nil || !app.GetDrainDeadline().AsTime().After(now) {
+		if app.GetDateDrainDeadline() == nil || !app.GetDateDrainDeadline().AsTime().After(now) {
 			continue
 		}
 		seen[app.GetCaptureEpoch()] = true

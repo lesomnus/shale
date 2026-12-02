@@ -26,7 +26,7 @@ import { SetService } from '../gen/shale/set_svc_pb.js'
 
 import { tenantOf } from './session.js'
 import { On, useSurfaces } from './surface.js'
-import { Ago, Badge, Empty, Err, Loading, byId, bytes, date, hex, useNow, usePolled } from './ui.js'
+import { Ago, Badge, Empty, Err, HOSTS_DENIED, Loading, byId, bytes, date, denied, hex, useNow, usePolled } from './ui.js'
 
 const DOWN_AFTER_MS = 90_000
 
@@ -93,7 +93,7 @@ function Seen(props: { at: Node['dateSeen']; adopted: boolean }): ReactNode {
 	)
 }
 
-function CertExpiry(props: { at: Node['dateCertExpires'] }): ReactNode {
+function CertExpiry(props: { at: Node['dateCertExpired'] }): ReactNode {
 	const now = useNow(60_000)
 	const d = date(props.at)
 	if (d === undefined) return <span className="dim">-</span>
@@ -183,7 +183,7 @@ function ClusterHosts(): ReactNode {
 									<td className="num">{v.status === undefined ? '-' : Number(v.status.indexLaminae).toLocaleString()}</td>
 									<td className="dim">{v.version}</td>
 									<td>
-										<CertExpiry at={v.dateCertExpires} />
+										<CertExpiry at={v.dateCertExpired} />
 									</td>
 								</tr>
 							))}
@@ -227,7 +227,7 @@ function ClusterHosts(): ReactNode {
 										{v.ingestAddress} · {v.whepAddress}
 									</td>
 									<td>
-										<CertExpiry at={v.dateCertExpires} />
+										<CertExpiry at={v.dateCertExpired} />
 									</td>
 								</tr>
 							))}
@@ -327,6 +327,9 @@ function TenantHosts(): ReactNode {
 	const producers = usePolled(ProducerService.method.list, { filters: [filter], size: 200 })
 	const readers = usePolled(ReaderService.method.list, { filters: [filter], size: 200 })
 	const sets = usePolled(SetService.method.list, { filters: [filter], size: 200 }, 15000)
+	// Hosts are read by a role naming them, which the basics everybody
+	// holds are not: say what it takes rather than an error (§33.1).
+	if (denied(producers.error) || denied(readers.error)) return <p className="warn none-held">{HOSTS_DENIED}</p>
 	if (producers.state === 'error') return <Err error={producers.error} />
 	if (readers.state === 'error') return <Err error={readers.error} />
 	if (producers.data === undefined || readers.data === undefined) return <Loading />
@@ -456,7 +459,7 @@ function ProducerRow(props: { producer: Producer }): ReactNode {
 			</td>
 			<td className="dim">{v.version}</td>
 			<td>
-				<CertExpiry at={v.dateCertExpires} />
+				<CertExpiry at={v.dateCertExpired} />
 			</td>
 		</tr>
 	)

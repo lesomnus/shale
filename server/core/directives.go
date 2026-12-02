@@ -539,7 +539,7 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 	defer cancel()
 	req := api.NodeReconcileRequest_builder{SinkId: sk.Id[:], Deleting: keys}
 	if !since.IsZero() {
-		req.Since = timestamppb.New(since)
+		req.DateSince = timestamppb.New(since)
 	}
 	stream, err := client.Reconcile(cctx, req.Build())
 	if err != nil {

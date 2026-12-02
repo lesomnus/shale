@@ -51,8 +51,12 @@ type capFixture struct {
 const capSegment = 66 * time.Second
 
 func newCapFixture(t *testing.T) *capFixture {
+	return newCapFixtureOn(t, config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "shale.db") + "?_pragma=foreign_keys(1)"})
+}
+
+// newCapFixtureOn is the fixture over the database cfg names.
+func newCapFixtureOn(t *testing.T, cfg config.DbConfig) *capFixture {
 	ctx := t.Context()
-	cfg := config.DbConfig{Driver: "sqlite3", Dsn: "file:" + filepath.Join(t.TempDir(), "shale.db") + "?_pragma=foreign_keys(1)"}
 	db, dialect, err := cfg.Open(ctx)
 	require.NoError(t, err)
 	driver := sql.OpenDB(dialect, db)
@@ -165,7 +169,7 @@ func (f *capFixture) pending(src *api.Source, at time.Time) pdid.Id {
 		_, err := f.sink.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 			Tenant: f.tenant, Lamina: api.LaminaRef_builder{Id: id.Bytes()}.Build(),
 			Sink: api.SinkRef_builder{Id: f.sinks[i].Bytes()}.Build(), Node: api.NodeRef_builder{Id: f.nodes[i].Bytes()}.Build(),
-			State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpires: timestamppb.New(f.now.Add(time.Hour)), Rank: int32(i),
+			State: api.AttemptState_ATTEMPT_STATE_ALLOCATED, DateExpired: timestamppb.New(f.now.Add(time.Hour)), Rank: int32(i),
 		}.Build())
 		require.NoError(f.t, err)
 	}
@@ -177,7 +181,7 @@ func (f *capFixture) pending(src *api.Source, at time.Time) pdid.Id {
 func (f *capFixture) open(src *api.Source) int {
 	f.t.Helper()
 	n, err := f.client.Attempt.Query().
-		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(f.now),
+		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(f.now),
 			attempt.HasLaminaWith(lamina.SourceIdEQ(mustId(src.GetId()).Uuid()))).
 		Count(f.t.Context())
 	require.NoError(f.t, err)

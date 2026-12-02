@@ -133,16 +133,16 @@ func (x SinkAttachment) Number() protoreflect.EnumNumber {
 
 // DeviceQuarantine records why a device is where it is (§27).
 type DeviceQuarantine struct {
-	state                        protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Date              *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=date"`
-	xxx_hidden_Reason            string                 `protobuf:"bytes,2,opt,name=reason"`
-	xxx_hidden_Score             float64                `protobuf:"fixed64,3,opt,name=score"`
-	xxx_hidden_RecentErrors      []string               `protobuf:"bytes,4,rep,name=recent_errors,json=recentErrors"`
-	xxx_hidden_DateProbationEnds *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_probation_ends,json=dateProbationEnds"`
-	xxx_hidden_DateCooldownEnds  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_cooldown_ends,json=dateCooldownEnds"`
-	xxx_hidden_Operator          bool                   `protobuf:"varint,7,opt,name=operator"`
-	unknownFields                protoimpl.UnknownFields
-	sizeCache                    protoimpl.SizeCache
+	state                         protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_DateHealthChanged  *timestamppb.Timestamp `protobuf:"bytes,1,opt,name=date_health_changed,json=dateHealthChanged"`
+	xxx_hidden_Reason             string                 `protobuf:"bytes,2,opt,name=reason"`
+	xxx_hidden_Score              float64                `protobuf:"fixed64,3,opt,name=score"`
+	xxx_hidden_RecentErrors       []string               `protobuf:"bytes,4,rep,name=recent_errors,json=recentErrors"`
+	xxx_hidden_DateProbationEnded *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_probation_ended,json=dateProbationEnded"`
+	xxx_hidden_DateCooldownEnded  *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_cooldown_ended,json=dateCooldownEnded"`
+	xxx_hidden_Operator           bool                   `protobuf:"varint,7,opt,name=operator"`
+	unknownFields                 protoimpl.UnknownFields
+	sizeCache                     protoimpl.SizeCache
 }
 
 func (x *DeviceQuarantine) Reset() {
@@ -170,9 +170,9 @@ func (x *DeviceQuarantine) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-func (x *DeviceQuarantine) GetDate() *timestamppb.Timestamp {
+func (x *DeviceQuarantine) GetDateHealthChanged() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_Date
+		return x.xxx_hidden_DateHealthChanged
 	}
 	return nil
 }
@@ -198,16 +198,16 @@ func (x *DeviceQuarantine) GetRecentErrors() []string {
 	return nil
 }
 
-func (x *DeviceQuarantine) GetDateProbationEnds() *timestamppb.Timestamp {
+func (x *DeviceQuarantine) GetDateProbationEnded() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateProbationEnds
+		return x.xxx_hidden_DateProbationEnded
 	}
 	return nil
 }
 
-func (x *DeviceQuarantine) GetDateCooldownEnds() *timestamppb.Timestamp {
+func (x *DeviceQuarantine) GetDateCooldownEnded() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateCooldownEnds
+		return x.xxx_hidden_DateCooldownEnded
 	}
 	return nil
 }
@@ -219,8 +219,8 @@ func (x *DeviceQuarantine) GetOperator() bool {
 	return false
 }
 
-func (x *DeviceQuarantine) SetDate(v *timestamppb.Timestamp) {
-	x.xxx_hidden_Date = v
+func (x *DeviceQuarantine) SetDateHealthChanged(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateHealthChanged = v
 }
 
 func (x *DeviceQuarantine) SetReason(v string) {
@@ -235,74 +235,76 @@ func (x *DeviceQuarantine) SetRecentErrors(v []string) {
 	x.xxx_hidden_RecentErrors = v
 }
 
-func (x *DeviceQuarantine) SetDateProbationEnds(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateProbationEnds = v
+func (x *DeviceQuarantine) SetDateProbationEnded(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateProbationEnded = v
 }
 
-func (x *DeviceQuarantine) SetDateCooldownEnds(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateCooldownEnds = v
+func (x *DeviceQuarantine) SetDateCooldownEnded(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateCooldownEnded = v
 }
 
 func (x *DeviceQuarantine) SetOperator(v bool) {
 	x.xxx_hidden_Operator = v
 }
 
-func (x *DeviceQuarantine) HasDate() bool {
+func (x *DeviceQuarantine) HasDateHealthChanged() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_Date != nil
+	return x.xxx_hidden_DateHealthChanged != nil
 }
 
-func (x *DeviceQuarantine) HasDateProbationEnds() bool {
+func (x *DeviceQuarantine) HasDateProbationEnded() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateProbationEnds != nil
+	return x.xxx_hidden_DateProbationEnded != nil
 }
 
-func (x *DeviceQuarantine) HasDateCooldownEnds() bool {
+func (x *DeviceQuarantine) HasDateCooldownEnded() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateCooldownEnds != nil
+	return x.xxx_hidden_DateCooldownEnded != nil
 }
 
-func (x *DeviceQuarantine) ClearDate() {
-	x.xxx_hidden_Date = nil
+func (x *DeviceQuarantine) ClearDateHealthChanged() {
+	x.xxx_hidden_DateHealthChanged = nil
 }
 
-func (x *DeviceQuarantine) ClearDateProbationEnds() {
-	x.xxx_hidden_DateProbationEnds = nil
+func (x *DeviceQuarantine) ClearDateProbationEnded() {
+	x.xxx_hidden_DateProbationEnded = nil
 }
 
-func (x *DeviceQuarantine) ClearDateCooldownEnds() {
-	x.xxx_hidden_DateCooldownEnds = nil
+func (x *DeviceQuarantine) ClearDateCooldownEnded() {
+	x.xxx_hidden_DateCooldownEnded = nil
 }
 
 type DeviceQuarantine_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Date         *timestamppb.Timestamp
-	Reason       string
-	Score        float64
-	RecentErrors []string
+	// When the device was put in the health it is in: quarantined, released,
+	// or moved by an operator. The cool-down is measured from it (§27).
+	DateHealthChanged *timestamppb.Timestamp
+	Reason            string
+	Score             float64
+	RecentErrors      []string
 	// Probation after a release: weight × 0.5 until then (§27).
-	DateProbationEnds *timestamppb.Timestamp
-	DateCooldownEnds  *timestamppb.Timestamp
-	Operator          bool
+	DateProbationEnded *timestamppb.Timestamp
+	DateCooldownEnded  *timestamppb.Timestamp
+	Operator           bool
 }
 
 func (b0 DeviceQuarantine_builder) Build() *DeviceQuarantine {
 	m0 := &DeviceQuarantine{}
 	b, x := &b0, m0
 	_, _ = b, x
-	x.xxx_hidden_Date = b.Date
+	x.xxx_hidden_DateHealthChanged = b.DateHealthChanged
 	x.xxx_hidden_Reason = b.Reason
 	x.xxx_hidden_Score = b.Score
 	x.xxx_hidden_RecentErrors = b.RecentErrors
-	x.xxx_hidden_DateProbationEnds = b.DateProbationEnds
-	x.xxx_hidden_DateCooldownEnds = b.DateCooldownEnds
+	x.xxx_hidden_DateProbationEnded = b.DateProbationEnded
+	x.xxx_hidden_DateCooldownEnded = b.DateCooldownEnded
 	x.xxx_hidden_Operator = b.Operator
 	return m0
 }
@@ -1228,15 +1230,15 @@ var File_shale_storage_proto protoreflect.FileDescriptor
 
 const file_shale_storage_proto_rawDesc = "" +
 	"\n" +
-	"\x13shale/storage.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\"\xc7\x02\n" +
-	"\x10DeviceQuarantine\x12.\n" +
-	"\x04date\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x04date\x12\x16\n" +
+	"\x13shale/storage.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\"\xe7\x02\n" +
+	"\x10DeviceQuarantine\x12J\n" +
+	"\x13date_health_changed\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\x11dateHealthChanged\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\x12\x14\n" +
 	"\x05score\x18\x03 \x01(\x01R\x05score\x12#\n" +
-	"\rrecent_errors\x18\x04 \x03(\tR\frecentErrors\x12J\n" +
-	"\x13date_probation_ends\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x11dateProbationEnds\x12H\n" +
-	"\x12date_cooldown_ends\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x10dateCooldownEnds\x12\x1a\n" +
-	"\boperator\x18\a \x01(\bR\boperator\"\xb7\b\n" +
+	"\rrecent_errors\x18\x04 \x03(\tR\frecentErrors\x12L\n" +
+	"\x14date_probation_ended\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\x12dateProbationEnded\x12J\n" +
+	"\x13date_cooldown_ended\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x11dateCooldownEnded\x12\x1a\n" +
+	"\boperator\x18\a \x01(\bR\boperator\"\xbe\b\n" +
 	"\x06Device\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -1266,7 +1268,7 @@ const file_shale_storage_proto_rawDesc = "" +
 	"\tdate_seen\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\bdateSeen\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x82\x01\xca\xfc\x15D\x12\x02\x10\x01\x1a \x12\x04page\x1a\x10\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x89\x01\xca\xfc\x15K\x12\t\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x1a\x1c\x12\x04node\x1a\b\n" +
 	"\x04node\x10\b\x1a\n" +
@@ -1279,7 +1281,7 @@ const file_shale_storage_proto_rawDesc = "" +
 	"\x04\n" +
 	"\x02id\x1a\x05\n" +
 	"\x03ref\x1a\x06\n" +
-	"\x04node 2(\xf4\x03:\x00*\x00\"\xe8\t\n" +
+	"\x04node 2(\xf4\x03:\x00*\x00\"\xef\t\n" +
 	"\x04Sink\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -1312,7 +1314,7 @@ const file_shale_storage_proto_rawDesc = "" +
 	"\alaminae\x18\x1a \x01(\x03R\alaminae\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x90\x01\xca\xfc\x15H\x12\x02\x10\x01\x1a \x12\x04page\x1a\x10\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x97\x01\xca\xfc\x15O\x12\t\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x1a \x12\x04node\x1a\b\n" +
 	"\x04node\x10\b\x1a\x0e\n" +
@@ -1358,9 +1360,9 @@ var file_shale_storage_proto_goTypes = []any{
 	(*SinkCapabilities)(nil),      // 12: shale.SinkCapabilities
 }
 var file_shale_storage_proto_depIdxs = []int32{
-	7,  // 0: shale.DeviceQuarantine.date:type_name -> google.protobuf.Timestamp
-	7,  // 1: shale.DeviceQuarantine.date_probation_ends:type_name -> google.protobuf.Timestamp
-	7,  // 2: shale.DeviceQuarantine.date_cooldown_ends:type_name -> google.protobuf.Timestamp
+	7,  // 0: shale.DeviceQuarantine.date_health_changed:type_name -> google.protobuf.Timestamp
+	7,  // 1: shale.DeviceQuarantine.date_probation_ended:type_name -> google.protobuf.Timestamp
+	7,  // 2: shale.DeviceQuarantine.date_cooldown_ended:type_name -> google.protobuf.Timestamp
 	5,  // 3: shale.Device.labels:type_name -> shale.Device.LabelsEntry
 	8,  // 4: shale.Device.node:type_name -> shale.Node
 	0,  // 5: shale.Device.health:type_name -> shale.DeviceHealth

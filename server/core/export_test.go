@@ -96,8 +96,8 @@ func newExportFixture(t *testing.T) *exportFixture {
 			require.Equal(t, f.actor, fr.Actor)
 			require.Equal(t, []pdid.Id{f.tenant}, fr.Scope.Ids())
 			require.Equal(t, f.id.Bytes(), req.GetSource().GetId())
-			require.Equal(t, f.row.GetDateStarted().AsTime(), req.GetFrom().AsTime())
-			require.Equal(t, f.row.GetDateEnded().AsTime(), req.GetTo().AsTime())
+			require.Equal(t, f.row.GetDateStarted().AsTime(), req.GetDateFrom().AsTime())
+			require.Equal(t, f.row.GetDateEnded().AsTime(), req.GetDateTo().AsTime())
 			require.Empty(t, callerOf(ctx), "the CP must not resolve storage using the browser's peer IP")
 			f.loads++
 			if f.timeline != nil {
@@ -233,7 +233,7 @@ func TestExportBoundsScannedRowsIncludingIncomplete(t *testing.T) {
 }
 
 func (f *exportFixture) request() *api.LaminaExportRequest {
-	return api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: f.id.Bytes()}.Build(), From: f.row.GetDateStarted(), To: f.row.GetDateEnded()}.Build()
+	return api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: f.id.Bytes()}.Build(), DateFrom: f.row.GetDateStarted(), DateTo: f.row.GetDateEnded()}.Build()
 }
 
 func (f *exportFixture) ticket(t *testing.T, ctx context.Context) (string, *api.LaminaExportResponse) {
@@ -254,7 +254,7 @@ func TestExportTicketScopeAndRefresh(t *testing.T) {
 	// capability: the recording permission was proved at issuance.
 	ctx := context.WithValue(f.ctx, delegatedKey{}, delegated{app: app, ttl: 2 * time.Minute, ends: f.now.Add(time.Minute)})
 	ticket, response := f.ticket(t, ctx)
-	require.Equal(t, f.now.Add(time.Minute), response.GetDateExpires().AsTime(), "bounded by the handle's end, too")
+	require.Equal(t, f.now.Add(time.Minute), response.GetDateExpired().AsTime(), "bounded by the handle's end, too")
 	c, err := token.Parse(ticket)
 	require.NoError(t, err)
 	require.Equal(t, api.TokenOp_TOKEN_OP_EXPORT, c.GetOp())
@@ -262,8 +262,8 @@ func TestExportTicketScopeAndRefresh(t *testing.T) {
 	require.Equal(t, f.actor.Bytes(), c.GetActor())
 	require.Equal(t, f.tenant.Bytes(), c.GetActorTenant())
 	require.Equal(t, app.Bytes(), c.GetDelegator())
-	require.Equal(t, f.request().GetFrom().AsTime(), c.GetExportFrom().AsTime())
-	require.Equal(t, f.request().GetTo().AsTime(), c.GetExportTo().AsTime())
+	require.Equal(t, f.request().GetDateFrom().AsTime(), c.GetDateExportFrom().AsTime())
+	require.Equal(t, f.request().GetDateTo().AsTime(), c.GetDateExportTo().AsTime())
 
 	// An unrelated browser frame, if one happens to be present, cannot
 	// widen the capability; neither can its source address influence the
@@ -299,7 +299,7 @@ func TestExportTicketScopeAndRefresh(t *testing.T) {
 func TestExportRejectsInvalidCapabilities(t *testing.T) {
 	f := newExportFixture(t)
 	ticket, response := f.ticket(t, f.ctx)
-	require.Equal(t, f.now.Add(ExportTicketTTL), response.GetDateExpires().AsTime())
+	require.Equal(t, f.now.Add(ExportTicketTTL), response.GetDateExpired().AsTime())
 	claims, err := token.Parse(ticket)
 	require.NoError(t, err)
 	for _, bad := range []string{"", "garbage", strings.Repeat("x", (16<<10)+1), ticket + "x"} {
@@ -312,8 +312,8 @@ func TestExportRejectsInvalidCapabilities(t *testing.T) {
 		"no source":       func(c *api.TokenClaims) { c.SetSource(nil) },
 		"no actor":        func(c *api.TokenClaims) { c.SetActor(nil) },
 		"no tenant":       func(c *api.TokenClaims) { c.SetActorTenant(nil) },
-		"no range":        func(c *api.TokenClaims) { c.SetExportFrom(nil) },
-		"invalid range":   func(c *api.TokenClaims) { c.SetExportTo(c.GetExportFrom()) },
+		"no range":        func(c *api.TokenClaims) { c.SetDateExportFrom(nil) },
+		"invalid range":   func(c *api.TokenClaims) { c.SetDateExportTo(c.GetDateExportFrom()) },
 		"producer":        func(c *api.TokenClaims) { c.SetActor(pdid.New(DomProducer).Bytes()) },
 		"relay delegator": func(c *api.TokenClaims) { c.SetDelegator(pdid.New(DomRelay).Bytes()) },
 	} {
@@ -335,12 +335,12 @@ func TestExportAdmissionAndPolicy(t *testing.T) {
 	f := newExportFixture(t)
 	for name, alter := range map[string]func(*api.LaminaExportRequest){
 		"no source":         func(r *api.LaminaExportRequest) { r.SetSource(nil) },
-		"no from":           func(r *api.LaminaExportRequest) { r.SetFrom(nil) },
-		"no to":             func(r *api.LaminaExportRequest) { r.SetTo(nil) },
-		"invalid timestamp": func(r *api.LaminaExportRequest) { r.SetFrom(&timestamppb.Timestamp{Nanos: -1}) },
-		"empty range":       func(r *api.LaminaExportRequest) { r.SetTo(r.GetFrom()) },
+		"no from":           func(r *api.LaminaExportRequest) { r.SetDateFrom(nil) },
+		"no to":             func(r *api.LaminaExportRequest) { r.SetDateTo(nil) },
+		"invalid timestamp": func(r *api.LaminaExportRequest) { r.SetDateFrom(&timestamppb.Timestamp{Nanos: -1}) },
+		"empty range":       func(r *api.LaminaExportRequest) { r.SetDateTo(r.GetDateFrom()) },
 		"too long": func(r *api.LaminaExportRequest) {
-			r.SetTo(timestamppb.New(r.GetFrom().AsTime().Add(ExportMaxRange + time.Second)))
+			r.SetDateTo(timestamppb.New(r.GetDateFrom().AsTime().Add(ExportMaxRange + time.Second)))
 		},
 	} {
 		t.Run(name, func(t *testing.T) {

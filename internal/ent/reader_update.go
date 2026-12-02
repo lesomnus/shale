@@ -233,23 +233,23 @@ func (_u *ReaderUpdate) ClearDateSeen() *ReaderUpdate {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *ReaderUpdate) SetDateCertExpires(v time.Time) *ReaderUpdate {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *ReaderUpdate) SetDateCertExpired(v time.Time) *ReaderUpdate {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *ReaderUpdate) SetNillableDateCertExpires(v *time.Time) *ReaderUpdate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *ReaderUpdate) SetNillableDateCertExpired(v *time.Time) *ReaderUpdate {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *ReaderUpdate) ClearDateCertExpires() *ReaderUpdate {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *ReaderUpdate) ClearDateCertExpired() *ReaderUpdate {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -465,14 +465,14 @@ func (_u *ReaderUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(reader.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(reader.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reader.FieldDateCertExpires); ok {
-		_spec.SetField(reader.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(reader.FieldDateCertExpired); ok {
+		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(reader.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(reader.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(reader.FieldVersion, field.TypeString, value)
@@ -720,23 +720,23 @@ func (_u *ReaderUpdateOne) ClearDateSeen() *ReaderUpdateOne {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *ReaderUpdateOne) SetDateCertExpires(v time.Time) *ReaderUpdateOne {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *ReaderUpdateOne) SetDateCertExpired(v time.Time) *ReaderUpdateOne {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *ReaderUpdateOne) SetNillableDateCertExpires(v *time.Time) *ReaderUpdateOne {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *ReaderUpdateOne) SetNillableDateCertExpired(v *time.Time) *ReaderUpdateOne {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *ReaderUpdateOne) ClearDateCertExpires() *ReaderUpdateOne {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *ReaderUpdateOne) ClearDateCertExpired() *ReaderUpdateOne {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -982,14 +982,14 @@ func (_u *ReaderUpdateOne) sqlSave(ctx context.Context) (_node *Reader, err erro
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(reader.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(reader.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reader.FieldDateCertExpires); ok {
-		_spec.SetField(reader.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(reader.FieldDateCertExpired); ok {
+		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(reader.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(reader.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(reader.FieldVersion, field.TypeString, value)

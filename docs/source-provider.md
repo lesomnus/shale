@@ -33,7 +33,11 @@ default budget for archive audio and the live Opus track.
 `Memory.Publish` validates and atomically accepts a deep copy. An exact duplicate
 is idempotent. An older generation or catalog revision returns `ErrStale`; a
 different assignment/scope or different content at the same catalog revision
-returns `ErrConflict`. A generation can increase without changing capture intent.
+returns `ErrConflict`. The scope's site is not part of that comparison: which
+site the Set is in is the CP's to say, and placing it
+([§7](02-data-model.md#7-source-set-zone-epoch)) changes the site without moving
+the revision, so a snapshot naming another site is accepted and its site is the
+one answered from then on. A generation can increase without changing capture intent.
 Moving to another authorized assignment requires reconstructing the provider,
 not silently resetting its revision or tenant boundary.
 
@@ -152,7 +156,8 @@ exclusive `SourceProviderFactory`. The factory receives `SourceSession` only
 after the host agent has authenticated and obtained its actual Producer, tenant,
 site and Set. Its connection follows machine-certificate renewal. `source/cp`
 uses this session for the single Producer-scoped `CameraAssignment.Snapshot`
-RPC, validates owner and scope, and does not request generic assignment inventory
+RPC, validates owner and scope (tenant, Set and Producer; the site the snapshot
+names is taken as the CP says, not compared with the session's), and does not request generic assignment inventory
 or Watch access. An omitted assignment ID uses the Set reference and fails if
 more than one matching assignment exists.
 

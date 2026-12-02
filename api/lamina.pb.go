@@ -781,7 +781,7 @@ type Attempt struct {
 	xxx_hidden_FailureReason string                 `protobuf:"bytes,12,opt,name=failure_reason,json=failureReason"`
 	xxx_hidden_DateUpdated   *timestamppb.Timestamp `protobuf:"bytes,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateCreated   *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
-	xxx_hidden_DateExpires   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateFinished  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_finished,json=dateFinished"`
 	xxx_hidden_Rank          int32                  `protobuf:"varint,18,opt,name=rank"`
 	unknownFields            protoimpl.UnknownFields
@@ -883,9 +883,9 @@ func (x *Attempt) GetDateCreated() *timestamppb.Timestamp {
 	return nil
 }
 
-func (x *Attempt) GetDateExpires() *timestamppb.Timestamp {
+func (x *Attempt) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -947,8 +947,8 @@ func (x *Attempt) SetDateCreated(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateCreated = v
 }
 
-func (x *Attempt) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *Attempt) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *Attempt) SetDateFinished(v *timestamppb.Timestamp) {
@@ -1008,11 +1008,11 @@ func (x *Attempt) HasDateCreated() bool {
 	return x.xxx_hidden_DateCreated != nil
 }
 
-func (x *Attempt) HasDateExpires() bool {
+func (x *Attempt) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *Attempt) HasDateFinished() bool {
@@ -1050,8 +1050,8 @@ func (x *Attempt) ClearDateCreated() {
 	x.xxx_hidden_DateCreated = nil
 }
 
-func (x *Attempt) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *Attempt) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *Attempt) ClearDateFinished() {
@@ -1073,7 +1073,7 @@ type Attempt_builder struct {
 	DateUpdated   *timestamppb.Timestamp
 	DateCreated   *timestamppb.Timestamp
 	// The end of the allocation's TTL; the token expires with it.
-	DateExpires  *timestamppb.Timestamp
+	DateExpired  *timestamppb.Timestamp
 	DateFinished *timestamppb.Timestamp
 	// Position in the allocation's ranking, 0 first.
 	Rank int32
@@ -1093,7 +1093,7 @@ func (b0 Attempt_builder) Build() *Attempt {
 	x.xxx_hidden_FailureReason = b.FailureReason
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	x.xxx_hidden_DateCreated = b.DateCreated
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateFinished = b.DateFinished
 	x.xxx_hidden_Rank = b.Rank
 	return m0
@@ -1103,7 +1103,7 @@ var File_shale_lamina_proto protoreflect.FileDescriptor
 
 const file_shale_lamina_proto_rawDesc = "" +
 	"\n" +
-	"\x12shale/lamina.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x10shale/host.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\x1a\x13shale/storage.proto\"\xed\f\n" +
+	"\x12shale/lamina.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x10shale/host.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\x1a\x13shale/storage.proto\"\xf7\f\n" +
 	"\x06Lamina\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -1137,7 +1137,7 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\vskip_reason\x18\x1d \x01(\x0e2\x17.shale.LaminaSkipReasonB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
 	"skipReason\x12.\n" +
 	"\rcapture_epoch\x18\x1e \x01(\tB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\fcaptureEpoch\x126\n" +
-	"\tsatellite\x18\x1f \x01(\v2\x10.shale.SatelliteB\x06\xf2\x82\x16\x028\x01R\tsatellite:\xd1\x02\xca\xfc\x15\xf5\x01\x12\x02\x10\x01\x1a,\x12\x04page\x1a\n" +
+	"\tsatellite\x18\x1f \x01(\v2\x10.shale.SatelliteB\x06\xf2\x82\x16\x028\x01R\tsatellite:\xdb\x02\xca\xfc\x15\xff\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
@@ -1167,7 +1167,7 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\x03set\x1a\b\n" +
 	"\x06source\x1a\x06\n" +
 	"\x04sink d(\xe8\a:\x00B\x02\n" +
-	"\x00\"\xde\x06\n" +
+	"\x00\"\xe9\x06\n" +
 	"\aAttempt\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -1180,9 +1180,9 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\x0efailure_reason\x18\f \x01(\tR\rfailureReason\x12F\n" +
 	"\fdate_updated\x18\r \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x8a\x01\x00R\vdateUpdated\x12H\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated\x12F\n" +
-	"\fdate_expires\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x82\x01\x00R\vdateExpires\x12G\n" +
+	"\fdate_expired\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x82\x01\x00R\vdateExpired\x12G\n" +
 	"\rdate_finished\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\fdateFinished\x12\x12\n" +
-	"\x04rank\x18\x12 \x01(\x05R\x04rank:\xd1\x01\xca\xfc\x15\x7f\x12\x02\x10\x01\x1a,\x12\x04page\x1a\n" +
+	"\x04rank\x18\x12 \x01(\x05R\x04rank:\xdc\x01\xca\xfc\x15\x89\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
@@ -1191,7 +1191,7 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\x06lamina\x10\b\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a#\x12\x04open\x1a\t\n" +
 	"\x05state\x10\v\x1a\x10\n" +
-	"\fdate_expires\x10\x10\x8a\xbb\x16J\b\n" +
+	"\fdate_expired\x10\x10\x8a\xbb\x16J\b\n" +
 	"2B\n" +
 	"\x10\n" +
 	"\x0e\n" +
@@ -1265,7 +1265,7 @@ var file_shale_lamina_proto_depIdxs = []int32{
 	2,  // 21: shale.Attempt.state:type_name -> shale.AttemptState
 	10, // 22: shale.Attempt.date_updated:type_name -> google.protobuf.Timestamp
 	10, // 23: shale.Attempt.date_created:type_name -> google.protobuf.Timestamp
-	10, // 24: shale.Attempt.date_expires:type_name -> google.protobuf.Timestamp
+	10, // 24: shale.Attempt.date_expired:type_name -> google.protobuf.Timestamp
 	10, // 25: shale.Attempt.date_finished:type_name -> google.protobuf.Timestamp
 	26, // [26:26] is the sub-list for method output_type
 	26, // [26:26] is the sub-list for method input_type

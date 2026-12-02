@@ -32,7 +32,7 @@ message CameraWorker {
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true default: ""}];
   google.protobuf.Timestamp date_adopted = 16 [(orm.field) = {nullable: true}];
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   string version = 19;
   // Full SHA-256 SPKI fingerprint approved by Adopt, independent of a new Join.
   string approved_key_fingerprint = 20;
@@ -44,7 +44,7 @@ message CameraWorker {
   // default, so the column is added to a database that predates it.
   string ca_hash = 23 [(orm.field) = {default: ""}];
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {name: "page" refs: [{name: "tenant", number: 2}, {name: "date_created", number: 15}, {name: "id", number: 1}]},
       {name: "slug" refs: [{name: "alias", number: 4}, {name: "tenant", number: 2}] unique: true},

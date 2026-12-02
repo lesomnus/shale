@@ -127,11 +127,18 @@ func cacheName(source camera.SourceAuthContext, ref camera.CredentialRef) string
 	return cachePrefix(source.SourceID) + hex.EncodeToString(h[:]) + ".sealed"
 }
 
+// sameButSite is whether two source contexts and references are the same
+// but for the site their scopes name.
+func sameButSite(a camera.SourceAuthContext, ar camera.CredentialRef, b camera.SourceAuthContext, br camera.CredentialRef) bool {
+	a.Scope.SiteID, ar.Scope.SiteID, b.Scope.SiteID, br.Scope.SiteID = "", "", "", ""
+	return a == b && ar == br
+}
+
 func (c *StreamingCache) remember(source camera.SourceAuthContext, ref camera.CredentialRef, response *api.CameraCredentialLease) {
-	if c == nil || c.cacheState == nil || source.SourceID == "" || source.Revision <= 0 || ref.Purpose != camera.AuthStreaming || !ref.Authorizes(source.Scope, camera.AuthStreaming) || response.GetCacheUntil() == nil || response.GetCacheUntil().CheckValid() != nil {
+	if c == nil || c.cacheState == nil || source.SourceID == "" || source.Revision <= 0 || ref.Purpose != camera.AuthStreaming || !ref.Authorizes(source.Scope, camera.AuthStreaming) || response.GetDateCachedUntil() == nil || response.GetDateCachedUntil().CheckValid() != nil {
 		return
 	}
-	until := response.GetCacheUntil().AsTime()
+	until := response.GetDateCachedUntil().AsTime()
 	now := c.now()
 	if !until.After(now) || until.After(now.Add(c.age)) || len(response.GetMaterial()) > 64<<10 {
 		return
@@ -173,7 +180,20 @@ func (c *StreamingCache) RecordApplied(ctx context.Context, p AppliedProof) erro
 	defer c.mu.Unlock()
 	name := cacheName(p.Source, p.Ref)
 	r, ok := c.pending[name]
-	if !ok || r.Source != p.Source || r.Ref != p.Ref || r.AssignmentID != p.AssignmentID || r.AssignmentGeneration != p.AssignmentGeneration || !r.Until.After(c.now()) {
+	if !ok {
+		// A proof names the site its application began in, and the grant the
+		// one its capture asked with; a placing of the set (§7) between the
+		// two makes them differ, and the site is the control plane's to say,
+		// not something either is checked by (#337). The record is kept as
+		// the capture asked, which is how it asks again.
+		for n, v := range c.pending {
+			if sameButSite(v.Source, v.Ref, p.Source, p.Ref) {
+				name, r, ok = n, v, true
+				break
+			}
+		}
+	}
+	if !ok || !sameButSite(r.Source, r.Ref, p.Source, p.Ref) || r.AssignmentID != p.AssignmentID || r.AssignmentGeneration != p.AssignmentGeneration || !r.Until.After(c.now()) {
 		return ErrInvalidLease
 	}
 	delete(c.pending, name)

@@ -44,7 +44,7 @@ func transportGrantScope(v *api.CameraWorkerAssignment, worker []byte, request *
 	if !bytes.Equal(g.GetDeviceId(), d.GetId()) || !bytes.Equal(g.GetNetworkId(), n.GetId()) || !bytes.Equal(d.GetNetwork().GetId(), n.GetId()) || !bytes.Equal(d.GetTenant().GetId(), a.GetTenant().GetId()) || !bytes.Equal(d.GetSite().GetId(), a.GetSite().GetId()) || !proto.Equal(n.GetDateUpdated(), g.GetNetworkVersion()) || g.GetObservationRevision() != d.GetObservationRevision() {
 		return camera.ErrForbidden
 	}
-	if g.GetDateIssued() == nil || g.GetDateExpires() == nil || g.GetDateIssued().CheckValid() != nil || g.GetDateExpires().CheckValid() != nil || !now.Before(g.GetDateExpires().AsTime()) || g.GetDateIssued().AsTime().After(now.Add(time.Second)) || g.GetDateExpires().AsTime().Sub(g.GetDateIssued().AsTime()) > 2*time.Minute {
+	if g.GetDateIssued() == nil || g.GetDateExpired() == nil || g.GetDateIssued().CheckValid() != nil || g.GetDateExpired().CheckValid() != nil || !now.Before(g.GetDateExpired().AsTime()) || g.GetDateIssued().AsTime().After(now.Add(time.Second)) || g.GetDateExpired().AsTime().Sub(g.GetDateIssued().AsTime()) > 2*time.Minute {
 		return camera.ErrForbidden
 	}
 	if pin := g.GetTrust(); pin == nil || pin.GetDeviceId() != cameraID(d.GetId()) || (camera.DeviceTLSIdentity{DeviceID: pin.GetDeviceId(), SPKISHA256: pin.GetSpkiSha256()}).Validate() != nil {
@@ -109,7 +109,7 @@ func (w *Worker) verifyTransport(ctx context.Context, workers api.CameraWorkerSe
 	if selected == nil || transportGrantScope(selected, w.ID().Bytes(), request, observed, time.Now()) != nil {
 		return camera.ErrForbidden
 	}
-	ctx, expire := context.WithDeadline(ctx, g.GetDateExpires().AsTime())
+	ctx, expire := context.WithDeadline(ctx, g.GetDateExpired().AsTime())
 	defer expire()
 	key, err := probe(ctx, proto.Clone(g).(*api.CameraTransportGrant))
 	if err != nil {

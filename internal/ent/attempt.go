@@ -31,8 +31,8 @@ type Attempt struct {
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateCreated holds the value of the "date_created" field.
 	DateCreated time.Time `json:"date_created,omitempty"`
-	// DateExpires holds the value of the "date_expires" field.
-	DateExpires time.Time `json:"date_expires,omitempty"`
+	// DateExpired holds the value of the "date_expired" field.
+	DateExpired time.Time `json:"date_expired,omitempty"`
 	// DateFinished holds the value of the "date_finished" field.
 	DateFinished *time.Time `json:"date_finished,omitempty"`
 	// Rank holds the value of the "rank" field.
@@ -134,7 +134,7 @@ func (*Attempt) scanValues(columns []string) ([]any, error) {
 			values[i] = new(sql.NullInt64)
 		case attempt.FieldFailureReason:
 			values[i] = new(sql.NullString)
-		case attempt.FieldDateUpdated, attempt.FieldDateCreated, attempt.FieldDateExpires, attempt.FieldDateFinished:
+		case attempt.FieldDateUpdated, attempt.FieldDateCreated, attempt.FieldDateExpired, attempt.FieldDateFinished:
 			values[i] = new(sql.NullTime)
 		case attempt.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
@@ -185,11 +185,11 @@ func (_m *Attempt) assignValues(columns []string, values []any) error {
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case attempt.FieldDateExpires:
+		case attempt.FieldDateExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
-				return fmt.Errorf("unexpected type %T for field date_expires", values[i])
+				return fmt.Errorf("unexpected type %T for field date_expired", values[i])
 			} else if value.Valid {
-				_m.DateExpires = value.Time
+				_m.DateExpired = value.Time
 			}
 		case attempt.FieldDateFinished:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -307,8 +307,8 @@ func (_m *Attempt) String() string {
 	builder.WriteString("date_created=")
 	builder.WriteString(_m.DateCreated.Format(time.ANSIC))
 	builder.WriteString(", ")
-	builder.WriteString("date_expires=")
-	builder.WriteString(_m.DateExpires.Format(time.ANSIC))
+	builder.WriteString("date_expired=")
+	builder.WriteString(_m.DateExpired.Format(time.ANSIC))
 	builder.WriteString(", ")
 	if v := _m.DateFinished; v != nil {
 		builder.WriteString("date_finished=")

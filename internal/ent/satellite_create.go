@@ -140,16 +140,16 @@ func (_c *SatelliteCreate) SetNillableDateSeen(v *time.Time) *SatelliteCreate {
 	return _c
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_c *SatelliteCreate) SetDateCertExpires(v time.Time) *SatelliteCreate {
-	_c.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_c *SatelliteCreate) SetDateCertExpired(v time.Time) *SatelliteCreate {
+	_c.mutation.SetDateCertExpired(v)
 	return _c
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_c *SatelliteCreate) SetNillableDateCertExpires(v *time.Time) *SatelliteCreate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_c *SatelliteCreate) SetNillableDateCertExpired(v *time.Time) *SatelliteCreate {
 	if v != nil {
-		_c.SetDateCertExpires(*v)
+		_c.SetDateCertExpired(*v)
 	}
 	return _c
 }
@@ -383,9 +383,9 @@ func (_c *SatelliteCreate) createSpec() (*Satellite, *sqlgraph.CreateSpec, error
 		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
-	if value, ok := _c.mutation.DateCertExpires(); ok {
-		_spec.SetField(satellite.FieldDateCertExpires, field.TypeTime, value)
-		_node.DateCertExpires = &value
+	if value, ok := _c.mutation.DateCertExpired(); ok {
+		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
+		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Interfaces(); ok {
 		vv, err := satellite.ValueScanner.Interfaces.Value(value)

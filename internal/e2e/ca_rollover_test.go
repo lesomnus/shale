@@ -469,7 +469,7 @@ func TestCaRolloverWaitsForLiveHosts(t *testing.T) {
 
 	// Its certificate expires: it is no longer live, and it will be
 	// adopted again when it comes back.
-	x.NoError(c.running.CP.Ent.Node.UpdateOneId(staleId.Uuid()).SetDateCertExpires(time.Now().Add(-time.Minute)).Exec(ctx))
+	x.NoError(c.running.CP.Ent.Node.UpdateOneId(staleId.Uuid()).SetDateCertExpired(time.Now().Add(-time.Minute)).Exec(ctx))
 	x.Eventually(func() bool {
 		st, err = ops.Status(ctx, &api.CertificateAuthorityStatusRequest{})
 		x.NoError(err)

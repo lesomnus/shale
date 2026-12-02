@@ -31,7 +31,7 @@ type Mutation struct {
 	assignment_generation    *int64
 	addassignment_generation *int64
 	lease_owner              *uuid.UUID
-	lease_expires            *time.Time
+	date_lease_expired       *time.Time
 	inputs                   **api.CameraJobInputs
 	observed                 **api.CameraJobObservation
 	published_revision       *int64
@@ -366,40 +366,40 @@ func (m *Mutation) ResetLeaseOwner() {
 	delete(m.exprs, FieldLeaseOwner)
 }
 
-// SetLeaseExpires sets the "lease_expires" field.
-func (m *Mutation) SetLeaseExpires(t time.Time) {
-	m.lease_expires = &t
-	delete(m.clearedFields, FieldLeaseExpires)
-	delete(m.exprs, FieldLeaseExpires)
+// SetDateLeaseExpired sets the "date_lease_expired" field.
+func (m *Mutation) SetDateLeaseExpired(t time.Time) {
+	m.date_lease_expired = &t
+	delete(m.clearedFields, FieldDateLeaseExpired)
+	delete(m.exprs, FieldDateLeaseExpired)
 }
 
-// LeaseExpires returns the value of the "lease_expires" field in the mutation.
-func (m *Mutation) LeaseExpires() (r time.Time, exists bool) {
-	v := m.lease_expires
+// DateLeaseExpired returns the value of the "date_lease_expired" field in the mutation.
+func (m *Mutation) DateLeaseExpired() (r time.Time, exists bool) {
+	v := m.date_lease_expired
 	if v == nil {
 		return
 	}
 	return *v, true
 }
 
-// ClearLeaseExpires clears the value of the "lease_expires" field.
-func (m *Mutation) ClearLeaseExpires() {
-	m.lease_expires = nil
-	delete(m.exprs, FieldLeaseExpires)
-	m.clearedFields[FieldLeaseExpires] = struct{}{}
+// ClearDateLeaseExpired clears the value of the "date_lease_expired" field.
+func (m *Mutation) ClearDateLeaseExpired() {
+	m.date_lease_expired = nil
+	delete(m.exprs, FieldDateLeaseExpired)
+	m.clearedFields[FieldDateLeaseExpired] = struct{}{}
 }
 
-// LeaseExpiresCleared returns if the "lease_expires" field was cleared in this mutation.
-func (m *Mutation) LeaseExpiresCleared() bool {
-	_, ok := m.clearedFields[FieldLeaseExpires]
+// DateLeaseExpiredCleared returns if the "date_lease_expired" field was cleared in this mutation.
+func (m *Mutation) DateLeaseExpiredCleared() bool {
+	_, ok := m.clearedFields[FieldDateLeaseExpired]
 	return ok
 }
 
-// ResetLeaseExpires resets all changes to the "lease_expires" field.
-func (m *Mutation) ResetLeaseExpires() {
-	m.lease_expires = nil
-	delete(m.clearedFields, FieldLeaseExpires)
-	delete(m.exprs, FieldLeaseExpires)
+// ResetDateLeaseExpired resets all changes to the "date_lease_expired" field.
+func (m *Mutation) ResetDateLeaseExpired() {
+	m.date_lease_expired = nil
+	delete(m.clearedFields, FieldDateLeaseExpired)
+	delete(m.exprs, FieldDateLeaseExpired)
 }
 
 // SetInputs sets the "inputs" field.
@@ -994,8 +994,8 @@ func (m *Mutation) Fields() []string {
 	if m.lease_owner != nil || m.exprs[FieldLeaseOwner] != nil {
 		fields = append(fields, FieldLeaseOwner)
 	}
-	if m.lease_expires != nil || m.exprs[FieldLeaseExpires] != nil {
-		fields = append(fields, FieldLeaseExpires)
+	if m.date_lease_expired != nil || m.exprs[FieldDateLeaseExpired] != nil {
+		fields = append(fields, FieldDateLeaseExpired)
 	}
 	if m.inputs != nil {
 		fields = append(fields, FieldInputs)
@@ -1073,8 +1073,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.AssignmentGeneration()
 	case FieldLeaseOwner:
 		return m.LeaseOwner()
-	case FieldLeaseExpires:
-		return m.LeaseExpires()
+	case FieldDateLeaseExpired:
+		return m.DateLeaseExpired()
 	case FieldInputs:
 		return m.Inputs()
 	case FieldObserved:
@@ -1222,7 +1222,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetLeaseOwner(v)
 		return nil
-	case FieldLeaseExpires:
+	case FieldDateLeaseExpired:
 		v, ok := value.(time.Time)
 		if !ok {
 			if e, ok := value.(sql.Querier); ok {
@@ -1230,7 +1230,7 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 			}
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
-		m.SetLeaseExpires(v)
+		m.SetDateLeaseExpired(v)
 		return nil
 	case FieldInputs:
 		v, ok := value.(*api.CameraJobInputs)
@@ -1414,8 +1414,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetAssignmentGeneration()
 	case FieldLeaseOwner:
 		m.ResetLeaseOwner()
-	case FieldLeaseExpires:
-		m.ResetLeaseExpires()
+	case FieldDateLeaseExpired:
+		m.ResetDateLeaseExpired()
 	case FieldInputs:
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
 	case FieldObserved:
@@ -1489,8 +1489,8 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldLeaseOwner]; ok {
 		fields = append(fields, FieldLeaseOwner)
 	}
-	if _, ok := m.exprs[FieldLeaseExpires]; ok {
-		fields = append(fields, FieldLeaseExpires)
+	if _, ok := m.exprs[FieldDateLeaseExpired]; ok {
+		fields = append(fields, FieldDateLeaseExpired)
 	}
 	if _, ok := m.exprs[FieldObserved]; ok {
 		fields = append(fields, FieldObserved)
@@ -1602,8 +1602,8 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldLeaseOwner) {
 		fields = append(fields, FieldLeaseOwner)
 	}
-	if m.FieldCleared(FieldLeaseExpires) {
-		fields = append(fields, FieldLeaseExpires)
+	if m.FieldCleared(FieldDateLeaseExpired) {
+		fields = append(fields, FieldDateLeaseExpired)
 	}
 	if m.FieldCleared(FieldInputs) {
 		fields = append(fields, FieldInputs)
@@ -1649,8 +1649,8 @@ func (m *Mutation) ClearField(name string) error {
 	case FieldLeaseOwner:
 		m.ClearLeaseOwner()
 		return nil
-	case FieldLeaseExpires:
-		m.ClearLeaseExpires()
+	case FieldDateLeaseExpired:
+		m.ClearDateLeaseExpired()
 		return nil
 	case FieldInputs:
 		m.ClearInputs()
@@ -1714,8 +1714,8 @@ func (m *Mutation) ResetField(name string) error {
 	case FieldLeaseOwner:
 		m.ResetLeaseOwner()
 		return nil
-	case FieldLeaseExpires:
-		m.ResetLeaseExpires()
+	case FieldDateLeaseExpired:
+		m.ResetDateLeaseExpired()
 		return nil
 	case FieldInputs:
 		m.ResetInputs()

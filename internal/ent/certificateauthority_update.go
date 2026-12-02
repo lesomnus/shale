@@ -142,23 +142,23 @@ func (_u *CertificateAuthorityUpdate) SetNillableFingerprint(v *string) *Certifi
 	return _u
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_u *CertificateAuthorityUpdate) SetDateExpires(v time.Time) *CertificateAuthorityUpdate {
-	_u.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_u *CertificateAuthorityUpdate) SetDateExpired(v time.Time) *CertificateAuthorityUpdate {
+	_u.mutation.SetDateExpired(v)
 	return _u
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_u *CertificateAuthorityUpdate) SetNillableDateExpires(v *time.Time) *CertificateAuthorityUpdate {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_u *CertificateAuthorityUpdate) SetNillableDateExpired(v *time.Time) *CertificateAuthorityUpdate {
 	if v != nil {
-		_u.SetDateExpires(*v)
+		_u.SetDateExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateExpires clears the value of the "date_expires" field.
-func (_u *CertificateAuthorityUpdate) ClearDateExpires() *CertificateAuthorityUpdate {
-	_u.mutation.ClearDateExpires()
+// ClearDateExpired clears the value of the "date_expired" field.
+func (_u *CertificateAuthorityUpdate) ClearDateExpired() *CertificateAuthorityUpdate {
+	_u.mutation.ClearDateExpired()
 	return _u
 }
 
@@ -343,14 +343,14 @@ func (_u *CertificateAuthorityUpdate) sqlSave(ctx context.Context) (_node int, e
 	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldFingerprint); ok {
 		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, e)
 	}
-	if value, ok := _u.mutation.DateExpires(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateExpired(); ok {
+		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpires); ok {
-		_spec.SetField(certificateauthority.FieldDateExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpired); ok {
+		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateExpiresCleared() {
-		_spec.ClearField(certificateauthority.FieldDateExpires, field.TypeTime)
+	if _u.mutation.DateExpiredCleared() {
+		_spec.ClearField(certificateauthority.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)
@@ -523,23 +523,23 @@ func (_u *CertificateAuthorityUpdateOne) SetNillableFingerprint(v *string) *Cert
 	return _u
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_u *CertificateAuthorityUpdateOne) SetDateExpires(v time.Time) *CertificateAuthorityUpdateOne {
-	_u.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_u *CertificateAuthorityUpdateOne) SetDateExpired(v time.Time) *CertificateAuthorityUpdateOne {
+	_u.mutation.SetDateExpired(v)
 	return _u
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_u *CertificateAuthorityUpdateOne) SetNillableDateExpires(v *time.Time) *CertificateAuthorityUpdateOne {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_u *CertificateAuthorityUpdateOne) SetNillableDateExpired(v *time.Time) *CertificateAuthorityUpdateOne {
 	if v != nil {
-		_u.SetDateExpires(*v)
+		_u.SetDateExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateExpires clears the value of the "date_expires" field.
-func (_u *CertificateAuthorityUpdateOne) ClearDateExpires() *CertificateAuthorityUpdateOne {
-	_u.mutation.ClearDateExpires()
+// ClearDateExpired clears the value of the "date_expired" field.
+func (_u *CertificateAuthorityUpdateOne) ClearDateExpired() *CertificateAuthorityUpdateOne {
+	_u.mutation.ClearDateExpired()
 	return _u
 }
 
@@ -754,14 +754,14 @@ func (_u *CertificateAuthorityUpdateOne) sqlSave(ctx context.Context) (_node *Ce
 	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldFingerprint); ok {
 		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, e)
 	}
-	if value, ok := _u.mutation.DateExpires(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateExpired(); ok {
+		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpires); ok {
-		_spec.SetField(certificateauthority.FieldDateExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpired); ok {
+		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateExpiresCleared() {
-		_spec.ClearField(certificateauthority.FieldDateExpires, field.TypeTime)
+	if _u.mutation.DateExpiredCleared() {
+		_spec.ClearField(certificateauthority.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)

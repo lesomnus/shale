@@ -512,7 +512,7 @@ func ProducerConfig(c *cmd.Config) (producer.Config, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			return credentialcp.New(session.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: camera.EnrollmentScope{TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, ProducerID: session.ProducerID}})
+			return credentialcp.New(session.Conn, credentialcp.Options{Role: credentialcp.Producer, Scope: camera.EnrollmentScope{TenantID: session.TenantID, SetID: session.SetID, ProducerID: session.ProducerID}})
 		}
 	} else if pc.Credentials.Directory != "" {
 		cfg.AuthProvider = credential.FileProvider{Dir: pc.Credentials.Directory, Name: pc.Credentials.Provider}
@@ -544,7 +544,7 @@ func ProducerConfig(c *cmd.Config) (producer.Config, error) {
 			if err := ctx.Err(); err != nil {
 				return nil, err
 			}
-			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SiteID: session.SiteID, SetID: session.SetID, AssignmentID: assignment, PollInterval: poll})
+			return catalogcp.New(session.Conn, catalogcp.Options{ProducerID: session.ProducerID, TenantID: session.TenantID, SetID: session.SetID, AssignmentID: assignment, PollInterval: poll})
 		}
 	}
 	switch strings.ToLower(pc.Mode) {

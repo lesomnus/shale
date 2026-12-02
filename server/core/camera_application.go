@@ -42,7 +42,7 @@ func (s Core) producerApplicationTx(ctx context.Context, target *api.CameraApply
 		}
 		if !s.d.Dev {
 			prior, ok := f.Row.(*api.Producer)
-			if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpires() == nil || !p.GetDateCertExpires().AsTime().After(s.d.now()) {
+			if !ok || prior.GetCertSerial() == "" || prior.GetCertSerial() != p.GetCertSerial() || p.GetDateCertExpired() == nil || !p.GetDateCertExpired().AsTime().After(s.d.now()) {
 				return denied("camera application", "Producer certificate expired or was revoked")
 			}
 		}
@@ -105,7 +105,7 @@ func (s coreCameraAssignment) BeginApply(ctx context.Context, r *api.CameraBegin
 	err := s.producerApplicationTx(ctx, r.GetTarget(), func(ctx context.Context, nx api.Server, a *api.CameraAssignment, b *api.CameraBinding) error {
 		prior := b.GetStartingApplication()
 		if prior.GetIntentKey() == r.GetIntentKey() {
-			if prior.GetDrainCutoff() != nil {
+			if prior.GetDateDrainCutoff() != nil {
 				return status.Error(codes.Aborted, "capture starting intent has ended")
 			}
 			if !proto.Equal(prior.GetTarget(), r.GetTarget()) {
@@ -149,7 +149,7 @@ func (s coreCameraAssignment) BeginApply(ctx context.Context, r *api.CameraBegin
 
 func cameraRuntimeProgress(m *api.CameraRuntimeMedia) catalog.MediaProgress {
 	p := m.GetProfile()
-	return catalog.MediaProgress{Codec: p.GetCodec(), Width: int(p.GetWidth()), Height: int(p.GetHeight()), FPS: p.GetFps(), Bitrate: p.GetMaxBitrateBps(), KeyframeInterval: time.Duration(p.GetKeyframeIntervalMs()) * time.Millisecond, FirstMediaAt: m.GetFirstMediaAt().AsTime(), LastMediaAt: m.GetLastMediaAt().AsTime(), Frames: m.GetFrames(), Keyframes: m.GetKeyframes()}
+	return catalog.MediaProgress{Codec: p.GetCodec(), Width: int(p.GetWidth()), Height: int(p.GetHeight()), FPS: p.GetFps(), Bitrate: p.GetMaxBitrateBps(), KeyframeInterval: time.Duration(p.GetKeyframeIntervalMs()) * time.Millisecond, FirstMediaAt: m.GetDateFirstMedia().AsTime(), LastMediaAt: m.GetDateLastMedia().AsTime(), Frames: m.GetFrames(), Keyframes: m.GetKeyframes()}
 }
 func cameraCatalogProfile(p *api.CameraCaptureProfile) catalog.Profile {
 	return catalog.Profile{Codec: p.GetCodec(), Width: int(p.GetWidth()), Height: int(p.GetHeight()), FPS: p.GetFps(), MaxBitrate: p.GetMaxBitrateBps(), KeyframeInterval: time.Duration(p.GetKeyframeIntervalMs()) * time.Millisecond}
@@ -171,7 +171,7 @@ func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedR
 	if r.GetMedia().GetProfile().GetKeyframeIntervalMs() > time.Minute.Milliseconds() {
 		return nil, invalid("media", "keyframe observation exceeds bounded capture window")
 	}
-	if r.GetMedia().GetFirstMediaAt() == nil || r.GetMedia().GetLastMediaAt() == nil || r.GetMedia().GetFirstMediaAt().CheckValid() != nil || r.GetMedia().GetLastMediaAt().CheckValid() != nil {
+	if r.GetMedia().GetDateFirstMedia() == nil || r.GetMedia().GetDateLastMedia() == nil || r.GetMedia().GetDateFirstMedia().CheckValid() != nil || r.GetMedia().GetDateLastMedia().CheckValid() != nil {
 		return nil, invalid("media", "valid capture progress dates are required")
 	}
 	if err := cameraCredential(r.GetUsedCredential(), "streaming"); err != nil {
@@ -180,7 +180,7 @@ func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedR
 	var out *api.CameraApplication
 	err := s.producerApplicationTx(ctx, r.GetTarget(), func(ctx context.Context, nx api.Server, a *api.CameraAssignment, b *api.CameraBinding) error {
 		starting := b.GetStartingApplication()
-		if starting.GetDrainCutoff() != nil {
+		if starting.GetDateDrainCutoff() != nil {
 			return status.Error(codes.Aborted, "capture starting intent has ended")
 		}
 		if starting.GetSequence() != r.GetSequence() || starting.GetCaptureEpoch() != r.GetCaptureEpoch() || !proto.Equal(starting.GetTarget(), r.GetTarget()) || !bytes.Equal(starting.GetProducerId(), a.GetProducer().GetId()) {

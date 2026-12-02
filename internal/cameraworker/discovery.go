@@ -7,6 +7,7 @@ import (
 	"net/netip"
 	"net/url"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 	"uuid"
@@ -51,6 +52,7 @@ func discoveryPoll(ctx context.Context, client api.CameraWorkerServiceClient) (*
 }
 
 func (w *Worker) discoverAssigned(ctx context.Context, workers api.CameraWorkerServiceClient, policies api.CameraPolicyServiceClient) {
+	w.steps.forget(w.now())
 	snapshot, err := discoveryPoll(ctx, workers)
 	if err != nil {
 		w.logDiscoveryFailure(ctx, "poll", err)
@@ -113,17 +115,67 @@ func (w *Worker) discoverAssigned(ctx context.Context, workers api.CameraWorkerS
 				w.logDiscoveryFailure(ctx, "observe", err)
 				continue
 			}
-			if err := w.completeFactoryTLS(ctx, workers, policies, observed, probeFactoryTLS); err != nil {
-				w.logDiscoveryFailure(ctx, "factory_tls", err)
-			}
-			if err := w.verifyTransport(ctx, workers, policies, request, observed, probeTransport); err != nil {
-				w.logDiscoveryFailure(ctx, "transport", err)
-			}
-			if err := w.observeClock(ctx, policies, scope, request, observed); err != nil {
-				w.logDiscoveryFailure(ctx, "clock", err)
-			}
+			w.discoverySteps(ctx, workers, policies, scope, request, observed)
 		}
 	}
+}
+
+// discoverySteps runs a device's own steps after Observe. A step that failed
+// for the device waits, doubling from one scan to an hour, until it succeeds
+// or the CP asks something else of it (runStep). Observe itself is never held.
+func (w *Worker) discoverySteps(ctx context.Context, workers api.CameraWorkerServiceClient, policies api.CameraPolicyServiceClient, scope camera.DiscoveryScope, request *api.CameraPolicyObserveRequest, observed *api.CameraPolicyObserveResponse) {
+	device := cameraID(observed.GetDevice().GetId())
+	w.steps.seen(device, w.now())
+	factoryProbe, transportProbe := w.factoryProbe, w.transportProbe
+	if factoryProbe == nil {
+		factoryProbe = probeFactoryTLS
+	}
+	if transportProbe == nil {
+		transportProbe = probeTransport
+	}
+	w.runStep(ctx, device, "factory_tls", factoryTLSAsk(observed.GetFactoryTlsPlan()), func() error {
+		return w.completeFactoryTLS(ctx, workers, policies, observed, factoryProbe)
+	})
+	w.runStep(ctx, device, "transport", transportAsk(observed.GetTransportGrant()), func() error {
+		return w.verifyTransport(ctx, workers, policies, request, observed, transportProbe)
+	})
+	w.runStep(ctx, device, "clock", w.clockAsk(scope, request, observed), func() error {
+		return w.readClock(ctx, policies, scope, request, observed)
+	})
+}
+
+// factoryTLSAsk is what identifies a factory TLS plan as the same as the one
+// before. Not its operation key or dates, which are new in every plan, nor the
+// observation revision, which every Observe moves: the endpoint, the
+// bootstrap, the policy's revision, the assignment's generation and the
+// network's version.
+func factoryTLSAsk(p *api.CameraFactoryTLSPlan) string {
+	if p == nil {
+		return ""
+	}
+	b := p.GetBootstrap()
+	return askKey(p.GetEndpoint(), b.GetCompatibilityProfile(), b.GetWebScheme(), strconv.Itoa(int(b.GetWebPort())), p.GetPolicy().GetId(), p.GetPolicy().GetRevision(), cameraID(p.GetAssignmentId()), strconv.FormatInt(p.GetAssignmentGeneration(), 10), askTime(p.GetNetworkVersion()))
+}
+
+// transportAsk is what identifies a transport grant as the same as the one
+// before. Not its candidate, which is made again when one expires, nor its
+// dates: the endpoint, the key it is to present, the job and policy behind
+// it, the assignment's generation, the network's version and the device's
+// observation revision.
+func transportAsk(g *api.CameraTransportGrant) string {
+	if g == nil {
+		return ""
+	}
+	return askKey(g.GetEndpoint(), g.GetTrust().GetSpkiSha256(), cameraID(g.GetJobId()), g.GetPolicy().GetId(), g.GetPolicy().GetRevision(), cameraID(g.GetAssignmentId()), strconv.FormatInt(g.GetAssignmentGeneration(), 10), askTime(g.GetNetworkVersion()), strconv.FormatInt(g.GetObservationRevision(), 10))
+}
+
+func askKey(parts ...string) string { return strings.Join(parts, "\x00") }
+
+func askTime(t *timestamppb.Timestamp) string {
+	if t == nil {
+		return ""
+	}
+	return strconv.FormatInt(t.GetSeconds(), 10) + "." + strconv.Itoa(int(t.GetNanos()))
 }
 
 // Do not log device responses, endpoints, identities or error text. Injected
@@ -221,7 +273,7 @@ func discoveryRequests(v *api.CameraWorkerAssignment, scope camera.DiscoveryScop
 					return nil, false, camera.ErrInvalid
 				}
 			}
-			endpoints = append(endpoints, api.CameraObservedEndpoint_builder{Uri: endpoint.URL, Provenance: "discovery", ObservedAt: at}.Build())
+			endpoints = append(endpoints, api.CameraObservedEndpoint_builder{Uri: endpoint.URL, Provenance: "discovery", DateObserved: at}.Build())
 		}
 		key := discoveryIdentity(observation.Device)
 		if key == "" {

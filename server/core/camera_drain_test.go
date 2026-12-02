@@ -24,7 +24,7 @@ func TestCameraDrainHistoryBoundsAndImmutableDeadlines(t *testing.T) {
 	require.Len(t, history, 16, "retired capture processes cannot accumulate unbounded durable history")
 	require.Equal(t, int64(21), history[0].GetSequence())
 	require.Equal(t, int64(6), history[len(history)-1].GetSequence())
-	require.Nil(t, b.GetStartingApplication().GetDrainCutoff(), "building history never mutates the current caller-owned application")
+	require.Nil(t, b.GetStartingApplication().GetDateDrainCutoff(), "building history never mutates the current caller-owned application")
 	var old *api.CameraApplication
 	for _, app := range history {
 		if app.GetSequence() == 21 {

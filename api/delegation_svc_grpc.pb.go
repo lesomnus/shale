@@ -22,12 +22,11 @@ const (
 	DelegationService_Add_FullMethodName      = "/shale.DelegationService/Add"
 	DelegationService_Get_FullMethodName      = "/shale.DelegationService/Get"
 	DelegationService_Patch_FullMethodName    = "/shale.DelegationService/Patch"
-	DelegationService_Apply_FullMethodName    = "/shale.DelegationService/Apply"
-	DelegationService_Erase_FullMethodName    = "/shale.DelegationService/Erase"
 	DelegationService_Start_FullMethodName    = "/shale.DelegationService/Start"
 	DelegationService_Live_FullMethodName     = "/shale.DelegationService/Live"
 	DelegationService_Timeline_FullMethodName = "/shale.DelegationService/Timeline"
 	DelegationService_Export_FullMethodName   = "/shale.DelegationService/Export"
+	DelegationService_Catalog_FullMethodName  = "/shale.DelegationService/Catalog"
 	DelegationService_Revoke_FullMethodName   = "/shale.DelegationService/Revoke"
 )
 
@@ -41,12 +40,8 @@ type DelegationServiceClient interface {
 	Get(ctx context.Context, in *DelegationGetRequest, opts ...grpc.CallOption) (*Delegation, error)
 	// Patch updates an existing Delegation
 	Patch(ctx context.Context, in *DelegationPatchRequest, opts ...grpc.CallOption) (*Delegation, error)
-	// Apply applies a patch document to an existing Delegation
-	Apply(ctx context.Context, in *DelegationApplyRequest, opts ...grpc.CallOption) (*Delegation, error)
-	// Erase deletes a Delegation
-	Erase(ctx context.Context, in *DelegationRef, opts ...grpc.CallOption) (*DelegationEraseResponse, error)
 	// Start proves the person and the app together and answers a handle:
-	// what the app renews with from then on, until `date_ends`.
+	// what the app renews with from then on, until `date_ended`.
 	Start(ctx context.Context, in *DelegationStartRequest, opts ...grpc.CallOption) (*DelegationStartResponse, error)
 	// Live is `SetService.Live` or `SourceService.Live` for the person,
 	// within the handle, its tokens naming the app beside the person. Asking
@@ -60,6 +55,13 @@ type DelegationServiceClient interface {
 	// recording already permits these bytes. The handle stays server-side;
 	// only the short-lived scoped download URL is given to the browser.
 	Export(ctx context.Context, in *DelegationExportRequest, opts ...grpc.CallOption) (*LaminaExportResponse, error)
+	// Catalog is the sets the person may see now, each with its site and its
+	// cameras: `SetService.List` and `SourceService.List` for the person,
+	// within the handle, paged and ordered as `SetService.List` is, and
+	// nothing of a host. With a set, that set or nothing: an empty answer,
+	// never NOT_FOUND, is "not theirs" as it is "no such set". It mints
+	// nothing. The app is granted it by name, apart from Live and Timeline.
+	Catalog(ctx context.Context, in *DelegationCatalogRequest, opts ...grpc.CallOption) (*DelegationCatalogResponse, error)
 	// Revoke ends a handle: what the app does when its own session ends.
 	Revoke(ctx context.Context, in *DelegationRevokeRequest, opts ...grpc.CallOption) (*DelegationRevokeResponse, error)
 }
@@ -96,26 +98,6 @@ func (c *delegationServiceClient) Patch(ctx context.Context, in *DelegationPatch
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(Delegation)
 	err := c.cc.Invoke(ctx, DelegationService_Patch_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *delegationServiceClient) Apply(ctx context.Context, in *DelegationApplyRequest, opts ...grpc.CallOption) (*Delegation, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Delegation)
-	err := c.cc.Invoke(ctx, DelegationService_Apply_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *delegationServiceClient) Erase(ctx context.Context, in *DelegationRef, opts ...grpc.CallOption) (*DelegationEraseResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DelegationEraseResponse)
-	err := c.cc.Invoke(ctx, DelegationService_Erase_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -162,6 +144,16 @@ func (c *delegationServiceClient) Export(ctx context.Context, in *DelegationExpo
 	return out, nil
 }
 
+func (c *delegationServiceClient) Catalog(ctx context.Context, in *DelegationCatalogRequest, opts ...grpc.CallOption) (*DelegationCatalogResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DelegationCatalogResponse)
+	err := c.cc.Invoke(ctx, DelegationService_Catalog_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *delegationServiceClient) Revoke(ctx context.Context, in *DelegationRevokeRequest, opts ...grpc.CallOption) (*DelegationRevokeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DelegationRevokeResponse)
@@ -182,12 +174,8 @@ type DelegationServiceServer interface {
 	Get(context.Context, *DelegationGetRequest) (*Delegation, error)
 	// Patch updates an existing Delegation
 	Patch(context.Context, *DelegationPatchRequest) (*Delegation, error)
-	// Apply applies a patch document to an existing Delegation
-	Apply(context.Context, *DelegationApplyRequest) (*Delegation, error)
-	// Erase deletes a Delegation
-	Erase(context.Context, *DelegationRef) (*DelegationEraseResponse, error)
 	// Start proves the person and the app together and answers a handle:
-	// what the app renews with from then on, until `date_ends`.
+	// what the app renews with from then on, until `date_ended`.
 	Start(context.Context, *DelegationStartRequest) (*DelegationStartResponse, error)
 	// Live is `SetService.Live` or `SourceService.Live` for the person,
 	// within the handle, its tokens naming the app beside the person. Asking
@@ -201,6 +189,13 @@ type DelegationServiceServer interface {
 	// recording already permits these bytes. The handle stays server-side;
 	// only the short-lived scoped download URL is given to the browser.
 	Export(context.Context, *DelegationExportRequest) (*LaminaExportResponse, error)
+	// Catalog is the sets the person may see now, each with its site and its
+	// cameras: `SetService.List` and `SourceService.List` for the person,
+	// within the handle, paged and ordered as `SetService.List` is, and
+	// nothing of a host. With a set, that set or nothing: an empty answer,
+	// never NOT_FOUND, is "not theirs" as it is "no such set". It mints
+	// nothing. The app is granted it by name, apart from Live and Timeline.
+	Catalog(context.Context, *DelegationCatalogRequest) (*DelegationCatalogResponse, error)
 	// Revoke ends a handle: what the app does when its own session ends.
 	Revoke(context.Context, *DelegationRevokeRequest) (*DelegationRevokeResponse, error)
 	mustEmbedUnimplementedDelegationServiceServer()
@@ -222,12 +217,6 @@ func (UnimplementedDelegationServiceServer) Get(context.Context, *DelegationGetR
 func (UnimplementedDelegationServiceServer) Patch(context.Context, *DelegationPatchRequest) (*Delegation, error) {
 	return nil, status.Error(codes.Unimplemented, "method Patch not implemented")
 }
-func (UnimplementedDelegationServiceServer) Apply(context.Context, *DelegationApplyRequest) (*Delegation, error) {
-	return nil, status.Error(codes.Unimplemented, "method Apply not implemented")
-}
-func (UnimplementedDelegationServiceServer) Erase(context.Context, *DelegationRef) (*DelegationEraseResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method Erase not implemented")
-}
 func (UnimplementedDelegationServiceServer) Start(context.Context, *DelegationStartRequest) (*DelegationStartResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Start not implemented")
 }
@@ -239,6 +228,9 @@ func (UnimplementedDelegationServiceServer) Timeline(context.Context, *Delegatio
 }
 func (UnimplementedDelegationServiceServer) Export(context.Context, *DelegationExportRequest) (*LaminaExportResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Export not implemented")
+}
+func (UnimplementedDelegationServiceServer) Catalog(context.Context, *DelegationCatalogRequest) (*DelegationCatalogResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Catalog not implemented")
 }
 func (UnimplementedDelegationServiceServer) Revoke(context.Context, *DelegationRevokeRequest) (*DelegationRevokeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Revoke not implemented")
@@ -318,42 +310,6 @@ func _DelegationService_Patch_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
-func _DelegationService_Apply_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DelegationApplyRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DelegationServiceServer).Apply(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DelegationService_Apply_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DelegationServiceServer).Apply(ctx, req.(*DelegationApplyRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _DelegationService_Erase_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DelegationRef)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(DelegationServiceServer).Erase(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: DelegationService_Erase_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(DelegationServiceServer).Erase(ctx, req.(*DelegationRef))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _DelegationService_Start_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DelegationStartRequest)
 	if err := dec(in); err != nil {
@@ -426,6 +382,24 @@ func _DelegationService_Export_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DelegationService_Catalog_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DelegationCatalogRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DelegationServiceServer).Catalog(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DelegationService_Catalog_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DelegationServiceServer).Catalog(ctx, req.(*DelegationCatalogRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _DelegationService_Revoke_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DelegationRevokeRequest)
 	if err := dec(in); err != nil {
@@ -464,14 +438,6 @@ var DelegationService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _DelegationService_Patch_Handler,
 		},
 		{
-			MethodName: "Apply",
-			Handler:    _DelegationService_Apply_Handler,
-		},
-		{
-			MethodName: "Erase",
-			Handler:    _DelegationService_Erase_Handler,
-		},
-		{
 			MethodName: "Start",
 			Handler:    _DelegationService_Start_Handler,
 		},
@@ -486,6 +452,10 @@ var DelegationService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Export",
 			Handler:    _DelegationService_Export_Handler,
+		},
+		{
+			MethodName: "Catalog",
+			Handler:    _DelegationService_Catalog_Handler,
 		},
 		{
 			MethodName: "Revoke",

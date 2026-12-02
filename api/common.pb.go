@@ -1452,7 +1452,7 @@ type Allocation struct {
 	xxx_hidden_DateStarted    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_started,json=dateStarted"`
 	xxx_hidden_ProfileVersion int64                  `protobuf:"varint,5,opt,name=profile_version,json=profileVersion"`
 	xxx_hidden_Candidates     *[]*Candidate          `protobuf:"bytes,6,rep,name=candidates"`
-	xxx_hidden_DateExpires    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired    *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_MaxLength      int64                  `protobuf:"varint,8,opt,name=max_length,json=maxLength"`
 	xxx_hidden_SizeHint       int64                  `protobuf:"varint,9,opt,name=size_hint,json=sizeHint"`
 	xxx_hidden_LaminaKey      string                 `protobuf:"bytes,10,opt,name=lamina_key,json=laminaKey"`
@@ -1532,9 +1532,9 @@ func (x *Allocation) GetCandidates() []*Candidate {
 	return nil
 }
 
-func (x *Allocation) GetDateExpires() *timestamppb.Timestamp {
+func (x *Allocation) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -1611,8 +1611,8 @@ func (x *Allocation) SetCandidates(v []*Candidate) {
 	x.xxx_hidden_Candidates = &v
 }
 
-func (x *Allocation) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *Allocation) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *Allocation) SetMaxLength(v int64) {
@@ -1646,11 +1646,11 @@ func (x *Allocation) HasDateStarted() bool {
 	return x.xxx_hidden_DateStarted != nil
 }
 
-func (x *Allocation) HasDateExpires() bool {
+func (x *Allocation) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
 func (x *Allocation) HasProfile() bool {
@@ -1671,8 +1671,8 @@ func (x *Allocation) ClearDateStarted() {
 	x.xxx_hidden_DateStarted = nil
 }
 
-func (x *Allocation) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *Allocation) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 func (x *Allocation) ClearProfile() {
@@ -1693,7 +1693,7 @@ type Allocation_builder struct {
 	DateStarted    *timestamppb.Timestamp
 	ProfileVersion int64
 	Candidates     []*Candidate
-	DateExpires    *timestamppb.Timestamp
+	DateExpired    *timestamppb.Timestamp
 	MaxLength      int64
 	SizeHint       int64
 	LaminaKey      string
@@ -1712,7 +1712,7 @@ func (b0 Allocation_builder) Build() *Allocation {
 	x.xxx_hidden_DateStarted = b.DateStarted
 	x.xxx_hidden_ProfileVersion = b.ProfileVersion
 	x.xxx_hidden_Candidates = &b.Candidates
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_MaxLength = b.MaxLength
 	x.xxx_hidden_SizeHint = b.SizeHint
 	x.xxx_hidden_LaminaKey = b.LaminaKey
@@ -1728,7 +1728,7 @@ type RelayAssignment struct {
 	xxx_hidden_RelayId      []byte                 `protobuf:"bytes,1,opt,name=relay_id,json=relayId"`
 	xxx_hidden_Endpoints    *[]*Endpoint           `protobuf:"bytes,2,rep,name=endpoints"`
 	xxx_hidden_PublishToken string                 `protobuf:"bytes,3,opt,name=publish_token,json=publishToken"`
-	xxx_hidden_DateExpires  *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired  *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_Live         LivePolicy             `protobuf:"varint,5,opt,name=live,enum=shale.LivePolicy"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
@@ -1782,9 +1782,9 @@ func (x *RelayAssignment) GetPublishToken() string {
 	return ""
 }
 
-func (x *RelayAssignment) GetDateExpires() *timestamppb.Timestamp {
+func (x *RelayAssignment) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -1811,23 +1811,23 @@ func (x *RelayAssignment) SetPublishToken(v string) {
 	x.xxx_hidden_PublishToken = v
 }
 
-func (x *RelayAssignment) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *RelayAssignment) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *RelayAssignment) SetLive(v LivePolicy) {
 	x.xxx_hidden_Live = v
 }
 
-func (x *RelayAssignment) HasDateExpires() bool {
+func (x *RelayAssignment) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *RelayAssignment) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *RelayAssignment) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type RelayAssignment_builder struct {
@@ -1836,7 +1836,7 @@ type RelayAssignment_builder struct {
 	RelayId      []byte
 	Endpoints    []*Endpoint
 	PublishToken string
-	DateExpires  *timestamppb.Timestamp
+	DateExpired  *timestamppb.Timestamp
 	// The producer's live policy, so a change makes it attach again (§39.2).
 	Live LivePolicy
 }
@@ -1848,7 +1848,7 @@ func (b0 RelayAssignment_builder) Build() *RelayAssignment {
 	x.xxx_hidden_RelayId = b.RelayId
 	x.xxx_hidden_Endpoints = &b.Endpoints
 	x.xxx_hidden_PublishToken = b.PublishToken
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_Live = b.Live
 	return m0
 }
@@ -1860,7 +1860,7 @@ type SatelliteAssignment struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_SatelliteId []byte                 `protobuf:"bytes,1,opt,name=satellite_id,json=satelliteId"`
 	xxx_hidden_Endpoints   *[]*Endpoint           `protobuf:"bytes,2,rep,name=endpoints"`
-	xxx_hidden_DateExpires *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_Accept      bool                   `protobuf:"varint,4,opt,name=accept"`
 	unknownFields          protoimpl.UnknownFields
 	sizeCache              protoimpl.SizeCache
@@ -1907,9 +1907,9 @@ func (x *SatelliteAssignment) GetEndpoints() []*Endpoint {
 	return nil
 }
 
-func (x *SatelliteAssignment) GetDateExpires() *timestamppb.Timestamp {
+func (x *SatelliteAssignment) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -1932,23 +1932,23 @@ func (x *SatelliteAssignment) SetEndpoints(v []*Endpoint) {
 	x.xxx_hidden_Endpoints = &v
 }
 
-func (x *SatelliteAssignment) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *SatelliteAssignment) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *SatelliteAssignment) SetAccept(v bool) {
 	x.xxx_hidden_Accept = v
 }
 
-func (x *SatelliteAssignment) HasDateExpires() bool {
+func (x *SatelliteAssignment) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *SatelliteAssignment) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *SatelliteAssignment) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type SatelliteAssignment_builder struct {
@@ -1956,7 +1956,7 @@ type SatelliteAssignment_builder struct {
 
 	SatelliteId []byte
 	Endpoints   []*Endpoint
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	// Whether the satellite takes `retain: accepted` (§41.9), as its last
 	// heartbeat said. A producer hands it segments only when it does: one
 	// that would not know the handoff would pass it on to a node.
@@ -1969,7 +1969,7 @@ func (b0 SatelliteAssignment_builder) Build() *SatelliteAssignment {
 	_, _ = b, x
 	x.xxx_hidden_SatelliteId = b.SatelliteId
 	x.xxx_hidden_Endpoints = &b.Endpoints
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_Accept = b.Accept
 	return m0
 }
@@ -5385,8 +5385,8 @@ type TokenClaims struct {
 	xxx_hidden_Live                  LivePolicy             `protobuf:"varint,18,opt,name=live,enum=shale.LivePolicy"`
 	xxx_hidden_RewindSeconds         int64                  `protobuf:"varint,19,opt,name=rewind_seconds,json=rewindSeconds"`
 	xxx_hidden_Delegator             []byte                 `protobuf:"bytes,20,opt,name=delegator"`
-	xxx_hidden_ExportFrom            *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=export_from,json=exportFrom"`
-	xxx_hidden_ExportTo              *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=export_to,json=exportTo"`
+	xxx_hidden_DateExportFrom        *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_export_from,json=dateExportFrom"`
+	xxx_hidden_DateExportTo          *timestamppb.Timestamp `protobuf:"bytes,22,opt,name=date_export_to,json=dateExportTo"`
 	xxx_hidden_CaptureEpoch          string                 `protobuf:"bytes,23,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_CaptureEpochs         *[]*CaptureEpochGrant  `protobuf:"bytes,24,rep,name=capture_epochs,json=captureEpochs"`
 	xxx_hidden_Feeder                []byte                 `protobuf:"bytes,25,opt,name=feeder"`
@@ -5559,16 +5559,16 @@ func (x *TokenClaims) GetDelegator() []byte {
 	return nil
 }
 
-func (x *TokenClaims) GetExportFrom() *timestamppb.Timestamp {
+func (x *TokenClaims) GetDateExportFrom() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ExportFrom
+		return x.xxx_hidden_DateExportFrom
 	}
 	return nil
 }
 
-func (x *TokenClaims) GetExportTo() *timestamppb.Timestamp {
+func (x *TokenClaims) GetDateExportTo() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_ExportTo
+		return x.xxx_hidden_DateExportTo
 	}
 	return nil
 }
@@ -5697,12 +5697,12 @@ func (x *TokenClaims) SetDelegator(v []byte) {
 	x.xxx_hidden_Delegator = v
 }
 
-func (x *TokenClaims) SetExportFrom(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ExportFrom = v
+func (x *TokenClaims) SetDateExportFrom(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExportFrom = v
 }
 
-func (x *TokenClaims) SetExportTo(v *timestamppb.Timestamp) {
-	x.xxx_hidden_ExportTo = v
+func (x *TokenClaims) SetDateExportTo(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExportTo = v
 }
 
 func (x *TokenClaims) SetCaptureEpoch(v string) {
@@ -5741,18 +5741,18 @@ func (x *TokenClaims) HasRecord() bool {
 	return x.xxx_hidden_Record != nil
 }
 
-func (x *TokenClaims) HasExportFrom() bool {
+func (x *TokenClaims) HasDateExportFrom() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ExportFrom != nil
+	return x.xxx_hidden_DateExportFrom != nil
 }
 
-func (x *TokenClaims) HasExportTo() bool {
+func (x *TokenClaims) HasDateExportTo() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_ExportTo != nil
+	return x.xxx_hidden_DateExportTo != nil
 }
 
 func (x *TokenClaims) ClearExp() {
@@ -5767,12 +5767,12 @@ func (x *TokenClaims) ClearRecord() {
 	x.xxx_hidden_Record = nil
 }
 
-func (x *TokenClaims) ClearExportFrom() {
-	x.xxx_hidden_ExportFrom = nil
+func (x *TokenClaims) ClearDateExportFrom() {
+	x.xxx_hidden_DateExportFrom = nil
 }
 
-func (x *TokenClaims) ClearExportTo() {
-	x.xxx_hidden_ExportTo = nil
+func (x *TokenClaims) ClearDateExportTo() {
+	x.xxx_hidden_DateExportTo = nil
 }
 
 type TokenClaims_builder struct {
@@ -5813,8 +5813,8 @@ type TokenClaims_builder struct {
 	Delegator []byte
 	// export: the exact admitted range of source. No storage URL or other
 	// caller-controlled network address is carried by a capability.
-	ExportFrom *timestamppb.Timestamp
-	ExportTo   *timestamppb.Timestamp
+	DateExportFrom *timestamppb.Timestamp
+	DateExportTo   *timestamppb.Timestamp
 	// view: never serve a different capture incarnation under this capability.
 	CaptureEpoch  string
 	CaptureEpochs []*CaptureEpochGrant
@@ -5847,8 +5847,8 @@ func (b0 TokenClaims_builder) Build() *TokenClaims {
 	x.xxx_hidden_Live = b.Live
 	x.xxx_hidden_RewindSeconds = b.RewindSeconds
 	x.xxx_hidden_Delegator = b.Delegator
-	x.xxx_hidden_ExportFrom = b.ExportFrom
-	x.xxx_hidden_ExportTo = b.ExportTo
+	x.xxx_hidden_DateExportFrom = b.DateExportFrom
+	x.xxx_hidden_DateExportTo = b.DateExportTo
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	x.xxx_hidden_CaptureEpochs = &b.CaptureEpochs
 	x.xxx_hidden_Feeder = b.Feeder
@@ -6794,7 +6794,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"\n" +
 	"candidates\x18\x06 \x03(\v2\x10.shale.CandidateR\n" +
 	"candidates\x12=\n" +
-	"\fdate_expires\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12\x1d\n" +
+	"\fdate_expired\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12\x1d\n" +
 	"\n" +
 	"max_length\x18\b \x01(\x03R\tmaxLength\x12\x1b\n" +
 	"\tsize_hint\x18\t \x01(\x03R\bsizeHint\x12\x1d\n" +
@@ -6808,12 +6808,12 @@ const file_shale_common_proto_rawDesc = "" +
 	"\brelay_id\x18\x01 \x01(\fR\arelayId\x12-\n" +
 	"\tendpoints\x18\x02 \x03(\v2\x0f.shale.EndpointR\tendpoints\x12#\n" +
 	"\rpublish_token\x18\x03 \x01(\tR\fpublishToken\x12=\n" +
-	"\fdate_expires\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12%\n" +
+	"\fdate_expired\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12%\n" +
 	"\x04live\x18\x05 \x01(\x0e2\x11.shale.LivePolicyR\x04live\"\xbe\x01\n" +
 	"\x13SatelliteAssignment\x12!\n" +
 	"\fsatellite_id\x18\x01 \x01(\fR\vsatelliteId\x12-\n" +
 	"\tendpoints\x18\x02 \x03(\v2\x0f.shale.EndpointR\tendpoints\x12=\n" +
-	"\fdate_expires\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12\x16\n" +
+	"\fdate_expired\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12\x16\n" +
 	"\x06accept\x18\x04 \x01(\bR\x06accept\"\xdf\x02\n" +
 	"\fUploadReport\x12\x10\n" +
 	"\x03via\x18\x01 \x01(\tR\x03via\x12!\n" +
@@ -7031,7 +7031,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x11CaptureEpochGrant\x12\x1b\n" +
 	"\tsource_id\x18\x01 \x01(\fR\bsourceId\x12#\n" +
 	"\rcapture_epoch\x18\x02 \x01(\tR\fcaptureEpoch\x12\x1a\n" +
-	"\bsequence\x18\x03 \x01(\x03R\bsequence\"\xac\a\n" +
+	"\bsequence\x18\x03 \x01(\x03R\bsequence\"\xbe\a\n" +
 	"\vTokenClaims\x12\x10\n" +
 	"\x03kid\x18\x01 \x01(\tR\x03kid\x12,\n" +
 	"\x03exp\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x03exp\x12,\n" +
@@ -7056,10 +7056,9 @@ const file_shale_common_proto_rawDesc = "" +
 	"\factor_tenant\x18\x11 \x01(\fR\vactorTenant\x12%\n" +
 	"\x04live\x18\x12 \x01(\x0e2\x11.shale.LivePolicyR\x04live\x12%\n" +
 	"\x0erewind_seconds\x18\x13 \x01(\x03R\rrewindSeconds\x12\x1c\n" +
-	"\tdelegator\x18\x14 \x01(\fR\tdelegator\x12;\n" +
-	"\vexport_from\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\n" +
-	"exportFrom\x127\n" +
-	"\texport_to\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\bexportTo\x12#\n" +
+	"\tdelegator\x18\x14 \x01(\fR\tdelegator\x12D\n" +
+	"\x10date_export_from\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x0edateExportFrom\x12@\n" +
+	"\x0edate_export_to\x18\x16 \x01(\v2\x1a.google.protobuf.TimestampR\fdateExportTo\x12#\n" +
 	"\rcapture_epoch\x18\x17 \x01(\tR\fcaptureEpoch\x12?\n" +
 	"\x0ecapture_epochs\x18\x18 \x03(\v2\x18.shale.CaptureEpochGrantR\rcaptureEpochs\x12\x16\n" +
 	"\x06feeder\x18\x19 \x01(\fR\x06feeder\"\xd9\x03\n" +
@@ -7230,14 +7229,14 @@ var file_shale_common_proto_depIdxs = []int32{
 	15, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
 	44, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
 	16, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
-	44, // 10: shale.Allocation.date_expires:type_name -> google.protobuf.Timestamp
+	44, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
 	11, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
 	10, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
 	15, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
-	44, // 14: shale.RelayAssignment.date_expires:type_name -> google.protobuf.Timestamp
+	44, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	3,  // 15: shale.RelayAssignment.live:type_name -> shale.LivePolicy
 	15, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
-	44, // 17: shale.SatelliteAssignment.date_expires:type_name -> google.protobuf.Timestamp
+	44, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	4,  // 18: shale.HostJoin.hardware_id_kind:type_name -> shale.HardwareIdKind
 	44, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
 	2,  // 20: shale.SourceReport.rate_control:type_name -> shale.RateControl
@@ -7268,8 +7267,8 @@ var file_shale_common_proto_depIdxs = []int32{
 	36, // 45: shale.TokenClaims.record:type_name -> shale.LaminaRecord
 	0,  // 46: shale.TokenClaims.mode:type_name -> shale.UploadMode
 	3,  // 47: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	44, // 48: shale.TokenClaims.export_from:type_name -> google.protobuf.Timestamp
-	44, // 49: shale.TokenClaims.export_to:type_name -> google.protobuf.Timestamp
+	44, // 48: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	44, // 49: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
 	37, // 50: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
 	44, // 51: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
 	44, // 52: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp

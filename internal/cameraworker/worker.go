@@ -65,6 +65,12 @@ type Worker struct {
 	// When each camera's clock was last read, by device ID; bounded.
 	clockMu    sync.Mutex
 	clockReads map[string]time.Time
+	// When each device's failed discovery steps may be tried again; bounded.
+	steps stepMemory
+	// Seams for tests: the time the step memory reads, and the two probes.
+	clock          func() time.Time
+	factoryProbe   func(context.Context, *api.CameraFactoryTLSPlan) (string, error)
+	transportProbe func(context.Context, *api.CameraTransportGrant) (string, error)
 }
 
 func New(c Config) (*Worker, error) {
@@ -346,7 +352,7 @@ func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 				continue
 			}
 			// Never take over another live lease, even within this assigned location.
-			if len(j.GetLeaseOwner()) > 0 && !bytes.Equal(j.GetLeaseOwner(), w.ID().Bytes()) && j.GetLeaseExpires() != nil && j.GetLeaseExpires().AsTime().After(time.Now()) {
+			if len(j.GetLeaseOwner()) > 0 && !bytes.Equal(j.GetLeaseOwner(), w.ID().Bytes()) && j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(time.Now()) {
 				continue
 			}
 			// Advance before Claim/CheckJob, including when either response fails.

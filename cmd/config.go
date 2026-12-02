@@ -121,7 +121,8 @@ type ClientConfig struct {
 	// As is who the CLI calls as with the plain header, development only:
 	// `@tenant/alias`.
 	As string `yaml:"as"`
-	// Token is a session or API token.
+	// Token is sent as `Authorization: Bearer` on every call: a person's
+	// key for Shale (`rt_…`, §33.1), which the tenant API takes.
 	Token string `yaml:"token"`
 	// CaFile is the CA to verify the CP against; the state directory's
 	// bundle when empty.
@@ -376,6 +377,10 @@ type AuthConfig struct {
 	// `control.cluster_tenant` (§33.1). Set, every person of a tenant
 	// reads, and calls the rest as far as a role at roster covers it.
 	Operators identity.OperatorsConfig `yaml:"operators"`
+	// Company is how long who is of the company -- whom a site said
+	// COMPANY shows its cameras: a proved address at a mail domain the
+	// tenant names at roster -- is believed (§33.1).
+	Company identity.CompanyConfig `yaml:"company"`
 	// Oidc is the issuer people sign in through (§33.1): each HTTP listener
 	// is a relying party of it, and the CLI signs operators in with its
 	// device flow.

@@ -42,8 +42,8 @@ const (
 	FieldDateAdopted = "date_adopted"
 	// FieldDateSeen holds the string denoting the date_seen field in the database.
 	FieldDateSeen = "date_seen"
-	// FieldDateCertExpires holds the string denoting the date_cert_expires field in the database.
-	FieldDateCertExpires = "date_cert_expires"
+	// FieldDateCertExpired holds the string denoting the date_cert_expired field in the database.
+	FieldDateCertExpired = "date_cert_expired"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
 	// FieldVersion holds the string denoting the version field in the database.
@@ -128,7 +128,7 @@ var Columns = []string{
 	FieldJoin,
 	FieldDateAdopted,
 	FieldDateSeen,
-	FieldDateCertExpires,
+	FieldDateCertExpired,
 	FieldStatus,
 	FieldVersion,
 	FieldLive,
@@ -230,9 +230,9 @@ func ByDateSeen(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldDateSeen, opts...).ToFunc()
 }
 
-// ByDateCertExpires orders the results by the date_cert_expires field.
-func ByDateCertExpires(opts ...sql.OrderTermOption) OrderOption {
-	return sql.OrderByField(FieldDateCertExpires, opts...).ToFunc()
+// ByDateCertExpired orders the results by the date_cert_expired field.
+func ByDateCertExpired(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldDateCertExpired, opts...).ToFunc()
 }
 
 // ByVersion orders the results by the version field.

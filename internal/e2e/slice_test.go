@@ -333,7 +333,7 @@ func TestVerticalSlice(t *testing.T) {
 	pages := 0
 	for {
 		tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-			Set: api.SetRef_builder{Id: set.GetId()}.Build(), From: timestamppb.New(from), To: timestamppb.New(to), Size: 30, After: after,
+			Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Size: 30, After: after,
 		}.Build())
 		require.NoError(t, err)
 		pages++
@@ -379,7 +379,7 @@ func TestVerticalSlice(t *testing.T) {
 			start := sg.al.GetDateStarted().AsTime()
 			found := false
 			for _, g := range ts.GetGaps() {
-				if !g.GetFrom().AsTime().After(start) && !g.GetTo().AsTime().Before(sg.end) {
+				if !g.GetDateFrom().AsTime().After(start) && !g.GetDateTo().AsTime().Before(sg.end) {
 					require.Equal(t, api.GapReason_GAP_REASON_IN_PROGRESS, g.GetReason())
 					found = true
 				}
@@ -391,11 +391,11 @@ func TestVerticalSlice(t *testing.T) {
 		// milliseconds.
 		if first := ts.GetLaminae()[0].GetDateStarted().AsTime(); first.After(from) {
 			require.Equal(t, api.GapReason_GAP_REASON_NOT_RECEIVED, ts.GetGaps()[0].GetReason())
-			require.True(t, ts.GetGaps()[0].GetFrom().AsTime().Equal(from))
-			require.True(t, ts.GetGaps()[0].GetTo().AsTime().Equal(first))
+			require.True(t, ts.GetGaps()[0].GetDateFrom().AsTime().Equal(from))
+			require.True(t, ts.GetGaps()[0].GetDateTo().AsTime().Equal(first))
 		}
 		for _, g := range ts.GetGaps() {
-			require.GreaterOrEqual(t, g.GetTo().AsTime().Sub(g.GetFrom().AsTime()), time.Second, "no sliver gaps")
+			require.GreaterOrEqual(t, g.GetDateTo().AsTime().Sub(g.GetDateFrom().AsTime()), time.Second, "no sliver gaps")
 		}
 	}
 

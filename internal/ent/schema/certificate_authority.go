@@ -31,7 +31,7 @@ func (CertificateAuthority) Fields() []ent.Field {
 			Optional(),
 		field.Int32("state"),
 		field.String("fingerprint"),
-		field.Time("date_expires").
+		field.Time("date_expired").
 			Nillable().
 			Optional(),
 		field.Time("date_updated"),

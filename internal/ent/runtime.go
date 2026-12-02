@@ -19,12 +19,14 @@ import (
 	"github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/lesomnus/shale/internal/ent/producer"
+	"github.com/lesomnus/shale/internal/ent/reach"
 	"github.com/lesomnus/shale/internal/ent/reader"
 	"github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/lesomnus/shale/internal/ent/schema"
 	"github.com/lesomnus/shale/internal/ent/set"
 	"github.com/lesomnus/shale/internal/ent/sink"
+	"github.com/lesomnus/shale/internal/ent/site"
 	"github.com/lesomnus/shale/internal/ent/source"
 	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
 
@@ -52,7 +54,7 @@ func init() {
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.
-	auditDescDomain := auditFields[11].Descriptor()
+	auditDescDomain := auditFields[14].Descriptor()
 	// audit.DefaultDomain holds the default value on creation for the domain field.
 	audit.DefaultDomain = auditDescDomain.Default.(uint32)
 	camerabindingFields := schema.CameraBinding{}.Fields()
@@ -186,6 +188,11 @@ func init() {
 	producerDescCaHash := producerFields[19].Descriptor()
 	// producer.DefaultCaHash holds the default value on creation for the ca_hash field.
 	producer.DefaultCaHash = producerDescCaHash.Default.(string)
+	reachFields := schema.Reach{}.Fields()
+	_ = reachFields
+	// reachDescCameras is the schema descriptor for cameras field.
+	reachDescCameras := reachFields[2].Descriptor()
+	reach.ValueScanner.Cameras = reachDescCameras.ValueScanner.(field.TypeValueScanner[*api.ReachCameras])
 	readerFields := schema.Reader{}.Fields()
 	_ = readerFields
 	// readerDescJoin is the schema descriptor for join field.
@@ -233,6 +240,12 @@ func init() {
 	// sinkDescCapabilities is the schema descriptor for capabilities field.
 	sinkDescCapabilities := sinkFields[12].Descriptor()
 	sink.ValueScanner.Capabilities = sinkDescCapabilities.ValueScanner.(field.TypeValueScanner[*api.SinkCapabilities])
+	siteFields := schema.Site{}.Fields()
+	_ = siteFields
+	// siteDescVisibility is the schema descriptor for visibility field.
+	siteDescVisibility := siteFields[7].Descriptor()
+	// site.DefaultVisibility holds the default value on creation for the visibility field.
+	site.DefaultVisibility = siteDescVisibility.Default.(int32)
 	sourceFields := schema.Source{}.Fields()
 	_ = sourceFields
 	// sourceDescProfile is the schema descriptor for profile field.

@@ -177,7 +177,7 @@ func (s Core) snapshot(ctx context.Context, a *allocCtx, place *api.PlacementPar
 			weight *= 0.25
 		}
 		// A device on probation after a release runs at half weight (§27).
-		if q := d.Quarantine; q != nil && q.GetDateProbationEnds() != nil && a.now.Before(q.GetDateProbationEnds().AsTime()) {
+		if q := d.Quarantine; q != nil && q.GetDateProbationEnded() != nil && a.now.Before(q.GetDateProbationEnded().AsTime()) {
 			weight *= 0.5
 		}
 		// The node's own score, from what producers reported (§27).
@@ -304,7 +304,15 @@ func LaminaKey(started time.Time, lamina, attempt pdid.Id) string {
 // allocateSlot is one allocation: idempotent per (source, segment). `after`
 // is the lamina of the segment the producer says ended before this one,
 // or Nil.
+//
+// The rows it writes carry the set's site as the transaction reads it now
+// and holds it (heldSite), not as the set was read before the transaction:
+// a set placed in a site meanwhile is placed with what it records (§7).
 func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, src *api.Source, started time.Time, after pdid.Id, actor pdid.Id, tenant pdid.Id, captureEpoch string, prefetch bool) (*api.Allocation, error) {
+	siteId, err := s.heldSite(ctx, a.set.GetId())
+	if err != nil {
+		return nil, err
+	}
 	prof := segmentOf(src, a.set, a.bounds)
 	frozen, epochValue, managed, err := New(next, s.d).cameraAllocationProfile(ctx, src, captureEpoch, started, prefetch, actor, tenant)
 	if err != nil {
@@ -374,6 +382,10 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 	ttl := s.d.allocationTTL(link, prof)
 	expires := a.now.Add(ttl)
+	// The segment's start as the lamina's row keeps it, and as the answer
+	// gives it: the producer's own time, at the microsecond. The slot's
+	// lookup above is a range and takes it as it came.
+	kept := written(started)
 
 	var (
 		objId    pdid.Id
@@ -389,9 +401,9 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 				CaptureEpoch:   captureEpoch,
 				SourceId:       src.GetId(),
 				Ordinal:        src.GetOrdinal(),
-				DateStarted:    timestamppb.New(started),
+				DateStarted:    timestamppb.New(kept),
 				ProfileVersion: a.set.GetProfileVersion(),
-				DateExpires:    timestamppb.New(a.now),
+				DateExpired:    timestamppb.New(a.now),
 				Profile:        prof,
 				Link:           link,
 				LaminaKey:      existing.LaminaKey,
@@ -400,14 +412,14 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 		// Unexpired attempts are answered again, with fresh tokens.
 		open, err := s.ent(ctx).Attempt.Query().
-			Where(attempt.LaminaIdEQ(existing.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(a.now)).
+			Where(attempt.LaminaIdEQ(existing.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now)).
 			Order(ent.Asc(attempt.FieldRank)).
 			All(ctx)
 		if err != nil {
 			return nil, err
 		}
 		for _, v := range open {
-			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), expires: v.DateExpires})
+			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), expires: v.DateExpired})
 		}
 	}
 
@@ -440,26 +452,22 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 		if existing == nil {
 			objId = pdid.New(DomLamina)
-			var siteRef *api.SiteRef
-			if len(a.set.GetSite().GetId()) > 0 {
-				siteRef = api.SiteRef_builder{Id: a.set.GetSite().GetId()}.Build()
-			}
 			add := api.LaminaAddRequest_builder{
 				Id:               objId.Bytes(),
 				Tenant:           tenantRef(tenant),
-				Site:             siteRef,
+				Site:             siteRefOf(siteId),
 				Set:              api.SetRef_builder{Id: a.set.GetId()}.Build(),
 				Source:           api.SourceRef_builder{Id: src.GetId()}.Build(),
 				State:            api.LaminaState_LAMINA_STATE_PENDING,
-				DateStarted:      timestamppb.New(started),
-				DateExpired:      timestamppb.New(started.Add(expire)),
+				DateStarted:      timestamppb.New(kept),
+				DateExpired:      timestamppb.New(kept.Add(expire)),
 				DatesSynced:      true,
 				PlacementVersion: a.placeV,
 				Epoch:            placement.Epoch(started.Unix(), int64(epoch.Seconds())),
 				CaptureEpoch:     z.Ptr(captureEpoch),
 			}
 			if !none {
-				add.DateDeleted = timestamppb.New(started.Add(del))
+				add.DateDeleted = timestamppb.New(kept.Add(del))
 			}
 			if _, err := next.Lamina().Add(ctx, add.Build()); err != nil {
 				return nil, err
@@ -468,19 +476,15 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 		for i, target := range ranked {
 			at := pdid.New(DomAttempt)
-			var siteRef *api.SiteRef
-			if len(a.set.GetSite().GetId()) > 0 {
-				siteRef = api.SiteRef_builder{Id: a.set.GetSite().GetId()}.Build()
-			}
 			_, err := next.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 				Id:          at.Bytes(),
 				Tenant:      tenantRef(tenant),
-				Site:        siteRef,
+				Site:        siteRefOf(siteId),
 				Lamina:      api.LaminaRef_builder{Id: objId.Bytes()}.Build(),
 				Sink:        api.SinkRef_builder{Id: target.Id.Bytes()}.Build(),
 				Node:        api.NodeRef_builder{Id: target.Node.Bytes()}.Build(),
 				State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-				DateExpires: timestamppb.New(expires),
+				DateExpired: timestamppb.New(expires),
 				Rank:        int32(i),
 			}.Build())
 			if err != nil {
@@ -492,10 +496,6 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 	// Tokens and endpoints for every candidate (§33.2).
 	maxLen := MaxLength(prof)
-	var siteId []byte
-	if len(a.set.GetSite().GetId()) > 0 {
-		siteId = a.set.GetSite().GetId()
-	}
 	var expiredMs, deletedMs int64
 	expiredMs = started.Add(expire).UnixMilli()
 	if !none {
@@ -581,10 +581,10 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 		CaptureEpoch:   captureEpoch,
 		SourceId:       src.GetId(),
 		Ordinal:        src.GetOrdinal(),
-		DateStarted:    timestamppb.New(started),
+		DateStarted:    timestamppb.New(kept),
 		ProfileVersion: a.set.GetProfileVersion(),
 		Candidates:     cands,
-		DateExpires:    exp,
+		DateExpired:    exp,
 		MaxLength:      maxLen,
 		SizeHint:       hint,
 		LaminaKey:      key,
@@ -637,7 +637,7 @@ func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source,
 		limit *= 2
 	}
 	n, err := s.ent(ctx).Attempt.Query().
-		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(a.now),
+		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now),
 			attempt.HasLaminaWith(of...)).
 		Count(ctx)
 	if err != nil {
@@ -700,8 +700,8 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 		horizon = h
 	}
 	now := a.now
-	if req.GetNow() != nil {
-		now = req.GetNow().AsTime()
+	if req.GetDateNow() != nil {
+		now = req.GetDateNow().AsTime()
 		if d := now.Sub(a.now); d > a.bounds.ClockTolerance || d < -a.bounds.ClockTolerance {
 			return nil, status.Errorf(codes.InvalidArgument, "now: the producer's clock is off by %s", d)
 		}
@@ -720,6 +720,11 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 		transaction = s.ownTx
 	}
 	err = transaction(ctx, func(ctx context.Context, next api.Server) error {
+		// The set's row is held before anything else is written, as each
+		// slot's allocation holds it (allocateSlot).
+		if _, err := s.heldSite(ctx, set.GetId()); err != nil {
+			return err
+		}
 		for _, m := range a.members {
 			frozen, sourceEpoch, managed, err := New(next, s.d).cameraAllocationProfile(ctx, m, "", now, true, f.Actor, f.Tenant)
 			if err != nil {

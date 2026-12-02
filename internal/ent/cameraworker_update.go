@@ -235,23 +235,23 @@ func (_u *CameraWorkerUpdate) ClearDateSeen() *CameraWorkerUpdate {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *CameraWorkerUpdate) SetDateCertExpires(v time.Time) *CameraWorkerUpdate {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *CameraWorkerUpdate) SetDateCertExpired(v time.Time) *CameraWorkerUpdate {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *CameraWorkerUpdate) SetNillableDateCertExpires(v *time.Time) *CameraWorkerUpdate {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *CameraWorkerUpdate) SetNillableDateCertExpired(v *time.Time) *CameraWorkerUpdate {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *CameraWorkerUpdate) ClearDateCertExpires() *CameraWorkerUpdate {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *CameraWorkerUpdate) ClearDateCertExpired() *CameraWorkerUpdate {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -530,14 +530,14 @@ func (_u *CameraWorkerUpdate) sqlSave(ctx context.Context) (_node int, err error
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(cameraworker.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraworker.FieldDateCertExpires); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(cameraworker.FieldDateCertExpired); ok {
+		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(cameraworker.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(cameraworker.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(cameraworker.FieldVersion, field.TypeString, value)
@@ -832,23 +832,23 @@ func (_u *CameraWorkerUpdateOne) ClearDateSeen() *CameraWorkerUpdateOne {
 	return _u
 }
 
-// SetDateCertExpires sets the "date_cert_expires" field.
-func (_u *CameraWorkerUpdateOne) SetDateCertExpires(v time.Time) *CameraWorkerUpdateOne {
-	_u.mutation.SetDateCertExpires(v)
+// SetDateCertExpired sets the "date_cert_expired" field.
+func (_u *CameraWorkerUpdateOne) SetDateCertExpired(v time.Time) *CameraWorkerUpdateOne {
+	_u.mutation.SetDateCertExpired(v)
 	return _u
 }
 
-// SetNillableDateCertExpires sets the "date_cert_expires" field if the given value is not nil.
-func (_u *CameraWorkerUpdateOne) SetNillableDateCertExpires(v *time.Time) *CameraWorkerUpdateOne {
+// SetNillableDateCertExpired sets the "date_cert_expired" field if the given value is not nil.
+func (_u *CameraWorkerUpdateOne) SetNillableDateCertExpired(v *time.Time) *CameraWorkerUpdateOne {
 	if v != nil {
-		_u.SetDateCertExpires(*v)
+		_u.SetDateCertExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateCertExpires clears the value of the "date_cert_expires" field.
-func (_u *CameraWorkerUpdateOne) ClearDateCertExpires() *CameraWorkerUpdateOne {
-	_u.mutation.ClearDateCertExpires()
+// ClearDateCertExpired clears the value of the "date_cert_expired" field.
+func (_u *CameraWorkerUpdateOne) ClearDateCertExpired() *CameraWorkerUpdateOne {
+	_u.mutation.ClearDateCertExpired()
 	return _u
 }
 
@@ -1157,14 +1157,14 @@ func (_u *CameraWorkerUpdateOne) sqlSave(ctx context.Context) (_node *CameraWork
 	if _u.mutation.DateSeenCleared() {
 		_spec.ClearField(cameraworker.FieldDateSeen, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateCertExpires(); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateCertExpired(); ok {
+		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraworker.FieldDateCertExpires); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(cameraworker.FieldDateCertExpired); ok {
+		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateCertExpiresCleared() {
-		_spec.ClearField(cameraworker.FieldDateCertExpires, field.TypeTime)
+	if _u.mutation.DateCertExpiredCleared() {
+		_spec.ClearField(cameraworker.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Version(); ok {
 		_spec.SetField(cameraworker.FieldVersion, field.TypeString, value)

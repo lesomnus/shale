@@ -6,8 +6,7 @@ import type { GenFile, GenMessage, GenService } from "@bufbuild/protobuf/codegen
 import { fileDesc, messageDesc, serviceDesc } from "@bufbuild/protobuf/codegenv2";
 import type { Timestamp } from "@bufbuild/protobuf/wkt";
 import { file_google_protobuf_timestamp } from "@bufbuild/protobuf/wkt";
-import type { Patch } from "../patch/patch_pb.js";
-import { file_patch_patch } from "../patch/patch_pb.js";
+import { file_orm } from "../orm_pb.js";
 import type { Delegation, DelegationSchema } from "./delegation_pb.js";
 import { file_shale_delegation } from "./delegation_pb.js";
 import type { LaminaExportRequest, LaminaExportResponseSchema, LaminaTimelineRequest, LaminaTimelineResponseSchema } from "./lamina_svc_pb.js";
@@ -19,13 +18,15 @@ import { file_shale_payday_tenant_svc_g } from "./payday/tenant_svc_pb.js";
 import { file_shale_set } from "./set_pb.js";
 import type { SetLiveResponseSchema, SetRef, SourceRef } from "./set_svc_pb.js";
 import { file_shale_set_svc_g } from "./set_svc_pb.js";
+import type { SiteVisibility } from "./site_pb.js";
+import { file_shale_site } from "./site_pb.js";
 import type { Message } from "@bufbuild/protobuf";
 
 /**
  * Describes the file shale/delegation_svc.g.proto.
  */
 export const file_shale_delegation_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChxzaGFsZS9kZWxlZ2F0aW9uX3N2Yy5nLnByb3RvEgVzaGFsZSKpBAoURGVsZWdhdGlvbkFkZFJlcXVlc3QSCgoCaWQYASABKAwSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEiAKBmhvbGRlchgIIAEoCzIQLnNoYWxlLkhvbGRlclJlZhISCgNhcHAYCSABKAxCBaoBAggCEhgKCWNsaWVudF9pZBgKIAEoCUIFqgECCAISGgoLc2VjcmV0X2hhc2gYCyABKAxCBaoBAggCEhMKBGxpdmUYDCABKAhCBaoBAggCEhkKCnJlY29yZGluZ3MYECABKAhCBaoBAggCEgwKBHNldHMYESADKAwSDwoHc291cmNlcxgSIAMoDBIzCg9yZWNvcmRpbmdzX2Zyb20YEyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjEKDXJlY29yZGluZ3NfdG8YFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi0KCWRhdGVfZW5kcxgVIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMAoMZGF0ZV9yZXZva2VkGBYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglkYXRlX3VzZWQYFyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiYgoURGVsZWdhdGlvbkdldFJlcXVlc3QSIQoDcmVmGAEgASgLMhQuc2hhbGUuRGVsZWdhdGlvblJlZhInCgZzZWxlY3QYAiABKAsyFy5zaGFsZS5EZWxlZ2F0aW9uU2VsZWN0IiQKDURlbGVnYXRpb25SZWYSDAoCaWQYASABKAxIAEIFCgNrZXkijAMKEERlbGVnYXRpb25TZWxlY3QSCwoDYWxsGAEgASgIEiMKBnRlbmFudBgCIAEoCzITLnNoYWxlLlRlbmFudFNlbGVjdBIjCgZob2xkZXIYCCABKAsyEy5zaGFsZS5Ib2xkZXJTZWxlY3QSCwoDYXBwGAkgASgIEhEKCWNsaWVudF9pZBgKIAEoCBITCgtzZWNyZXRfaGFzaBgLIAEoCBIMCgRsaXZlGAwgASgIEhIKCnJlY29yZGluZ3MYECABKAgSDAoEc2V0cxgRIAEoCBIPCgdzb3VyY2VzGBIgASgIEhcKD3JlY29yZGluZ3NfZnJvbRgTIAEoCBIVCg1yZWNvcmRpbmdzX3RvGBQgASgIEhEKCWRhdGVfZW5kcxgVIAEoCBIUCgxkYXRlX3Jldm9rZWQYFiABKAgSEQoJZGF0ZV91c2VkGBcgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAginQIKFkRlbGVnYXRpb25QYXRjaFJlcXVlc3QSIQoDcmVmGAEgASgLMhQuc2hhbGUuRGVsZWdhdGlvblJlZhIwCgxkYXRlX3Jldm9rZWQYLCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEWRhdGVfcmV2b2tlZF9udWxsGC0gASgIEi0KCWRhdGVfdXNlZBguIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFgoOZGF0ZV91c2VkX251bGwYLyABKAgSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgiWAoWRGVsZWdhdGlvbkFwcGx5UmVxdWVzdBIhCgNyZWYYASABKAsyFC5zaGFsZS5EZWxlZ2F0aW9uUmVmEhsKBXBhdGNoGAIgASgLMgwucGF0Y2guUGF0Y2giKQoXRGVsZWdhdGlvbkVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIrwCChZEZWxlZ2F0aW9uU3RhcnRSZXF1ZXN0EhsKDGFjY2Vzc190b2tlbhgBIAEoCUIFqgECCAISEwoEbGl2ZRgCIAEoCEIFqgECCAISGQoKcmVjb3JkaW5ncxgDIAEoCEIFqgECCAISGwoEc2V0cxgEIAMoCzINLnNoYWxlLlNldFJlZhIhCgdzb3VyY2VzGAUgAygLMhAuc2hhbGUuU291cmNlUmVmEjMKD3JlY29yZGluZ3NfZnJvbRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASMQoNcmVjb3JkaW5nc190bxgHIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJZGF0ZV9lbmRzGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJXChdEZWxlZ2F0aW9uU3RhcnRSZXNwb25zZRIVCgZoYW5kbGUYASABKAlCBaoBAggCEiUKCmRlbGVnYXRpb24YAiABKAsyES5zaGFsZS5EZWxlZ2F0aW9uImwKFURlbGVnYXRpb25MaXZlUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCEhoKA3NldBgCIAEoCzINLnNoYWxlLlNldFJlZhIgCgZzb3VyY2UYAyABKAsyEC5zaGFsZS5Tb3VyY2VSZWYiYgoZRGVsZWdhdGlvblRpbWVsaW5lUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCEi4KCHRpbWVsaW5lGAIgASgLMhwuc2hhbGUuTGFtaW5hVGltZWxpbmVSZXF1ZXN0IlwKF0RlbGVnYXRpb25FeHBvcnRSZXF1ZXN0EhUKBmhhbmRsZRgBIAEoCUIFqgECCAISKgoGZXhwb3J0GAIgASgLMhouc2hhbGUuTGFtaW5hRXhwb3J0UmVxdWVzdCIwChdEZWxlZ2F0aW9uUmV2b2tlUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCIhoKGERlbGVnYXRpb25SZXZva2VSZXNwb25zZTKbBQoRRGVsZWdhdGlvblNlcnZpY2USNQoDQWRkEhsuc2hhbGUuRGVsZWdhdGlvbkFkZFJlcXVlc3QaES5zaGFsZS5EZWxlZ2F0aW9uEjUKA0dldBIbLnNoYWxlLkRlbGVnYXRpb25HZXRSZXF1ZXN0GhEuc2hhbGUuRGVsZWdhdGlvbhI5CgVQYXRjaBIdLnNoYWxlLkRlbGVnYXRpb25QYXRjaFJlcXVlc3QaES5zaGFsZS5EZWxlZ2F0aW9uEjkKBUFwcGx5Eh0uc2hhbGUuRGVsZWdhdGlvbkFwcGx5UmVxdWVzdBoRLnNoYWxlLkRlbGVnYXRpb24SPQoFRXJhc2USFC5zaGFsZS5EZWxlZ2F0aW9uUmVmGh4uc2hhbGUuRGVsZWdhdGlvbkVyYXNlUmVzcG9uc2USRgoFU3RhcnQSHS5zaGFsZS5EZWxlZ2F0aW9uU3RhcnRSZXF1ZXN0Gh4uc2hhbGUuRGVsZWdhdGlvblN0YXJ0UmVzcG9uc2USPAoETGl2ZRIcLnNoYWxlLkRlbGVnYXRpb25MaXZlUmVxdWVzdBoWLnNoYWxlLlNldExpdmVSZXNwb25zZRJLCghUaW1lbGluZRIgLnNoYWxlLkRlbGVnYXRpb25UaW1lbGluZVJlcXVlc3QaHS5zaGFsZS5MYW1pbmFUaW1lbGluZVJlc3BvbnNlEkUKBkV4cG9ydBIeLnNoYWxlLkRlbGVnYXRpb25FeHBvcnRSZXF1ZXN0Ghsuc2hhbGUuTGFtaW5hRXhwb3J0UmVzcG9uc2USSQoGUmV2b2tlEh4uc2hhbGUuRGVsZWdhdGlvblJldm9rZVJlcXVlc3QaHy5zaGFsZS5EZWxlZ2F0aW9uUmV2b2tlUmVzcG9uc2VCH1odZ2l0aHViLmNvbS9sZXNvbW51cy9zaGFsZS9hcGliCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_patch_patch, file_shale_delegation, file_shale_lamina_svc_g, file_shale_payday_holder_svc_g, file_shale_payday_tenant_svc_g, file_shale_set, file_shale_set_svc_g]);
+  fileDesc("ChxzaGFsZS9kZWxlZ2F0aW9uX3N2Yy5nLnByb3RvEgVzaGFsZSK8BAoURGVsZWdhdGlvbkFkZFJlcXVlc3QSEgoCaWQYASABKAxCBuqCFgIQQBIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYSIAoGaG9sZGVyGAggASgLMhAuc2hhbGUuSG9sZGVyUmVmEhIKA2FwcBgJIAEoDEIFqgECCAISGAoJY2xpZW50X2lkGAogASgJQgWqAQIIAhIaCgtzZWNyZXRfaGFzaBgLIAEoDEIFqgECCAISEwoEbGl2ZRgMIAEoCEIFqgECCAISGQoKcmVjb3JkaW5ncxgQIAEoCEIFqgECCAISDAoEc2V0cxgRIAMoDBIPCgdzb3VyY2VzGBIgAygMEjgKFGRhdGVfcmVjb3JkaW5nc19mcm9tGBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI2ChJkYXRlX3JlY29yZGluZ3NfdG8YFCABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEi4KCmRhdGVfZW5kZWQYFSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGRhdGVfcmV2b2tlZBgWIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJZGF0ZV91c2VkGBcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wImIKFERlbGVnYXRpb25HZXRSZXF1ZXN0EiEKA3JlZhgBIAEoCzIULnNoYWxlLkRlbGVnYXRpb25SZWYSJwoGc2VsZWN0GAIgASgLMhcuc2hhbGUuRGVsZWdhdGlvblNlbGVjdCIsCg1EZWxlZ2F0aW9uUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIAEIFCgNrZXkilwMKEERlbGVnYXRpb25TZWxlY3QSCwoDYWxsGAEgASgIEiMKBnRlbmFudBgCIAEoCzITLnNoYWxlLlRlbmFudFNlbGVjdBIjCgZob2xkZXIYCCABKAsyEy5zaGFsZS5Ib2xkZXJTZWxlY3QSCwoDYXBwGAkgASgIEhEKCWNsaWVudF9pZBgKIAEoCBITCgtzZWNyZXRfaGFzaBgLIAEoCBIMCgRsaXZlGAwgASgIEhIKCnJlY29yZGluZ3MYECABKAgSDAoEc2V0cxgRIAEoCBIPCgdzb3VyY2VzGBIgASgIEhwKFGRhdGVfcmVjb3JkaW5nc19mcm9tGBMgASgIEhoKEmRhdGVfcmVjb3JkaW5nc190bxgUIAEoCBISCgpkYXRlX2VuZGVkGBUgASgIEhQKDGRhdGVfcmV2b2tlZBgWIAEoCBIRCglkYXRlX3VzZWQYFyABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCCKdAgoWRGVsZWdhdGlvblBhdGNoUmVxdWVzdBIhCgNyZWYYASABKAsyFC5zaGFsZS5EZWxlZ2F0aW9uUmVmEjAKDGRhdGVfcmV2b2tlZBgsIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASGQoRZGF0ZV9yZXZva2VkX251bGwYLSABKAgSLQoJZGF0ZV91c2VkGC4gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIWCg5kYXRlX3VzZWRfbnVsbBgvIAEoCBIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCCLHAgoWRGVsZWdhdGlvblN0YXJ0UmVxdWVzdBIbCgxhY2Nlc3NfdG9rZW4YASABKAlCBaoBAggCEhMKBGxpdmUYAiABKAhCBaoBAggCEhkKCnJlY29yZGluZ3MYAyABKAhCBaoBAggCEhsKBHNldHMYBCADKAsyDS5zaGFsZS5TZXRSZWYSIQoHc291cmNlcxgFIAMoCzIQLnNoYWxlLlNvdXJjZVJlZhI4ChRkYXRlX3JlY29yZGluZ3NfZnJvbRgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASNgoSZGF0ZV9yZWNvcmRpbmdzX3RvGAcgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIuCgpkYXRlX2VuZGVkGAggASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcCJXChdEZWxlZ2F0aW9uU3RhcnRSZXNwb25zZRIVCgZoYW5kbGUYASABKAlCBaoBAggCEiUKCmRlbGVnYXRpb24YAiABKAsyES5zaGFsZS5EZWxlZ2F0aW9uImwKFURlbGVnYXRpb25MaXZlUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCEhoKA3NldBgCIAEoCzINLnNoYWxlLlNldFJlZhIgCgZzb3VyY2UYAyABKAsyEC5zaGFsZS5Tb3VyY2VSZWYiYgoZRGVsZWdhdGlvblRpbWVsaW5lUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCEi4KCHRpbWVsaW5lGAIgASgLMhwuc2hhbGUuTGFtaW5hVGltZWxpbmVSZXF1ZXN0IlwKF0RlbGVnYXRpb25FeHBvcnRSZXF1ZXN0EhUKBmhhbmRsZRgBIAEoCUIFqgECCAISKgoGZXhwb3J0GAIgASgLMhouc2hhbGUuTGFtaW5hRXhwb3J0UmVxdWVzdCJ4ChhEZWxlZ2F0aW9uQ2F0YWxvZ1JlcXVlc3QSFQoGaGFuZGxlGAEgASgJQgWqAQIIAhIaCgNzZXQYAiABKAsyDS5zaGFsZS5TZXRSZWYSEwoEc2l6ZRgDIAEoBUIFqgECCAISFAoFYWZ0ZXIYBCABKAlCBaoBAggCIlwKGURlbGVnYXRpb25DYXRhbG9nUmVzcG9uc2USKgoFaXRlbXMYASADKAsyGy5zaGFsZS5EZWxlZ2F0aW9uQ2F0YWxvZ1NldBITCgRuZXh0GAIgASgJQgWqAQIIAiKZAgoURGVsZWdhdGlvbkNhdGFsb2dTZXQSEQoCaWQYASABKAxCBaoBAggCEhQKBWFsaWFzGAIgASgJQgWqAQIIAhITCgRuYW1lGAMgASgJQgWqAQIIAhI3CgZsYWJlbHMYBCADKAsyJy5zaGFsZS5EZWxlZ2F0aW9uQ2F0YWxvZ1NldC5MYWJlbHNFbnRyeRIqCgRzaXRlGAUgASgLMhwuc2hhbGUuRGVsZWdhdGlvbkNhdGFsb2dTaXRlEi8KB3NvdXJjZXMYBiADKAsyHi5zaGFsZS5EZWxlZ2F0aW9uQ2F0YWxvZ1NvdXJjZRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIocBChVEZWxlZ2F0aW9uQ2F0YWxvZ1NpdGUSEQoCaWQYASABKAxCBaoBAggCEhQKBWFsaWFzGAIgASgJQgWqAQIIAhITCgRuYW1lGAMgASgJQgWqAQIIAhIwCgp2aXNpYmlsaXR5GAQgASgOMhUuc2hhbGUuU2l0ZVZpc2liaWxpdHlCBaoBAggCIvcBChdEZWxlZ2F0aW9uQ2F0YWxvZ1NvdXJjZRIRCgJpZBgBIAEoDEIFqgECCAISFAoFYWxpYXMYAiABKAlCBaoBAggCEhMKBG5hbWUYAyABKAlCBaoBAggCEhYKB29yZGluYWwYBCABKAVCBaoBAggCEhsKDGNvbnRlbnRfdHlwZRgFIAEoCUIFqgECCAISOgoGbGFiZWxzGAYgAygLMiouc2hhbGUuRGVsZWdhdGlvbkNhdGFsb2dTb3VyY2UuTGFiZWxzRW50cnkaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIwChdEZWxlZ2F0aW9uUmV2b2tlUmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCIhoKGERlbGVnYXRpb25SZXZva2VSZXNwb25zZTLvBAoRRGVsZWdhdGlvblNlcnZpY2USNQoDQWRkEhsuc2hhbGUuRGVsZWdhdGlvbkFkZFJlcXVlc3QaES5zaGFsZS5EZWxlZ2F0aW9uEjUKA0dldBIbLnNoYWxlLkRlbGVnYXRpb25HZXRSZXF1ZXN0GhEuc2hhbGUuRGVsZWdhdGlvbhI5CgVQYXRjaBIdLnNoYWxlLkRlbGVnYXRpb25QYXRjaFJlcXVlc3QaES5zaGFsZS5EZWxlZ2F0aW9uEkYKBVN0YXJ0Eh0uc2hhbGUuRGVsZWdhdGlvblN0YXJ0UmVxdWVzdBoeLnNoYWxlLkRlbGVnYXRpb25TdGFydFJlc3BvbnNlEjwKBExpdmUSHC5zaGFsZS5EZWxlZ2F0aW9uTGl2ZVJlcXVlc3QaFi5zaGFsZS5TZXRMaXZlUmVzcG9uc2USSwoIVGltZWxpbmUSIC5zaGFsZS5EZWxlZ2F0aW9uVGltZWxpbmVSZXF1ZXN0Gh0uc2hhbGUuTGFtaW5hVGltZWxpbmVSZXNwb25zZRJFCgZFeHBvcnQSHi5zaGFsZS5EZWxlZ2F0aW9uRXhwb3J0UmVxdWVzdBobLnNoYWxlLkxhbWluYUV4cG9ydFJlc3BvbnNlEkwKB0NhdGFsb2cSHy5zaGFsZS5EZWxlZ2F0aW9uQ2F0YWxvZ1JlcXVlc3QaIC5zaGFsZS5EZWxlZ2F0aW9uQ2F0YWxvZ1Jlc3BvbnNlEkkKBlJldm9rZRIeLnNoYWxlLkRlbGVnYXRpb25SZXZva2VSZXF1ZXN0Gh8uc2hhbGUuRGVsZWdhdGlvblJldm9rZVJlc3BvbnNlQh9aHWdpdGh1Yi5jb20vbGVzb21udXMvc2hhbGUvYXBpYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_shale_delegation, file_shale_lamina_svc_g, file_shale_payday_holder_svc_g, file_shale_payday_tenant_svc_g, file_shale_set, file_shale_set_svc_g, file_shale_site]);
 
 /**
  * @generated from message shale.DelegationAddRequest
@@ -82,19 +83,19 @@ export type DelegationAddRequest = Message<"shale.DelegationAddRequest"> & {
   sources: Uint8Array[];
 
   /**
-   * @generated from field: google.protobuf.Timestamp recordings_from = 19;
+   * @generated from field: google.protobuf.Timestamp date_recordings_from = 19;
    */
-  recordingsFrom?: Timestamp | undefined;
+  dateRecordingsFrom?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp recordings_to = 20;
+   * @generated from field: google.protobuf.Timestamp date_recordings_to = 20;
    */
-  recordingsTo?: Timestamp | undefined;
+  dateRecordingsTo?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp date_ends = 21;
+   * @generated from field: google.protobuf.Timestamp date_ended = 21;
    */
-  dateEnds?: Timestamp | undefined;
+  dateEnded?: Timestamp | undefined;
 
   /**
    * @generated from field: google.protobuf.Timestamp date_revoked = 22;
@@ -219,19 +220,19 @@ export type DelegationSelect = Message<"shale.DelegationSelect"> & {
   sources: boolean;
 
   /**
-   * @generated from field: bool recordings_from = 19;
+   * @generated from field: bool date_recordings_from = 19;
    */
-  recordingsFrom: boolean;
+  dateRecordingsFrom: boolean;
 
   /**
-   * @generated from field: bool recordings_to = 20;
+   * @generated from field: bool date_recordings_to = 20;
    */
-  recordingsTo: boolean;
+  dateRecordingsTo: boolean;
 
   /**
-   * @generated from field: bool date_ends = 21;
+   * @generated from field: bool date_ended = 21;
    */
-  dateEnds: boolean;
+  dateEnded: boolean;
 
   /**
    * @generated from field: bool date_revoked = 22;
@@ -338,51 +339,6 @@ export const DelegationPatchRequestSchema: GenMessage<DelegationPatchRequest> = 
   messageDesc(file_shale_delegation_svc_g, 4);
 
 /**
- * @generated from message shale.DelegationApplyRequest
- */
-export type DelegationApplyRequest = Message<"shale.DelegationApplyRequest"> & {
-  /**
-   * @generated from field: shale.DelegationRef ref = 1;
-   */
-  ref?: DelegationRef | undefined;
-
-  /**
-   * @generated from field: patch.Patch patch = 2;
-   */
-  patch?: Patch | undefined;
-};
-
-/**
- * Describes the message shale.DelegationApplyRequest.
- * Use `create(DelegationApplyRequestSchema)` to create a new message.
- */
-export const DelegationApplyRequestSchema: GenMessage<DelegationApplyRequest> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 5);
-
-/**
- * @generated from message shale.DelegationEraseResponse
- */
-export type DelegationEraseResponse = Message<"shale.DelegationEraseResponse"> & {
-  /**
-   * Erased is whether this call is the one that erased the row.
-   *
-   * False for a row that was already gone, was never there, or is out
-   * of this caller's reach -- which are one answer on purpose, and the
-   * reason the RPC does not fail instead.
-   *
-   * @generated from field: bool erased = 1;
-   */
-  erased: boolean;
-};
-
-/**
- * Describes the message shale.DelegationEraseResponse.
- * Use `create(DelegationEraseResponseSchema)` to create a new message.
- */
-export const DelegationEraseResponseSchema: GenMessage<DelegationEraseResponse> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 6);
-
-/**
  * @generated from message shale.DelegationStartRequest
  */
 export type DelegationStartRequest = Message<"shale.DelegationStartRequest"> & {
@@ -421,22 +377,22 @@ export type DelegationStartRequest = Message<"shale.DelegationStartRequest"> & {
   /**
    * Recordings from and to these times; unset is without that bound.
    *
-   * @generated from field: google.protobuf.Timestamp recordings_from = 6;
+   * @generated from field: google.protobuf.Timestamp date_recordings_from = 6;
    */
-  recordingsFrom?: Timestamp | undefined;
+  dateRecordingsFrom?: Timestamp | undefined;
 
   /**
-   * @generated from field: google.protobuf.Timestamp recordings_to = 7;
+   * @generated from field: google.protobuf.Timestamp date_recordings_to = 7;
    */
-  recordingsTo?: Timestamp | undefined;
+  dateRecordingsTo?: Timestamp | undefined;
 
   /**
    * When the app wants it to end, at most `delegation_max_ttl` from now;
    * unset is that.
    *
-   * @generated from field: google.protobuf.Timestamp date_ends = 8;
+   * @generated from field: google.protobuf.Timestamp date_ended = 8;
    */
-  dateEnds?: Timestamp | undefined;
+  dateEnded?: Timestamp | undefined;
 };
 
 /**
@@ -444,7 +400,7 @@ export type DelegationStartRequest = Message<"shale.DelegationStartRequest"> & {
  * Use `create(DelegationStartRequestSchema)` to create a new message.
  */
 export const DelegationStartRequestSchema: GenMessage<DelegationStartRequest> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 7);
+  messageDesc(file_shale_delegation_svc_g, 5);
 
 /**
  * @generated from message shale.DelegationStartResponse
@@ -468,7 +424,7 @@ export type DelegationStartResponse = Message<"shale.DelegationStartResponse"> &
  * Use `create(DelegationStartResponseSchema)` to create a new message.
  */
 export const DelegationStartResponseSchema: GenMessage<DelegationStartResponse> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 8);
+  messageDesc(file_shale_delegation_svc_g, 6);
 
 /**
  * @generated from message shale.DelegationLiveRequest
@@ -497,7 +453,7 @@ export type DelegationLiveRequest = Message<"shale.DelegationLiveRequest"> & {
  * Use `create(DelegationLiveRequestSchema)` to create a new message.
  */
 export const DelegationLiveRequestSchema: GenMessage<DelegationLiveRequest> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 9);
+  messageDesc(file_shale_delegation_svc_g, 7);
 
 /**
  * @generated from message shale.DelegationTimelineRequest
@@ -519,7 +475,7 @@ export type DelegationTimelineRequest = Message<"shale.DelegationTimelineRequest
  * Use `create(DelegationTimelineRequestSchema)` to create a new message.
  */
 export const DelegationTimelineRequestSchema: GenMessage<DelegationTimelineRequest> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 10);
+  messageDesc(file_shale_delegation_svc_g, 8);
 
 /**
  * @generated from message shale.DelegationExportRequest
@@ -541,7 +497,199 @@ export type DelegationExportRequest = Message<"shale.DelegationExportRequest"> &
  * Use `create(DelegationExportRequestSchema)` to create a new message.
  */
 export const DelegationExportRequestSchema: GenMessage<DelegationExportRequest> = /*@__PURE__*/
+  messageDesc(file_shale_delegation_svc_g, 9);
+
+/**
+ * @generated from message shale.DelegationCatalogRequest
+ */
+export type DelegationCatalogRequest = Message<"shale.DelegationCatalogRequest"> & {
+  /**
+   * @generated from field: string handle = 1 [features.field_presence = IMPLICIT];
+   */
+  handle: string;
+
+  /**
+   * One set, by id or alias: answered alone if the person sees it, and
+   * nothing if not or if there is none. Unset is every set, a page at a
+   * time.
+   *
+   * @generated from field: shale.SetRef set = 2;
+   */
+  set?: SetRef | undefined;
+
+  /**
+   * As `SetService.List`'s: how many sets a page holds (its default and
+   * its most), and the `next` of the page before.
+   *
+   * @generated from field: int32 size = 3 [features.field_presence = IMPLICIT];
+   */
+  size: number;
+
+  /**
+   * @generated from field: string after = 4 [features.field_presence = IMPLICIT];
+   */
+  after: string;
+};
+
+/**
+ * Describes the message shale.DelegationCatalogRequest.
+ * Use `create(DelegationCatalogRequestSchema)` to create a new message.
+ */
+export const DelegationCatalogRequestSchema: GenMessage<DelegationCatalogRequest> = /*@__PURE__*/
+  messageDesc(file_shale_delegation_svc_g, 10);
+
+/**
+ * @generated from message shale.DelegationCatalogResponse
+ */
+export type DelegationCatalogResponse = Message<"shale.DelegationCatalogResponse"> & {
+  /**
+   * In `SetService.List`'s order: oldest first, then by id.
+   *
+   * @generated from field: repeated shale.DelegationCatalogSet items = 1;
+   */
+  items: DelegationCatalogSet[];
+
+  /**
+   * What to ask for next, as `SetService.List` answers it; empty when this
+   * was the last page.
+   *
+   * @generated from field: string next = 2 [features.field_presence = IMPLICIT];
+   */
+  next: string;
+};
+
+/**
+ * Describes the message shale.DelegationCatalogResponse.
+ * Use `create(DelegationCatalogResponseSchema)` to create a new message.
+ */
+export const DelegationCatalogResponseSchema: GenMessage<DelegationCatalogResponse> = /*@__PURE__*/
   messageDesc(file_shale_delegation_svc_g, 11);
+
+/**
+ * A set as a catalogue shows it.
+ *
+ * @generated from message shale.DelegationCatalogSet
+ */
+export type DelegationCatalogSet = Message<"shale.DelegationCatalogSet"> & {
+  /**
+   * @generated from field: bytes id = 1 [features.field_presence = IMPLICIT];
+   */
+  id: Uint8Array;
+
+  /**
+   * @generated from field: string alias = 2 [features.field_presence = IMPLICIT];
+   */
+  alias: string;
+
+  /**
+   * @generated from field: string name = 3 [features.field_presence = IMPLICIT];
+   */
+  name: string;
+
+  /**
+   * @generated from field: map<string, string> labels = 4;
+   */
+  labels: { [key: string]: string };
+
+  /**
+   * Unset for a set in no site, which only whoever sees every site sees.
+   *
+   * @generated from field: shale.DelegationCatalogSite site = 5;
+   */
+  site?: DelegationCatalogSite | undefined;
+
+  /**
+   * Its cameras the handle names, in the set's order (ordinal).
+   *
+   * @generated from field: repeated shale.DelegationCatalogSource sources = 6;
+   */
+  sources: DelegationCatalogSource[];
+};
+
+/**
+ * Describes the message shale.DelegationCatalogSet.
+ * Use `create(DelegationCatalogSetSchema)` to create a new message.
+ */
+export const DelegationCatalogSetSchema: GenMessage<DelegationCatalogSet> = /*@__PURE__*/
+  messageDesc(file_shale_delegation_svc_g, 12);
+
+/**
+ * @generated from message shale.DelegationCatalogSite
+ */
+export type DelegationCatalogSite = Message<"shale.DelegationCatalogSite"> & {
+  /**
+   * @generated from field: bytes id = 1 [features.field_presence = IMPLICIT];
+   */
+  id: Uint8Array;
+
+  /**
+   * @generated from field: string alias = 2 [features.field_presence = IMPLICIT];
+   */
+  alias: string;
+
+  /**
+   * @generated from field: string name = 3 [features.field_presence = IMPLICIT];
+   */
+  name: string;
+
+  /**
+   * Its kind: who sees it (§33.1).
+   *
+   * @generated from field: shale.SiteVisibility visibility = 4 [features.field_presence = IMPLICIT];
+   */
+  visibility: SiteVisibility;
+};
+
+/**
+ * Describes the message shale.DelegationCatalogSite.
+ * Use `create(DelegationCatalogSiteSchema)` to create a new message.
+ */
+export const DelegationCatalogSiteSchema: GenMessage<DelegationCatalogSite> = /*@__PURE__*/
+  messageDesc(file_shale_delegation_svc_g, 13);
+
+/**
+ * @generated from message shale.DelegationCatalogSource
+ */
+export type DelegationCatalogSource = Message<"shale.DelegationCatalogSource"> & {
+  /**
+   * @generated from field: bytes id = 1 [features.field_presence = IMPLICIT];
+   */
+  id: Uint8Array;
+
+  /**
+   * @generated from field: string alias = 2 [features.field_presence = IMPLICIT];
+   */
+  alias: string;
+
+  /**
+   * @generated from field: string name = 3 [features.field_presence = IMPLICIT];
+   */
+  name: string;
+
+  /**
+   * @generated from field: int32 ordinal = 4 [features.field_presence = IMPLICIT];
+   */
+  ordinal: number;
+
+  /**
+   * As the source says it; empty reads as `video/mp4` (§38.9).
+   *
+   * @generated from field: string content_type = 5 [features.field_presence = IMPLICIT];
+   */
+  contentType: string;
+
+  /**
+   * @generated from field: map<string, string> labels = 6;
+   */
+  labels: { [key: string]: string };
+};
+
+/**
+ * Describes the message shale.DelegationCatalogSource.
+ * Use `create(DelegationCatalogSourceSchema)` to create a new message.
+ */
+export const DelegationCatalogSourceSchema: GenMessage<DelegationCatalogSource> = /*@__PURE__*/
+  messageDesc(file_shale_delegation_svc_g, 14);
 
 /**
  * @generated from message shale.DelegationRevokeRequest
@@ -558,7 +706,7 @@ export type DelegationRevokeRequest = Message<"shale.DelegationRevokeRequest"> &
  * Use `create(DelegationRevokeRequestSchema)` to create a new message.
  */
 export const DelegationRevokeRequestSchema: GenMessage<DelegationRevokeRequest> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 12);
+  messageDesc(file_shale_delegation_svc_g, 15);
 
 /**
  * @generated from message shale.DelegationRevokeResponse
@@ -571,7 +719,7 @@ export type DelegationRevokeResponse = Message<"shale.DelegationRevokeResponse">
  * Use `create(DelegationRevokeResponseSchema)` to create a new message.
  */
 export const DelegationRevokeResponseSchema: GenMessage<DelegationRevokeResponse> = /*@__PURE__*/
-  messageDesc(file_shale_delegation_svc_g, 13);
+  messageDesc(file_shale_delegation_svc_g, 16);
 
 /**
  * @generated from service shale.DelegationService
@@ -608,28 +756,8 @@ export const DelegationService: GenService<{
     output: typeof DelegationSchema;
   },
   /**
-   * Apply applies a patch document to an existing Delegation
-   *
-   * @generated from rpc shale.DelegationService.Apply
-   */
-  apply: {
-    methodKind: "unary";
-    input: typeof DelegationApplyRequestSchema;
-    output: typeof DelegationSchema;
-  },
-  /**
-   * Erase deletes a Delegation
-   *
-   * @generated from rpc shale.DelegationService.Erase
-   */
-  erase: {
-    methodKind: "unary";
-    input: typeof DelegationRefSchema;
-    output: typeof DelegationEraseResponseSchema;
-  },
-  /**
    * Start proves the person and the app together and answers a handle:
-   * what the app renews with from then on, until `date_ends`.
+   * what the app renews with from then on, until `date_ended`.
    *
    * @generated from rpc shale.DelegationService.Start
    */
@@ -673,6 +801,21 @@ export const DelegationService: GenService<{
     methodKind: "unary";
     input: typeof DelegationExportRequestSchema;
     output: typeof LaminaExportResponseSchema;
+  },
+  /**
+   * Catalog is the sets the person may see now, each with its site and its
+   * cameras: `SetService.List` and `SourceService.List` for the person,
+   * within the handle, paged and ordered as `SetService.List` is, and
+   * nothing of a host. With a set, that set or nothing: an empty answer,
+   * never NOT_FOUND, is "not theirs" as it is "no such set". It mints
+   * nothing. The app is granted it by name, apart from Live and Timeline.
+   *
+   * @generated from rpc shale.DelegationService.Catalog
+   */
+  catalog: {
+    methodKind: "unary";
+    input: typeof DelegationCatalogRequestSchema;
+    output: typeof DelegationCatalogResponseSchema;
   },
   /**
    * Revoke ends a handle: what the app does when its own session ends.

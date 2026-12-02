@@ -33,13 +33,13 @@ func (e *Delegation) Proto() *api.Delegation {
 	x.SetRecordings(e.Recordings)
 	x.SetSets(e.Sets)
 	x.SetSources(e.Sources)
-	if e.RecordingsFrom != nil {
-		x.SetRecordingsFrom(timestamppb.New(*e.RecordingsFrom))
+	if e.DateRecordingsFrom != nil {
+		x.SetDateRecordingsFrom(timestamppb.New(*e.DateRecordingsFrom))
 	}
-	if e.RecordingsTo != nil {
-		x.SetRecordingsTo(timestamppb.New(*e.RecordingsTo))
+	if e.DateRecordingsTo != nil {
+		x.SetDateRecordingsTo(timestamppb.New(*e.DateRecordingsTo))
 	}
-	x.SetDateEnds(timestamppb.New(e.DateEnds))
+	x.SetDateEnded(timestamppb.New(e.DateEnded))
 	if e.DateRevoked != nil {
 		x.SetDateRevoked(timestamppb.New(*e.DateRevoked))
 	}

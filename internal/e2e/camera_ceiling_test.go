@@ -130,7 +130,7 @@ func TestCameraDerivedCeilingsRecord(t *testing.T) {
 				}
 				return false
 			}, 50*time.Second, 250*time.Millisecond, "camera-derived ceiling must produce complete committed media")
-			timeline, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{Source: api.SourceRef_builder{Id: row.GetId()}.Build(), From: timestamppb.New(complete.GetDateStarted().AsTime().Add(-time.Second)), To: timestamppb.New(complete.GetDateEnded().AsTime().Add(time.Second)), Size: 100}.Build())
+			timeline, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{Source: api.SourceRef_builder{Id: row.GetId()}.Build(), DateFrom: timestamppb.New(complete.GetDateStarted().AsTime().Add(-time.Second)), DateTo: timestamppb.New(complete.GetDateEnded().AsTime().Add(time.Second)), Size: 100}.Build())
 			require.NoError(t, err)
 			require.Len(t, timeline.GetSources(), 1)
 			fetched := false

@@ -17,7 +17,7 @@ of this endpoint.
 
 ## Authorization and download
 
-`LaminaService.Export` takes one source, `from`, and `to`. An authenticated
+`LaminaService.Export` takes one source, `date_from`, and `date_to`. An authenticated
 recording reader receives a short-lived URL and its expiry. External apps use
 `DelegationService.Export` with their server-only delegation handle and the same
 recording request. The returned URL contains a narrowly scoped bearer capability,
@@ -96,10 +96,10 @@ only with development mode.
 For example, request a download URL as an existing authenticated reader:
 
 ```sh
-shale lamina export '{"source":{"slug":{"alias":"front","tenant":{"alias":"acme"}}},"from":"2026-10-30T10:00:00Z","to":"2026-10-30T10:30:00Z"}'
+shale lamina export '{"source":{"slug":{"alias":"front","tenant":{"alias":"acme"}}},"dateFrom":"2026-10-30T10:00:00Z","dateTo":"2026-10-30T10:30:00Z"}'
 ```
 
-The command answers `url` and `dateExpires`; navigate to that URL as a file
+The command answers `url` and `dateExpired`; navigate to that URL as a file
 download. Existing tenant/site visibility applies. Where ordinary reads require
 explicit roster grants, grant `/shale.LaminaService/Export` as well. A delegated
 app uses `/shale.DelegationService/Export` with a `DelegationExportRequest` and

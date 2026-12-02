@@ -56,7 +56,7 @@ func TestProducerHistoricalDrainEvictsOldAppliedTicket(t *testing.T) {
 	require.Equal(t, applied.GetCaptureEpoch(), b.GetAppliedApplication().GetCaptureEpoch(), "audit state may still name the last real ACK")
 	for _, old := range b.GetPreviousApplications() {
 		require.NotEqual(t, applied.GetCaptureEpoch(), old.GetCaptureEpoch())
-		require.True(t, old.GetDrainDeadline().AsTime().After(time.Now()), "this is eviction, not expiry")
+		require.True(t, old.GetDateDrainDeadline().AsTime().After(time.Now()), "this is eviction, not expiry")
 	}
 	_, err = laminae.Allocate(ctx, request)
 	require.Equal(t, codes.Aborted, status.Code(err), "the stale applied audit pointer does not bypass bounded history")
@@ -141,13 +141,13 @@ func TestProducerHistoricalDrainUsesFrozenEpochLimits(t *testing.T) {
 	_, err = laminae.Allocate(ctx, bad)
 	require.Equal(t, codes.Aborted, status.Code(err))
 	bad.SetCaptureEpoch(first.GetCaptureEpoch())
-	bad.SetDateStarted(timestamppb.New(b.GetPreviousApplications()[0].GetDrainCutoff().AsTime().Add(6 * time.Second)))
+	bad.SetDateStarted(timestamppb.New(b.GetPreviousApplications()[0].GetDateDrainCutoff().AsTime().Add(6 * time.Second)))
 	_, err = laminae.Allocate(ctx, bad)
 	require.Equal(t, codes.FailedPrecondition, status.Code(err), "historical drain cannot allocate media captured after retirement")
 	// Simulate time passing only in the private test store. Public generic
 	// Binding.Patch remains denied and cannot choose its own drain deadline.
 	history := []*api.CameraApplication{proto.Clone(b.GetPreviousApplications()[0]).(*api.CameraApplication)}
-	history[0].SetDrainDeadline(timestamppb.New(time.Now().Add(-time.Second)))
+	history[0].SetDateDrainDeadline(timestamppb.New(time.Now().Add(-time.Second)))
 	_, err = c.running.CP.Ungated.CameraBinding().Patch(ctx, api.CameraBindingPatchRequest_builder{Ref: bref, PreviousApplications: history, DateUpdatedForce: z.Ptr(true)}.Build())
 	require.NoError(t, err)
 	_, err = laminae.Allocate(ctx, request)

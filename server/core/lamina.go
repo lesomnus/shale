@@ -242,10 +242,6 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	}
 	ttl := s.d.allocationTTL(link, prof)
 
-	var siteRef *api.SiteRef
-	if len(set.GetSite().GetId()) > 0 {
-		siteRef = api.SiteRef_builder{Id: set.GetSite().GetId()}.Build()
-	}
 	at := pdid.New(DomAttempt)
 	transaction := s.tx
 	if managed || by != "" {
@@ -256,20 +252,26 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		s.d.log().Info("reallocated for a producer", "by", by, "lamina", mustId(obj.GetId()).String())
 	}
 	err = transaction(ctx, func(ctx context.Context, nx api.Server) error {
+		// The set's site as it is now, held: a placing meanwhile moves
+		// this attempt with the rest (§7).
+		siteId, err := s.heldSite(ctx, set.GetId())
+		if err != nil {
+			return err
+		}
 		if managed {
 			if _, _, _, err := New(nx, s.d).cameraAllocationProfile(ctx, src, obj.GetCaptureEpoch(), obj.GetDateStarted().AsTime(), true, who, tenant); err != nil {
 				return err
 			}
 		}
-		_, err := nx.Attempt().Add(ctx, api.AttemptAddRequest_builder{
+		_, err = nx.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 			Id:          at.Bytes(),
 			Tenant:      tenantRef(tenant),
-			Site:        siteRef,
+			Site:        siteRefOf(siteId),
 			Lamina:      api.LaminaRef_builder{Id: obj.GetId()}.Build(),
 			Sink:        api.SinkRef_builder{Id: next.Id.Bytes()}.Build(),
 			Node:        api.NodeRef_builder{Id: next.Node.Bytes()}.Build(),
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
-			DateExpires: timestamppb.New(a.now.Add(ttl)),
+			DateExpired: timestamppb.New(a.now.Add(ttl)),
 			Rank:        int32(len(tried)),
 		}.Build())
 
@@ -326,7 +328,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	// Renewal is before the TTL, a new attempt after it (§12.2): an
 	// attempt past its expiry is ABANDONED by the next round of jobs, and
 	// renewing it in between would race that.
-	if exp := at.GetDateExpires(); exp != nil && !exp.AsTime().After(s.d.now()) {
+	if exp := at.GetDateExpired(); exp != nil && !exp.AsTime().After(s.d.now()) {
 		return nil, failed("attempt expired at %s", exp.AsTime().UTC().Format(time.RFC3339))
 	}
 
@@ -360,6 +362,11 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	}
 	var out *api.Allocation
 	err = transaction(ctx, func(ctx context.Context, nx api.Server) error {
+		// The set's row first, before the attempt's, as a placing takes
+		// them, so that the two never wait on each other.
+		if _, err := s.heldSite(ctx, set.GetId()); err != nil {
+			return err
+		}
 		prof := segmentOf(src, set, a.bounds)
 		if managed {
 			frozen, _, _, err := New(nx, s.d).cameraAllocationProfile(ctx, src, obj.GetCaptureEpoch(), obj.GetDateStarted().AsTime(), true, who, tenant)
@@ -369,7 +376,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 			prof = frozen
 		}
 		ttl := s.d.allocationTTL(linkOf(set, a.bounds), prof)
-		if _, err := nx.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{Ref: api.AttemptRef_builder{Id: at.GetId()}.Build(), DateExpires: timestamppb.New(a.now.Add(ttl)), DateUpdated: at.GetDateUpdated()}.Build()); err != nil {
+		if _, err := nx.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{Ref: api.AttemptRef_builder{Id: at.GetId()}.Build(), DateExpired: timestamppb.New(a.now.Add(ttl)), DateUpdated: at.GetDateUpdated()}.Build()); err != nil {
 			return err
 		}
 		v, err := New(nx, s.d).allocateSlot(ctx, nx, a, src, obj.GetDateStarted().AsTime(), pdid.Nil, who, tenant, obj.GetCaptureEpoch(), true)
@@ -469,7 +476,7 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 		if err != nil {
 			return err
 		}
-		for _, a := range open {
+		for i, a := range open {
 			st := api.AttemptState_ATTEMPT_STATE_FAILED
 			if _, err := nx.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
 				Ref:              api.AttemptRef_builder{Id: a.Id[:]}.Build(),
@@ -479,6 +486,9 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 				DateUpdatedForce: z.Ptr(true),
 			}.Build()); err != nil {
 				return err
+			}
+			if i == 0 && s.d.failureHeld != nil {
+				s.d.failureHeld(ctx)
 			}
 		}
 
@@ -697,8 +707,8 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 
 		return api.LaminaRescheduleResponse_builder{Changed: changed}.Build(), nil
 	case req.GetSet() != nil || req.GetSource() != nil:
-		if req.GetFrom() == nil || req.GetTo() == nil {
-			return nil, invalid("from", "a bulk reschedule needs a time range")
+		if req.GetDateFrom() == nil || req.GetDateTo() == nil {
+			return nil, invalid("date_from", "a bulk reschedule needs a time range")
 		}
 	default:
 		return nil, invalid("ref", "name a lamina, a set, or a source")
@@ -721,8 +731,8 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 	}
 	q := s.ent(ctx).Lamina.Query().Where(
 		lamina.TenantIdEQ(f.Tenant.Uuid()),
-		lamina.DateStartedLT(req.GetTo().AsTime()),
-		lamina.Or(lamina.DateEndedGT(req.GetFrom().AsTime()), lamina.DateEndedIsNil()),
+		lamina.DateStartedLT(req.GetDateTo().AsTime()),
+		lamina.Or(lamina.DateEndedGT(req.GetDateFrom().AsTime()), lamina.DateEndedIsNil()),
 		lamina.StateNotIn(int32(api.LaminaState_LAMINA_STATE_DELETING), int32(api.LaminaState_LAMINA_STATE_DELETED)),
 		pending,
 	)
@@ -804,12 +814,12 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 	if err != nil {
 		return nil, err
 	}
-	if req.GetFrom() == nil || req.GetTo() == nil {
-		return nil, invalid("from", "a time range is required")
+	if req.GetDateFrom() == nil || req.GetDateTo() == nil {
+		return nil, invalid("date_from", "a time range is required")
 	}
-	from, to := req.GetFrom().AsTime(), req.GetTo().AsTime()
+	from, to := req.GetDateFrom().AsTime(), req.GetDateTo().AsTime()
 	if !to.After(from) {
-		return nil, invalid("to", "must be after from")
+		return nil, invalid("date_to", "must be after date_from")
 	}
 
 	b, _, _, address, err := s.policies(ctx)
@@ -824,6 +834,9 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 	)
 	switch {
 	case req.GetSource() != nil:
+		if err := s.reachGone(ctx); err != nil {
+			return nil, err
+		}
 		src, err := s.Next().Source().Get(ctx, api.SourceGetRequest_builder{Ref: req.GetSource()}.Build())
 		if err != nil {
 			return nil, err
@@ -864,7 +877,16 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 	if req.GetSource() != nil {
 		q = q.Where(lamina.SourceIdEQ(mustId(members[0].GetId()).Uuid()))
 	} else {
-		q = q.Where(lamina.SetIdEQ(mustId(set.GetId()).Uuid()))
+		// Read raw, so cut here to the members read through the wall and
+		// the scope beside it: a key that carries a list of cameras is
+		// answered the laminae of the set's sources it reaches, and no
+		// other's (§33.1). The members are what the caller sees; and each
+		// row is cut to them again below.
+		ids := make([]pdid.Id, 0, len(members))
+		for _, m := range members {
+			ids = append(ids, mustId(m.GetId()))
+		}
+		q = q.Where(lamina.SetIdEQ(mustId(set.GetId()).Uuid()), lamina.SourceIdIn(uuidsOf(ids, pdid.Id.Uuid)...))
 	}
 	var ends map[pdid.Id]time.Time
 	if req.GetAfter() != "" {
@@ -900,7 +922,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 			pids = append(pids, id)
 		}
 		open, err := s.ent(ctx).Attempt.Query().
-			Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiresGT(now), attempt.HasLaminaWith(lamina.IdIn(uuidsOf(pids, pdid.Id.Uuid)...))).
+			Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(now), attempt.HasLaminaWith(lamina.IdIn(uuidsOf(pids, pdid.Id.Uuid)...))).
 			All(ctx)
 		if err != nil {
 			return nil, err
@@ -1016,7 +1038,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 				return nil, err
 			}
 			to.Token = tok
-			to.DateTokenExpires = claims.Exp
+			to.DateTokenExpired = claims.Exp
 			eps := s.endpoints(r.Edges.Sink.Edges.Node, callerOf(ctx), address)
 			to.Endpoints = eps
 			if len(eps) > 0 {
@@ -1061,7 +1083,7 @@ func (s coreLamina) Timeline(ctx context.Context, req *api.LaminaTimelineRequest
 }
 
 func gap(from, to time.Time, reason api.GapReason) *api.TimelineGap {
-	return api.TimelineGap_builder{From: timestamppb.New(from), To: timestamppb.New(to), Reason: reason}.Build()
+	return api.TimelineGap_builder{DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Reason: reason}.Build()
 }
 
 // A cursor names the last row read and, per source, where its gaps left

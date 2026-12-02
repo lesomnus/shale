@@ -60,16 +60,16 @@ func (_c *AttemptCreate) SetNillableDateCreated(v *time.Time) *AttemptCreate {
 	return _c
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_c *AttemptCreate) SetDateExpires(v time.Time) *AttemptCreate {
-	_c.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_c *AttemptCreate) SetDateExpired(v time.Time) *AttemptCreate {
+	_c.mutation.SetDateExpired(v)
 	return _c
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_c *AttemptCreate) SetNillableDateExpires(v *time.Time) *AttemptCreate {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_c *AttemptCreate) SetNillableDateExpired(v *time.Time) *AttemptCreate {
 	if v != nil {
-		_c.SetDateExpires(*v)
+		_c.SetDateExpired(*v)
 	}
 	return _c
 }
@@ -303,9 +303,9 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		_spec.SetField(attempt.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
-	if value, ok := _c.mutation.DateExpires(); ok {
-		_spec.SetField(attempt.FieldDateExpires, field.TypeTime, value)
-		_node.DateExpires = value
+	if value, ok := _c.mutation.DateExpired(); ok {
+		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
+		_node.DateExpired = value
 	}
 	if value, ok := _c.mutation.DateFinished(); ok {
 		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)

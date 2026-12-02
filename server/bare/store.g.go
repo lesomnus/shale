@@ -35,6 +35,7 @@ import (
 	placementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	producer "github.com/lesomnus/shale/internal/ent/producer"
+	reach "github.com/lesomnus/shale/internal/ent/reach"
 	reader "github.com/lesomnus/shale/internal/ent/reader"
 	relay "github.com/lesomnus/shale/internal/ent/relay"
 	rowseal "github.com/lesomnus/shale/internal/ent/rowseal"
@@ -47,6 +48,7 @@ import (
 	source "github.com/lesomnus/shale/internal/ent/source"
 	tenant "github.com/lesomnus/shale/internal/ent/tenant"
 	uploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
+	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
 	errdetails "google.golang.org/genproto/googleapis/rpc/errdetails"
@@ -55,6 +57,8 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoadapt "google.golang.org/protobuf/protoadapt"
+	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	strings "strings"
 	time "time"
 	uuid "uuid"
 )
@@ -71,7 +75,8 @@ type Store struct {
 
 	// Rec is told about every write these servers make, and nothing is
 	// told if it is nil. See [Recorder].
-	Rec Recorder
+	Rec       Recorder
+	admission *admission
 
 	// Scope narrows what these servers can see, and they see every row
 	// if it is nil. See [Scope].
@@ -220,6 +225,9 @@ type Change struct {
 	// an event to publish -- has to know which row and which write, and
 	// takes this.
 	By string
+	// Entity is the protobuf entity name. Request is captured by Admission or Origin.
+	Entity  string
+	Request proto.Message
 
 	// Key is the row, as Go holds the key of this entity: a uuid.UUID, a
 	// string, whatever the schema declared. It is the key and never the
@@ -236,7 +244,7 @@ type Change struct {
 	// on itself is not in it: the version stamp of an Apply, and the key and
 	// the timestamps an Add makes up for a request that left them out.
 	Patch *patchpb.Patch
-	// Previous and Value are optional images requested by SnapshotRecorder.
+	// Previous and Value are images requested by SnapshotRecorder or Admission.
 	// By default neither is captured. Add has no Previous; Erase has no
 	// Value. A missing image does not identify the operation; use By instead.
 	// Treat both as read-only.
@@ -256,11 +264,8 @@ type Change struct {
 // which is a hang rather than an error.
 //
 // An error it answers with is reported to the caller, and the write is
-// undone with it *when this server opened the transaction*. When it
-// joined one that a caller began -- see enttx -- undoing it is not this
-// server's to do: the refusal is reported, and whoever began the
-// transaction says whether the whole of it still holds. A caller that
-// carries on past a failed call commits a write that nothing recorded.
+// undone with it. A transaction this server joined is marked refused, so
+// even a caller that ignores the error cannot commit the unrecorded write.
 //
 // The guarantee is about the database and nothing else. Anything a
 // recorder does elsewhere -- a message published, a cache dropped --
@@ -344,12 +349,27 @@ func (rs Recorders) Record(ctx context.Context, s Server, c Change) error {
 // conflict that was never its own. Keeping the trail is this server's
 // job, so failing to is this server's fault.
 //
+// But for one case: the call's own context has ended and what the
+// recorder returned is that context's error. Then the answer is the
+// context's code, Canceled or DeadlineExceeded, as it is for a write
+// whose own statement the context interrupted; a caller who went away
+// mid-write is no fault of this server's. Told by the context and not
+// by the error alone: a context's error on a call still live is the
+// recorder's own failure.
+//
+// The answer is a [recordFailed], which unwraps to what the recorder
+// returned. The code and the words are for the caller; the cause is for
+// code around this server in the same process, which can then tell a
+// transaction the database aborted on the recorder's row from a write
+// that is wrong, as it can when the entity's own statement is the one
+// aborted.
+//
 // It is also where [Change.Method] is filled in. The write sites know
 // which RPC of this server they are, and the request knows what it was
 // asked for; asking gRPC once here is what keeps the two from being
 // spelled out at every one of them.
-func record(ctx context.Context, rec Recorder, db *ent.Client, c Change) error {
-	if rec == nil {
+func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client, c Change) error {
+	if rec == nil && admit == nil {
 		return nil
 	}
 	if v, ok := grpc.Method(ctx); ok {
@@ -357,19 +377,358 @@ func record(ctx context.Context, rec Recorder, db *ent.Client, c Change) error {
 	} else {
 		c.Method = c.By
 	}
+	if origin, ok := ctx.Value(admissionOriginKey{}).(admissionOrigin); ok {
+		c.Request = origin.request
+		if origin.method != "" {
+			c.Method = origin.method
+		}
+	}
 	c.Previous = snapshotOrNil(c.Previous)
 	c.Value = snapshotOrNil(c.Value)
+	if err := admit.admit(ctx, db, c); err != nil {
+		return err
+	}
+	if rec == nil {
+		return nil
+	}
 	if err := rec.Record(ctx, Server{Store: Store{Db: db}}, c); err != nil {
-		return status.Errorf(codes.Internal, "record the write by %s: %s", c.By, err)
+		code := codes.Internal
+		if ended := ctx.Err(); ended != nil && errors.Is(err, ended) {
+			code = status.FromContextError(ended).Code()
+		}
+		return &recordFailed{
+			status: status.Newf(code, "record the write by %s: %s", c.By, err),
+			cause:  err,
+		}
 	}
 	return nil
 }
+
+// recordFailed is what [record] answers for a recorder that failed: a
+// status in this server's words, over the error the recorder returned.
+// gRPC answers the status ([recordFailed.GRPCStatus]), and errors.Is and
+// errors.As reach the cause ([recordFailed.Unwrap]).
+//
+// A type of its own, written here, rather than one the runtime module
+// exports: an app installs this generator at its newest and keeps the
+// runtime it has, so what is generated must not need a newer runtime.
+type recordFailed struct {
+	status *status.Status
+	cause  error
+}
+
+func (e *recordFailed) Error() string              { return e.status.Err().Error() }
+func (e *recordFailed) GRPCStatus() *status.Status { return e.status }
+func (e *recordFailed) Unwrap() error              { return e.cause }
 
 func snapshotOrNil(v proto.Message) proto.Message {
 	if v == nil || !v.ProtoReflect().IsValid() {
 		return nil
 	}
 	return v
+}
+
+// Admission may refuse a write after its SQL checks and before its transaction commits.
+// Change includes the request and locked previous image. These are raw protobuf
+// messages; an adapter must redact secrets before passing them to external policy.
+// Each call owns its messages; changing them cannot change the write or its record.
+// It receives no server to write through. A refusal preserves its status code.
+type Admission interface {
+	Admit(context.Context, Change) error
+}
+type admission struct {
+	check    Admission
+	entities map[string]bool
+	types    map[string]string
+	methods  map[string]string
+}
+type admissionPending struct {
+	count  map[string]int
+	sealed bool
+}
+type admissionOrigin struct {
+	method  string
+	request proto.Message
+}
+type admissionOriginKey struct{}
+type admissionTrustedKey struct{}
+type writeTx struct {
+	ent1.Joined[*ent.Client]
+	end interface {
+		Commit() error
+		Rollback() error
+	}
+}
+
+func (t writeTx) Commit() error {
+	if err := t.Joined.Commit(); err != nil {
+		return err
+	}
+	if t.end != nil {
+		return t.end.Commit()
+	}
+	return nil
+}
+func (t writeTx) Close() {
+	t.Joined.Close()
+	if t.end != nil {
+		_ = t.end.Rollback()
+	}
+}
+func join(ctx context.Context, db *ent.Client, want, guarded bool) (writeTx, error) {
+	var end interface {
+		Commit() error
+		Rollback() error
+	}
+	if guarded {
+		drv, tx, err := dialect.BeginTx(ctx, db.Driver())
+		if err != nil {
+			return writeTx{}, err
+		}
+		end = tx
+		db = db.WithDriver(drv)
+	}
+	j, err := ent1.JoinTx[*ent.Client, *ent.Tx](ctx, db, want)
+	if err != nil {
+		if end != nil {
+			_ = end.Rollback()
+		}
+		return writeTx{}, err
+	}
+	return writeTx{j, end}, nil
+}
+
+// Origin carries the outer RPC through writes it makes in-process. It copies the
+// message so normalization or a caller reusing a request cannot rewrite the ask.
+func Origin(ctx context.Context, method string, req proto.Message) context.Context {
+	return context.WithValue(ctx, admissionOriginKey{}, admissionOrigin{method, proto.Clone(req)})
+}
+func request(ctx context.Context, req proto.Message) context.Context {
+	if _, ok := ctx.Value(admissionOriginKey{}).(admissionOrigin); ok {
+		return ctx
+	}
+	return Origin(ctx, "", req)
+}
+
+// TrustAdmission is an explicit server-side bypass for deployment-owned work.
+// It is never read from request metadata. The ordinary recorder still runs.
+func TrustAdmission(ctx context.Context) context.Context {
+	return context.WithValue(ctx, admissionTrustedKey{}, true)
+}
+func admissionTrusted(ctx context.Context) bool {
+	v, _ := ctx.Value(admissionTrustedKey{}).(bool)
+	return v
+}
+
+// WithAdmission protects the named protobuf entities, or every entity when none
+// are named. Install once on the shared ent client. WithDriver retains its guard.
+// Start shared transactions with dialect.BeginTx; an ent.Tx has no commit ledger.
+// Direct ent writes need a kept transaction and a matching generated admission;
+// a missing admission refuses commit even when an application ignores an error.
+// A newly constructed client or raw SQL is outside this guard.
+func WithAdmission(check Admission, entities ...string) Option {
+	return func(s *Server) error {
+		if s.admission != nil {
+			return fmt.Errorf("admission: %w", ErrTwice)
+		}
+		if check == nil {
+			return fmt.Errorf("admission: no decision maker")
+		}
+		a := &admission{check: check, entities: map[string]bool{}, types: map[string]string{}, methods: map[string]string{}}
+		a.types["Tenant"] = "shale.Tenant"
+		a.methods["/shale.TenantService"] = "shale.Tenant"
+		a.types["Site"] = "shale.Site"
+		a.methods["/shale.SiteService"] = "shale.Site"
+		a.types["Set"] = "shale.Set"
+		a.methods["/shale.SetService"] = "shale.Set"
+		a.types["Source"] = "shale.Source"
+		a.methods["/shale.SourceService"] = "shale.Source"
+		a.types["Node"] = "shale.Node"
+		a.methods["/shale.NodeService"] = "shale.Node"
+		a.types["Relay"] = "shale.Relay"
+		a.methods["/shale.RelayService"] = "shale.Relay"
+		a.types["Satellite"] = "shale.Satellite"
+		a.methods["/shale.SatelliteService"] = "shale.Satellite"
+		a.types["Producer"] = "shale.Producer"
+		a.methods["/shale.ProducerService"] = "shale.Producer"
+		a.types["Reader"] = "shale.Reader"
+		a.methods["/shale.ReaderService"] = "shale.Reader"
+		a.types["CameraPreset"] = "shale.CameraPreset"
+		a.methods["/shale.CameraPresetService"] = "shale.CameraPreset"
+		a.types["CameraNetwork"] = "shale.CameraNetwork"
+		a.methods["/shale.CameraNetworkService"] = "shale.CameraNetwork"
+		a.types["CameraDevice"] = "shale.CameraDevice"
+		a.methods["/shale.CameraDeviceService"] = "shale.CameraDevice"
+		a.types["CameraAssignment"] = "shale.CameraAssignment"
+		a.methods["/shale.CameraAssignmentService"] = "shale.CameraAssignment"
+		a.types["CameraBinding"] = "shale.CameraBinding"
+		a.methods["/shale.CameraBindingService"] = "shale.CameraBinding"
+		a.types["CameraJob"] = "shale.CameraJob"
+		a.methods["/shale.CameraJobService"] = "shale.CameraJob"
+		a.types["CameraCredential"] = "shale.CameraCredential"
+		a.methods["/shale.CameraCredentialService"] = "shale.CameraCredential"
+		a.types["CameraCredentialVersion"] = "shale.CameraCredentialVersion"
+		a.methods["/shale.CameraCredentialVersionService"] = "shale.CameraCredentialVersion"
+		a.types["Device"] = "shale.Device"
+		a.methods["/shale.DeviceService"] = "shale.Device"
+		a.types["Sink"] = "shale.Sink"
+		a.methods["/shale.SinkService"] = "shale.Sink"
+		a.types["CameraWorker"] = "shale.CameraWorker"
+		a.methods["/shale.CameraWorkerService"] = "shale.CameraWorker"
+		a.types["CameraPolicy"] = "shale.CameraPolicy"
+		a.methods["/shale.CameraPolicyService"] = "shale.CameraPolicy"
+		a.types["CertificateAuthority"] = "shale.CertificateAuthority"
+		a.methods["/shale.CertificateAuthorityService"] = "shale.CertificateAuthority"
+		a.types["Holder"] = "shale.Holder"
+		a.methods["/shale.HolderService"] = "shale.Holder"
+		a.types["Delegation"] = "shale.Delegation"
+		a.methods["/shale.DelegationService"] = "shale.Delegation"
+		a.types["Lamina"] = "shale.Lamina"
+		a.methods["/shale.LaminaService"] = "shale.Lamina"
+		a.types["Attempt"] = "shale.Attempt"
+		a.methods["/shale.AttemptService"] = "shale.Attempt"
+		a.types["SiteMember"] = "shale.SiteMember"
+		a.methods["/shale.SiteMemberService"] = "shale.SiteMember"
+		a.types["Access"] = "shale.Access"
+		a.methods["/shale.AccessService"] = "shale.Access"
+		a.types["Archived"] = "shale.Archived"
+		a.methods["/shale.ArchivedService"] = "shale.Archived"
+		a.types["Audit"] = "shale.Audit"
+		a.methods["/shale.AuditService"] = "shale.Audit"
+		a.types["Outbox"] = "shale.Outbox"
+		a.methods["/shale.OutboxService"] = "shale.Outbox"
+		a.types["Owed"] = "shale.Owed"
+		a.methods["/shale.OwedService"] = "shale.Owed"
+		a.types["RowSeal"] = "shale.RowSeal"
+		a.methods["/shale.RowSealService"] = "shale.RowSeal"
+		a.types["SigningKey"] = "shale.SigningKey"
+		a.methods["/shale.SigningKeyService"] = "shale.SigningKey"
+		a.types["PlacementPolicy"] = "shale.PlacementPolicy"
+		a.methods["/shale.PlacementPolicyService"] = "shale.PlacementPolicy"
+		a.types["UploadPolicy"] = "shale.UploadPolicy"
+		a.methods["/shale.UploadPolicyService"] = "shale.UploadPolicy"
+		a.types["AddressPolicy"] = "shale.AddressPolicy"
+		a.methods["/shale.AddressPolicyService"] = "shale.AddressPolicy"
+		a.types["Reach"] = "shale.Reach"
+		a.methods["/shale.ReachService"] = "shale.Reach"
+		for _, name := range entities {
+			found := false
+			for _, v := range a.types {
+				if v == name {
+					found = true
+					break
+				}
+			}
+			if !found {
+				return fmt.Errorf("admission: unknown entity %q", name)
+			}
+			a.entities[name] = true
+		}
+		if len(entities) == 0 {
+			for _, name := range a.types {
+				a.entities[name] = true
+			}
+		}
+		s.admission = a
+		s.Db.Use(a.guard())
+		return nil
+	}
+}
+func (s Store) images(method string) SnapshotOptions {
+	out := snapshotOptions(s.Rec, method)
+	if a := s.admission; a != nil {
+		service, _, _ := strings.Cut(strings.TrimPrefix(method, "/"), "/")
+		if a.entities[a.methods["/"+service]] {
+			out.Previous = true
+			out.Value = true
+		}
+	}
+	return out
+}
+func (a *admission) pending(k *dialect.Keep) *admissionPending {
+	return k.Value(a, func() any {
+		p := &admissionPending{count: map[string]int{}}
+		k.BeforeCommit(func(context.Context) error {
+			p.sealed = true
+			for name, n := range p.count {
+				if n != 0 {
+					return status.Errorf(codes.FailedPrecondition, "%s: an ent write bypassed admission", name)
+				}
+			}
+			return nil
+		})
+		return p
+	}).(*admissionPending)
+}
+func (a *admission) guard() ent.Hook {
+	return func(next ent.Mutator) ent.Mutator {
+		return ent.MutateFunc(func(ctx context.Context, m ent.Mutation) (ent.Value, error) {
+			name := a.types[m.Type()]
+			if !a.entities[name] || admissionTrusted(ctx) {
+				return next.Mutate(ctx, m)
+			}
+			client, ok := m.(interface{ Client() *ent.Client })
+			if !ok {
+				return nil, status.Error(codes.Internal, "admission: mutation has no client")
+			}
+			k, ok := dialect.KeepOf(client.Client().Driver())
+			if !ok {
+				return nil, status.Error(codes.FailedPrecondition, "admission: use the generated server or an explicit trusted write")
+			}
+			p := a.pending(k)
+			if p.sealed {
+				err := status.Error(codes.FailedPrecondition, "admission: protected writes cannot begin during commit")
+				k.Refuse(err)
+				return nil, err
+			}
+			v, err := next.Mutate(ctx, m)
+			if err != nil {
+				k.Refuse(err)
+				return v, err
+			}
+			if n, ok := v.(int); !ok || n != 0 {
+				p.count[name]++
+			}
+			return v, nil
+		})
+	}
+}
+func (a *admission) admit(ctx context.Context, db *ent.Client, c Change) error {
+	if a == nil || !a.entities[c.Entity] || admissionTrusted(ctx) {
+		return nil
+	}
+	k, ok := dialect.KeepOf(db.Driver())
+	if !ok {
+		return status.Error(codes.FailedPrecondition, "admission: write has no kept transaction")
+	}
+	p := a.pending(k)
+	if p.count[c.Entity] == 0 {
+		err := status.Error(codes.FailedPrecondition, "admission: mutation guard was not installed")
+		k.Refuse(err)
+		return err
+	}
+	c.Request = proto.Clone(c.Request)
+	c.Previous = proto.Clone(c.Previous)
+	c.Value = proto.Clone(c.Value)
+	if c.Patch != nil {
+		c.Patch = proto.Clone(c.Patch).(*patchpb.Patch)
+	}
+	if k, ok := c.Key.([]byte); ok {
+		c.Key = append([]byte(nil), k...)
+	}
+	err := ctx.Err()
+	if err == nil {
+		err = a.check.Admit(ctx, c)
+	}
+	if err == nil {
+		err = ctx.Err()
+	}
+	if err != nil {
+		k.Refuse(err)
+		return err
+	}
+	p.count[c.Entity]--
+	return nil
 }
 
 // Scope narrows what the servers of a [Server] can see, one entity at a
@@ -433,6 +792,7 @@ type Scope interface {
 	PlacementPolicyScope(ctx context.Context) (predicate.PlacementPolicy, error)
 	UploadPolicyScope(ctx context.Context) (predicate.UploadPolicy, error)
 	AddressPolicyScope(ctx context.Context) (predicate.AddressPolicy, error)
+	ReachScope(ctx context.Context) (predicate.Reach, error)
 }
 
 // Unscoped is a [Scope] that narrows nothing. Embed it and write out the
@@ -556,6 +916,9 @@ func (Unscoped) UploadPolicyScope(_ context.Context) (predicate.UploadPolicy, er
 	return nil, nil
 }
 func (Unscoped) AddressPolicyScope(_ context.Context) (predicate.AddressPolicy, error) {
+	return nil, nil
+}
+func (Unscoped) ReachScope(_ context.Context) (predicate.Reach, error) {
 	return nil, nil
 }
 
@@ -1318,6 +1681,26 @@ func (ss Scopes) AddressPolicyScope(ctx context.Context) (predicate.AddressPolic
 	return addresspolicy.And(ps...), nil
 }
 
+func (ss Scopes) ReachScope(ctx context.Context) (predicate.Reach, error) {
+	ps := make([]predicate.Reach, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.ReachScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return reach.And(ps...), nil
+}
+
 // Minter decides the key a row is stored under. It is asked once per Add,
 // for an entity whose key is a uuid, and only for those.
 //
@@ -1371,6 +1754,9 @@ func mint(ctx context.Context, m Minter, entity string, given uuid.UUID, ok bool
 // [Minter]: a row has to be stamped with something, so there is no state
 // in which answering nothing is right.
 //
+// What it answers is stamped in UTC and at the microsecond, as the wall
+// clock is: see [Store.now].
+//
 //	s, err := bare.NewServer(db, bare.WithClock(func() time.Time { return at }))
 type Clock func() time.Time
 
@@ -1381,12 +1767,59 @@ type Clock func() time.Time
 // another way -- which is true and is not what anybody reading the
 // comparison expects. A Clock is free to answer in any zone; this is
 // what is stored.
+//
+// And at the microsecond, through [written], because that is what
+// PostgreSQL keeps: a stamp finer than that is answered by an Add and
+// never by a read. A Clock is cut the same way as the wall clock, so a
+// test that hands in nanoseconds is answered what is stored.
+//
+// So a version moves in steps of a microsecond, on SQLite as on
+// PostgreSQL, and two writes of one row within the same microsecond
+// leave the same version. That is known and accepted: a clock that fine
+// was never one the database kept.
 func (s Store) now() time.Time {
 	if s.Now == nil {
-		return time.Now().UTC()
+		return written(time.Now())
 	}
 
-	return s.Now().UTC()
+	return written(s.Now())
+}
+
+// written is `t` as these servers write it: UTC, and cut to the
+// microsecond, which is what a `timestamptz` keeps. Everything they
+// write goes through it -- what [Store.now] stamps, a time an Add is
+// handed, a time a patch document assigns -- on every database, so
+// that what is stored is the same on SQLite as on PostgreSQL and an
+// Add answers what a read will.
+//
+// Cut, not rounded: a time is never moved later than it was.
+//
+// Only what is written. A time that is compared -- a version a patch
+// tests, a reference by a time, a filter -- is the caller's, as it was
+// sent: a row stored before this, which on SQLite can hold
+// nanoseconds, is matched by the version a read gives of it, and a cut
+// comparison would never match it. Nothing stored changes shape: the
+// column is the time it was, with fewer digits written into it.
+func written(t time.Time) time.Time {
+	return t.UTC().Truncate(time.Microsecond)
+}
+
+// writtenTimestamp is [written] for a Timestamp a patch document
+// assigns to a column: a new message, so the document and the request
+// it came from keep what the caller sent. Anything that is not a
+// Timestamp is handed back as it is, for the renderer to refuse.
+func writtenTimestamp(v protoreflect.Value) protoreflect.Value {
+	m, ok := v.Interface().(protoreflect.Message)
+	if !ok || m.Descriptor().FullName() != "google.protobuf.Timestamp" {
+		return v
+	}
+	fs := m.Descriptor().Fields()
+	secs, nanos := fs.ByName("seconds"), fs.ByName("nanos")
+	t := written(time.Unix(m.Get(secs).Int(), m.Get(nanos).Int()))
+	u := m.New()
+	u.Set(secs, protoreflect.ValueOfInt64(t.Unix()))
+	u.Set(nanos, protoreflect.ValueOfInt32(int32(t.Nanosecond())))
+	return protoreflect.ValueOfMessage(u)
 }
 
 // ItemError is `err`, about the item at `i` of a call that carries many --
@@ -1560,3 +1993,4 @@ func (s Server) UploadPolicy() api.UploadPolicyServiceServer {
 func (s Server) AddressPolicy() api.AddressPolicyServiceServer {
 	return AddressPolicyServiceServer{Store: s.Store}
 }
+func (s Server) Reach() api.ReachServiceServer { return ReachServiceServer{Store: s.Store} }

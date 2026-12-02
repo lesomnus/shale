@@ -2,7 +2,7 @@ edition = "2023";
 package shale;
 
 import "google/protobuf/timestamp.proto";
-import "patch/patch.proto";
+import "orm.proto";
 import "shale/camera.proto";
 import "shale/common.proto";
 import "shale/payday/tenant_svc.g.proto";
@@ -18,23 +18,29 @@ service SetService {
   rpc Get(SetGetRequest) returns (Set);
   // Patch updates an existing Set
   rpc Patch(SetPatchRequest) returns (Set);
-  // Apply applies a patch document to an existing Set
-  rpc Apply(SetApplyRequest) returns (Set);
   // Erase deletes a Set
   rpc Erase(SetRef) returns (SetEraseResponse);
   // List reads Sets a page at a time.
   rpc List(SetListRequest) returns (SetListResponse);
   // Watch the Sets this caller may see, as they are now and as they change.
   //
-  // What arrives is **state and never a delta**, so a client converges rather
-  // than replays: it keeps what it was last told about a row and replaces it.
-  // An event it did not receive is one it does not need, since the next one
-  // about that row carries the whole of it.
+  // What arrives is **state and never a delta**: an item is the whole of a row
+  // as this caller's Get reads it when the item is sent, and a client replaces
+  // what it held of that row. An item is sent when a write touches a row the
+  // stream is about, so a row erased, or taken out of this caller's sight by a
+  // write, arrives with no value. A row that leaves this caller's sight with no
+  // write to it -- what they may see changed, not the row -- is not said, and a
+  // client goes on holding it for as long as the stream is open.
+  //
+  // A stream that cannot keep up is ended, and is not let skip: an open stream
+  // has missed nothing. One that ended has, and asking again is how it is put
+  // right, since the first message of the new one is everything that matches
+  // then; a row that stopped matching in between is in no message of either.
   //
   // The first message is everything that matches right now, so a client does
   // not have to List first and race the subscription. A row may arrive twice --
   // once in that first message and once as a change that happened while it was
-  // being read -- and that is harmless for the same reason.
+  // being read -- and that is harmless, since each is the whole row.
   rpc Watch(SetWatchRequest) returns (stream SetWatchResponse);
   // Proposed upload profile in, agreed profile and adjustments out (§12.6).
   // The answer also carries the producer's relay assignment (§39.2) and
@@ -45,6 +51,13 @@ service SetService {
   // Live viewing: per member, the relay's endpoints, a view token, and the
   // WHEP URL (§39.4).
   rpc Live(SetLiveRequest) returns (SetLiveResponse);
+  // Puts a set that exists into a site, or moves it from one to another
+  // (§7): the set, its sources, their laminae and attempts and its
+  // producer, and for a set whose cameras Shale manages its camera network
+  // with everything of it, in one transaction. Whoever sees every site
+  // may; no site at all is refused, and so is a camera network or a row of
+  // it that something else shares.
+  rpc Place(SetPlaceRequest) returns (SetPlaceResponse);
 }
 
 service SourceService {
@@ -54,30 +67,36 @@ service SourceService {
   rpc Get(SourceGetRequest) returns (Source);
   // Patch updates an existing Source
   rpc Patch(SourcePatchRequest) returns (Source);
-  // Apply applies a patch document to an existing Source
-  rpc Apply(SourceApplyRequest) returns (Source);
   // Erase deletes a Source
   rpc Erase(SourceRef) returns (SourceEraseResponse);
   // List reads Sources a page at a time.
   rpc List(SourceListRequest) returns (SourceListResponse);
   // Watch the Sources this caller may see, as they are now and as they change.
   //
-  // What arrives is **state and never a delta**, so a client converges rather
-  // than replays: it keeps what it was last told about a row and replaces it.
-  // An event it did not receive is one it does not need, since the next one
-  // about that row carries the whole of it.
+  // What arrives is **state and never a delta**: an item is the whole of a row
+  // as this caller's Get reads it when the item is sent, and a client replaces
+  // what it held of that row. An item is sent when a write touches a row the
+  // stream is about, so a row erased, or taken out of this caller's sight by a
+  // write, arrives with no value. A row that leaves this caller's sight with no
+  // write to it -- what they may see changed, not the row -- is not said, and a
+  // client goes on holding it for as long as the stream is open.
+  //
+  // A stream that cannot keep up is ended, and is not let skip: an open stream
+  // has missed nothing. One that ended has, and asking again is how it is put
+  // right, since the first message of the new one is everything that matches
+  // then; a row that stopped matching in between is in no message of either.
   //
   // The first message is everything that matches right now, so a client does
   // not have to List first and race the subscription. A row may arrive twice --
   // once in that first message and once as a change that happened while it was
-  // being read -- and that is harmless for the same reason.
+  // being read -- and that is harmless, since each is the whole row.
   rpc Watch(SourceWatchRequest) returns (stream SourceWatchResponse);
   // Live viewing of one source (§39.4).
   rpc Live(SourceLiveRequest) returns (SourceLiveResponse);
 }
 
 message SetAddRequest {
-  bytes id = 1;
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
   TenantRef tenant = 2;
   SiteRef site = 3;
   string alias = 4 [features.field_presence = IMPLICIT];
@@ -101,7 +120,7 @@ message SetGetRequest {
 
 message SetRef {
   oneof key {
-    bytes id = 1;
+    bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
     SetRefBySlug slug = 4;
   }
 }
@@ -175,11 +194,6 @@ message SetPatchRequest {
   int64 profile_version = 34;
 }
 
-message SetApplyRequest {
-  SetRef ref = 1;
-  patch.Patch patch = 2;
-}
-
 message SetEraseResponse {
   // Erased is whether this call is the one that erased the row.
   //
@@ -210,6 +224,16 @@ message SetListRequest {
   // from the other end. A cursor is of the way it was read, so the next page
   // carries on that way, and one of the other way is refused.
   bool reverse = 4 [features.field_presence = IMPLICIT];
+
+  // Which fields of each row to answer with, and which edges filled and how
+  // deep, as a Get's select says it. Unset is what a list answers without
+  // one. Each row is read as a Get of it with this select would read it, each
+  // edge through what the caller may see of its entity; a list costs one
+  // read for the rows and one for each edge selected, at any depth, however
+  // many rows the page holds.
+  //
+  // Field 6 in every entity: 5 is the order's, declared or not.
+  SetSelect select = 6;
 }
 
 message SetListResponse {
@@ -233,13 +257,15 @@ message SetFilter {
 }
 
 message SetWatchRequest {
-  // Which rows to watch, in the same words List takes them: what is watched is
-  // what that list would answer with, now and afterwards.
+  // Which rows to watch, each named by its filter's ref. A filter that names
+  // no row is refused, though List takes it: what a stream is about is the
+  // rows its filters name, resolved once when it opens, and not what a List
+  // of the same filters would answer later. The first message is that List's
+  // answer now.
   //
-  // Required, and bounded the way a List is -- for a heavier reason. A list
-  // runs its filters once; a watch runs them again for every write that touches
-  // the entity, for as long as the stream is open. A watch with no filters is
-  // the whole table, forever, which is the one shape that has no cap at all.
+  // Required, and bounded as a List's filters are. A watch with no filters
+  // would be the whole table, forever, which is the one shape that has no cap
+  // at all.
   repeated SetFilter filters = 1;
 
   // Skip what is there now and send only what changes from here.
@@ -260,7 +286,7 @@ message SetWatchItem {
   bytes id = 1;
 
   // The row as it is now, and **absent when it is no longer one this caller may
-  // see**: erased, or moved out of the filters this stream named.
+  // see** as a write to it left it: erased, or out of this caller's sight.
   //
   // Absence is the whole of how a removal is said. There is no flag for it, and
   // there is deliberately no way to tell those two apart -- a stream that
@@ -268,7 +294,8 @@ message SetWatchItem {
   // about rows that stopped being theirs, which is the thing the wall is for.
   //
   // It is only ever said about a row this stream has already carried. One that
-  // never matched is not news.
+  // never matched is not news. And only of a row a write touched: a row that
+  // left this caller's sight because what they may see changed is not said.
   Set value = 2;
 
   // The RPC that changed it, by the name gRPC knows it by. It is what the
@@ -318,7 +345,7 @@ message SourceProposal {
 
 message SourceRef {
   oneof key {
-    bytes id = 1;
+    bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
     SourceRefBySlug slug = 4;
     SourceRefByMember member = 8;
   }
@@ -357,7 +384,7 @@ message SetAllocateRequest {
   int64 horizon_seconds = 2 [features.field_presence = IMPLICIT];
   // The producer's idea of now, so a slot list lines up with its clock;
   // absent means the CP's clock.
-  google.protobuf.Timestamp now = 3;
+  google.protobuf.Timestamp date_now = 3;
 }
 
 message SetAllocateResponse {
@@ -381,15 +408,63 @@ message LiveSource {
   repeated Endpoint endpoints = 4;
   string whep_url = 5 [features.field_presence = IMPLICIT];
   string view_token = 6 [features.field_presence = IMPLICIT];
-  google.protobuf.Timestamp date_expires = 7;
+  google.protobuf.Timestamp date_expired = 7;
   // GET here with the view token for the recent window: the last minutes
   // of the source as one TS, tables first, a keyframe first (§39.4).
   string recent_url = 8 [features.field_presence = IMPLICIT];
   string capture_epoch = 9 [features.field_presence = IMPLICIT];
 }
 
+message SetPlaceRequest {
+  SetRef set = 1;
+  // Where the set goes. Required: out of a site into none is not offered.
+  SiteRef site = 2;
+  // Count what would move and write nothing.
+  bool dry_run = 3 [features.field_presence = IMPLICIT];
+}
+
+message SetPlaceResponse {
+  // The set as it is now: in the site, or, for a dry run or a set already
+  // there, as it was.
+  Set set = 1;
+  // The site it was in; empty for none.
+  bytes from_site_id = 2 [features.field_presence = IMPLICIT];
+  // The rows rewritten, or for a dry run the rows that would be; all zero
+  // for a set already in the site.
+  SetPlaced moved = 3;
+  bool dry_run = 4 [features.field_presence = IMPLICIT];
+  // For a dry run, why the placing would be refused, each in a sentence
+  // that names what is shared and what an operator would do; empty when it
+  // would not be. A placing that is refused writes nothing and answers
+  // FAILED_PRECONDITION with the same sentences.
+  repeated string refused = 5;
+}
+
+// SetPlaced is how many rows of each kind carry the set's site because of
+// the set, which a placing rewrites (§7).
+message SetPlaced {
+  int64 sources = 1 [features.field_presence = IMPLICIT];
+  int64 laminae = 2 [features.field_presence = IMPLICIT];
+  int64 attempts = 3 [features.field_presence = IMPLICIT];
+  int64 producers = 4 [features.field_presence = IMPLICIT];
+  // For a set whose cameras Shale manages, its camera rows: its
+  // assignments, their bindings and jobs; the network they are on, its
+  // devices, the devices' credentials and their versions, the network's
+  // policies, the presets only they use; and the camera worker.
+  int64 camera_assignments = 5 [features.field_presence = IMPLICIT];
+  int64 camera_bindings = 6 [features.field_presence = IMPLICIT];
+  int64 camera_jobs = 7 [features.field_presence = IMPLICIT];
+  int64 camera_networks = 8 [features.field_presence = IMPLICIT];
+  int64 camera_devices = 9 [features.field_presence = IMPLICIT];
+  int64 camera_credentials = 10 [features.field_presence = IMPLICIT];
+  int64 camera_credential_versions = 11 [features.field_presence = IMPLICIT];
+  int64 camera_policies = 12 [features.field_presence = IMPLICIT];
+  int64 camera_presets = 13 [features.field_presence = IMPLICIT];
+  int64 camera_workers = 14 [features.field_presence = IMPLICIT];
+}
+
 message SourceAddRequest {
-  bytes id = 1;
+  bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
   TenantRef tenant = 2;
   SiteRef site = 3;
   string alias = 4 [features.field_presence = IMPLICIT];
@@ -476,11 +551,6 @@ message SourcePatchRequest {
   bool live_capable = 36;
 }
 
-message SourceApplyRequest {
-  SourceRef ref = 1;
-  patch.Patch patch = 2;
-}
-
 message SourceEraseResponse {
   // Erased is whether this call is the one that erased the row.
   //
@@ -511,6 +581,16 @@ message SourceListRequest {
   // from the other end. A cursor is of the way it was read, so the next page
   // carries on that way, and one of the other way is refused.
   bool reverse = 4 [features.field_presence = IMPLICIT];
+
+  // Which fields of each row to answer with, and which edges filled and how
+  // deep, as a Get's select says it. Unset is what a list answers without
+  // one. Each row is read as a Get of it with this select would read it, each
+  // edge through what the caller may see of its entity; a list costs one
+  // read for the rows and one for each edge selected, at any depth, however
+  // many rows the page holds.
+  //
+  // Field 6 in every entity: 5 is the order's, declared or not.
+  SourceSelect select = 6;
 }
 
 message SourceListResponse {
@@ -535,13 +615,15 @@ message SourceFilter {
 }
 
 message SourceWatchRequest {
-  // Which rows to watch, in the same words List takes them: what is watched is
-  // what that list would answer with, now and afterwards.
+  // Which rows to watch, each named by its filter's ref. A filter that names
+  // no row is refused, though List takes it: what a stream is about is the
+  // rows its filters name, resolved once when it opens, and not what a List
+  // of the same filters would answer later. The first message is that List's
+  // answer now.
   //
-  // Required, and bounded the way a List is -- for a heavier reason. A list
-  // runs its filters once; a watch runs them again for every write that touches
-  // the entity, for as long as the stream is open. A watch with no filters is
-  // the whole table, forever, which is the one shape that has no cap at all.
+  // Required, and bounded as a List's filters are. A watch with no filters
+  // would be the whole table, forever, which is the one shape that has no cap
+  // at all.
   repeated SourceFilter filters = 1;
 
   // Skip what is there now and send only what changes from here.
@@ -562,7 +644,7 @@ message SourceWatchItem {
   bytes id = 1;
 
   // The row as it is now, and **absent when it is no longer one this caller may
-  // see**: erased, or moved out of the filters this stream named.
+  // see** as a write to it left it: erased, or out of this caller's sight.
   //
   // Absence is the whole of how a removal is said. There is no flag for it, and
   // there is deliberately no way to tell those two apart -- a stream that
@@ -570,7 +652,8 @@ message SourceWatchItem {
   // about rows that stopped being theirs, which is the thing the wall is for.
   //
   // It is only ever said about a row this stream has already carried. One that
-  // never matched is not news.
+  // never matched is not news. And only of a row a write touched: a row that
+  // left this caller's sight because what they may see changed is not said.
   Source value = 2;
 
   // The RPC that changed it, by the name gRPC knows it by. It is what the

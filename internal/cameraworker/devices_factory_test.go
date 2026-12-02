@@ -110,7 +110,7 @@ func TestDeviceFactoryUsesFreshNetworkInputsAndTransportForEveryOperation(t *tes
 				require.NotSame(t, w, fresh, "the constructor receives a detached fresh grant")
 				deadline, ok := ctx.Deadline()
 				require.True(t, ok)
-				require.Equal(t, fresh.GetJob().GetLeaseExpires().AsTime(), deadline)
+				require.Equal(t, fresh.GetJob().GetDateLeaseExpired().AsTime(), deadline)
 				endpoint := fresh.GetDevice().GetEndpoints()[0].GetUri()
 				driver := factoryDevice{call: func(name string, driverCtx context.Context, actual camera.DeviceHint) error {
 					calls++
@@ -211,7 +211,7 @@ func TestDeviceFactoryNeverRunsWithoutFreshGrantOrMatchingTransport(t *testing.T
 			} else if reason == "no_endpoint" {
 				w.GetDevice().SetEndpoints(nil)
 			} else {
-				w.GetJob().SetLeaseExpires(timestamppb.New(time.Now().Add(-time.Second)))
+				w.GetJob().SetDateLeaseExpired(timestamppb.New(time.Now().Add(-time.Second)))
 			}
 			factories := 0
 			d := LeasedDevices{Execution: e, Factory: func(context.Context, *api.CameraWorkerWork) (DeviceAdapters, error) {

@@ -9,6 +9,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/camera"
 	"github.com/stretchr/testify/require"
@@ -20,7 +21,7 @@ import (
 
 func TestStreamingCacheRequiresMediaAndPreservesAuthenticatedExpiry(t *testing.T) {
 	f := newProviderFixture(t)
-	f.response.SetCacheUntil(timestamppb.New(f.now.Add(2 * time.Minute)))
+	f.response.SetDateCachedUntil(timestamppb.New(f.now.Add(2 * time.Minute)))
 	cacheOptions := CacheOptions{Directory: filepath.Join(t.TempDir(), "private"), KeyMaterial: bytes.Repeat([]byte{42}, 64), MaxAge: 2 * time.Minute, Now: func() time.Time { return f.now }}
 	cache, err := NewStreamingCache(cacheOptions)
 	require.NoError(t, err)
@@ -105,7 +106,7 @@ func TestStreamingCacheRequiresMediaAndPreservesAuthenticatedExpiry(t *testing.T
 
 func TestStreamingCacheDenialTamperAndStopPurge(t *testing.T) {
 	f := newProviderFixture(t)
-	f.response.SetCacheUntil(timestamppb.New(f.now.Add(time.Minute)))
+	f.response.SetDateCachedUntil(timestamppb.New(f.now.Add(time.Minute)))
 	cache, err := NewStreamingCache(CacheOptions{Directory: filepath.Join(t.TempDir(), "private"), KeyMaterial: bytes.Repeat([]byte{1}, 32), MaxAge: time.Minute, Now: func() time.Time { return f.now }})
 	require.NoError(t, err)
 	sourceID, _ := id(f.response.GetDelivery().GetSourceId(), 8, false)
@@ -155,12 +156,12 @@ func TestStreamingCachePrunesAuthenticatedExpiryAtCapacity(t *testing.T) {
 	assignment, _ := id(f.response.GetDelivery().GetAssignmentId(), 28, false)
 	source := camera.SourceAuthContext{SourceID: sourceID, Revision: 3, Scope: f.scope, AssignmentID: assignment, AssignmentGeneration: 1}
 	proof := AppliedProof{Source: source, Ref: f.ref, AssignmentID: assignment, AssignmentGeneration: 1, CaptureEpoch: "first", FirstMediaAt: f.now, LastMediaAt: f.now.Add(time.Second), Frames: 2, Keyframes: 1}
-	f.response.SetCacheUntil(timestamppb.New(f.now.Add(time.Minute)))
+	f.response.SetDateCachedUntil(timestamppb.New(f.now.Add(time.Minute)))
 	cache.remember(source, f.ref, f.response)
 	require.NoError(t, cache.RecordApplied(t.Context(), proof))
 	f.now = f.now.Add(61 * time.Second)
 	f.ref.Version = "replacement-version"
-	f.response.SetCacheUntil(timestamppb.New(f.now.Add(time.Minute)))
+	f.response.SetDateCachedUntil(timestamppb.New(f.now.Add(time.Minute)))
 	proof.Ref = f.ref
 	proof.CaptureEpoch = "second"
 	proof.FirstMediaAt = f.now
@@ -170,4 +171,32 @@ func TestStreamingCachePrunesAuthenticatedExpiryAtCapacity(t *testing.T) {
 	files, err := os.ReadDir(cache.dir)
 	require.NoError(t, err)
 	require.Len(t, files, 1)
+}
+
+// A capture that asked before its set was placed in another site (§7) is
+// proved by an application begun after it, which names the new site: the
+// grant is recorded all the same, as the capture asked, and recovered when
+// it asks again (#337). A proof of another source is not.
+func TestStreamingCacheRecordsAcrossAPlacing(t *testing.T) {
+	f := newProviderFixture(t)
+	f.response.SetDateCachedUntil(timestamppb.New(f.now.Add(time.Minute)))
+	cache, err := NewStreamingCache(CacheOptions{Directory: filepath.Join(t.TempDir(), "private"), KeyMaterial: bytes.Repeat([]byte{7}, 32), MaxAge: time.Minute, Now: func() time.Time { return f.now }})
+	require.NoError(t, err)
+	sourceID, _ := id(f.response.GetDelivery().GetSourceId(), 8, false)
+	assignment, _ := id(f.response.GetDelivery().GetAssignmentId(), 28, false)
+	f.scope.SiteID = pdid.New(19).String()
+	f.ref.Scope = f.scope
+	asked := camera.SourceAuthContext{SourceID: sourceID, Revision: 3, Scope: f.scope, AssignmentID: assignment, AssignmentGeneration: 1}
+	cache.remember(asked, f.ref, f.response)
+	proved, ref := asked, f.ref
+	proved.Scope.SiteID = pdid.New(19).String()
+	ref.Scope = proved.Scope
+	proof := AppliedProof{Source: proved, Ref: ref, AssignmentID: assignment, AssignmentGeneration: 1, CaptureEpoch: "after-the-move", FirstMediaAt: f.now, LastMediaAt: f.now.Add(time.Second), Frames: 2, Keyframes: 1}
+	other := proof
+	other.Source.SourceID = pdid.New(8).String()
+	require.ErrorIs(t, cache.RecordApplied(t.Context(), other), ErrInvalidLease)
+	require.NoError(t, cache.RecordApplied(t.Context(), proof))
+	lease, err := cache.recover(t.Context(), asked, f.ref, camera.AccessRead, time.Second)
+	require.NoError(t, err)
+	lease.Close()
 }

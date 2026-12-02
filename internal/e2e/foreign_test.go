@@ -81,7 +81,7 @@ func TestForeignBytes(t *testing.T) {
 		return err == nil && o.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED && o.GetSize() == int64(len(body))
 	}, 10*time.Second, 200*time.Millisecond)
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
-		Set: api.SetRef_builder{Id: set.GetId()}.Build(), From: timestamppb.New(started.Add(-time.Minute)), To: timestamppb.New(started.Add(time.Hour)), Size: 10,
+		Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(started.Add(-time.Minute)), DateTo: timestamppb.New(started.Add(time.Hour)), Size: 10,
 	}.Build())
 	require.NoError(t, err)
 	require.Len(t, tl.GetSources()[0].GetLaminae(), 1)

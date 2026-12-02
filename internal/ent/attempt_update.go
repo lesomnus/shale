@@ -78,23 +78,23 @@ func (_u *AttemptUpdate) SetNillableDateUpdated(v *time.Time) *AttemptUpdate {
 	return _u
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_u *AttemptUpdate) SetDateExpires(v time.Time) *AttemptUpdate {
-	_u.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_u *AttemptUpdate) SetDateExpired(v time.Time) *AttemptUpdate {
+	_u.mutation.SetDateExpired(v)
 	return _u
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_u *AttemptUpdate) SetNillableDateExpires(v *time.Time) *AttemptUpdate {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_u *AttemptUpdate) SetNillableDateExpired(v *time.Time) *AttemptUpdate {
 	if v != nil {
-		_u.SetDateExpires(*v)
+		_u.SetDateExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateExpires clears the value of the "date_expires" field.
-func (_u *AttemptUpdate) ClearDateExpires() *AttemptUpdate {
-	_u.mutation.ClearDateExpires()
+// ClearDateExpired clears the value of the "date_expired" field.
+func (_u *AttemptUpdate) ClearDateExpired() *AttemptUpdate {
+	_u.mutation.ClearDateExpired()
 	return _u
 }
 
@@ -230,14 +230,14 @@ func (_u *AttemptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if _u.mutation.DateCreatedCleared() {
 		_spec.ClearField(attempt.FieldDateCreated, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateExpires(); ok {
-		_spec.SetField(attempt.FieldDateExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateExpired(); ok {
+		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpires); ok {
-		_spec.SetField(attempt.FieldDateExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpired); ok {
+		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateExpiresCleared() {
-		_spec.ClearField(attempt.FieldDateExpires, field.TypeTime)
+	if _u.mutation.DateExpiredCleared() {
+		_spec.ClearField(attempt.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
 		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)
@@ -328,23 +328,23 @@ func (_u *AttemptUpdateOne) SetNillableDateUpdated(v *time.Time) *AttemptUpdateO
 	return _u
 }
 
-// SetDateExpires sets the "date_expires" field.
-func (_u *AttemptUpdateOne) SetDateExpires(v time.Time) *AttemptUpdateOne {
-	_u.mutation.SetDateExpires(v)
+// SetDateExpired sets the "date_expired" field.
+func (_u *AttemptUpdateOne) SetDateExpired(v time.Time) *AttemptUpdateOne {
+	_u.mutation.SetDateExpired(v)
 	return _u
 }
 
-// SetNillableDateExpires sets the "date_expires" field if the given value is not nil.
-func (_u *AttemptUpdateOne) SetNillableDateExpires(v *time.Time) *AttemptUpdateOne {
+// SetNillableDateExpired sets the "date_expired" field if the given value is not nil.
+func (_u *AttemptUpdateOne) SetNillableDateExpired(v *time.Time) *AttemptUpdateOne {
 	if v != nil {
-		_u.SetDateExpires(*v)
+		_u.SetDateExpired(*v)
 	}
 	return _u
 }
 
-// ClearDateExpires clears the value of the "date_expires" field.
-func (_u *AttemptUpdateOne) ClearDateExpires() *AttemptUpdateOne {
-	_u.mutation.ClearDateExpires()
+// ClearDateExpired clears the value of the "date_expired" field.
+func (_u *AttemptUpdateOne) ClearDateExpired() *AttemptUpdateOne {
+	_u.mutation.ClearDateExpired()
 	return _u
 }
 
@@ -510,14 +510,14 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 	if _u.mutation.DateCreatedCleared() {
 		_spec.ClearField(attempt.FieldDateCreated, field.TypeTime)
 	}
-	if value, ok := _u.mutation.DateExpires(); ok {
-		_spec.SetField(attempt.FieldDateExpires, field.TypeTime, value)
+	if value, ok := _u.mutation.DateExpired(); ok {
+		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpires); ok {
-		_spec.SetField(attempt.FieldDateExpires, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpired); ok {
+		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, e)
 	}
-	if _u.mutation.DateExpiresCleared() {
-		_spec.ClearField(attempt.FieldDateExpires, field.TypeTime)
+	if _u.mutation.DateExpiredCleared() {
+		_spec.ClearField(attempt.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
 		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)

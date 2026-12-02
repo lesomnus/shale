@@ -131,15 +131,25 @@ type Server struct {
 	// Operators is what roster grants people, when `auth.operators` says
 	// so; nil is the rule before it, the cluster tenant's people.
 	Operators *identity.Operators
+	// Basics writes down at roster what everybody who signs in holds, and
+	// puts each person in Shale's group there, where `auth.operators` is
+	// set and its reads are everybody's (§33.1); nil otherwise.
+	Basics *identity.Basics
 	// Sso is the relying party of `auth.oidc`'s issuer; nil when there is
 	// none, or before init, when there is no KEK to seal its flows under.
 	Sso *sso.RP
 	// standing is what roster says of the people sessions name, asked on
 	// every call a session makes and kept a short while (§33.7).
 	standing *standing
+	// keys is what roster says of the keys people present for Shale on
+	// the tenant API (§33.1); nil without roster.
+	keys *keys
 	// provisionMu serializes making rows for people, so two first sign-ins
 	// of a tenant do not both become its admin.
 	provisionMu sync.Mutex
+	// elsewhere is what was said of a tenant roster names by another
+	// identifier (#322), so it is said once.
+	elsewhere elsewhere
 
 	// Spin is whatever this deployment has to run besides answering.
 	Spin []any
@@ -199,6 +209,25 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	}
 	w := watch.New(b)
 
+	// A build that fails from here gives back the broker, and roster once
+	// it is open, and not the pool alone. Each failure below closes `db`,
+	// which was everything there was to close until a broker could be
+	// closed (lesomnus/payday#323): on `postgres` it is two connections
+	// outside the pool, and they stayed; so did an embedded roster's pool
+	// where the failure came after it opened and its line closed `db`
+	// alone. Said once here rather than beside each of those lines.
+	var s *Server
+	built := false
+	defer func() {
+		if built {
+			return
+		}
+		_ = w.Close()
+		if s != nil {
+			_ = s.Identity.Close()
+		}
+	}()
+
 	// The trail records what people do; the system's own writes are not
 	// evidence of anybody's decision (§26.5).
 	rec := bare.Recorders{core.TrailOfPeople(pd.Recorder(content)), pd.WatchRecorder(w)}
@@ -219,7 +248,7 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		return nil, err
 	}
 
-	s := &Server{Db: db, Ent: client, Drv: drv, Dialect: dia, Watch: w, Ungated: ungated, cfg: c, httpAddrs: map[Surface]string{}}
+	s = &Server{Db: db, Ent: client, Drv: drv, Dialect: dia, Watch: w, Ungated: ungated, cfg: c, httpAddrs: map[Surface]string{}}
 
 	// The CA and the KEK, when `shale init` has made them.
 	dir := c.StateDir("control")
@@ -254,19 +283,20 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	if c.Auth.Operators.On() {
 		s.Operators, err = identity.NewOperators(s.Identity, c.Auth.Operators, slog.Default())
 		if err != nil {
-			s.Identity.Close()
 			db.Close()
 			return nil, err
 		}
 	}
 
+	if s.Operators != nil && !c.Auth.Operators.GrantedReads() {
+		s.Basics = identity.NewBasics(s.Identity, core.BasicMethods(), basicsMade{s}, slog.Default())
+	}
+
 	if err := c.Auth.Delegation.check(c.Auth); err != nil {
-		s.Identity.Close()
 		db.Close()
 		return nil, err
 	}
 	if c.Auth.SsoOnly && !c.Auth.Oidc.On() {
-		s.Identity.Close()
 		db.Close()
 		return nil, errors.New("auth.sso_only: there is no issuer to sign in through (auth.oidc.issuer), so nobody could sign in")
 	}
@@ -282,6 +312,7 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		Ent:           client,
 		Drv:           drv,
 		Own:           ungated,
+		Recorder:      rec,
 		Keys:          core.NewKeys(s.Kek, ungated, nil),
 		CA:            s.CA,
 		ClusterTenant: s.ClusterTenant,
@@ -316,17 +347,30 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		}
 	}
 	deps.Operators, deps.Reads = s.operators(), c.Auth.Operators.GrantedReads()
+	deps.KeyRemembered = c.Auth.Operators.Ttl
+	// Who is of the company is roster's answer (§33.1): a proved address
+	// at a mail domain the tenant names there, or everybody where roster
+	// runs in this process. With no identity store, nobody: a COMPANY site
+	// shows its cameras to its members and to whoever sees every site.
+	deps.Company = core.NoCompany{}
+	if s.Identity != nil {
+		deps.Company = identity.NewCompany(s.Identity, c.Auth.Company, slog.Default())
+	}
 	if c.Auth.Delegation.On() {
 		deps.Delegations, deps.DelegationConfig = delegations{s}, c.Auth.Delegation.core()
 	}
+	deps.Reaches = core.NewReaches(deps)
 	s.Deps = deps
 	s.Sites = core.NewSites(deps)
 	s.Sites.Operators = s.operators()
 
 	// The stack a caller reaches: the wall and the site axis on the sink,
-	// then Shale's own layer, the trail, secrets cleared on the way out, and
-	// the gate outermost so nothing behind it asks again.
-	walled, err := pd.NewSink(client, append(opts, bare.WithScope(bare.Scopes{pd.Wall(), pd.Grouped(s.Sites.Of)}))...)
+	// and beside them a key's list of cameras (§33.1: a call made with a
+	// key that carries one sees what its person sees and, of that, what
+	// the list names; a person's lists are their own); then Shale's own
+	// layer, the trail, secrets cleared on the way out, and the gate
+	// outermost so nothing behind it asks again.
+	walled, err := pd.NewSink(client, append(opts, bare.WithScope(bare.Scopes{pd.Wall(), pd.Grouped(s.Sites.Of), deps.Reaches.Scope()}))...)
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -368,8 +412,20 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		s.Dns.Leader = s.Leader.Is
 	}
 	s.Spin = append(s.Spin, s.Jobs, s.Directives, s.Dns)
-	if c.Auth.Delegation.On() {
+	if c.Auth.Delegation.On() || !c.Auth.Roster.None {
 		s.Spin = append(s.Spin, spin.Func(s.followStanding))
+	}
+	switch {
+	case s.Basics != nil:
+		// The basics at roster (§33.1), kept in every tenant served once
+		// at start, and after it when a tenant is first served. Every
+		// process does it; a second at once is no error.
+		s.Spin = append(s.Spin, spin.Called("shale.basics", spin.InEveryProcess(spin.Func(s.Basics.Keep))))
+	case s.Operators != nil:
+		// Reads granted: Shale writes none of it, and says once what an
+		// earlier `everybody` left at roster.
+		left := identity.NewBasics(s.Identity, core.BasicMethods(), nil, slog.Default())
+		s.Spin = append(s.Spin, spin.Called("shale.basics", spin.InEveryProcess(spin.Func(left.Left))))
 	}
 	if c.Watch.Outbox && b != nil {
 		s.Spin = append(s.Spin, pd.Drain(client, b, c.Watch.Every()))
@@ -383,8 +439,9 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		s.Spin = append(s.Spin, core.TrailSweep(pd.TrailStore(client), policy, leader))
 	}
 
-	// Who is calling: a session cookie, the certificate, and in development
-	// the plain header (§33.1). Sessions are sealed into the cookie under a
+	// Who is calling: a session cookie, on the tenant API a person's key
+	// for Shale, the certificate, and in development the plain header
+	// (§33.1). Sessions are sealed into the cookie under a
 	// key derived from the KEK, so every CP process reads them alike -- one
 	// key per surface, so a cookie one listener minted opens nothing on the
 	// other whatever name it is presented under.
@@ -419,10 +476,18 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 			}
 		}
 	}
+	if s.Identity != nil {
+		s.keys = newKeys(s.Identity, c.Auth.Operators.Ttl)
+	}
 	for _, surface := range []Surface{SurfaceTenant, SurfaceCluster} {
 		var hs []auth.Handler
 		if ss := s.Sessions[surface]; ss != nil {
 			hs = append(hs, s.sessionHandler(ss))
+		}
+		if surface == SurfaceTenant && s.keys != nil {
+			// `Authorization: Bearer rt_…`, a key roster minted a person
+			// for Shale; anything else goes on to the handlers after it.
+			hs = append(hs, s.keys.handler())
 		}
 		hs = append(hs, auth.MTls())
 		if c.IsDev() {
@@ -431,7 +496,32 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		s.Auth[surface] = auth.Seq(hs...)
 	}
 
+	built = true
+
 	return s, nil
+}
+
+// keyEnds is keys.ends where keys are taken, and nothing where they are not.
+func (s *Server) keyEnds() grpc.UnaryServerInterceptor {
+	if s.keys == nil {
+		return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+			return handler(ctx, req)
+		}
+	}
+
+	return s.keys.ends()
+}
+
+// keyStreams is keys.streams where keys are taken, and nothing where they
+// are not.
+func (s *Server) keyStreams() grpc.StreamServerInterceptor {
+	if s.keys == nil {
+		return func(srv any, ss grpc.ServerStream, _ *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+			return handler(srv, ss)
+		}
+	}
+
+	return s.keys.streams()
 }
 
 // operators is the grant lookup as the policies take it: nil, and not a
@@ -529,6 +619,16 @@ func (s *Server) password(ctx context.Context, r *http.Request) (authsession.Ses
 	return issued(authsession.Session{Id: p.Id.String(), TenantId: p.Tenant.String(), Grant: frame.Whole()}), p, nil
 }
 
+// Close gives back what the server holds: the leader's lease, roster, the
+// Watch's broker and the pool, in that order. The broker is closed before
+// the pool, as payday's own scaffold does: on `watch.broker: postgres` it
+// is a listener and a publisher with a connection each, outside the pool,
+// which nothing ended until the process did (lesomnus/payday#323), so a
+// suite that builds a server a test ran out of PostgreSQL's connections.
+// A stream still open is cut as when the broker loses its database.
+//
+// Each is attempted and the first error is answered: a broker that would
+// not close is not a reason to keep the pool.
 func (s *Server) Close() error {
 	if s.Leader != nil {
 		s.Leader.Close()
@@ -536,8 +636,12 @@ func (s *Server) Close() error {
 	if s.Identity != nil {
 		s.Identity.Close()
 	}
+	err := s.Watch.Close()
+	if e := s.Db.Close(); err == nil {
+		err = e
+	}
 
-	return s.Db.Close()
+	return err
 }
 
 // tlsConfig is the CP's server TLS: external files when configured, else
@@ -680,6 +784,9 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 	).
 		WithUnary(auth.InterceptorUnary(s.Auth[surface], Resolver(s), public(surface))).
 		WithStream(auth.InterceptorStream(s.Auth[surface], Resolver(s), public(surface))).
+		WithUnary(s.keyEnds()).
+		WithStream(s.keyStreams()).
+		WithUnary(s.credential(surface)).
 		// A call costs what it asks for (`pd.Cost`): one, but for an AddMany,
 		// which costs one for each of its items.
 		WithUnary(grpcx.LimitUnary(sc.Limiter(), gate.ByTenant(), pd.Cost)).
@@ -750,6 +857,7 @@ func registerTenant(g grpc.ServiceRegistrar, s api.Server) {
 	api.RegisterCameraPolicyServiceServer(g, s.CameraPolicy())
 	api.RegisterCameraCredentialServiceServer(g, s.CameraCredential())
 	api.RegisterCameraCredentialVersionServiceServer(g, s.CameraCredentialVersion())
+	api.RegisterReachServiceServer(g, s.Reach())
 }
 
 // registerCluster mounts the cluster API: its own services, and the tenant

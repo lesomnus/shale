@@ -58,7 +58,7 @@ message Node {
   google.protobuf.Timestamp date_adopted = 16 [(orm.field) = {nullable: true}];
   // The last heartbeat; a node unheard for node_down_after is down (§27).
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   // Interfaces and IPs the node listens on, as it reports them; what the
   // address resolver chooses from (§34.10).
   repeated HostInterface interfaces = 19;
@@ -77,7 +77,7 @@ message Node {
   google.protobuf.Timestamp date_scored = 27 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {
         name: "page"
@@ -140,7 +140,7 @@ message Relay {
 
   google.protobuf.Timestamp date_adopted = 16 [(orm.field) = {nullable: true}];
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   repeated HostInterface interfaces = 19;
   repeated string key_ids = 20;
   string ca_hash = 21;
@@ -152,7 +152,7 @@ message Relay {
   RelayStatus status = 25;
 
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {
         name: "page"
@@ -220,7 +220,7 @@ message Satellite {
   // The last heartbeat; one unheard for satellite_down_after is not
   // assigned (§41.2).
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   // Interfaces and IPs it listens on, as it reports them; what the address
   // resolver chooses from (§34.10).
   repeated HostInterface interfaces = 19;
@@ -235,7 +235,7 @@ message Satellite {
   SatelliteStatus status = 24;
 
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {
         name: "page"
@@ -307,7 +307,7 @@ message Producer {
   HostJoin join = 16;
   google.protobuf.Timestamp date_adopted = 17 [(orm.field) = {nullable: true}];
   google.protobuf.Timestamp date_seen = 18 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 19 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 19 [(orm.field) = {nullable: true}];
   // The relay this producer sends live streams to (§39.2).
   Relay relay = 20 [(orm.edge) = {nullable: true}];
   ProducerStatus status = 21;
@@ -325,7 +325,7 @@ message Producer {
   Satellite satellite = 25 [(orm.edge) = {nullable: true}];
 
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {
         name: "page"
@@ -402,7 +402,7 @@ message Reader {
 
   google.protobuf.Timestamp date_adopted = 16 [(orm.field) = {nullable: true}];
   google.protobuf.Timestamp date_seen = 17 [(orm.field) = {nullable: true}];
-  google.protobuf.Timestamp date_cert_expires = 18 [(orm.field) = {nullable: true}];
+  google.protobuf.Timestamp date_cert_expired = 18 [(orm.field) = {nullable: true}];
   string version = 19;
   // Adopted for the whole tenant rather than for SiteMember rows (§33.4).
   bool all_sites = 20;
@@ -411,7 +411,7 @@ message Reader {
   string ca_hash = 21 [(orm.field) = {default: ""}];
 
   option (orm.message) = {
-    rpc: {crud: true}
+    rpc: {add: {}, get: {}, patch: {}, erase: {}}
     indexes: [
       {
         name: "page"

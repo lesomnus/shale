@@ -1005,8 +1005,8 @@ func (c *control) Reconcile(req *api.NodeReconcileRequest, stream grpc.ServerStr
 		return err
 	}
 	var since time.Time
-	if req.GetSince() != nil {
-		since = req.GetSince().AsTime()
+	if req.GetDateSince() != nil {
+		since = req.GetDateSince().AsTime()
 	}
 	entries := s.Index.Snapshot()
 	var total int64

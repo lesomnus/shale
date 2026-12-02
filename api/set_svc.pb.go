@@ -7,7 +7,7 @@
 package api
 
 import (
-	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
+	_ "github.com/protobuf-orm/protobuf-orm/ormpb"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	timestamppb "google.golang.org/protobuf/types/known/timestamppb"
@@ -1820,99 +1820,6 @@ func (b0 SetPatchRequest_builder) Build() *SetPatchRequest {
 	return m0
 }
 
-type SetApplyRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *SetRef                `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch         `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *SetApplyRequest) Reset() {
-	*x = SetApplyRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SetApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SetApplyRequest) ProtoMessage() {}
-
-func (x *SetApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *SetApplyRequest) GetRef() *SetRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *SetApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *SetApplyRequest) SetRef(v *SetRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *SetApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *SetApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *SetApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *SetApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *SetApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type SetApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *SetRef
-	Patch *patchpb.Patch
-}
-
-func (b0 SetApplyRequest_builder) Build() *SetApplyRequest {
-	m0 := &SetApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
 type SetEraseResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Erased      bool                   `protobuf:"varint,1,opt,name=erased"`
@@ -1924,7 +1831,7 @@ type SetEraseResponse struct {
 
 func (x *SetEraseResponse) Reset() {
 	*x = SetEraseResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[7]
+	mi := &file_shale_set_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1936,7 +1843,7 @@ func (x *SetEraseResponse) String() string {
 func (*SetEraseResponse) ProtoMessage() {}
 
 func (x *SetEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[7]
+	mi := &file_shale_set_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1999,13 +1906,14 @@ type SetListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SetSelect             `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SetListRequest) Reset() {
 	*x = SetListRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[8]
+	mi := &file_shale_set_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2017,7 +1925,7 @@ func (x *SetListRequest) String() string {
 func (*SetListRequest) ProtoMessage() {}
 
 func (x *SetListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[8]
+	mi := &file_shale_set_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2058,6 +1966,13 @@ func (x *SetListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SetListRequest) GetSelect() *SetSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SetListRequest) SetFilters(v []*SetFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -2072,6 +1987,21 @@ func (x *SetListRequest) SetAfter(v string) {
 
 func (x *SetListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SetListRequest) SetSelect(v *SetSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SetListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SetListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SetListRequest_builder struct {
@@ -2094,6 +2024,15 @@ type SetListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SetSelect
 }
 
 func (b0 SetListRequest_builder) Build() *SetListRequest {
@@ -2104,6 +2043,7 @@ func (b0 SetListRequest_builder) Build() *SetListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -2117,7 +2057,7 @@ type SetListResponse struct {
 
 func (x *SetListResponse) Reset() {
 	*x = SetListResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[9]
+	mi := &file_shale_set_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2129,7 +2069,7 @@ func (x *SetListResponse) String() string {
 func (*SetListResponse) ProtoMessage() {}
 
 func (x *SetListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[9]
+	mi := &file_shale_set_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2199,7 +2139,7 @@ type SetFilter struct {
 
 func (x *SetFilter) Reset() {
 	*x = SetFilter{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[10]
+	mi := &file_shale_set_svc_g_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2211,7 +2151,7 @@ func (x *SetFilter) String() string {
 func (*SetFilter) ProtoMessage() {}
 
 func (x *SetFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[10]
+	mi := &file_shale_set_svc_g_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2329,7 +2269,7 @@ type SetWatchRequest struct {
 
 func (x *SetWatchRequest) Reset() {
 	*x = SetWatchRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[11]
+	mi := &file_shale_set_svc_g_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2341,7 +2281,7 @@ func (x *SetWatchRequest) String() string {
 func (*SetWatchRequest) ProtoMessage() {}
 
 func (x *SetWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[11]
+	mi := &file_shale_set_svc_g_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2379,13 +2319,15 @@ func (x *SetWatchRequest) SetSkipSnapshot(v bool) {
 type SetWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*SetFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -2413,7 +2355,7 @@ type SetWatchResponse struct {
 
 func (x *SetWatchResponse) Reset() {
 	*x = SetWatchResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[12]
+	mi := &file_shale_set_svc_g_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2425,7 +2367,7 @@ func (x *SetWatchResponse) String() string {
 func (*SetWatchResponse) ProtoMessage() {}
 
 func (x *SetWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[12]
+	mi := &file_shale_set_svc_g_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2477,7 +2419,7 @@ type SetWatchItem struct {
 
 func (x *SetWatchItem) Reset() {
 	*x = SetWatchItem{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[13]
+	mi := &file_shale_set_svc_g_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2489,7 +2431,7 @@ func (x *SetWatchItem) String() string {
 func (*SetWatchItem) ProtoMessage() {}
 
 func (x *SetWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[13]
+	mi := &file_shale_set_svc_g_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2566,7 +2508,7 @@ type SetWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -2574,7 +2516,8 @@ type SetWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Set
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -2612,7 +2555,7 @@ type SetNegotiateRequest struct {
 
 func (x *SetNegotiateRequest) Reset() {
 	*x = SetNegotiateRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[14]
+	mi := &file_shale_set_svc_g_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2624,7 +2567,7 @@ func (x *SetNegotiateRequest) String() string {
 func (*SetNegotiateRequest) ProtoMessage() {}
 
 func (x *SetNegotiateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[14]
+	mi := &file_shale_set_svc_g_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2778,7 +2721,7 @@ type SetNegotiateResponse struct {
 
 func (x *SetNegotiateResponse) Reset() {
 	*x = SetNegotiateResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[15]
+	mi := &file_shale_set_svc_g_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2790,7 +2733,7 @@ func (x *SetNegotiateResponse) String() string {
 func (*SetNegotiateResponse) ProtoMessage() {}
 
 func (x *SetNegotiateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[15]
+	mi := &file_shale_set_svc_g_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2942,7 +2885,7 @@ type SourceProposal struct {
 
 func (x *SourceProposal) Reset() {
 	*x = SourceProposal{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[16]
+	mi := &file_shale_set_svc_g_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2954,7 +2897,7 @@ func (x *SourceProposal) String() string {
 func (*SourceProposal) ProtoMessage() {}
 
 func (x *SourceProposal) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[16]
+	mi := &file_shale_set_svc_g_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3065,7 +3008,7 @@ type SourceRef struct {
 
 func (x *SourceRef) Reset() {
 	*x = SourceRef{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[17]
+	mi := &file_shale_set_svc_g_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3077,7 +3020,7 @@ func (x *SourceRef) String() string {
 func (*SourceRef) ProtoMessage() {}
 
 func (x *SourceRef) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[17]
+	mi := &file_shale_set_svc_g_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3241,7 +3184,7 @@ func (b0 SourceRef_builder) Build() *SourceRef {
 type case_SourceRef_Key protoreflect.FieldNumber
 
 func (x case_SourceRef_Key) String() string {
-	md := file_shale_set_svc_g_proto_msgTypes[17].Descriptor()
+	md := file_shale_set_svc_g_proto_msgTypes[16].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -3282,7 +3225,7 @@ type SourceRefBySlug struct {
 
 func (x *SourceRefBySlug) Reset() {
 	*x = SourceRefBySlug{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[18]
+	mi := &file_shale_set_svc_g_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3294,7 +3237,7 @@ func (x *SourceRefBySlug) String() string {
 func (*SourceRefBySlug) ProtoMessage() {}
 
 func (x *SourceRefBySlug) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[18]
+	mi := &file_shale_set_svc_g_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3385,7 +3328,7 @@ type SourceRefByMember struct {
 
 func (x *SourceRefByMember) Reset() {
 	*x = SourceRefByMember{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[19]
+	mi := &file_shale_set_svc_g_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3397,7 +3340,7 @@ func (x *SourceRefByMember) String() string {
 func (*SourceRefByMember) ProtoMessage() {}
 
 func (x *SourceRefByMember) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[19]
+	mi := &file_shale_set_svc_g_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3485,7 +3428,7 @@ type SourceAgreed struct {
 
 func (x *SourceAgreed) Reset() {
 	*x = SourceAgreed{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[20]
+	mi := &file_shale_set_svc_g_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3497,7 +3440,7 @@ func (x *SourceAgreed) String() string {
 func (*SourceAgreed) ProtoMessage() {}
 
 func (x *SourceAgreed) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[20]
+	mi := &file_shale_set_svc_g_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3600,7 +3543,7 @@ type Adjustment struct {
 
 func (x *Adjustment) Reset() {
 	*x = Adjustment{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[21]
+	mi := &file_shale_set_svc_g_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3612,7 +3555,7 @@ func (x *Adjustment) String() string {
 func (*Adjustment) ProtoMessage() {}
 
 func (x *Adjustment) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[21]
+	mi := &file_shale_set_svc_g_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3707,14 +3650,14 @@ type SetAllocateRequest struct {
 	state                     protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref            *SetRef                `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_HorizonSeconds int64                  `protobuf:"varint,2,opt,name=horizon_seconds,json=horizonSeconds"`
-	xxx_hidden_Now            *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=now"`
+	xxx_hidden_DateNow        *timestamppb.Timestamp `protobuf:"bytes,3,opt,name=date_now,json=dateNow"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *SetAllocateRequest) Reset() {
 	*x = SetAllocateRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[22]
+	mi := &file_shale_set_svc_g_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3726,7 +3669,7 @@ func (x *SetAllocateRequest) String() string {
 func (*SetAllocateRequest) ProtoMessage() {}
 
 func (x *SetAllocateRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[22]
+	mi := &file_shale_set_svc_g_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3751,9 +3694,9 @@ func (x *SetAllocateRequest) GetHorizonSeconds() int64 {
 	return 0
 }
 
-func (x *SetAllocateRequest) GetNow() *timestamppb.Timestamp {
+func (x *SetAllocateRequest) GetDateNow() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_Now
+		return x.xxx_hidden_DateNow
 	}
 	return nil
 }
@@ -3766,8 +3709,8 @@ func (x *SetAllocateRequest) SetHorizonSeconds(v int64) {
 	x.xxx_hidden_HorizonSeconds = v
 }
 
-func (x *SetAllocateRequest) SetNow(v *timestamppb.Timestamp) {
-	x.xxx_hidden_Now = v
+func (x *SetAllocateRequest) SetDateNow(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateNow = v
 }
 
 func (x *SetAllocateRequest) HasRef() bool {
@@ -3777,19 +3720,19 @@ func (x *SetAllocateRequest) HasRef() bool {
 	return x.xxx_hidden_Ref != nil
 }
 
-func (x *SetAllocateRequest) HasNow() bool {
+func (x *SetAllocateRequest) HasDateNow() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_Now != nil
+	return x.xxx_hidden_DateNow != nil
 }
 
 func (x *SetAllocateRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
 
-func (x *SetAllocateRequest) ClearNow() {
-	x.xxx_hidden_Now = nil
+func (x *SetAllocateRequest) ClearDateNow() {
+	x.xxx_hidden_DateNow = nil
 }
 
 type SetAllocateRequest_builder struct {
@@ -3801,7 +3744,7 @@ type SetAllocateRequest_builder struct {
 	HorizonSeconds int64
 	// The producer's idea of now, so a slot list lines up with its clock;
 	// absent means the CP's clock.
-	Now *timestamppb.Timestamp
+	DateNow *timestamppb.Timestamp
 }
 
 func (b0 SetAllocateRequest_builder) Build() *SetAllocateRequest {
@@ -3810,7 +3753,7 @@ func (b0 SetAllocateRequest_builder) Build() *SetAllocateRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_HorizonSeconds = b.HorizonSeconds
-	x.xxx_hidden_Now = b.Now
+	x.xxx_hidden_DateNow = b.DateNow
 	return m0
 }
 
@@ -3824,7 +3767,7 @@ type SetAllocateResponse struct {
 
 func (x *SetAllocateResponse) Reset() {
 	*x = SetAllocateResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[23]
+	mi := &file_shale_set_svc_g_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3836,7 +3779,7 @@ func (x *SetAllocateResponse) String() string {
 func (*SetAllocateResponse) ProtoMessage() {}
 
 func (x *SetAllocateResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[23]
+	mi := &file_shale_set_svc_g_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3896,7 +3839,7 @@ type SetLiveRequest struct {
 
 func (x *SetLiveRequest) Reset() {
 	*x = SetLiveRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[24]
+	mi := &file_shale_set_svc_g_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3908,7 +3851,7 @@ func (x *SetLiveRequest) String() string {
 func (*SetLiveRequest) ProtoMessage() {}
 
 func (x *SetLiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[24]
+	mi := &file_shale_set_svc_g_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3964,7 +3907,7 @@ type SetLiveResponse struct {
 
 func (x *SetLiveResponse) Reset() {
 	*x = SetLiveResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[25]
+	mi := &file_shale_set_svc_g_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3976,7 +3919,7 @@ func (x *SetLiveResponse) String() string {
 func (*SetLiveResponse) ProtoMessage() {}
 
 func (x *SetLiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[25]
+	mi := &file_shale_set_svc_g_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4023,7 +3966,7 @@ type LiveSource struct {
 	xxx_hidden_Endpoints    *[]*Endpoint           `protobuf:"bytes,4,rep,name=endpoints"`
 	xxx_hidden_WhepUrl      string                 `protobuf:"bytes,5,opt,name=whep_url,json=whepUrl"`
 	xxx_hidden_ViewToken    string                 `protobuf:"bytes,6,opt,name=view_token,json=viewToken"`
-	xxx_hidden_DateExpires  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expires,json=dateExpires"`
+	xxx_hidden_DateExpired  *timestamppb.Timestamp `protobuf:"bytes,7,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_RecentUrl    string                 `protobuf:"bytes,8,opt,name=recent_url,json=recentUrl"`
 	xxx_hidden_CaptureEpoch string                 `protobuf:"bytes,9,opt,name=capture_epoch,json=captureEpoch"`
 	unknownFields           protoimpl.UnknownFields
@@ -4032,7 +3975,7 @@ type LiveSource struct {
 
 func (x *LiveSource) Reset() {
 	*x = LiveSource{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[26]
+	mi := &file_shale_set_svc_g_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4044,7 +3987,7 @@ func (x *LiveSource) String() string {
 func (*LiveSource) ProtoMessage() {}
 
 func (x *LiveSource) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[26]
+	mi := &file_shale_set_svc_g_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4099,9 +4042,9 @@ func (x *LiveSource) GetViewToken() string {
 	return ""
 }
 
-func (x *LiveSource) GetDateExpires() *timestamppb.Timestamp {
+func (x *LiveSource) GetDateExpired() *timestamppb.Timestamp {
 	if x != nil {
-		return x.xxx_hidden_DateExpires
+		return x.xxx_hidden_DateExpired
 	}
 	return nil
 }
@@ -4150,8 +4093,8 @@ func (x *LiveSource) SetViewToken(v string) {
 	x.xxx_hidden_ViewToken = v
 }
 
-func (x *LiveSource) SetDateExpires(v *timestamppb.Timestamp) {
-	x.xxx_hidden_DateExpires = v
+func (x *LiveSource) SetDateExpired(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateExpired = v
 }
 
 func (x *LiveSource) SetRecentUrl(v string) {
@@ -4162,15 +4105,15 @@ func (x *LiveSource) SetCaptureEpoch(v string) {
 	x.xxx_hidden_CaptureEpoch = v
 }
 
-func (x *LiveSource) HasDateExpires() bool {
+func (x *LiveSource) HasDateExpired() bool {
 	if x == nil {
 		return false
 	}
-	return x.xxx_hidden_DateExpires != nil
+	return x.xxx_hidden_DateExpired != nil
 }
 
-func (x *LiveSource) ClearDateExpires() {
-	x.xxx_hidden_DateExpires = nil
+func (x *LiveSource) ClearDateExpired() {
+	x.xxx_hidden_DateExpired = nil
 }
 
 type LiveSource_builder struct {
@@ -4182,7 +4125,7 @@ type LiveSource_builder struct {
 	Endpoints   []*Endpoint
 	WhepUrl     string
 	ViewToken   string
-	DateExpires *timestamppb.Timestamp
+	DateExpired *timestamppb.Timestamp
 	// GET here with the view token for the recent window: the last minutes
 	// of the source as one TS, tables first, a keyframe first (§39.4).
 	RecentUrl    string
@@ -4199,9 +4142,510 @@ func (b0 LiveSource_builder) Build() *LiveSource {
 	x.xxx_hidden_Endpoints = &b.Endpoints
 	x.xxx_hidden_WhepUrl = b.WhepUrl
 	x.xxx_hidden_ViewToken = b.ViewToken
-	x.xxx_hidden_DateExpires = b.DateExpires
+	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_RecentUrl = b.RecentUrl
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
+	return m0
+}
+
+type SetPlaceRequest struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Set    *SetRef                `protobuf:"bytes,1,opt,name=set"`
+	xxx_hidden_Site   *SiteRef               `protobuf:"bytes,2,opt,name=site"`
+	xxx_hidden_DryRun bool                   `protobuf:"varint,3,opt,name=dry_run,json=dryRun"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *SetPlaceRequest) Reset() {
+	*x = SetPlaceRequest{}
+	mi := &file_shale_set_svc_g_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPlaceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPlaceRequest) ProtoMessage() {}
+
+func (x *SetPlaceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_set_svc_g_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SetPlaceRequest) GetSet() *SetRef {
+	if x != nil {
+		return x.xxx_hidden_Set
+	}
+	return nil
+}
+
+func (x *SetPlaceRequest) GetSite() *SiteRef {
+	if x != nil {
+		return x.xxx_hidden_Site
+	}
+	return nil
+}
+
+func (x *SetPlaceRequest) GetDryRun() bool {
+	if x != nil {
+		return x.xxx_hidden_DryRun
+	}
+	return false
+}
+
+func (x *SetPlaceRequest) SetSet(v *SetRef) {
+	x.xxx_hidden_Set = v
+}
+
+func (x *SetPlaceRequest) SetSite(v *SiteRef) {
+	x.xxx_hidden_Site = v
+}
+
+func (x *SetPlaceRequest) SetDryRun(v bool) {
+	x.xxx_hidden_DryRun = v
+}
+
+func (x *SetPlaceRequest) HasSet() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Set != nil
+}
+
+func (x *SetPlaceRequest) HasSite() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Site != nil
+}
+
+func (x *SetPlaceRequest) ClearSet() {
+	x.xxx_hidden_Set = nil
+}
+
+func (x *SetPlaceRequest) ClearSite() {
+	x.xxx_hidden_Site = nil
+}
+
+type SetPlaceRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Set *SetRef
+	// Where the set goes. Required: out of a site into none is not offered.
+	Site *SiteRef
+	// Count what would move and write nothing.
+	DryRun bool
+}
+
+func (b0 SetPlaceRequest_builder) Build() *SetPlaceRequest {
+	m0 := &SetPlaceRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Set = b.Set
+	x.xxx_hidden_Site = b.Site
+	x.xxx_hidden_DryRun = b.DryRun
+	return m0
+}
+
+type SetPlaceResponse struct {
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Set        *Set                   `protobuf:"bytes,1,opt,name=set"`
+	xxx_hidden_FromSiteId []byte                 `protobuf:"bytes,2,opt,name=from_site_id,json=fromSiteId"`
+	xxx_hidden_Moved      *SetPlaced             `protobuf:"bytes,3,opt,name=moved"`
+	xxx_hidden_DryRun     bool                   `protobuf:"varint,4,opt,name=dry_run,json=dryRun"`
+	xxx_hidden_Refused    []string               `protobuf:"bytes,5,rep,name=refused"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *SetPlaceResponse) Reset() {
+	*x = SetPlaceResponse{}
+	mi := &file_shale_set_svc_g_proto_msgTypes[27]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPlaceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPlaceResponse) ProtoMessage() {}
+
+func (x *SetPlaceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_set_svc_g_proto_msgTypes[27]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SetPlaceResponse) GetSet() *Set {
+	if x != nil {
+		return x.xxx_hidden_Set
+	}
+	return nil
+}
+
+func (x *SetPlaceResponse) GetFromSiteId() []byte {
+	if x != nil {
+		return x.xxx_hidden_FromSiteId
+	}
+	return nil
+}
+
+func (x *SetPlaceResponse) GetMoved() *SetPlaced {
+	if x != nil {
+		return x.xxx_hidden_Moved
+	}
+	return nil
+}
+
+func (x *SetPlaceResponse) GetDryRun() bool {
+	if x != nil {
+		return x.xxx_hidden_DryRun
+	}
+	return false
+}
+
+func (x *SetPlaceResponse) GetRefused() []string {
+	if x != nil {
+		return x.xxx_hidden_Refused
+	}
+	return nil
+}
+
+func (x *SetPlaceResponse) SetSet(v *Set) {
+	x.xxx_hidden_Set = v
+}
+
+func (x *SetPlaceResponse) SetFromSiteId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_FromSiteId = v
+}
+
+func (x *SetPlaceResponse) SetMoved(v *SetPlaced) {
+	x.xxx_hidden_Moved = v
+}
+
+func (x *SetPlaceResponse) SetDryRun(v bool) {
+	x.xxx_hidden_DryRun = v
+}
+
+func (x *SetPlaceResponse) SetRefused(v []string) {
+	x.xxx_hidden_Refused = v
+}
+
+func (x *SetPlaceResponse) HasSet() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Set != nil
+}
+
+func (x *SetPlaceResponse) HasMoved() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Moved != nil
+}
+
+func (x *SetPlaceResponse) ClearSet() {
+	x.xxx_hidden_Set = nil
+}
+
+func (x *SetPlaceResponse) ClearMoved() {
+	x.xxx_hidden_Moved = nil
+}
+
+type SetPlaceResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The set as it is now: in the site, or, for a dry run or a set already
+	// there, as it was.
+	Set *Set
+	// The site it was in; empty for none.
+	FromSiteId []byte
+	// The rows rewritten, or for a dry run the rows that would be; all zero
+	// for a set already in the site.
+	Moved  *SetPlaced
+	DryRun bool
+	// For a dry run, why the placing would be refused, each in a sentence
+	// that names what is shared and what an operator would do; empty when it
+	// would not be. A placing that is refused writes nothing and answers
+	// FAILED_PRECONDITION with the same sentences.
+	Refused []string
+}
+
+func (b0 SetPlaceResponse_builder) Build() *SetPlaceResponse {
+	m0 := &SetPlaceResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Set = b.Set
+	x.xxx_hidden_FromSiteId = b.FromSiteId
+	x.xxx_hidden_Moved = b.Moved
+	x.xxx_hidden_DryRun = b.DryRun
+	x.xxx_hidden_Refused = b.Refused
+	return m0
+}
+
+// SetPlaced is how many rows of each kind carry the set's site because of
+// the set, which a placing rewrites (§7).
+type SetPlaced struct {
+	state                               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Sources                  int64                  `protobuf:"varint,1,opt,name=sources"`
+	xxx_hidden_Laminae                  int64                  `protobuf:"varint,2,opt,name=laminae"`
+	xxx_hidden_Attempts                 int64                  `protobuf:"varint,3,opt,name=attempts"`
+	xxx_hidden_Producers                int64                  `protobuf:"varint,4,opt,name=producers"`
+	xxx_hidden_CameraAssignments        int64                  `protobuf:"varint,5,opt,name=camera_assignments,json=cameraAssignments"`
+	xxx_hidden_CameraBindings           int64                  `protobuf:"varint,6,opt,name=camera_bindings,json=cameraBindings"`
+	xxx_hidden_CameraJobs               int64                  `protobuf:"varint,7,opt,name=camera_jobs,json=cameraJobs"`
+	xxx_hidden_CameraNetworks           int64                  `protobuf:"varint,8,opt,name=camera_networks,json=cameraNetworks"`
+	xxx_hidden_CameraDevices            int64                  `protobuf:"varint,9,opt,name=camera_devices,json=cameraDevices"`
+	xxx_hidden_CameraCredentials        int64                  `protobuf:"varint,10,opt,name=camera_credentials,json=cameraCredentials"`
+	xxx_hidden_CameraCredentialVersions int64                  `protobuf:"varint,11,opt,name=camera_credential_versions,json=cameraCredentialVersions"`
+	xxx_hidden_CameraPolicies           int64                  `protobuf:"varint,12,opt,name=camera_policies,json=cameraPolicies"`
+	xxx_hidden_CameraPresets            int64                  `protobuf:"varint,13,opt,name=camera_presets,json=cameraPresets"`
+	xxx_hidden_CameraWorkers            int64                  `protobuf:"varint,14,opt,name=camera_workers,json=cameraWorkers"`
+	unknownFields                       protoimpl.UnknownFields
+	sizeCache                           protoimpl.SizeCache
+}
+
+func (x *SetPlaced) Reset() {
+	*x = SetPlaced{}
+	mi := &file_shale_set_svc_g_proto_msgTypes[28]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *SetPlaced) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*SetPlaced) ProtoMessage() {}
+
+func (x *SetPlaced) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_set_svc_g_proto_msgTypes[28]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *SetPlaced) GetSources() int64 {
+	if x != nil {
+		return x.xxx_hidden_Sources
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetLaminae() int64 {
+	if x != nil {
+		return x.xxx_hidden_Laminae
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetAttempts() int64 {
+	if x != nil {
+		return x.xxx_hidden_Attempts
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetProducers() int64 {
+	if x != nil {
+		return x.xxx_hidden_Producers
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraAssignments() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraAssignments
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraBindings() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraBindings
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraJobs() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraJobs
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraNetworks() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraNetworks
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraDevices() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraDevices
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraCredentials() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraCredentials
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraCredentialVersions() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraCredentialVersions
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraPolicies() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraPolicies
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraPresets() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraPresets
+	}
+	return 0
+}
+
+func (x *SetPlaced) GetCameraWorkers() int64 {
+	if x != nil {
+		return x.xxx_hidden_CameraWorkers
+	}
+	return 0
+}
+
+func (x *SetPlaced) SetSources(v int64) {
+	x.xxx_hidden_Sources = v
+}
+
+func (x *SetPlaced) SetLaminae(v int64) {
+	x.xxx_hidden_Laminae = v
+}
+
+func (x *SetPlaced) SetAttempts(v int64) {
+	x.xxx_hidden_Attempts = v
+}
+
+func (x *SetPlaced) SetProducers(v int64) {
+	x.xxx_hidden_Producers = v
+}
+
+func (x *SetPlaced) SetCameraAssignments(v int64) {
+	x.xxx_hidden_CameraAssignments = v
+}
+
+func (x *SetPlaced) SetCameraBindings(v int64) {
+	x.xxx_hidden_CameraBindings = v
+}
+
+func (x *SetPlaced) SetCameraJobs(v int64) {
+	x.xxx_hidden_CameraJobs = v
+}
+
+func (x *SetPlaced) SetCameraNetworks(v int64) {
+	x.xxx_hidden_CameraNetworks = v
+}
+
+func (x *SetPlaced) SetCameraDevices(v int64) {
+	x.xxx_hidden_CameraDevices = v
+}
+
+func (x *SetPlaced) SetCameraCredentials(v int64) {
+	x.xxx_hidden_CameraCredentials = v
+}
+
+func (x *SetPlaced) SetCameraCredentialVersions(v int64) {
+	x.xxx_hidden_CameraCredentialVersions = v
+}
+
+func (x *SetPlaced) SetCameraPolicies(v int64) {
+	x.xxx_hidden_CameraPolicies = v
+}
+
+func (x *SetPlaced) SetCameraPresets(v int64) {
+	x.xxx_hidden_CameraPresets = v
+}
+
+func (x *SetPlaced) SetCameraWorkers(v int64) {
+	x.xxx_hidden_CameraWorkers = v
+}
+
+type SetPlaced_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Sources   int64
+	Laminae   int64
+	Attempts  int64
+	Producers int64
+	// For a set whose cameras Shale manages, its camera rows: its
+	// assignments, their bindings and jobs; the network they are on, its
+	// devices, the devices' credentials and their versions, the network's
+	// policies, the presets only they use; and the camera worker.
+	CameraAssignments        int64
+	CameraBindings           int64
+	CameraJobs               int64
+	CameraNetworks           int64
+	CameraDevices            int64
+	CameraCredentials        int64
+	CameraCredentialVersions int64
+	CameraPolicies           int64
+	CameraPresets            int64
+	CameraWorkers            int64
+}
+
+func (b0 SetPlaced_builder) Build() *SetPlaced {
+	m0 := &SetPlaced{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Sources = b.Sources
+	x.xxx_hidden_Laminae = b.Laminae
+	x.xxx_hidden_Attempts = b.Attempts
+	x.xxx_hidden_Producers = b.Producers
+	x.xxx_hidden_CameraAssignments = b.CameraAssignments
+	x.xxx_hidden_CameraBindings = b.CameraBindings
+	x.xxx_hidden_CameraJobs = b.CameraJobs
+	x.xxx_hidden_CameraNetworks = b.CameraNetworks
+	x.xxx_hidden_CameraDevices = b.CameraDevices
+	x.xxx_hidden_CameraCredentials = b.CameraCredentials
+	x.xxx_hidden_CameraCredentialVersions = b.CameraCredentialVersions
+	x.xxx_hidden_CameraPolicies = b.CameraPolicies
+	x.xxx_hidden_CameraPresets = b.CameraPresets
+	x.xxx_hidden_CameraWorkers = b.CameraWorkers
 	return m0
 }
 
@@ -4231,7 +4675,7 @@ type SourceAddRequest struct {
 
 func (x *SourceAddRequest) Reset() {
 	*x = SourceAddRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[27]
+	mi := &file_shale_set_svc_g_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4243,7 +4687,7 @@ func (x *SourceAddRequest) String() string {
 func (*SourceAddRequest) ProtoMessage() {}
 
 func (x *SourceAddRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[27]
+	mi := &file_shale_set_svc_g_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4596,7 +5040,7 @@ type SourceGetRequest struct {
 
 func (x *SourceGetRequest) Reset() {
 	*x = SourceGetRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[28]
+	mi := &file_shale_set_svc_g_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4608,7 +5052,7 @@ func (x *SourceGetRequest) String() string {
 func (*SourceGetRequest) ProtoMessage() {}
 
 func (x *SourceGetRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[28]
+	mi := &file_shale_set_svc_g_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4707,7 +5151,7 @@ type SourceSelect struct {
 
 func (x *SourceSelect) Reset() {
 	*x = SourceSelect{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[29]
+	mi := &file_shale_set_svc_g_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4719,7 +5163,7 @@ func (x *SourceSelect) String() string {
 func (*SourceSelect) ProtoMessage() {}
 
 func (x *SourceSelect) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[29]
+	mi := &file_shale_set_svc_g_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5275,7 +5719,7 @@ type SourcePatchRequest struct {
 
 func (x *SourcePatchRequest) Reset() {
 	*x = SourcePatchRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[30]
+	mi := &file_shale_set_svc_g_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5287,7 +5731,7 @@ func (x *SourcePatchRequest) String() string {
 func (*SourcePatchRequest) ProtoMessage() {}
 
 func (x *SourcePatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[30]
+	mi := &file_shale_set_svc_g_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5772,99 +6216,6 @@ func (b0 SourcePatchRequest_builder) Build() *SourcePatchRequest {
 	return m0
 }
 
-type SourceApplyRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *SourceRef             `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Patch *patchpb.Patch         `protobuf:"bytes,2,opt,name=patch"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
-}
-
-func (x *SourceApplyRequest) Reset() {
-	*x = SourceApplyRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[31]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *SourceApplyRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*SourceApplyRequest) ProtoMessage() {}
-
-func (x *SourceApplyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[31]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *SourceApplyRequest) GetRef() *SourceRef {
-	if x != nil {
-		return x.xxx_hidden_Ref
-	}
-	return nil
-}
-
-func (x *SourceApplyRequest) GetPatch() *patchpb.Patch {
-	if x != nil {
-		return x.xxx_hidden_Patch
-	}
-	return nil
-}
-
-func (x *SourceApplyRequest) SetRef(v *SourceRef) {
-	x.xxx_hidden_Ref = v
-}
-
-func (x *SourceApplyRequest) SetPatch(v *patchpb.Patch) {
-	x.xxx_hidden_Patch = v
-}
-
-func (x *SourceApplyRequest) HasRef() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Ref != nil
-}
-
-func (x *SourceApplyRequest) HasPatch() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Patch != nil
-}
-
-func (x *SourceApplyRequest) ClearRef() {
-	x.xxx_hidden_Ref = nil
-}
-
-func (x *SourceApplyRequest) ClearPatch() {
-	x.xxx_hidden_Patch = nil
-}
-
-type SourceApplyRequest_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Ref   *SourceRef
-	Patch *patchpb.Patch
-}
-
-func (b0 SourceApplyRequest_builder) Build() *SourceApplyRequest {
-	m0 := &SourceApplyRequest{}
-	b, x := &b0, m0
-	_, _ = b, x
-	x.xxx_hidden_Ref = b.Ref
-	x.xxx_hidden_Patch = b.Patch
-	return m0
-}
-
 type SourceEraseResponse struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Erased      bool                   `protobuf:"varint,1,opt,name=erased"`
@@ -5876,7 +6227,7 @@ type SourceEraseResponse struct {
 
 func (x *SourceEraseResponse) Reset() {
 	*x = SourceEraseResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[32]
+	mi := &file_shale_set_svc_g_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5888,7 +6239,7 @@ func (x *SourceEraseResponse) String() string {
 func (*SourceEraseResponse) ProtoMessage() {}
 
 func (x *SourceEraseResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[32]
+	mi := &file_shale_set_svc_g_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5951,13 +6302,14 @@ type SourceListRequest struct {
 	xxx_hidden_Size    int32                  `protobuf:"varint,2,opt,name=size"`
 	xxx_hidden_After   string                 `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_Reverse bool                   `protobuf:"varint,4,opt,name=reverse"`
+	xxx_hidden_Select  *SourceSelect          `protobuf:"bytes,6,opt,name=select"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
 
 func (x *SourceListRequest) Reset() {
 	*x = SourceListRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[33]
+	mi := &file_shale_set_svc_g_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5969,7 +6321,7 @@ func (x *SourceListRequest) String() string {
 func (*SourceListRequest) ProtoMessage() {}
 
 func (x *SourceListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[33]
+	mi := &file_shale_set_svc_g_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6010,6 +6362,13 @@ func (x *SourceListRequest) GetReverse() bool {
 	return false
 }
 
+func (x *SourceListRequest) GetSelect() *SourceSelect {
+	if x != nil {
+		return x.xxx_hidden_Select
+	}
+	return nil
+}
+
 func (x *SourceListRequest) SetFilters(v []*SourceFilter) {
 	x.xxx_hidden_Filters = &v
 }
@@ -6024,6 +6383,21 @@ func (x *SourceListRequest) SetAfter(v string) {
 
 func (x *SourceListRequest) SetReverse(v bool) {
 	x.xxx_hidden_Reverse = v
+}
+
+func (x *SourceListRequest) SetSelect(v *SourceSelect) {
+	x.xxx_hidden_Select = v
+}
+
+func (x *SourceListRequest) HasSelect() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Select != nil
+}
+
+func (x *SourceListRequest) ClearSelect() {
+	x.xxx_hidden_Select = nil
 }
 
 type SourceListRequest_builder struct {
@@ -6046,6 +6420,15 @@ type SourceListRequest_builder struct {
 	// from the other end. A cursor is of the way it was read, so the next page
 	// carries on that way, and one of the other way is refused.
 	Reverse bool
+	// Which fields of each row to answer with, and which edges filled and how
+	// deep, as a Get's select says it. Unset is what a list answers without
+	// one. Each row is read as a Get of it with this select would read it, each
+	// edge through what the caller may see of its entity; a list costs one
+	// read for the rows and one for each edge selected, at any depth, however
+	// many rows the page holds.
+	//
+	// Field 6 in every entity: 5 is the order's, declared or not.
+	Select *SourceSelect
 }
 
 func (b0 SourceListRequest_builder) Build() *SourceListRequest {
@@ -6056,6 +6439,7 @@ func (b0 SourceListRequest_builder) Build() *SourceListRequest {
 	x.xxx_hidden_Size = b.Size
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_Reverse = b.Reverse
+	x.xxx_hidden_Select = b.Select
 	return m0
 }
 
@@ -6069,7 +6453,7 @@ type SourceListResponse struct {
 
 func (x *SourceListResponse) Reset() {
 	*x = SourceListResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[34]
+	mi := &file_shale_set_svc_g_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6081,7 +6465,7 @@ func (x *SourceListResponse) String() string {
 func (*SourceListResponse) ProtoMessage() {}
 
 func (x *SourceListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[34]
+	mi := &file_shale_set_svc_g_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6152,7 +6536,7 @@ type SourceFilter struct {
 
 func (x *SourceFilter) Reset() {
 	*x = SourceFilter{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[35]
+	mi := &file_shale_set_svc_g_proto_msgTypes[36]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6164,7 +6548,7 @@ func (x *SourceFilter) String() string {
 func (*SourceFilter) ProtoMessage() {}
 
 func (x *SourceFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[35]
+	mi := &file_shale_set_svc_g_proto_msgTypes[36]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6306,7 +6690,7 @@ type SourceWatchRequest struct {
 
 func (x *SourceWatchRequest) Reset() {
 	*x = SourceWatchRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[36]
+	mi := &file_shale_set_svc_g_proto_msgTypes[37]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6318,7 +6702,7 @@ func (x *SourceWatchRequest) String() string {
 func (*SourceWatchRequest) ProtoMessage() {}
 
 func (x *SourceWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[36]
+	mi := &file_shale_set_svc_g_proto_msgTypes[37]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6356,13 +6740,15 @@ func (x *SourceWatchRequest) SetSkipSnapshot(v bool) {
 type SourceWatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// Which rows to watch, in the same words List takes them: what is watched is
-	// what that list would answer with, now and afterwards.
+	// Which rows to watch, each named by its filter's ref. A filter that names
+	// no row is refused, though List takes it: what a stream is about is the
+	// rows its filters name, resolved once when it opens, and not what a List
+	// of the same filters would answer later. The first message is that List's
+	// answer now.
 	//
-	// Required, and bounded the way a List is -- for a heavier reason. A list
-	// runs its filters once; a watch runs them again for every write that touches
-	// the entity, for as long as the stream is open. A watch with no filters is
-	// the whole table, forever, which is the one shape that has no cap at all.
+	// Required, and bounded as a List's filters are. A watch with no filters
+	// would be the whole table, forever, which is the one shape that has no cap
+	// at all.
 	Filters []*SourceFilter
 	// Skip what is there now and send only what changes from here.
 	//
@@ -6390,7 +6776,7 @@ type SourceWatchResponse struct {
 
 func (x *SourceWatchResponse) Reset() {
 	*x = SourceWatchResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[37]
+	mi := &file_shale_set_svc_g_proto_msgTypes[38]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6402,7 +6788,7 @@ func (x *SourceWatchResponse) String() string {
 func (*SourceWatchResponse) ProtoMessage() {}
 
 func (x *SourceWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[37]
+	mi := &file_shale_set_svc_g_proto_msgTypes[38]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6454,7 +6840,7 @@ type SourceWatchItem struct {
 
 func (x *SourceWatchItem) Reset() {
 	*x = SourceWatchItem{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[38]
+	mi := &file_shale_set_svc_g_proto_msgTypes[39]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6466,7 +6852,7 @@ func (x *SourceWatchItem) String() string {
 func (*SourceWatchItem) ProtoMessage() {}
 
 func (x *SourceWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[38]
+	mi := &file_shale_set_svc_g_proto_msgTypes[39]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6543,7 +6929,7 @@ type SourceWatchItem_builder struct {
 	// Which row. Always said, since one that is gone still has to be named.
 	Id []byte
 	// The row as it is now, and **absent when it is no longer one this caller may
-	// see**: erased, or moved out of the filters this stream named.
+	// see** as a write to it left it: erased, or out of this caller's sight.
 	//
 	// Absence is the whole of how a removal is said. There is no flag for it, and
 	// there is deliberately no way to tell those two apart -- a stream that
@@ -6551,7 +6937,8 @@ type SourceWatchItem_builder struct {
 	// about rows that stopped being theirs, which is the thing the wall is for.
 	//
 	// It is only ever said about a row this stream has already carried. One that
-	// never matched is not news.
+	// never matched is not news. And only of a row a write touched: a row that
+	// left this caller's sight because what they may see changed is not said.
 	Value *Source
 	// The RPC that changed it, by the name gRPC knows it by. It is what the
 	// caller of *that* RPC asked for and not the write it became, so an RPC
@@ -6584,7 +6971,7 @@ type SourceLiveRequest struct {
 
 func (x *SourceLiveRequest) Reset() {
 	*x = SourceLiveRequest{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[39]
+	mi := &file_shale_set_svc_g_proto_msgTypes[40]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6596,7 +6983,7 @@ func (x *SourceLiveRequest) String() string {
 func (*SourceLiveRequest) ProtoMessage() {}
 
 func (x *SourceLiveRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[39]
+	mi := &file_shale_set_svc_g_proto_msgTypes[40]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6652,7 +7039,7 @@ type SourceLiveResponse struct {
 
 func (x *SourceLiveResponse) Reset() {
 	*x = SourceLiveResponse{}
-	mi := &file_shale_set_svc_g_proto_msgTypes[40]
+	mi := &file_shale_set_svc_g_proto_msgTypes[41]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6664,7 +7051,7 @@ func (x *SourceLiveResponse) String() string {
 func (*SourceLiveResponse) ProtoMessage() {}
 
 func (x *SourceLiveResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_set_svc_g_proto_msgTypes[40]
+	mi := &file_shale_set_svc_g_proto_msgTypes[41]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6715,9 +7102,9 @@ var File_shale_set_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x15shale/set_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\x11patch/patch.proto\x1a\x12shale/camera.proto\x1a\x12shale/common.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x16shale/site_svc.g.proto\"\xae\x05\n" +
-	"\rSetAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12(\n" +
+	"\x15shale/set_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x12shale/camera.proto\x1a\x12shale/common.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x0fshale/set.proto\x1a\x16shale/site_svc.g.proto\"\xb6\x05\n" +
+	"\rSetAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
@@ -6739,9 +7126,9 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"Z\n" +
 	"\rSetGetRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.shale.SetRefR\x03ref\x12(\n" +
-	"\x06select\x18\x02 \x01(\v2\x10.shale.SetSelectR\x06select\"L\n" +
-	"\x06SetRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12)\n" +
+	"\x06select\x18\x02 \x01(\v2\x10.shale.SetSelectR\x06select\"T\n" +
+	"\x06SetRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12)\n" +
 	"\x04slug\x18\x04 \x01(\v2\x13.shale.SetRefBySlugH\x00R\x04slugB\x05\n" +
 	"\x03key\"N\n" +
 	"\fSetRefBySlug\x12\x14\n" +
@@ -6790,17 +7177,15 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x0fprofile_version\x18\" \x01(\x03R\x0eprofileVersion\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"V\n" +
-	"\x0fSetApplyRequest\x12\x1f\n" +
-	"\x03ref\x18\x01 \x01(\v2\r.shale.SetRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"*\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"*\n" +
 	"\x10SetEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x95\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xbf\x01\n" +
 	"\x0eSetListRequest\x12*\n" +
 	"\afilters\x18\x01 \x03(\v2\x10.shale.SetFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"N\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12(\n" +
+	"\x06select\x18\x06 \x01(\v2\x10.shale.SetSelectR\x06select\"N\n" +
 	"\x0fSetListResponse\x12 \n" +
 	"\x05items\x18\x01 \x03(\v2\n" +
 	".shale.SetR\x05items\x12\x19\n" +
@@ -6841,9 +7226,9 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x06source\x18\x01 \x01(\v2\x10.shale.SourceRefR\x06source\x12/\n" +
 	"\aprofile\x18\x02 \x01(\v2\x15.shale.SegmentProfileR\aprofile\x12(\n" +
 	"\fcontent_type\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\vcontentType\x12(\n" +
-	"\flive_capable\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\vliveCapable\"\x86\x01\n" +
-	"\tSourceRef\x12\x10\n" +
-	"\x02id\x18\x01 \x01(\fH\x00R\x02id\x12,\n" +
+	"\flive_capable\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\vliveCapable\"\x8e\x01\n" +
+	"\tSourceRef\x12\x18\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12,\n" +
 	"\x04slug\x18\x04 \x01(\v2\x16.shale.SourceRefBySlugH\x00R\x04slug\x122\n" +
 	"\x06member\x18\b \x01(\v2\x18.shale.SourceRefByMemberH\x00R\x06memberB\x05\n" +
 	"\x03key\"Q\n" +
@@ -6865,11 +7250,11 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x05field\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05field\x12!\n" +
 	"\bproposed\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\bproposed\x12\x1d\n" +
 	"\x06agreed\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06agreed\x12\x1d\n" +
-	"\x06reason\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06reason\"\x93\x01\n" +
+	"\x06reason\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06reason\"\x9c\x01\n" +
 	"\x12SetAllocateRequest\x12\x1f\n" +
 	"\x03ref\x18\x01 \x01(\v2\r.shale.SetRefR\x03ref\x12.\n" +
-	"\x0fhorizon_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ehorizonSeconds\x12,\n" +
-	"\x03now\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\x03now\"z\n" +
+	"\x0fhorizon_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ehorizonSeconds\x125\n" +
+	"\bdate_now\x18\x03 \x01(\v2\x1a.google.protobuf.TimestampR\adateNow\"z\n" +
 	"\x13SetAllocateResponse\x12.\n" +
 	"\x0fprofile_version\x18\x01 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0eprofileVersion\x123\n" +
 	"\vallocations\x18\x02 \x03(\v2\x11.shale.AllocationR\vallocations\"1\n" +
@@ -6886,12 +7271,41 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\bwhep_url\x18\x05 \x01(\tB\x05\xaa\x01\x02\b\x02R\awhepUrl\x12$\n" +
 	"\n" +
 	"view_token\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\tviewToken\x12=\n" +
-	"\fdate_expires\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpires\x12$\n" +
+	"\fdate_expired\x18\a \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\x12$\n" +
 	"\n" +
 	"recent_url\x18\b \x01(\tB\x05\xaa\x01\x02\b\x02R\trecentUrl\x12*\n" +
-	"\rcapture_epoch\x18\t \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\"\xb9\x05\n" +
-	"\x10SourceAddRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\fR\x02id\x12(\n" +
+	"\rcapture_epoch\x18\t \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\"v\n" +
+	"\x0fSetPlaceRequest\x12\x1f\n" +
+	"\x03set\x18\x01 \x01(\v2\r.shale.SetRefR\x03set\x12\"\n" +
+	"\x04site\x18\x02 \x01(\v2\x0e.shale.SiteRefR\x04site\x12\x1e\n" +
+	"\adry_run\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\x06dryRun\"\xbb\x01\n" +
+	"\x10SetPlaceResponse\x12\x1c\n" +
+	"\x03set\x18\x01 \x01(\v2\n" +
+	".shale.SetR\x03set\x12'\n" +
+	"\ffrom_site_id\x18\x02 \x01(\fB\x05\xaa\x01\x02\b\x02R\n" +
+	"fromSiteId\x12&\n" +
+	"\x05moved\x18\x03 \x01(\v2\x10.shale.SetPlacedR\x05moved\x12\x1e\n" +
+	"\adry_run\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\x06dryRun\x12\x18\n" +
+	"\arefused\x18\x05 \x03(\tR\arefused\"\x88\x05\n" +
+	"\tSetPlaced\x12\x1f\n" +
+	"\asources\x18\x01 \x01(\x03B\x05\xaa\x01\x02\b\x02R\asources\x12\x1f\n" +
+	"\alaminae\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\alaminae\x12!\n" +
+	"\battempts\x18\x03 \x01(\x03B\x05\xaa\x01\x02\b\x02R\battempts\x12#\n" +
+	"\tproducers\x18\x04 \x01(\x03B\x05\xaa\x01\x02\b\x02R\tproducers\x124\n" +
+	"\x12camera_assignments\x18\x05 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x11cameraAssignments\x12.\n" +
+	"\x0fcamera_bindings\x18\x06 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ecameraBindings\x12&\n" +
+	"\vcamera_jobs\x18\a \x01(\x03B\x05\xaa\x01\x02\b\x02R\n" +
+	"cameraJobs\x12.\n" +
+	"\x0fcamera_networks\x18\b \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ecameraNetworks\x12,\n" +
+	"\x0ecamera_devices\x18\t \x01(\x03B\x05\xaa\x01\x02\b\x02R\rcameraDevices\x124\n" +
+	"\x12camera_credentials\x18\n" +
+	" \x01(\x03B\x05\xaa\x01\x02\b\x02R\x11cameraCredentials\x12C\n" +
+	"\x1acamera_credential_versions\x18\v \x01(\x03B\x05\xaa\x01\x02\b\x02R\x18cameraCredentialVersions\x12.\n" +
+	"\x0fcamera_policies\x18\f \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0ecameraPolicies\x12,\n" +
+	"\x0ecamera_presets\x18\r \x01(\x03B\x05\xaa\x01\x02\b\x02R\rcameraPresets\x12,\n" +
+	"\x0ecamera_workers\x18\x0e \x01(\x03B\x05\xaa\x01\x02\b\x02R\rcameraWorkers\"\xc1\x05\n" +
+	"\x10SourceAddRequest\x12\x16\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
@@ -6961,17 +7375,15 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\flive_capable\x18$ \x01(\bR\vliveCapable\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"\\\n" +
-	"\x12SourceApplyRequest\x12\"\n" +
-	"\x03ref\x18\x01 \x01(\v2\x10.shale.SourceRefR\x03ref\x12\"\n" +
-	"\x05patch\x18\x02 \x01(\v2\f.patch.PatchR\x05patch\"-\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"-\n" +
 	"\x13SourceEraseResponse\x12\x16\n" +
-	"\x06erased\x18\x01 \x01(\bR\x06erased\"\x9b\x01\n" +
+	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc8\x01\n" +
 	"\x11SourceListRequest\x12-\n" +
 	"\afilters\x18\x01 \x03(\v2\x13.shale.SourceFilterR\afilters\x12\x19\n" +
 	"\x04size\x18\x02 \x01(\x05B\x05\xaa\x01\x02\b\x02R\x04size\x12\x1b\n" +
 	"\x05after\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05after\x12\x1f\n" +
-	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\"T\n" +
+	"\areverse\x18\x04 \x01(\bB\x05\xaa\x01\x02\b\x02R\areverse\x12+\n" +
+	"\x06select\x18\x06 \x01(\v2\x13.shale.SourceSelectR\x06select\"T\n" +
 	"\x12SourceListResponse\x12#\n" +
 	"\x05items\x18\x01 \x03(\v2\r.shale.SourceR\x05items\x12\x19\n" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\x95\x02\n" +
@@ -6996,7 +7408,7 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x11SourceLiveRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.SourceRefR\x03ref\"?\n" +
 	"\x12SourceLiveResponse\x12)\n" +
-	"\x06source\x18\x01 \x01(\v2\x11.shale.LiveSourceR\x06source2\x9c\x04\n" +
+	"\x06source\x18\x01 \x01(\v2\x11.shale.LiveSourceR\x06source2\xa9\x04\n" +
 	"\n" +
 	"SetService\x12'\n" +
 	"\x03Add\x12\x14.shale.SetAddRequest\x1a\n" +
@@ -7004,26 +7416,24 @@ const file_shale_set_svc_g_proto_rawDesc = "" +
 	"\x03Get\x12\x14.shale.SetGetRequest\x1a\n" +
 	".shale.Set\x12+\n" +
 	"\x05Patch\x12\x16.shale.SetPatchRequest\x1a\n" +
-	".shale.Set\x12+\n" +
-	"\x05Apply\x12\x16.shale.SetApplyRequest\x1a\n" +
 	".shale.Set\x12/\n" +
 	"\x05Erase\x12\r.shale.SetRef\x1a\x17.shale.SetEraseResponse\x125\n" +
 	"\x04List\x12\x15.shale.SetListRequest\x1a\x16.shale.SetListResponse\x12:\n" +
 	"\x05Watch\x12\x16.shale.SetWatchRequest\x1a\x17.shale.SetWatchResponse0\x01\x12D\n" +
 	"\tNegotiate\x12\x1a.shale.SetNegotiateRequest\x1a\x1b.shale.SetNegotiateResponse\x12A\n" +
 	"\bAllocate\x12\x19.shale.SetAllocateRequest\x1a\x1a.shale.SetAllocateResponse\x125\n" +
-	"\x04Live\x12\x15.shale.SetLiveRequest\x1a\x16.shale.SetLiveResponse2\xc6\x03\n" +
+	"\x04Live\x12\x15.shale.SetLiveRequest\x1a\x16.shale.SetLiveResponse\x128\n" +
+	"\x05Place\x12\x16.shale.SetPlaceRequest\x1a\x17.shale.SetPlaceResponse2\x93\x03\n" +
 	"\rSourceService\x12-\n" +
 	"\x03Add\x12\x17.shale.SourceAddRequest\x1a\r.shale.Source\x12-\n" +
 	"\x03Get\x12\x17.shale.SourceGetRequest\x1a\r.shale.Source\x121\n" +
-	"\x05Patch\x12\x19.shale.SourcePatchRequest\x1a\r.shale.Source\x121\n" +
-	"\x05Apply\x12\x19.shale.SourceApplyRequest\x1a\r.shale.Source\x125\n" +
+	"\x05Patch\x12\x19.shale.SourcePatchRequest\x1a\r.shale.Source\x125\n" +
 	"\x05Erase\x12\x10.shale.SourceRef\x1a\x1a.shale.SourceEraseResponse\x12;\n" +
 	"\x04List\x12\x18.shale.SourceListRequest\x1a\x19.shale.SourceListResponse\x12@\n" +
 	"\x05Watch\x12\x19.shale.SourceWatchRequest\x1a\x1a.shale.SourceWatchResponse0\x01\x12;\n" +
 	"\x04Live\x12\x18.shale.SourceLiveRequest\x1a\x19.shale.SourceLiveResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
-var file_shale_set_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 47)
+var file_shale_set_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 48)
 var file_shale_set_svc_g_proto_goTypes = []any{
 	(*SetAddRequest)(nil),         // 0: shale.SetAddRequest
 	(*SetGetRequest)(nil),         // 1: shale.SetGetRequest
@@ -7031,56 +7441,56 @@ var file_shale_set_svc_g_proto_goTypes = []any{
 	(*SetRefBySlug)(nil),          // 3: shale.SetRefBySlug
 	(*SetSelect)(nil),             // 4: shale.SetSelect
 	(*SetPatchRequest)(nil),       // 5: shale.SetPatchRequest
-	(*SetApplyRequest)(nil),       // 6: shale.SetApplyRequest
-	(*SetEraseResponse)(nil),      // 7: shale.SetEraseResponse
-	(*SetListRequest)(nil),        // 8: shale.SetListRequest
-	(*SetListResponse)(nil),       // 9: shale.SetListResponse
-	(*SetFilter)(nil),             // 10: shale.SetFilter
-	(*SetWatchRequest)(nil),       // 11: shale.SetWatchRequest
-	(*SetWatchResponse)(nil),      // 12: shale.SetWatchResponse
-	(*SetWatchItem)(nil),          // 13: shale.SetWatchItem
-	(*SetNegotiateRequest)(nil),   // 14: shale.SetNegotiateRequest
-	(*SetNegotiateResponse)(nil),  // 15: shale.SetNegotiateResponse
-	(*SourceProposal)(nil),        // 16: shale.SourceProposal
-	(*SourceRef)(nil),             // 17: shale.SourceRef
-	(*SourceRefBySlug)(nil),       // 18: shale.SourceRefBySlug
-	(*SourceRefByMember)(nil),     // 19: shale.SourceRefByMember
-	(*SourceAgreed)(nil),          // 20: shale.SourceAgreed
-	(*Adjustment)(nil),            // 21: shale.Adjustment
-	(*SetAllocateRequest)(nil),    // 22: shale.SetAllocateRequest
-	(*SetAllocateResponse)(nil),   // 23: shale.SetAllocateResponse
-	(*SetLiveRequest)(nil),        // 24: shale.SetLiveRequest
-	(*SetLiveResponse)(nil),       // 25: shale.SetLiveResponse
-	(*LiveSource)(nil),            // 26: shale.LiveSource
-	(*SourceAddRequest)(nil),      // 27: shale.SourceAddRequest
-	(*SourceGetRequest)(nil),      // 28: shale.SourceGetRequest
-	(*SourceSelect)(nil),          // 29: shale.SourceSelect
-	(*SourcePatchRequest)(nil),    // 30: shale.SourcePatchRequest
-	(*SourceApplyRequest)(nil),    // 31: shale.SourceApplyRequest
-	(*SourceEraseResponse)(nil),   // 32: shale.SourceEraseResponse
-	(*SourceListRequest)(nil),     // 33: shale.SourceListRequest
-	(*SourceListResponse)(nil),    // 34: shale.SourceListResponse
-	(*SourceFilter)(nil),          // 35: shale.SourceFilter
-	(*SourceWatchRequest)(nil),    // 36: shale.SourceWatchRequest
-	(*SourceWatchResponse)(nil),   // 37: shale.SourceWatchResponse
-	(*SourceWatchItem)(nil),       // 38: shale.SourceWatchItem
-	(*SourceLiveRequest)(nil),     // 39: shale.SourceLiveRequest
-	(*SourceLiveResponse)(nil),    // 40: shale.SourceLiveResponse
-	nil,                           // 41: shale.SetAddRequest.LabelsEntry
-	nil,                           // 42: shale.SetPatchRequest.LabelsEntry
-	nil,                           // 43: shale.SetFilter.LabelsEntry
-	nil,                           // 44: shale.SourceAddRequest.LabelsEntry
-	nil,                           // 45: shale.SourcePatchRequest.LabelsEntry
-	nil,                           // 46: shale.SourceFilter.LabelsEntry
-	(*TenantRef)(nil),             // 47: shale.TenantRef
-	(*SiteRef)(nil),               // 48: shale.SiteRef
-	(*SetPlacement)(nil),          // 49: shale.SetPlacement
-	(*SetRetention)(nil),          // 50: shale.SetRetention
-	(*LinkProfile)(nil),           // 51: shale.LinkProfile
-	(*timestamppb.Timestamp)(nil), // 52: google.protobuf.Timestamp
-	(*TenantSelect)(nil),          // 53: shale.TenantSelect
-	(*SiteSelect)(nil),            // 54: shale.SiteSelect
-	(*patchpb.Patch)(nil),         // 55: patch.Patch
+	(*SetEraseResponse)(nil),      // 6: shale.SetEraseResponse
+	(*SetListRequest)(nil),        // 7: shale.SetListRequest
+	(*SetListResponse)(nil),       // 8: shale.SetListResponse
+	(*SetFilter)(nil),             // 9: shale.SetFilter
+	(*SetWatchRequest)(nil),       // 10: shale.SetWatchRequest
+	(*SetWatchResponse)(nil),      // 11: shale.SetWatchResponse
+	(*SetWatchItem)(nil),          // 12: shale.SetWatchItem
+	(*SetNegotiateRequest)(nil),   // 13: shale.SetNegotiateRequest
+	(*SetNegotiateResponse)(nil),  // 14: shale.SetNegotiateResponse
+	(*SourceProposal)(nil),        // 15: shale.SourceProposal
+	(*SourceRef)(nil),             // 16: shale.SourceRef
+	(*SourceRefBySlug)(nil),       // 17: shale.SourceRefBySlug
+	(*SourceRefByMember)(nil),     // 18: shale.SourceRefByMember
+	(*SourceAgreed)(nil),          // 19: shale.SourceAgreed
+	(*Adjustment)(nil),            // 20: shale.Adjustment
+	(*SetAllocateRequest)(nil),    // 21: shale.SetAllocateRequest
+	(*SetAllocateResponse)(nil),   // 22: shale.SetAllocateResponse
+	(*SetLiveRequest)(nil),        // 23: shale.SetLiveRequest
+	(*SetLiveResponse)(nil),       // 24: shale.SetLiveResponse
+	(*LiveSource)(nil),            // 25: shale.LiveSource
+	(*SetPlaceRequest)(nil),       // 26: shale.SetPlaceRequest
+	(*SetPlaceResponse)(nil),      // 27: shale.SetPlaceResponse
+	(*SetPlaced)(nil),             // 28: shale.SetPlaced
+	(*SourceAddRequest)(nil),      // 29: shale.SourceAddRequest
+	(*SourceGetRequest)(nil),      // 30: shale.SourceGetRequest
+	(*SourceSelect)(nil),          // 31: shale.SourceSelect
+	(*SourcePatchRequest)(nil),    // 32: shale.SourcePatchRequest
+	(*SourceEraseResponse)(nil),   // 33: shale.SourceEraseResponse
+	(*SourceListRequest)(nil),     // 34: shale.SourceListRequest
+	(*SourceListResponse)(nil),    // 35: shale.SourceListResponse
+	(*SourceFilter)(nil),          // 36: shale.SourceFilter
+	(*SourceWatchRequest)(nil),    // 37: shale.SourceWatchRequest
+	(*SourceWatchResponse)(nil),   // 38: shale.SourceWatchResponse
+	(*SourceWatchItem)(nil),       // 39: shale.SourceWatchItem
+	(*SourceLiveRequest)(nil),     // 40: shale.SourceLiveRequest
+	(*SourceLiveResponse)(nil),    // 41: shale.SourceLiveResponse
+	nil,                           // 42: shale.SetAddRequest.LabelsEntry
+	nil,                           // 43: shale.SetPatchRequest.LabelsEntry
+	nil,                           // 44: shale.SetFilter.LabelsEntry
+	nil,                           // 45: shale.SourceAddRequest.LabelsEntry
+	nil,                           // 46: shale.SourcePatchRequest.LabelsEntry
+	nil,                           // 47: shale.SourceFilter.LabelsEntry
+	(*TenantRef)(nil),             // 48: shale.TenantRef
+	(*SiteRef)(nil),               // 49: shale.SiteRef
+	(*SetPlacement)(nil),          // 50: shale.SetPlacement
+	(*SetRetention)(nil),          // 51: shale.SetRetention
+	(*LinkProfile)(nil),           // 52: shale.LinkProfile
+	(*timestamppb.Timestamp)(nil), // 53: google.protobuf.Timestamp
+	(*TenantSelect)(nil),          // 54: shale.TenantSelect
+	(*SiteSelect)(nil),            // 55: shale.SiteSelect
 	(*Set)(nil),                   // 56: shale.Set
 	(*CameraApplyTarget)(nil),     // 57: shale.CameraApplyTarget
 	(*RelayAssignment)(nil),       // 58: shale.RelayAssignment
@@ -7093,133 +7503,133 @@ var file_shale_set_svc_g_proto_goTypes = []any{
 	(*Source)(nil),                // 65: shale.Source
 }
 var file_shale_set_svc_g_proto_depIdxs = []int32{
-	47,  // 0: shale.SetAddRequest.tenant:type_name -> shale.TenantRef
-	48,  // 1: shale.SetAddRequest.site:type_name -> shale.SiteRef
-	41,  // 2: shale.SetAddRequest.labels:type_name -> shale.SetAddRequest.LabelsEntry
-	49,  // 3: shale.SetAddRequest.placement:type_name -> shale.SetPlacement
-	50,  // 4: shale.SetAddRequest.retention:type_name -> shale.SetRetention
-	51,  // 5: shale.SetAddRequest.link:type_name -> shale.LinkProfile
-	52,  // 6: shale.SetAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	48,  // 0: shale.SetAddRequest.tenant:type_name -> shale.TenantRef
+	49,  // 1: shale.SetAddRequest.site:type_name -> shale.SiteRef
+	42,  // 2: shale.SetAddRequest.labels:type_name -> shale.SetAddRequest.LabelsEntry
+	50,  // 3: shale.SetAddRequest.placement:type_name -> shale.SetPlacement
+	51,  // 4: shale.SetAddRequest.retention:type_name -> shale.SetRetention
+	52,  // 5: shale.SetAddRequest.link:type_name -> shale.LinkProfile
+	53,  // 6: shale.SetAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	2,   // 7: shale.SetGetRequest.ref:type_name -> shale.SetRef
 	4,   // 8: shale.SetGetRequest.select:type_name -> shale.SetSelect
 	3,   // 9: shale.SetRef.slug:type_name -> shale.SetRefBySlug
-	47,  // 10: shale.SetRefBySlug.tenant:type_name -> shale.TenantRef
-	53,  // 11: shale.SetSelect.tenant:type_name -> shale.TenantSelect
-	54,  // 12: shale.SetSelect.site:type_name -> shale.SiteSelect
+	48,  // 10: shale.SetRefBySlug.tenant:type_name -> shale.TenantRef
+	54,  // 11: shale.SetSelect.tenant:type_name -> shale.TenantSelect
+	55,  // 12: shale.SetSelect.site:type_name -> shale.SiteSelect
 	2,   // 13: shale.SetPatchRequest.ref:type_name -> shale.SetRef
-	42,  // 14: shale.SetPatchRequest.labels:type_name -> shale.SetPatchRequest.LabelsEntry
-	49,  // 15: shale.SetPatchRequest.placement:type_name -> shale.SetPlacement
-	50,  // 16: shale.SetPatchRequest.retention:type_name -> shale.SetRetention
-	51,  // 17: shale.SetPatchRequest.link:type_name -> shale.LinkProfile
-	52,  // 18: shale.SetPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	2,   // 19: shale.SetApplyRequest.ref:type_name -> shale.SetRef
-	55,  // 20: shale.SetApplyRequest.patch:type_name -> patch.Patch
-	10,  // 21: shale.SetListRequest.filters:type_name -> shale.SetFilter
-	56,  // 22: shale.SetListResponse.items:type_name -> shale.Set
-	2,   // 23: shale.SetFilter.ref:type_name -> shale.SetRef
-	47,  // 24: shale.SetFilter.tenant:type_name -> shale.TenantRef
-	48,  // 25: shale.SetFilter.site:type_name -> shale.SiteRef
-	43,  // 26: shale.SetFilter.labels:type_name -> shale.SetFilter.LabelsEntry
-	10,  // 27: shale.SetWatchRequest.filters:type_name -> shale.SetFilter
-	13,  // 28: shale.SetWatchResponse.items:type_name -> shale.SetWatchItem
-	56,  // 29: shale.SetWatchItem.value:type_name -> shale.Set
-	2,   // 30: shale.SetNegotiateRequest.ref:type_name -> shale.SetRef
-	51,  // 31: shale.SetNegotiateRequest.link:type_name -> shale.LinkProfile
-	16,  // 32: shale.SetNegotiateRequest.sources:type_name -> shale.SourceProposal
-	57,  // 33: shale.SetNegotiateRequest.catalog:type_name -> shale.CameraApplyTarget
-	51,  // 34: shale.SetNegotiateResponse.link:type_name -> shale.LinkProfile
-	20,  // 35: shale.SetNegotiateResponse.sources:type_name -> shale.SourceAgreed
-	21,  // 36: shale.SetNegotiateResponse.adjustments:type_name -> shale.Adjustment
-	58,  // 37: shale.SetNegotiateResponse.relay:type_name -> shale.RelayAssignment
-	59,  // 38: shale.SetNegotiateResponse.satellite:type_name -> shale.SatelliteAssignment
-	17,  // 39: shale.SourceProposal.source:type_name -> shale.SourceRef
-	60,  // 40: shale.SourceProposal.profile:type_name -> shale.SegmentProfile
-	18,  // 41: shale.SourceRef.slug:type_name -> shale.SourceRefBySlug
-	19,  // 42: shale.SourceRef.member:type_name -> shale.SourceRefByMember
-	47,  // 43: shale.SourceRefBySlug.tenant:type_name -> shale.TenantRef
-	2,   // 44: shale.SourceRefByMember.set:type_name -> shale.SetRef
-	60,  // 45: shale.SourceAgreed.profile:type_name -> shale.SegmentProfile
-	2,   // 46: shale.SetAllocateRequest.ref:type_name -> shale.SetRef
-	52,  // 47: shale.SetAllocateRequest.now:type_name -> google.protobuf.Timestamp
-	61,  // 48: shale.SetAllocateResponse.allocations:type_name -> shale.Allocation
-	2,   // 49: shale.SetLiveRequest.ref:type_name -> shale.SetRef
-	26,  // 50: shale.SetLiveResponse.sources:type_name -> shale.LiveSource
-	62,  // 51: shale.LiveSource.endpoints:type_name -> shale.Endpoint
-	52,  // 52: shale.LiveSource.date_expires:type_name -> google.protobuf.Timestamp
-	47,  // 53: shale.SourceAddRequest.tenant:type_name -> shale.TenantRef
-	48,  // 54: shale.SourceAddRequest.site:type_name -> shale.SiteRef
-	44,  // 55: shale.SourceAddRequest.labels:type_name -> shale.SourceAddRequest.LabelsEntry
-	2,   // 56: shale.SourceAddRequest.set:type_name -> shale.SetRef
-	60,  // 57: shale.SourceAddRequest.profile:type_name -> shale.SegmentProfile
-	63,  // 58: shale.SourceAddRequest.observed:type_name -> shale.ObservedRate
-	52,  // 59: shale.SourceAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	64,  // 60: shale.SourceAddRequest.starvation:type_name -> shale.Starvation
-	17,  // 61: shale.SourceGetRequest.ref:type_name -> shale.SourceRef
-	29,  // 62: shale.SourceGetRequest.select:type_name -> shale.SourceSelect
-	53,  // 63: shale.SourceSelect.tenant:type_name -> shale.TenantSelect
-	54,  // 64: shale.SourceSelect.site:type_name -> shale.SiteSelect
-	4,   // 65: shale.SourceSelect.set:type_name -> shale.SetSelect
-	17,  // 66: shale.SourcePatchRequest.ref:type_name -> shale.SourceRef
-	45,  // 67: shale.SourcePatchRequest.labels:type_name -> shale.SourcePatchRequest.LabelsEntry
-	60,  // 68: shale.SourcePatchRequest.profile:type_name -> shale.SegmentProfile
-	63,  // 69: shale.SourcePatchRequest.observed:type_name -> shale.ObservedRate
-	52,  // 70: shale.SourcePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	64,  // 71: shale.SourcePatchRequest.starvation:type_name -> shale.Starvation
-	17,  // 72: shale.SourceApplyRequest.ref:type_name -> shale.SourceRef
-	55,  // 73: shale.SourceApplyRequest.patch:type_name -> patch.Patch
-	35,  // 74: shale.SourceListRequest.filters:type_name -> shale.SourceFilter
-	65,  // 75: shale.SourceListResponse.items:type_name -> shale.Source
-	17,  // 76: shale.SourceFilter.ref:type_name -> shale.SourceRef
-	47,  // 77: shale.SourceFilter.tenant:type_name -> shale.TenantRef
-	2,   // 78: shale.SourceFilter.set:type_name -> shale.SetRef
-	48,  // 79: shale.SourceFilter.site:type_name -> shale.SiteRef
-	46,  // 80: shale.SourceFilter.labels:type_name -> shale.SourceFilter.LabelsEntry
-	35,  // 81: shale.SourceWatchRequest.filters:type_name -> shale.SourceFilter
-	38,  // 82: shale.SourceWatchResponse.items:type_name -> shale.SourceWatchItem
-	65,  // 83: shale.SourceWatchItem.value:type_name -> shale.Source
-	17,  // 84: shale.SourceLiveRequest.ref:type_name -> shale.SourceRef
-	26,  // 85: shale.SourceLiveResponse.source:type_name -> shale.LiveSource
-	0,   // 86: shale.SetService.Add:input_type -> shale.SetAddRequest
-	1,   // 87: shale.SetService.Get:input_type -> shale.SetGetRequest
-	5,   // 88: shale.SetService.Patch:input_type -> shale.SetPatchRequest
-	6,   // 89: shale.SetService.Apply:input_type -> shale.SetApplyRequest
-	2,   // 90: shale.SetService.Erase:input_type -> shale.SetRef
-	8,   // 91: shale.SetService.List:input_type -> shale.SetListRequest
-	11,  // 92: shale.SetService.Watch:input_type -> shale.SetWatchRequest
-	14,  // 93: shale.SetService.Negotiate:input_type -> shale.SetNegotiateRequest
-	22,  // 94: shale.SetService.Allocate:input_type -> shale.SetAllocateRequest
-	24,  // 95: shale.SetService.Live:input_type -> shale.SetLiveRequest
-	27,  // 96: shale.SourceService.Add:input_type -> shale.SourceAddRequest
-	28,  // 97: shale.SourceService.Get:input_type -> shale.SourceGetRequest
-	30,  // 98: shale.SourceService.Patch:input_type -> shale.SourcePatchRequest
-	31,  // 99: shale.SourceService.Apply:input_type -> shale.SourceApplyRequest
-	17,  // 100: shale.SourceService.Erase:input_type -> shale.SourceRef
-	33,  // 101: shale.SourceService.List:input_type -> shale.SourceListRequest
-	36,  // 102: shale.SourceService.Watch:input_type -> shale.SourceWatchRequest
-	39,  // 103: shale.SourceService.Live:input_type -> shale.SourceLiveRequest
-	56,  // 104: shale.SetService.Add:output_type -> shale.Set
-	56,  // 105: shale.SetService.Get:output_type -> shale.Set
-	56,  // 106: shale.SetService.Patch:output_type -> shale.Set
-	56,  // 107: shale.SetService.Apply:output_type -> shale.Set
-	7,   // 108: shale.SetService.Erase:output_type -> shale.SetEraseResponse
-	9,   // 109: shale.SetService.List:output_type -> shale.SetListResponse
-	12,  // 110: shale.SetService.Watch:output_type -> shale.SetWatchResponse
-	15,  // 111: shale.SetService.Negotiate:output_type -> shale.SetNegotiateResponse
-	23,  // 112: shale.SetService.Allocate:output_type -> shale.SetAllocateResponse
-	25,  // 113: shale.SetService.Live:output_type -> shale.SetLiveResponse
-	65,  // 114: shale.SourceService.Add:output_type -> shale.Source
-	65,  // 115: shale.SourceService.Get:output_type -> shale.Source
-	65,  // 116: shale.SourceService.Patch:output_type -> shale.Source
-	65,  // 117: shale.SourceService.Apply:output_type -> shale.Source
-	32,  // 118: shale.SourceService.Erase:output_type -> shale.SourceEraseResponse
-	34,  // 119: shale.SourceService.List:output_type -> shale.SourceListResponse
-	37,  // 120: shale.SourceService.Watch:output_type -> shale.SourceWatchResponse
-	40,  // 121: shale.SourceService.Live:output_type -> shale.SourceLiveResponse
-	104, // [104:122] is the sub-list for method output_type
-	86,  // [86:104] is the sub-list for method input_type
-	86,  // [86:86] is the sub-list for extension type_name
-	86,  // [86:86] is the sub-list for extension extendee
-	0,   // [0:86] is the sub-list for field type_name
+	43,  // 14: shale.SetPatchRequest.labels:type_name -> shale.SetPatchRequest.LabelsEntry
+	50,  // 15: shale.SetPatchRequest.placement:type_name -> shale.SetPlacement
+	51,  // 16: shale.SetPatchRequest.retention:type_name -> shale.SetRetention
+	52,  // 17: shale.SetPatchRequest.link:type_name -> shale.LinkProfile
+	53,  // 18: shale.SetPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	9,   // 19: shale.SetListRequest.filters:type_name -> shale.SetFilter
+	4,   // 20: shale.SetListRequest.select:type_name -> shale.SetSelect
+	56,  // 21: shale.SetListResponse.items:type_name -> shale.Set
+	2,   // 22: shale.SetFilter.ref:type_name -> shale.SetRef
+	48,  // 23: shale.SetFilter.tenant:type_name -> shale.TenantRef
+	49,  // 24: shale.SetFilter.site:type_name -> shale.SiteRef
+	44,  // 25: shale.SetFilter.labels:type_name -> shale.SetFilter.LabelsEntry
+	9,   // 26: shale.SetWatchRequest.filters:type_name -> shale.SetFilter
+	12,  // 27: shale.SetWatchResponse.items:type_name -> shale.SetWatchItem
+	56,  // 28: shale.SetWatchItem.value:type_name -> shale.Set
+	2,   // 29: shale.SetNegotiateRequest.ref:type_name -> shale.SetRef
+	52,  // 30: shale.SetNegotiateRequest.link:type_name -> shale.LinkProfile
+	15,  // 31: shale.SetNegotiateRequest.sources:type_name -> shale.SourceProposal
+	57,  // 32: shale.SetNegotiateRequest.catalog:type_name -> shale.CameraApplyTarget
+	52,  // 33: shale.SetNegotiateResponse.link:type_name -> shale.LinkProfile
+	19,  // 34: shale.SetNegotiateResponse.sources:type_name -> shale.SourceAgreed
+	20,  // 35: shale.SetNegotiateResponse.adjustments:type_name -> shale.Adjustment
+	58,  // 36: shale.SetNegotiateResponse.relay:type_name -> shale.RelayAssignment
+	59,  // 37: shale.SetNegotiateResponse.satellite:type_name -> shale.SatelliteAssignment
+	16,  // 38: shale.SourceProposal.source:type_name -> shale.SourceRef
+	60,  // 39: shale.SourceProposal.profile:type_name -> shale.SegmentProfile
+	17,  // 40: shale.SourceRef.slug:type_name -> shale.SourceRefBySlug
+	18,  // 41: shale.SourceRef.member:type_name -> shale.SourceRefByMember
+	48,  // 42: shale.SourceRefBySlug.tenant:type_name -> shale.TenantRef
+	2,   // 43: shale.SourceRefByMember.set:type_name -> shale.SetRef
+	60,  // 44: shale.SourceAgreed.profile:type_name -> shale.SegmentProfile
+	2,   // 45: shale.SetAllocateRequest.ref:type_name -> shale.SetRef
+	53,  // 46: shale.SetAllocateRequest.date_now:type_name -> google.protobuf.Timestamp
+	61,  // 47: shale.SetAllocateResponse.allocations:type_name -> shale.Allocation
+	2,   // 48: shale.SetLiveRequest.ref:type_name -> shale.SetRef
+	25,  // 49: shale.SetLiveResponse.sources:type_name -> shale.LiveSource
+	62,  // 50: shale.LiveSource.endpoints:type_name -> shale.Endpoint
+	53,  // 51: shale.LiveSource.date_expired:type_name -> google.protobuf.Timestamp
+	2,   // 52: shale.SetPlaceRequest.set:type_name -> shale.SetRef
+	49,  // 53: shale.SetPlaceRequest.site:type_name -> shale.SiteRef
+	56,  // 54: shale.SetPlaceResponse.set:type_name -> shale.Set
+	28,  // 55: shale.SetPlaceResponse.moved:type_name -> shale.SetPlaced
+	48,  // 56: shale.SourceAddRequest.tenant:type_name -> shale.TenantRef
+	49,  // 57: shale.SourceAddRequest.site:type_name -> shale.SiteRef
+	45,  // 58: shale.SourceAddRequest.labels:type_name -> shale.SourceAddRequest.LabelsEntry
+	2,   // 59: shale.SourceAddRequest.set:type_name -> shale.SetRef
+	60,  // 60: shale.SourceAddRequest.profile:type_name -> shale.SegmentProfile
+	63,  // 61: shale.SourceAddRequest.observed:type_name -> shale.ObservedRate
+	53,  // 62: shale.SourceAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	64,  // 63: shale.SourceAddRequest.starvation:type_name -> shale.Starvation
+	16,  // 64: shale.SourceGetRequest.ref:type_name -> shale.SourceRef
+	31,  // 65: shale.SourceGetRequest.select:type_name -> shale.SourceSelect
+	54,  // 66: shale.SourceSelect.tenant:type_name -> shale.TenantSelect
+	55,  // 67: shale.SourceSelect.site:type_name -> shale.SiteSelect
+	4,   // 68: shale.SourceSelect.set:type_name -> shale.SetSelect
+	16,  // 69: shale.SourcePatchRequest.ref:type_name -> shale.SourceRef
+	46,  // 70: shale.SourcePatchRequest.labels:type_name -> shale.SourcePatchRequest.LabelsEntry
+	60,  // 71: shale.SourcePatchRequest.profile:type_name -> shale.SegmentProfile
+	63,  // 72: shale.SourcePatchRequest.observed:type_name -> shale.ObservedRate
+	53,  // 73: shale.SourcePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	64,  // 74: shale.SourcePatchRequest.starvation:type_name -> shale.Starvation
+	36,  // 75: shale.SourceListRequest.filters:type_name -> shale.SourceFilter
+	31,  // 76: shale.SourceListRequest.select:type_name -> shale.SourceSelect
+	65,  // 77: shale.SourceListResponse.items:type_name -> shale.Source
+	16,  // 78: shale.SourceFilter.ref:type_name -> shale.SourceRef
+	48,  // 79: shale.SourceFilter.tenant:type_name -> shale.TenantRef
+	2,   // 80: shale.SourceFilter.set:type_name -> shale.SetRef
+	49,  // 81: shale.SourceFilter.site:type_name -> shale.SiteRef
+	47,  // 82: shale.SourceFilter.labels:type_name -> shale.SourceFilter.LabelsEntry
+	36,  // 83: shale.SourceWatchRequest.filters:type_name -> shale.SourceFilter
+	39,  // 84: shale.SourceWatchResponse.items:type_name -> shale.SourceWatchItem
+	65,  // 85: shale.SourceWatchItem.value:type_name -> shale.Source
+	16,  // 86: shale.SourceLiveRequest.ref:type_name -> shale.SourceRef
+	25,  // 87: shale.SourceLiveResponse.source:type_name -> shale.LiveSource
+	0,   // 88: shale.SetService.Add:input_type -> shale.SetAddRequest
+	1,   // 89: shale.SetService.Get:input_type -> shale.SetGetRequest
+	5,   // 90: shale.SetService.Patch:input_type -> shale.SetPatchRequest
+	2,   // 91: shale.SetService.Erase:input_type -> shale.SetRef
+	7,   // 92: shale.SetService.List:input_type -> shale.SetListRequest
+	10,  // 93: shale.SetService.Watch:input_type -> shale.SetWatchRequest
+	13,  // 94: shale.SetService.Negotiate:input_type -> shale.SetNegotiateRequest
+	21,  // 95: shale.SetService.Allocate:input_type -> shale.SetAllocateRequest
+	23,  // 96: shale.SetService.Live:input_type -> shale.SetLiveRequest
+	26,  // 97: shale.SetService.Place:input_type -> shale.SetPlaceRequest
+	29,  // 98: shale.SourceService.Add:input_type -> shale.SourceAddRequest
+	30,  // 99: shale.SourceService.Get:input_type -> shale.SourceGetRequest
+	32,  // 100: shale.SourceService.Patch:input_type -> shale.SourcePatchRequest
+	16,  // 101: shale.SourceService.Erase:input_type -> shale.SourceRef
+	34,  // 102: shale.SourceService.List:input_type -> shale.SourceListRequest
+	37,  // 103: shale.SourceService.Watch:input_type -> shale.SourceWatchRequest
+	40,  // 104: shale.SourceService.Live:input_type -> shale.SourceLiveRequest
+	56,  // 105: shale.SetService.Add:output_type -> shale.Set
+	56,  // 106: shale.SetService.Get:output_type -> shale.Set
+	56,  // 107: shale.SetService.Patch:output_type -> shale.Set
+	6,   // 108: shale.SetService.Erase:output_type -> shale.SetEraseResponse
+	8,   // 109: shale.SetService.List:output_type -> shale.SetListResponse
+	11,  // 110: shale.SetService.Watch:output_type -> shale.SetWatchResponse
+	14,  // 111: shale.SetService.Negotiate:output_type -> shale.SetNegotiateResponse
+	22,  // 112: shale.SetService.Allocate:output_type -> shale.SetAllocateResponse
+	24,  // 113: shale.SetService.Live:output_type -> shale.SetLiveResponse
+	27,  // 114: shale.SetService.Place:output_type -> shale.SetPlaceResponse
+	65,  // 115: shale.SourceService.Add:output_type -> shale.Source
+	65,  // 116: shale.SourceService.Get:output_type -> shale.Source
+	65,  // 117: shale.SourceService.Patch:output_type -> shale.Source
+	33,  // 118: shale.SourceService.Erase:output_type -> shale.SourceEraseResponse
+	35,  // 119: shale.SourceService.List:output_type -> shale.SourceListResponse
+	38,  // 120: shale.SourceService.Watch:output_type -> shale.SourceWatchResponse
+	41,  // 121: shale.SourceService.Live:output_type -> shale.SourceLiveResponse
+	105, // [105:122] is the sub-list for method output_type
+	88,  // [88:105] is the sub-list for method input_type
+	88,  // [88:88] is the sub-list for extension type_name
+	88,  // [88:88] is the sub-list for extension extendee
+	0,   // [0:88] is the sub-list for field type_name
 }
 
 func init() { file_shale_set_svc_g_proto_init() }
@@ -7236,7 +7646,7 @@ func file_shale_set_svc_g_proto_init() {
 		(*setRef_Id)(nil),
 		(*setRef_Slug)(nil),
 	}
-	file_shale_set_svc_g_proto_msgTypes[17].OneofWrappers = []any{
+	file_shale_set_svc_g_proto_msgTypes[16].OneofWrappers = []any{
 		(*sourceRef_Id)(nil),
 		(*sourceRef_Slug)(nil),
 		(*sourceRef_Member)(nil),
@@ -7247,7 +7657,7 @@ func file_shale_set_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_set_svc_g_proto_rawDesc), len(file_shale_set_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   47,
+			NumMessages:   48,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
