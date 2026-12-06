@@ -521,6 +521,11 @@ HEAD   /laminae/{lamina_key}   upload offset and completeness, or lamina metadat
 A `HEAD` on a complete lamina also answers `Shale-Checksum: crc32c=<hex>`
 when the set asked for checksums ([§30](09-operations.md#30-integrity)).
 
+A `GET` answers `Shale-Read-Concurrency: <n>`: how many reads the sink's device runs at
+once (`device_workers`, [§24](07-storage-node.md#24-device-queue-and-scheduling)), 1 unless the sink says more. A
+client reading many ranges of a lamina may keep that many requests in flight;
+the CP's MP4 export does, up to four ([§17.5](05-read-path.md#175-native-mp4-exports)).
+
 **HTTP/3.** A node serves it when the operator turns it on,
 `storage.http3: on`; it is off by default. Then the node serves it on UDP
 at its data port, the number its TCP listener has, with the same handler

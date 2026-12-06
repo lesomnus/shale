@@ -307,7 +307,9 @@ A device that serves several requests at once, such as a ZFS pool of several
 disks, may run more workers (`device_workers` on its sinks, 1 to 16; sinks on
 one device must agree, or the node does not start). Each worker takes the
 next job by the same scheduling (§24.1), so the classes keep their shares and
-at most that many jobs are on the device at once. On a shared two-vdev RAIDZ2
+at most that many jobs are on the device at once. A GET says the number
+(`Shale-Read-Concurrency`, [§35.6](12-api.md#356-storage-node-http-data-plane)), and the CP's MP4 export
+keeps that many reads in flight ([§17.5](05-read-path.md#175-native-mp4-exports)). On a shared two-vdev RAIDZ2
 pool, four concurrent 4 MiB readers moved 61 MiB/s through one worker and 90
 to 119 MiB/s through four.
 

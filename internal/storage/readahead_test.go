@@ -239,3 +239,20 @@ func TestSinkReadSettings(t *testing.T) {
 	require.Error(t, agreeOnWorkers([]*Sink{pool("c", 4), pool("d", 2)}), "the device's workers are not a sink's")
 	require.Error(t, agreeOnWorkers([]*Sink{pool("e", 4), pool("f", 0)}), "an unset one is one worker")
 }
+
+// A GET says how many reads the sink's device runs at once: one by
+// default, so a reader of many ranges keeps one ahead, as for a disk.
+func TestGetSaysTheReadConcurrency(t *testing.T) {
+	tn := newTimedNode(t)
+	key := fmt.Sprintf("laminae/2026/12/06/13/%s", pdid.New(pdid.Domain(9)).String())
+	put := tn.do(http.MethodPut, "/"+key, tn.sign(key, api.TokenOp_TOKEN_OP_PUT), map[string]string{HdrUploadOffset: "0", HdrUploadComplete: "?1"}, bytes.Repeat([]byte{1}, 8192))
+	require.Less(t, put.Code, 300, put.Body.String())
+	get := tn.sign(key, api.TokenOp_TOKEN_OP_GET)
+	got := tn.do(http.MethodGet, "/"+key, get, map[string]string{"Range": "bytes=0-99"}, nil)
+	require.Equal(t, http.StatusPartialContent, got.Code)
+	require.Equal(t, "1", got.Header().Get(HdrReadConcurrency))
+	tn.n.sinks[0].DeviceWorkers = 4
+	got = tn.do(http.MethodGet, "/"+key, get, nil, nil)
+	require.Equal(t, http.StatusOK, got.Code)
+	require.Equal(t, "4", got.Header().Get(HdrReadConcurrency))
+}

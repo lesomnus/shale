@@ -107,7 +107,8 @@ its exchange credential; its existing `/shale.DelegationService/Timeline`
 recording grant and handle bounds are the permission ceiling.
 
 Memory is bounded independently of output size: a job holds each recording's
-index and init segment, and two 4 MiB media buffers. The HTTP response does not
+index and init segment, and two 4 MiB media buffers, or up to five where the
+storage serves several reads at once (below). The HTTP response does not
 require an output-sized RAM buffer, OPFS copy, or complete staging file.
 
 Cuts are the console's: from the last indexed keyframe at or before the range's
@@ -126,8 +127,13 @@ requests, for up to eight recordings at once (`ScanParallel`). It also reads
 which place the output's start. Nothing else is read before the first byte.
 
 Media then streams in reads of up to 4 MiB (`MediaChunk`) of each recording's
-selected range, one HTTP request each, the next read while the previous one is
-written to the client. Top-level boxes are followed across reads: each `moof`
+selected range, one HTTP request each. Each Storage answer says how many reads
+the node's device runs at once (`Shale-Read-Concurrency`, the sink's
+`device_workers`). The export keeps that many reads of the recording in flight,
+up to four (`MaxReadsAhead`), and writes them in order. A sink on a single disk
+says one, and the export reads the next while it writes the previous, as
+before; a pool shared with other workloads answers each read slowly but serves
+several at once. Top-level boxes are followed across reads: each `moof`
 is held only while it is rewritten; `mdat` passes through.
 
 The init segment is written first, so the durations it says (`mvhd`, `tkhd`,
