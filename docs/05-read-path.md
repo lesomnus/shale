@@ -104,7 +104,10 @@ this path carries media through the exporting CP process; an external
 viewer's server still carries metadata only. Planning reads only each
 recording's index and init segment, up to eight recordings at once, so the
 first byte does not wait on the range's length. Media then streams in reads of
-up to 4 MiB, the next one read while the previous one is written. See
+up to 4 MiB. As many run at once as the recording's node says its device
+serves (`Shale-Read-Concurrency`, from `device_workers`,
+[§24](07-storage-node.md#24-device-queue-and-scheduling)), up to four, and they are written in order; for a
+single disk that is the next one read while the previous one is written. See
 [Streaming MP4 downloads](mp4-export.md) for the API, authorization,
 configuration, limits and failure behavior.
 

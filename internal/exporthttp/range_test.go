@@ -6,9 +6,14 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/stretchr/testify/require"
+
+	"github.com/lesomnus/shale/internal/storage"
 )
 
 type rangeTransport func(*http.Request) (*http.Response, error)
@@ -97,4 +102,63 @@ func TestLargeReadsUseDirectRangesOfOneMediaChunk(t *testing.T) {
 		fmt.Sprintf("bytes=%d-%d", 11+maxRangeBytes, 11+2*maxRangeBytes-1),
 		fmt.Sprintf("bytes=%d-%d", 11+2*maxRangeBytes, 11+2*maxRangeBytes+18),
 	}, ranges)
+}
+
+// Reads of one recording run at once, the node's answer of how many its
+// device serves is kept, and a refused token is renewed once for the reads
+// that met it together.
+func TestConcurrentReadsAndTheirHint(t *testing.T) {
+	require.Equal(t, storage.HdrReadConcurrency, readConcurrencyHeader)
+	b := bytes.Repeat([]byte{0x33}, 4<<20)
+	var mu sync.Mutex
+	inFlight, peak, renewals := 0, 0, 0
+	both := make(chan struct{})
+	var once sync.Once
+	client := &http.Client{Transport: rangeTransport(func(r *http.Request) (*http.Response, error) {
+		if strings.HasSuffix(r.URL.Path, "/expired") {
+			return &http.Response{StatusCode: http.StatusForbidden, Body: io.NopCloser(bytes.NewReader(nil)), Request: r}, nil
+		}
+		mu.Lock()
+		inFlight++
+		peak = max(peak, inFlight)
+		if inFlight == 2 {
+			once.Do(func() { close(both) })
+		}
+		mu.Unlock()
+		select {
+		case <-both:
+		case <-time.After(5 * time.Second):
+		}
+		mu.Lock()
+		inFlight--
+		mu.Unlock()
+		resp, err := rangeResponse(r, b)
+		if resp != nil {
+			resp.Header.Set(readConcurrencyHeader, "4")
+		}
+		return resp, err
+	})}
+	rec := Recording{Size: int64(len(b)), URL: "https://storage.test/expired", Refresh: func(context.Context) (string, error) {
+		mu.Lock()
+		renewals++
+		mu.Unlock()
+		return "https://storage.test/fresh", nil
+	}}
+	r, err := newRemoteReader(t.Context(), client, rec, false)
+	require.NoError(t, err)
+	require.Zero(t, r.ReadConcurrency(), "unknown before the node answers")
+	var wg sync.WaitGroup
+	for _, off := range []int64{0, 1 << 20} {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			got := make([]byte, 1<<20)
+			_, err := r.ReadAt(got, off)
+			require.NoError(t, err)
+		}()
+	}
+	wg.Wait()
+	require.Equal(t, 2, peak, "two reads of one recording ran at once")
+	require.Equal(t, 1, renewals, "one renewal served both")
+	require.Equal(t, 4, r.ReadConcurrency())
 }

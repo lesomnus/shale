@@ -39,6 +39,9 @@ const (
 	// MediaChunk is one read of media while an export streams; the next is
 	// read while this one is written.
 	MediaChunk = 4 << 20
+	// MaxReadsAhead bounds the media reads one export keeps in flight,
+	// however many reads at once its storage says it serves.
+	MaxReadsAhead = 4
 
 	// slack is how far, in seconds, a recording's wall clock placement may
 	// be from its predecessor's session for it still to go on from it:
@@ -357,8 +360,26 @@ func read(ctx context.Context, s Source) (recording, error) {
 	return m, nil
 }
 
-// WriteTo streams the export. One read runs ahead of the write, with two
-// buffers, and each `moof` is held only while it is rewritten.
+// ReadConcurrency is a Source.Reader that knows how many reads its storage
+// serves at once. An export keeps that many media reads of the recording in
+// flight, at most MaxReadsAhead; a Reader without it, or saying less than
+// two, gets one read ahead of the write, as storage on a single disk wants.
+type ReadConcurrency interface {
+	ReadConcurrency() int
+}
+
+// readsAhead is how many media reads of r an export keeps in flight.
+func readsAhead(r io.ReaderAt) int {
+	if c, ok := r.(ReadConcurrency); ok {
+		return min(max(c.ReadConcurrency(), 1), MaxReadsAhead)
+	}
+	return 1
+}
+
+// WriteTo streams the export. Reads run ahead of the write, as many at once
+// as the recording's storage serves (readsAhead), each into its own buffer
+// and written in order; with one, that is two buffers. Each `moof` is held
+// only while it is rewritten.
 func (p *Plan) WriteTo(ctx context.Context, w io.Writer) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
@@ -379,36 +400,72 @@ func (p *Plan) WriteTo(ctx context.Context, w io.Writer) error {
 		piece int
 		b     []byte
 		err   error
+		done  chan struct{}
 	}
-	free := make(chan []byte, 2)
-	free <- make([]byte, MediaChunk)
-	free <- make([]byte, MediaChunk)
-	full := make(chan chunk)
+	// A buffer is held by a read in flight or by the chunk being written:
+	// with depth reads ahead, depth+1 of them, made as needed.
+	free := make(chan []byte, MaxReadsAhead+1)
+	made := 0
+	full := make(chan *chunk)
 	go func() {
 		defer close(full)
+		// reading are the reads in flight, in output order; next hands the
+		// first to the writer once it ends.
+		var reading []*chunk
+		next := func() bool {
+			c := reading[0]
+			reading = reading[1:]
+			select {
+			case <-ctx.Done():
+				return false
+			case <-c.done:
+			}
+			select {
+			case <-ctx.Done():
+				return false
+			case full <- c:
+			}
+			return c.err == nil
+		}
 		for i, pc := range p.pieces {
 			r := p.sources[pc.source].Reader
+			depth := readsAhead(r)
 			for off := pc.from; off < pc.to; {
+				for len(reading) >= depth {
+					if !next() {
+						return
+					}
+				}
 				var buf []byte
 				select {
-				case <-ctx.Done():
-					return
 				case buf = <-free:
+				default:
+					if made <= depth {
+						buf = make([]byte, MediaChunk)
+						made++
+						break
+					}
+					select {
+					case <-ctx.Done():
+						return
+					case buf = <-free:
+					}
 				}
 				n := min(int64(len(buf)), pc.to-off)
-				c := chunk{piece: i, b: buf[:n]}
-				if _, err := r.ReadAt(c.b, off); err != nil {
-					c.err = fmt.Errorf("mp4export: source %d: %w", pc.source, err)
-				}
-				select {
-				case <-ctx.Done():
-					return
-				case full <- c:
-				}
-				if c.err != nil {
-					return
-				}
+				c := &chunk{piece: i, b: buf[:n], done: make(chan struct{})}
+				go func(source int, off int64) {
+					defer close(c.done)
+					if _, err := r.ReadAt(c.b, off); err != nil {
+						c.err = fmt.Errorf("mp4export: source %d: %w", source, err)
+					}
+				}(pc.source, off)
+				reading = append(reading, c)
 				off += n
+			}
+		}
+		for len(reading) > 0 {
+			if !next() {
+				return
 			}
 		}
 	}()

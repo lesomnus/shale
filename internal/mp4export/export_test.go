@@ -3,6 +3,7 @@ package mp4export
 import (
 	"bytes"
 	"context"
+	"crypto/sha256"
 	"encoding/binary"
 	"errors"
 	"io"
@@ -490,5 +491,55 @@ func TestValidationArtifacts(t *testing.T) {
 			t.Fatal(err)
 		}
 		t.Logf("%s: start=%s bytes=%d", tc.name, p.Start().Format(time.RFC3339Nano), p.Size())
+	}
+}
+
+// hintedReader is a virtualReader whose storage says how many reads it
+// serves at once; it counts how many the export kept in flight.
+type hintedReader struct {
+	*virtualReader
+	hint         int
+	active, peak atomic.Int32
+}
+
+func (h *hintedReader) ReadConcurrency() int { return h.hint }
+
+func (h *hintedReader) ReadAt(p []byte, off int64) (int, error) {
+	n := h.active.Add(1)
+	defer h.active.Add(-1)
+	for {
+		peak := h.peak.Load()
+		if n <= peak || h.peak.CompareAndSwap(peak, n) {
+			break
+		}
+	}
+	// Long enough that the reads overlap however slowly the test runs.
+	time.Sleep(20 * time.Millisecond)
+	return h.virtualReader.ReadAt(p, off)
+}
+
+// An export keeps as many media reads in flight as the storage serves, at
+// most MaxReadsAhead, and writes the same bytes; storage that says nothing,
+// or one, gets one read ahead, as before.
+func TestReadsAheadAsTheStorageServes(t *testing.T) {
+	var want []byte
+	for _, c := range []struct{ hint, peak int }{{0, 1}, {1, 1}, {3, 3}, {64, MaxReadsAhead}} {
+		s, v := largeSource(t, 40<<20)
+		h := &hintedReader{virtualReader: v, hint: c.hint}
+		s.Reader = h
+		p := prepare(t, []Source{s}, testStart, testStart.Add(time.Hour))
+		h.peak.Store(0)
+		sum := sha256.New()
+		if err := p.WriteTo(context.Background(), sum); err != nil {
+			t.Fatal(err)
+		}
+		if got := int(h.peak.Load()); got != c.peak {
+			t.Fatalf("hint %d: %d reads at once, want %d", c.hint, got, c.peak)
+		}
+		if want == nil {
+			want = sum.Sum(nil)
+		} else if !bytes.Equal(want, sum.Sum(nil)) {
+			t.Fatalf("hint %d: the output differs", c.hint)
+		}
 	}
 }

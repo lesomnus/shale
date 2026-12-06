@@ -46,6 +46,10 @@ const (
 	// HdrChecksum carries the lamina's checksum on HEAD, as `crc32c=<hex>`
 	// (§30).
 	HdrChecksum = "Shale-Checksum"
+	// HdrReadConcurrency is on a GET's answer: how many reads the sink's
+	// device runs at once (`device_workers`, §24), so a client reading many
+	// ranges, the CP's MP4 export, can keep that many in flight.
+	HdrReadConcurrency = "Shale-Read-Concurrency"
 )
 
 // Limits are the node's admission limits (§12.2, §17.4).
@@ -923,6 +927,7 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	w.Header().Set("Content-Type", "application/octet-stream")
 	w.Header().Set("Accept-Ranges", "bytes")
 	w.Header().Set("Cache-Control", "private, max-age=0")
+	w.Header().Set(HdrReadConcurrency, strconv.Itoa(max(1, sink.DeviceWorkers)))
 	began := time.Now()
 	cw := &countingWriter{ResponseWriter: w}
 	http.ServeContent(cw, r, "", mod, cr)
