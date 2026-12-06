@@ -6,6 +6,7 @@ import (
 	"io"
 	"math"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/lesomnus/shale/api"
@@ -16,8 +17,18 @@ import (
 // around each chunk; what is left of the request is writing to the client,
 // which is the network and the client's reading.
 type readTiming struct {
+	mu           sync.Mutex
 	wait, device time.Duration
 	deviceBytes  int64
+}
+
+// add counts one device read: reads ahead (§17.3) add theirs concurrently.
+func (t *readTiming) add(wait, device time.Duration, n int64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.wait += wait
+	t.device += device
+	t.deviceBytes += n
 }
 
 // countingWriter counts the bytes a read put on the wire.
@@ -33,11 +44,17 @@ func (w *countingWriter) Write(b []byte) (int, error) {
 	return n, err
 }
 
-func (t *readTiming) record(ctx context.Context, m *metrics, s *Sink, elapsed time.Duration, sent int64) {
+// record reports one read. stall is how long the response waited on the
+// device; without reads ahead it is wait plus device, and with them it is
+// less, as reads overlap sending. The rest of the elapsed time is sending.
+func (t *readTiming) record(ctx context.Context, m *metrics, s *Sink, elapsed, stall time.Duration, sent int64) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
 	ms := func(d time.Duration) float64 { return float64(d.Microseconds()) / 1000 }
-	send := max(0, elapsed-t.wait-t.device)
+	send := max(0, elapsed-stall)
 	m.readWait.Record(ctx, ms(t.wait), sinkAttr(s))
 	m.readDevice.Record(ctx, ms(t.device), sinkAttr(s))
+	m.readStall.Record(ctx, ms(stall), sinkAttr(s))
 	m.readSend.Record(ctx, ms(send), sinkAttr(s))
 	m.readDeviceBytes.Add(ctx, t.deviceBytes, sinkAttr(s))
 	m.readSentBytes.Add(ctx, sent, sinkAttr(s))

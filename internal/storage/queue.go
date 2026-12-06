@@ -7,11 +7,13 @@ import (
 	"time"
 )
 
-// The Device Queue (§24): one worker per physical device, shared by every
-// sink on it, so the I/O of different jobs is never interleaved on the
-// device. Jobs are bounded (a part, a read chunk, a maintenance step) and
-// taken by deficit round robin by bytes across WRITE, READ, and MAINT
-// (§24.1): work-conserving, with a bounded wait for a backlogged class.
+// The Device Queue (§24): one queue per physical device, shared by every
+// sink on it. By default one worker runs its jobs, so the I/O of different
+// jobs is never interleaved on the device; a device that serves several
+// requests at once, such as a pool of disks, may have more (`device_workers`).
+// Jobs are bounded (a part, a read chunk, a maintenance step) and taken by
+// deficit round robin by bytes across WRITE, READ, and MAINT (§24.1):
+// work-conserving, with a bounded wait for a backlogged class.
 
 // Class is what a job is for.
 type Class int
@@ -63,10 +65,13 @@ type job struct {
 	queued time.Time
 }
 
-// Queue is one device's worker.
+// Queue is one device's queue and its workers.
 type Queue struct {
 	// Observe is told how long each job waited before it ran (§31).
 	Observe func(Class, time.Duration)
+	// Workers is how many jobs run at once; zero or one is one at a time.
+	// Set it before Run.
+	Workers int
 
 	mu      sync.Mutex
 	cond    *sync.Cond
@@ -149,8 +154,9 @@ func (q *Queue) Depth(class Class) int {
 	return len(q.queues[class])
 }
 
-// Run is the worker: until the context is done, it takes jobs by deficit
-// round robin across the classes.
+// Run drives the workers: until the context is done, each takes the next
+// job by deficit round robin across the classes. It returns once every
+// worker has finished its job.
 func (q *Queue) Run(ctx context.Context) {
 	q.mu.Lock()
 	q.running = true
@@ -163,6 +169,19 @@ func (q *Queue) Run(ctx context.Context) {
 		q.cond.Broadcast()
 	}()
 
+	var wg sync.WaitGroup
+	for range max(1, q.Workers) {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			q.work()
+		}()
+	}
+	wg.Wait()
+}
+
+// work runs jobs until the queue closes.
+func (q *Queue) work() {
 	for {
 		j := q.next()
 		if j == nil {

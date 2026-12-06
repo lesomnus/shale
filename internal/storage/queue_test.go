@@ -79,3 +79,64 @@ func TestQueueBacklog(t *testing.T) {
 		t.Fatal("the abandoned job is still queued")
 	}
 }
+
+// With two workers, two jobs run at once: each waits for the other to
+// start. With one, jobs never overlap.
+func TestQueueWorkers(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	q := NewQueue(Quanta{}, Caps{})
+	q.Workers = 2
+	go q.Run(ctx)
+	var started sync.WaitGroup
+	started.Add(2)
+	both := make(chan struct{})
+	go func() { started.Wait(); close(both) }()
+	errs := make(chan error, 2)
+	for _, class := range []Class{ClassRead, ClassWrite} {
+		go func() {
+			errs <- q.Submit(ctx, class, 1, func() error {
+				started.Done()
+				select {
+				case <-both:
+					return nil
+				case <-time.After(5 * time.Second):
+					return context.DeadlineExceeded
+				}
+			})
+		}()
+	}
+	for range 2 {
+		if err := <-errs; err != nil {
+			t.Fatalf("two workers did not run two jobs at once: %v", err)
+		}
+	}
+
+	one := NewQueue(Quanta{}, Caps{})
+	go one.Run(ctx)
+	var mu sync.Mutex
+	running, most := 0, 0
+	var wg sync.WaitGroup
+	for i := range 8 {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			one.Submit(ctx, Class(i%int(classes)), 1, func() error {
+				mu.Lock()
+				running++
+				most = max(most, running)
+				mu.Unlock()
+				time.Sleep(5 * time.Millisecond)
+				mu.Lock()
+				running--
+				mu.Unlock()
+
+				return nil
+			})
+		}()
+	}
+	wg.Wait()
+	if most != 1 {
+		t.Fatalf("one worker ran %d jobs at once", most)
+	}
+}

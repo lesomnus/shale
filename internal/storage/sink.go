@@ -42,7 +42,19 @@ type SinkConfig struct {
 	// Device declares the device identity instead of reading it from the
 	// block device: for tests, and for volumes with no disk behind them.
 	Device string
+	// ReadAhead is how many read chunks past the one being sent a read
+	// fetches in advance (§17.3); zero fetches each when it is needed.
+	ReadAhead int
+	// DeviceWorkers is how many jobs the sink's device runs at once (§24);
+	// zero or one is one at a time. Sinks on one device must agree.
+	DeviceWorkers int
 }
+
+// Bounds of the per-sink read settings.
+const (
+	MaxReadAhead     = 8
+	MaxDeviceWorkers = 16
+)
 
 // Watermarks are the free-space thresholds as fractions of capacity (§21.1).
 type Watermarks struct {
@@ -62,9 +74,12 @@ type Sink struct {
 	DeviceId string
 	// Capacity is the declared capacity, or zero for a whole filesystem.
 	Capacity int64
-	Caps     *api.SinkCapabilities
-	Index    *Index
-	Marks    Watermarks
+	// ReadAhead and DeviceWorkers are as configured (SinkConfig).
+	ReadAhead     int
+	DeviceWorkers int
+	Caps          *api.SinkCapabilities
+	Index         *Index
+	Marks         Watermarks
 
 	// accept is what the CP told the node, or what the node decided under
 	// pressure; serve is whether the CP lets this node serve the sink at all
@@ -89,11 +104,17 @@ func OpenSink(c SinkConfig, marks Watermarks) (*Sink, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.ReadAhead < 0 || c.ReadAhead > MaxReadAhead {
+		return nil, fmt.Errorf("sink %s: read_ahead must be 0 to %d", path, MaxReadAhead)
+	}
+	if c.DeviceWorkers < 0 || c.DeviceWorkers > MaxDeviceWorkers {
+		return nil, fmt.Errorf("sink %s: device_workers must be 1 to %d", path, MaxDeviceWorkers)
+	}
 	if err := os.MkdirAll(filepath.Join(path, "laminae"), 0o755); err != nil {
 		return nil, err
 	}
 
-	s := &Sink{Path: path, Capacity: c.Capacity, Marks: marks, Index: NewIndex()}
+	s := &Sink{Path: path, Capacity: c.Capacity, ReadAhead: c.ReadAhead, DeviceWorkers: max(1, c.DeviceWorkers), Marks: marks, Index: NewIndex()}
 	s.accept.Store(true)
 	s.serve.Store(true)
 

@@ -428,7 +428,7 @@ func storageConfig(c *cmd.Config) (storage.Config, error) {
 	}
 	for _, s := range sc.Sinks {
 		capacity, _ := storage.ParseCapacity(s.Capacity)
-		cfg.Sinks = append(cfg.Sinks, storage.SinkConfig{Path: s.Path, Capacity: capacity, Device: s.Device})
+		cfg.Sinks = append(cfg.Sinks, storage.SinkConfig{Path: s.Path, Capacity: capacity, Device: s.Device, ReadAhead: s.ReadAhead, DeviceWorkers: s.DeviceWorkers})
 	}
 
 	return cfg, nil

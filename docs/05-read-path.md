@@ -53,9 +53,29 @@ for the whole session (see [§18](#18-delete-during-read)).
 
 ### 17.3 Prefetch
 
-For sequential playback the node may prefetch the next chunk, and the next
-lamina of the same source, into the session's RAM buffer. This is optional and
-workload-specific.
+A GET reads each chunk when the response reaches it, so every chunk's device
+time is a pause in the body. On a lone HDD that pause is short: a 4 MiB read
+takes about 15 ms. On a pool shared with other workloads one read can take
+40 to 200 ms, and the pauses set the pace.
+
+A sink can therefore have the next chunks read while the current one is
+sent (`read_ahead`, 0 to 8 chunks, default 0, per sink):
+
+- Reads ahead are ordinary READ jobs on the device
+  ([§24](07-storage-node.md#24-device-queue-and-scheduling)). They never go past the requested range or the
+  file, and each chunk is read once.
+- A seek elsewhere forgets them. One that fails, at a full READ backlog say,
+  is read again when the response reaches it, so the response does not fail
+  for it.
+- When the response ends, the ones still queued are taken back and the
+  running ones are awaited.
+- A session holds up to `1 + read_ahead` chunks
+  ([§26.4](08-sizing.md#264-ram)).
+
+With `read_ahead: 0` a read behaves as without this setting. On a shared
+two-vdev RAIDZ2 pool under about 240 MiB/s of other reads, one reader sending
+at 110 MiB/s went from 41 to 46 MiB/s without reads ahead to 58 to 67 MiB/s
+with one. The next lamina of the same source is not prefetched.
 
 ### 17.4 Read locality and parallelism
 

@@ -210,6 +210,13 @@ type SinkConfig struct {
 	// Device declares the device identity for a volume with no disk behind
 	// it (a lab, a test); normally it is read from the block device.
 	Device string `yaml:"device"`
+	// ReadAhead is how many read chunks a read fetches past the one it is
+	// sending (§17.3), 0 to 8; 0, the default, fetches each when needed.
+	ReadAhead int `yaml:"read_ahead"`
+	// DeviceWorkers is how many jobs the sink's device runs at once (§24),
+	// 1 to 16; 1, the default, is one at a time, right for a single disk.
+	// Sinks on one device, such as datasets of one ZFS pool, must agree.
+	DeviceWorkers int `yaml:"device_workers"`
 }
 
 // StorageConfig is a Storage Node's own settings (§36.1, node scope).
