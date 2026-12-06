@@ -49,8 +49,8 @@ UUID). The **device**, not the sink, is:
 
 **In production each HDD is one device holding exactly one sink, mounted
 whole.** The documents still keep the terms apart. *Sink* is where laminae
-live (placement, location, capacity, GC). *Device* is what fails and what
-serializes I/O. *HDD* is used only for hardware and media behavior. A machine
+live (placement, location, capacity, GC). *Device* is what fails and whose
+queue schedules I/O. *HDD* is used only for hardware and media behavior. A machine
 is a *host*, never a device ([§9](02-data-model.md#9-identity)).
 
 Other layouts are supported for low-budget deployments and testing:
@@ -101,7 +101,13 @@ storage:
     - path: /srv/shale/a
       capacity: 500GiB           # required when the filesystem is shared
     - path: /tank/cctv           # a ZFS dataset: the pool is the device, its quota the capacity
+      device_workers: 4          # the pool serves several reads at once (§24)
+      read_ahead: 1              # and answers each slower than a lone disk (§17.3)
 ```
+
+A pool, unlike a lone disk, serves several requests at once, and one shared
+with other workloads answers each read more slowly. Its sinks usually want
+`device_workers` and `read_ahead` above their defaults, which suit one HDD.
 
 **Capacity on a shared filesystem.** A sink with a declared `capacity`
 accounts for its own usage: the files in the sink, the extents reserved for
@@ -292,9 +298,18 @@ URLs are never stored. They are generated on demand.
 
 ## 24. Device Queue and Scheduling
 
-Each physical device has exactly one **Device Queue** and one worker, shared by
-all sinks on that device ([§22.2](#222-sinks-and-devices)), so I/O from different jobs is never
-interleaved on the device.
+Each physical device has exactly one **Device Queue**, shared by all sinks on
+that device ([§22.2](#222-sinks-and-devices)). By default one worker runs its jobs, so I/O from
+different jobs is never interleaved on the device, which is what a single HDD
+wants: a second job in flight only makes the head seek between files.
+
+A device that serves several requests at once, such as a ZFS pool of several
+disks, may run more workers (`device_workers` on its sinks, 1 to 16; sinks on
+one device must agree, or the node does not start). Each worker takes the
+next job by the same scheduling (§24.1), so the classes keep their shares and
+at most that many jobs are on the device at once. On a shared two-vdev RAIDZ2
+pool, four concurrent 4 MiB readers moved 61 MiB/s through one worker and 90
+to 119 MiB/s through four.
 
 Jobs are bounded:
 

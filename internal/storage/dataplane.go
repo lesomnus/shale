@@ -893,11 +893,13 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	}
 	defer f.Close()
 	var timing readTiming
-	cr := &chunkReader{f: f, size: size, chunk: d.limits.ReadChunk, read: func(off int64, b []byte) (int, error) {
+	ctx, cancel := context.WithCancel(r.Context())
+	defer cancel()
+	cr := &chunkReader{f: f, size: size, chunk: d.limits.ReadChunk, ahead: sink.ReadAhead, ctx: ctx, read: func(ctx context.Context, off int64, b []byte) (int, time.Duration, error) {
 		var n int
 		var ran time.Duration
 		submitted := time.Now()
-		err := d.node.onDevice(r.Context(), sink, ClassRead, int64(len(b)), func() error {
+		err := d.node.onDevice(ctx, sink, ClassRead, int64(len(b)), func() error {
 			start := time.Now()
 			defer func() { ran = time.Since(start) }()
 			var err error
@@ -908,14 +910,13 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 
 			return err
 		})
-		timing.wait += time.Since(submitted) - ran
-		timing.device += ran
-		timing.deviceBytes += int64(n)
+		took := time.Since(submitted)
+		timing.add(took-ran, ran, int64(n))
 		if errors.Is(err, ErrBacklog) {
-			return 0, err
+			return 0, took, err
 		}
 
-		return n, err
+		return n, took, err
 	}}
 
 	cr.limit = rangeEnd(r.Header.Get("Range"), size)
@@ -926,8 +927,12 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	cw := &countingWriter{ResponseWriter: w}
 	http.ServeContent(cw, r, "", mod, cr)
 	elapsed := time.Since(began)
+	// Reads still ahead are not wanted: taken back if queued, awaited if
+	// running, before their time is counted.
+	cancel()
+	cr.wait()
 	d.node.m.readLatency.Record(context.Background(), float64(elapsed.Microseconds())/1000, sinkAttr(sink))
-	timing.record(context.Background(), d.node.m, sink, elapsed, cw.n)
+	timing.record(context.Background(), d.node.m, sink, elapsed, cr.stall, cw.n)
 	if r.Context().Err() != nil {
 		// The client went away before the end: a read it gave up on.
 		d.node.m.readsAborted.Add(context.Background(), 1, sinkAttr(sink))
@@ -986,21 +991,46 @@ func openRead(path string, direct bool) (*os.File, error) {
 }
 
 // chunkReader is an io.ReadSeeker over a file whose reads are whole
-// aligned chunks through the device, holding one chunk at a time.
+// aligned chunks through the device, holding one chunk at a time, and with
+// ahead set, the next ones read in advance (§17.3).
 type chunkReader struct {
 	f     *os.File
 	size  int64
 	chunk int
-	read  func(off int64, b []byte) (int, error)
+	// read reads b at off through the device and says how long that took,
+	// queued and reading.
+	read func(ctx context.Context, off int64, b []byte) (int, time.Duration, error)
 	// limit, when set, is where the one requested range ends. A device read
 	// that starts before it stops there (aligned up) instead of taking a
 	// whole chunk: a short range costs its own bytes, not a chunk's.
 	limit int64
+	// ahead is how many chunks past the one being sent are read in advance;
+	// zero reads each when it is needed. ctx is theirs, and the reads'.
+	ahead int
+	ctx   context.Context
 
 	pos    int64
-	bufOff int64
 	buf    []byte
+	bufOff int64
 	raw    []byte
+	// stall is how long Read waited on the device: the reads it made, and
+	// those ahead it had to wait for.
+	stall time.Duration
+	// pending are the reads ahead, in file order; spare are buffers to
+	// reuse for them.
+	pending []*readAhead
+	spare   [][]byte
+	running sync.WaitGroup
+}
+
+// readAhead is one chunk read in advance; done closes when it ends.
+type readAhead struct {
+	start int64
+	raw   []byte
+	b     []byte
+	n     int
+	err   error
+	done  chan struct{}
 }
 
 func (c *chunkReader) Seek(offset int64, whence int) (int64, error) {
@@ -1026,32 +1056,10 @@ func (c *chunkReader) Read(p []byte) (int, error) {
 		return 0, io.EOF
 	}
 	if c.buf == nil || c.pos < c.bufOff || c.pos >= c.bufOff+int64(len(c.buf)) {
-		// The aligned chunk holding pos.
-		start := c.pos &^ (Align - 1)
-		want := c.chunk
-		if c.limit > c.pos && c.limit-start < int64(want) {
-			want = int((c.limit - start + Align - 1) &^ (Align - 1))
-		}
-		if rem := c.size - start; rem < int64(want) {
-			want = int((rem + Align - 1) &^ (Align - 1))
-		}
-		if c.raw == nil || cap(c.raw) < want+Align {
-			c.raw = make([]byte, want+Align)
-		}
-		off := Align - int(uintptr(unsafePointer(c.raw))%Align)
-		if off == Align {
-			off = 0
-		}
-		b := c.raw[off : off+want]
-		n, err := c.read(start, b)
-		if err != nil {
+		if err := c.fill(c.pos &^ (Align - 1)); err != nil {
 			return 0, err
 		}
-		if int64(n) > c.size-start {
-			n = int(c.size - start)
-		}
-		c.buf, c.bufOff = b[:n], start
-		if n == 0 {
+		if len(c.buf) == 0 {
 			return 0, io.EOF
 		}
 	}
@@ -1059,6 +1067,136 @@ func (c *chunkReader) Read(p []byte) (int, error) {
 	c.pos += int64(n)
 
 	return n, nil
+}
+
+// fill makes the aligned chunk at start the one held: the read ahead for
+// it when there is one that succeeded, else a read now. Then it starts the
+// reads ahead of it.
+func (c *chunkReader) fill(start int64) error {
+	var b []byte
+	var n int
+	a := c.take(start)
+	if a != nil {
+		waited := time.Now()
+		<-a.done
+		c.stall += time.Since(waited)
+		if a.err == nil {
+			if c.raw != nil {
+				c.spare = append(c.spare, c.raw)
+			}
+			c.raw, b, n = a.raw, a.b, a.n
+		}
+	}
+	if b == nil {
+		// Nothing ahead for it, or that read failed (a full queue, say):
+		// read it now, as without reads ahead. Reads ahead of another
+		// chunk are of no use after a seek.
+		if a == nil {
+			c.drop()
+		}
+		want := c.span(start, c.pos)
+		if c.raw == nil || cap(c.raw) < want+Align {
+			c.raw = make([]byte, want+Align)
+		}
+		b = alignIn(c.raw, want)
+		var took time.Duration
+		var err error
+		n, took, err = c.read(c.ctx, start, b)
+		c.stall += took
+		if err != nil {
+			return err
+		}
+	}
+	if int64(n) > c.size-start {
+		n = int(c.size - start)
+	}
+	c.buf, c.bufOff = b[:n], start
+	if n > 0 && n == len(b) {
+		c.startAhead(start + int64(n))
+	}
+
+	return nil
+}
+
+// span is how much a read at aligned start takes, for a reader at pos: a
+// chunk, or less up to the requested range's end or the file's, aligned up.
+func (c *chunkReader) span(start, pos int64) int {
+	want := c.chunk
+	if c.limit > pos && c.limit-start < int64(want) {
+		want = int((c.limit - start + Align - 1) &^ (Align - 1))
+	}
+	if rem := c.size - start; rem < int64(want) {
+		want = int((rem + Align - 1) &^ (Align - 1))
+	}
+
+	return want
+}
+
+// startAhead keeps up to ahead chunks from next on being read, none past
+// the requested range or the file.
+func (c *chunkReader) startAhead(next int64) {
+	if c.ahead <= 0 {
+		return
+	}
+	end := c.size
+	if c.limit > 0 && c.limit < end {
+		end = c.limit
+	}
+	if k := len(c.pending); k > 0 {
+		last := c.pending[k-1]
+		next = last.start + int64(len(last.b))
+	}
+	for len(c.pending) < c.ahead && next < end {
+		want := c.span(next, next)
+		var raw []byte
+		if k := len(c.spare); k > 0 && cap(c.spare[k-1]) >= want+Align {
+			raw, c.spare = c.spare[k-1], c.spare[:k-1]
+		} else {
+			raw = make([]byte, want+Align)
+		}
+		a := &readAhead{start: next, raw: raw, b: alignIn(raw, want), done: make(chan struct{})}
+		c.pending = append(c.pending, a)
+		c.running.Add(1)
+		go func() {
+			defer c.running.Done()
+			defer close(a.done)
+			a.n, _, a.err = c.read(c.ctx, a.start, a.b)
+		}()
+		next += int64(want)
+	}
+}
+
+// take is the read ahead for the chunk at start, if it is the next one.
+func (c *chunkReader) take(start int64) *readAhead {
+	if len(c.pending) == 0 || c.pending[0].start != start {
+		return nil
+	}
+	a := c.pending[0]
+	c.pending = c.pending[1:]
+
+	return a
+}
+
+// drop forgets the reads ahead: a seek elsewhere made them useless. Their
+// buffers are not reused, since a running read may still fill them.
+func (c *chunkReader) drop() {
+	c.pending = nil
+}
+
+// wait waits for the reads ahead still running; cancel their context
+// first to take back the queued ones.
+func (c *chunkReader) wait() {
+	c.running.Wait()
+}
+
+// alignIn is want bytes of raw starting at an Align boundary.
+func alignIn(raw []byte, want int) []byte {
+	off := Align - int(uintptr(unsafePointer(raw))%Align)
+	if off == Align {
+		off = 0
+	}
+
+	return raw[off : off+want]
 }
 
 // missing reports a key a valid token named that this node does not have

@@ -64,7 +64,7 @@ RAM is sized explicitly:
 
 ```text
 part buffers = uploads in flight × part_size × fill   (capped by part_buffer_pool)
-read buffers = max_read_sessions × read_chunk × 2
+read buffers = max_read_sessions × read_chunk × (1 + read_ahead)
 index        = laminae on the node × ~150 B
 ```
 
@@ -77,7 +77,7 @@ worst case is `fill = 1`. For the CCTV node of [§26.3](#263-worked-example-cctv
 ```text
 part buffers, 16 MB parts: 530 × 16 MB × 0.5 ≈ 4.2 GiB   (worst case 8.5 GiB)
 part buffers,  8 MB parts: 530 ×  8 MB × 0.5 ≈ 2.1 GiB   (worst case 4.2 GiB)
-read buffers:              64 × 16 MB × 2     = 2 GiB
+read buffers:              64 × 16 MB × 2     = 2 GiB   (read_ahead 1)
 index:                     48 × 250,000 × 150 B ≈ 1.8 GiB
 ```
 

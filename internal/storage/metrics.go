@@ -42,6 +42,7 @@ type metrics struct {
 	// beside bytes sent show what aligned chunks cost a short range.
 	readWait        metric.Float64Histogram
 	readDevice      metric.Float64Histogram
+	readStall       metric.Float64Histogram
 	readSend        metric.Float64Histogram
 	readDeviceBytes metric.Int64Counter
 	readSentBytes   metric.Int64Counter
@@ -90,6 +91,7 @@ func newMetrics(ctx context.Context) *metrics {
 
 		readWait:        o.Float64Histogram("shale.node.read_wait_ms", metric.WithDescription("one read's time waiting for the device, per sink"), metric.WithUnit("ms")),
 		readDevice:      o.Float64Histogram("shale.node.read_device_ms", metric.WithDescription("one read's time reading the device, per sink"), metric.WithUnit("ms")),
+		readStall:       o.Float64Histogram("shale.node.read_stall_ms", metric.WithDescription("one read's time waiting on the device for the next chunk; below wait plus read when chunks are read ahead, per sink"), metric.WithUnit("ms")),
 		readSend:        o.Float64Histogram("shale.node.read_send_ms", metric.WithDescription("one read's remaining time, writing to the client, per sink"), metric.WithUnit("ms")),
 		readDeviceBytes: o.Int64Counter("shale.node.read_device_bytes", metric.WithDescription("bytes reads took from the device, per sink"), metric.WithUnit("By")),
 		readSentBytes:   o.Int64Counter("shale.node.read_sent_bytes", metric.WithDescription("bytes reads sent to clients, per sink"), metric.WithUnit("By")),

@@ -79,6 +79,8 @@ deployment runs well on them, and changes them only for a reason.
 | Node | `max_read_sessions` | 64 | — | node | [§26.4](08-sizing.md#264-ram) |
 | Node | `sessions_per_actor` | 16 | — | node | [§17.4](05-read-path.md#174-read-locality-and-parallelism) |
 | Node | `read_backlog` per device | 64 chunks | — | node | [§24.1](07-storage-node.md#241-starvation-free-scheduling) |
+| Node | `read_ahead` per sink | 0: each chunk is read when the response reaches it | 1 to 8 chunks read while the current one is sent, never past the range or the file; each costs one more chunk buffer per session | node, per sink | [§17.3](05-read-path.md#173-prefetch) |
+| Node | `device_workers` per sink | 1: one job at a time on the device, right for a single HDD | up to 16 jobs at once on a device that serves several, such as a ZFS pool; sinks on one device must agree | node, per sink | [§24](07-storage-node.md#24-device-queue-and-scheduling) |
 | Node | scheduler weights WRITE : READ : MAINT | 1 : 1 : 0.1; `maint_quantum` 1 MB | — | node | [§24.1](07-storage-node.md#241-starvation-free-scheduling) |
 | Node | `event_replay_window` | 10 min | — | node | [§12.4](04-write-path.md#124-commit-semantics) |
 | Node | `heartbeat_interval` | 5 s | — | node | [§27](09-operations.md#27-node--device--sink-health-and-quarantine) |

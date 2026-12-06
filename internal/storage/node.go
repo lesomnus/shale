@@ -271,18 +271,23 @@ func (n *Node) Run(ctx context.Context) error {
 		}
 	}
 
+	if err := agreeOnWorkers(n.sinks); err != nil {
+		return err
+	}
 	if err := n.agent.Init(); err != nil {
 		return err
 	}
 	n.keys.Load()
 
-	// One Device Queue per device (§24), then the startup scan as MAINT
-	// work on it; the node serves during the scan (§29).
+	// One Device Queue per device (§24), with the workers its sinks
+	// declare, then the startup scan as MAINT work on it; the node serves
+	// during the scan (§29).
 	g, ctx := errgroup.WithContext(ctx)
 	n.queues = map[string]*Queue{}
 	for _, s := range n.sinks {
 		if _, ok := n.queues[s.DeviceId]; !ok {
 			q := NewQueue(n.cfg.Quanta, n.cfg.Caps)
+			q.Workers = s.DeviceWorkers
 			device := s.DeviceId
 			q.Observe = func(c Class, wait time.Duration) {
 				n.m.queueWait.Record(context.Background(), float64(wait.Microseconds())/1000, classAttr(device, c))
@@ -578,6 +583,21 @@ func (n *Node) deviceReports() []*api.DeviceReport {
 	}
 
 	return vs
+}
+
+// agreeOnWorkers refuses sinks that share a device but declare different
+// device_workers: the workers are the device's, not a sink's (§24).
+func agreeOnWorkers(sinks []*Sink) error {
+	first := map[string]*Sink{}
+	for _, s := range sinks {
+		if o, ok := first[s.DeviceId]; ok && o.DeviceWorkers != s.DeviceWorkers {
+			return fmt.Errorf("sinks %s and %s share device %s but declare device_workers %d and %d", o.Path, s.Path, s.DeviceId, o.DeviceWorkers, s.DeviceWorkers)
+		} else if !ok {
+			first[s.DeviceId] = s
+		}
+	}
+
+	return nil
 }
 
 // queue is the Device Queue of a sink's device; before Run, or for a sink
