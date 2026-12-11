@@ -375,7 +375,9 @@ holds a credential.
   operator minted for it (`auth.roster.key`): a **deployment key** (`rk_`)
   is answered in every tenant that **nominated** it -- Shale lists the
   key's own nominations (`NominationService.List`, which answers a key
-  about itself and nobody else) and names the tenant beside every other
+  about itself and nobody else; read for each nomination's tenant alone,
+  not its name, so the asking is no row of roster's access record) and
+  names the tenant beside every other
   call with `roster-at` -- so a tenant is served by `roster app install`
   at roster and not by anything here; a **tenant key** (`rt_`) is its own
   tenant alone. A deployment holding a tenant key from each of several
