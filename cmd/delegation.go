@@ -132,6 +132,19 @@ func (d delegations) App(ctx context.Context, tenant pdid.Id, token string) (pdi
 	return p.Id, p.Alias, nil
 }
 
+func (d delegations) AppId(ctx context.Context, tenant pdid.Id, token string) (pdid.Id, error) {
+	id, err := d.s.Identity.AppId(ctx, tenant, token)
+	if err != nil {
+		if errors.Is(err, identity.ErrRefused) || errors.Is(err, identity.ErrNoPerson) {
+			return pdid.Nil, err
+		}
+
+		return pdid.Nil, status.Errorf(codes.Unavailable, "%v", err)
+	}
+
+	return id, nil
+}
+
 func (d delegations) Standing(ctx context.Context, tenant, holder pdid.Id) error {
 	err := d.s.Identity.Standing(ctx, tenant, holder)
 	if err == nil || errors.Is(err, identity.ErrRefused) || errors.Is(err, identity.ErrNoPerson) {

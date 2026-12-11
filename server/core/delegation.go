@@ -47,6 +47,10 @@ type Delegations interface {
 	// Shale in tenant names, and its alias. An error is a token that
 	// proves nothing, or a roster that could not be asked.
 	App(ctx context.Context, tenant pdid.Id, token string) (pdid.Id, string, error)
+	// AppId is the app's holder as App proves it, and reads nothing of the
+	// app but whether it stands: what every use of a delegation asks, and
+	// so not a read of anybody's data at roster each time.
+	AppId(ctx context.Context, tenant pdid.Id, token string) (pdid.Id, error)
 	// AppOf is which app an OAuth client is, by the alias of its holder in
 	// every tenant (`roster app install`'s name): `auth.delegation.clients`.
 	AppOf(client string) (string, bool)
@@ -210,14 +214,35 @@ func (s coreDelegation) app(ctx context.Context, tenant pdid.Id) (pdid.Id, strin
 	}
 	app, alias, err := s.d.Delegations.App(ctx, tenant, tok)
 	if err != nil {
-		if status.Code(err) == codes.Unavailable {
-			return pdid.Nil, "", err
-		}
-
-		return pdid.Nil, "", status.Errorf(codes.Unauthenticated, "the exchange token proves no app: %v", err)
+		return pdid.Nil, "", unproved(err)
 	}
 
 	return app, alias, nil
+}
+
+// appId proves the app in tenant as app does, for a caller that uses no
+// more than who it is.
+func (s coreDelegation) appId(ctx context.Context, tenant pdid.Id) (pdid.Id, error) {
+	tok, err := exchange(ctx)
+	if err != nil {
+		return pdid.Nil, err
+	}
+	app, err := s.d.Delegations.AppId(ctx, tenant, tok)
+	if err != nil {
+		return pdid.Nil, unproved(err)
+	}
+
+	return app, nil
+}
+
+// unproved is what the caller is told of an exchange token that did not
+// prove an app.
+func unproved(err error) error {
+	if status.Code(err) == codes.Unavailable {
+		return err
+	}
+
+	return status.Errorf(codes.Unauthenticated, "the exchange token proves no app: %v", err)
 }
 
 // ceiling says whether roster grants the app's holder a method of this
@@ -477,7 +502,7 @@ func (s coreDelegation) use(ctx context.Context, handle, method string) (*ent.De
 		return nil, nil, nil, status.Error(codes.PermissionDenied, "this delegation has run its time; start another")
 	}
 	tenant := pdid.Id(row.TenantId)
-	app, _, err := s.app(ctx, tenant)
+	app, err := s.appId(ctx, tenant)
 	if err != nil {
 		return nil, nil, nil, err
 	}
@@ -811,7 +836,7 @@ func (s coreDelegation) Revoke(ctx context.Context, req *api.DelegationRevokeReq
 	if err != nil {
 		return nil, err
 	}
-	app, _, err := s.app(ctx, pdid.Id(row.TenantId))
+	app, err := s.appId(ctx, pdid.Id(row.TenantId))
 	if err != nil {
 		return nil, err
 	}

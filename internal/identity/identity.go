@@ -462,13 +462,23 @@ func (s *Store) serves(ctx context.Context, tenant string) (bool, error) {
 // `server/core/nomination.go`); it is the one method the key holds as
 // itself. A nomination names its tenant by identifier, and the alias is
 // asked in that tenant, as the holder it nominated.
+//
+// The list is read for each nomination's tenant and nothing else: a tenant
+// selected with nothing named is its identifier alone. Not the
+// nomination's name, which roster declares personal, since nothing here
+// uses it, and an answer that carries it is a row of roster's access
+// record every time Shale asks which tenants it serves.
 func (s *Store) nominations(ctx context.Context, now time.Time) error {
 	s.asked = now
 	as := auth.BearerProvider(s.key).Provide(ctx)
 	var ids []pdid.Id
 	after := ""
 	for {
-		res, err := rstr.NewNominationServiceClient(s.conn).List(as, rstr.NominationListRequest_builder{Size: 100, After: after}.Build())
+		res, err := rstr.NewNominationServiceClient(s.conn).List(as, rstr.NominationListRequest_builder{
+			Size:   100,
+			After:  after,
+			Select: rstr.NominationSelect_builder{Tenant: rstr.TenantSelect_builder{}.Build()}.Build(),
+		}.Build())
 		if err != nil {
 			return fmt.Errorf("roster: the tenants that nominated this key: %w", err)
 		}

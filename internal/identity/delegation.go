@@ -22,28 +22,61 @@ import (
 // it -- so it is asked as Shale in tenant, and a token issued to anybody
 // else, or in another tenant, is ErrRefused like one that never was.
 func (s *Store) App(ctx context.Context, tenant pdid.Id, token string) (Person, error) {
-	alias, err := s.alias(ctx, tenant)
+	as, id, err := s.introspect(ctx, tenant, token)
 	if err != nil {
 		return Person{}, err
 	}
+
+	return s.person(as, rstr.HolderRef_builder{Id: id.Bytes()}.Build())
+}
+
+// AppId is the holder of the app an exchange token names, proved as App
+// proves it, with nothing read of the app but whether it stands: for a
+// caller that uses no more than who the app is, which is every delegated
+// call after the one that starts a delegation. ErrNoPerson is an app
+// roster does not have any more, ErrRefused one suspended or a token that
+// proves nothing; anything else is a roster that could not be asked.
+func (s *Store) AppId(ctx context.Context, tenant pdid.Id, token string) (pdid.Id, error) {
+	as, id, err := s.introspect(ctx, tenant, token)
+	if err != nil {
+		return pdid.Nil, err
+	}
+	v, err := s.standing(as, id)
+	if err != nil {
+		return pdid.Nil, err
+	}
+	if v.GetDateDisabled() != nil {
+		return pdid.Nil, fmt.Errorf("%w: disabled", ErrRefused)
+	}
+
+	return id, nil
+}
+
+// introspect is the holder an exchange token names, asked as Shale in
+// tenant, and the context it was asked in.
+func (s *Store) introspect(ctx context.Context, tenant pdid.Id, token string) (context.Context, pdid.Id, error) {
+	alias, err := s.alias(ctx, tenant)
+	if err != nil {
+		return nil, pdid.Nil, err
+	}
 	as, err := s.as(ctx, alias)
 	if err != nil {
-		return Person{}, err
+		return nil, pdid.Nil, err
 	}
 	v, err := pdpb.NewTokenServiceClient(s.conn).Introspect(as, pdpb.TokenIntrospectRequest_builder{Token: token}.Build())
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
-			return Person{}, fmt.Errorf("%w: no such exchange token for Shale in %s", ErrRefused, alias)
+			return nil, pdid.Nil, fmt.Errorf("%w: no such exchange token for Shale in %s", ErrRefused, alias)
 		}
 
-		return Person{}, fmt.Errorf("roster: introspect: %w", err)
+		return nil, pdid.Nil, fmt.Errorf("roster: introspect: %w", err)
 	}
 	id, err := pdid.From(v.GetId())
 	if err != nil {
-		return Person{}, fmt.Errorf("roster: introspect: %w", err)
+		return nil, pdid.Nil, fmt.Errorf("roster: introspect: %w", err)
 	}
 
-	return s.person(as, rstr.HolderRef_builder{Id: id.Bytes()}.Build())
+	return as, id, nil
 }
 
 // Standing is what roster says of somebody now, from its sync stream: when
@@ -186,9 +219,15 @@ func (s *Store) Standing(ctx context.Context, tenant, holder pdid.Id) error {
 	if err != nil {
 		return err
 	}
-	_, err = s.person(as, rstr.HolderRef_builder{Id: holder.Bytes()}.Build())
+	v, err := s.standing(as, holder)
+	if err != nil {
+		return err
+	}
+	if v.GetDateDisabled() != nil {
+		return fmt.Errorf("%w: disabled", ErrRefused)
+	}
 
-	return err
+	return nil
 }
 
 // StandingOf is what roster says of somebody of a tenant now, asked rather
@@ -206,16 +245,9 @@ func (s *Store) StandingOf(ctx context.Context, tenant, holder pdid.Id) (Standin
 	if err != nil {
 		return Standing{}, err
 	}
-	v, err := rstr.NewHolderServiceClient(s.conn).Get(as, rstr.HolderGetRequest_builder{
-		Ref:    rstr.HolderRef_builder{Id: holder.Bytes()}.Build(),
-		Select: rstr.HolderSelect_builder{All: z.Ptr(true)}.Build(),
-	}.Build())
+	v, err := s.standing(as, holder)
 	if err != nil {
-		if status.Code(err) == codes.NotFound {
-			return Standing{}, ErrNoPerson
-		}
-
-		return Standing{}, fmt.Errorf("roster: %w", err)
+		return Standing{}, err
 	}
 	st := Standing{Holder: holder, Tenant: tenant}
 	if t := v.GetDateInvalidated(); t != nil {
@@ -229,4 +261,36 @@ func (s *Store) StandingOf(ctx context.Context, tenant, holder pdid.Id) (Standin
 	}
 
 	return st, nil
+}
+
+// standing is a holder of roster by identifier, read for its standing and
+// nothing else: when what was issued to them stopped being good, when they
+// were suspended, when they were erased. Not their name, nor anything else
+// roster declares personal, since none of it is used here, and a read that
+// carries any of it is a row of roster's access record. This is asked on
+// every delegated call, of the app and of the person, and of every
+// signed-in person once each `auth.operators.ttl`; read whole, every
+// delegated call would be two rows, and every person signed in one each
+// time they are held to it.
+//
+// ErrNoPerson is somebody roster does not have; anything else is a roster
+// that could not be asked.
+func (s *Store) standing(as context.Context, holder pdid.Id) (*rstr.Holder, error) {
+	v, err := rstr.NewHolderServiceClient(s.conn).Get(as, rstr.HolderGetRequest_builder{
+		Ref: rstr.HolderRef_builder{Id: holder.Bytes()}.Build(),
+		Select: rstr.HolderSelect_builder{
+			DateInvalidated: z.Ptr(true),
+			DateDisabled:    z.Ptr(true),
+			DateErased:      z.Ptr(true),
+		}.Build(),
+	}.Build())
+	if err != nil {
+		if status.Code(err) == codes.NotFound {
+			return nil, ErrNoPerson
+		}
+
+		return nil, fmt.Errorf("roster: %w", err)
+	}
+
+	return v, nil
 }

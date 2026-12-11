@@ -535,6 +535,33 @@ func (s *Store) Suspend(ctx context.Context, holder pdid.Id) error {
 	return err
 }
 
+// Erase erases a person of the embedded roster, as a tenant's
+// administrator does at roster: roster has them no more. For the tests.
+func (s *Store) Erase(ctx context.Context, holder pdid.Id) error {
+	if s.em == nil {
+		return ErrExternal
+	}
+	ctx, cancel := unframed(ctx)
+	defer cancel()
+	_, err := s.em.rs.Ungated.Holder().Erase(ctx, rstr.HolderRef_builder{Id: holder.Bytes()}.Build())
+
+	return err
+}
+
+// Accessed is how many rows the embedded roster's access record holds,
+// once what waits to be written is: one for every read whose answer
+// carried somebody's data. For the tests.
+func (s *Store) Accessed(ctx context.Context) (int, error) {
+	if s.em == nil {
+		return 0, ErrExternal
+	}
+	if err := s.em.rs.Access.Flush(ctx); err != nil {
+		return 0, err
+	}
+
+	return s.em.rs.Ent.Access.Query().Count(ctx)
+}
+
 // IssueKey mints a person of a tenant of the embedded roster a key, as
 // they do it themselves at roster's account page: roster's
 // `ApiKeyService/Issue` asked as the person, for the app `app` by its

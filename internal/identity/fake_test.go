@@ -62,6 +62,9 @@ type fakeRoster struct {
 	emailSelects []*rstr.EmailSelect
 	emailLists   atomic.Int32
 	domainLists  atomic.Int32
+	// nominationSelects are the selects NominationService.List was asked
+	// with.
+	nominationSelects []*rstr.NominationSelect
 
 	// exchanged is the holder each exchange token names, issued to Shale.
 	exchanged map[string][]byte
@@ -290,10 +293,22 @@ type nominations struct {
 func (f nominations) List(ctx context.Context, req *rstr.NominationListRequest) (*rstr.NominationListResponse, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
+	f.nominationSelects = append(f.nominationSelects, req.GetSelect())
+	// As roster answers: no select is every column, the name among them,
+	// and the tenant by reference; a select is what it names, and its
+	// tenant only where it names one.
+	sel := req.GetSelect()
 	var out []*rstr.Nomination
 	for alias, on := range f.nominated {
 		if on {
-			out = append(out, rstr.Nomination_builder{Tenant: rstr.Tenant_builder{Id: f.tenants[alias].GetId()}.Build()}.Build())
+			b := rstr.Nomination_builder{}
+			if sel == nil || sel.HasTenant() || sel.GetAll() {
+				b.Tenant = rstr.Tenant_builder{Id: f.tenants[alias].GetId()}.Build()
+			}
+			if sel == nil || sel.GetName() || sel.GetAll() {
+				b.Name = "Shale for " + alias
+			}
+			out = append(out, b.Build())
 		}
 	}
 

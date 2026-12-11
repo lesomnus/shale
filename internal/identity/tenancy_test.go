@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/reflect/protoreflect"
 
 	"github.com/lesomnus/payday/pdid"
 )
@@ -71,6 +72,44 @@ func TestADeploymentKeyServesTheTenantsThatNominatedIt(t *testing.T) {
 	held, err := s.Reaches(c, pdid.Id(f.tenant.GetId()), pdid.Id(alice))
 	require.NoError(t, err)
 	require.Equal(t, []string{Everything}, held)
+}
+
+// Which tenants a deployment key serves is asked for each nomination's
+// tenant and nothing else: not the nomination's name, which roster
+// declares personal, so the asking is no row of roster's access record
+// however often it is made.
+func TestTheTenantsServedReadNobodysData(t *testing.T) {
+	c := context.Background()
+	f := newFakeRoster(t, "hday")
+	f.addTenant("acme")
+	f.nominate("hday", true)
+	f.nominate("acme", true)
+
+	s := f.openWith(t, Config{Key: f.deployKey})
+	now := time.Unix(1_700_000_000, 0)
+	s.now = func() time.Time { return now }
+	for range 3 {
+		ts, err := s.Tenants(c)
+		require.NoError(t, err)
+		require.Equal(t, []string{"acme", "hday"}, ts)
+		now = now.Add(ServedTtl + time.Second)
+	}
+
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	require.Len(t, f.nominationSelects, 3, "asked again each time")
+	for _, v := range f.nominationSelects {
+		require.NotNil(t, v, "no select is every column, the name among them")
+		require.False(t, v.GetAll())
+		require.False(t, v.GetName())
+		require.False(t, v.GetLabels())
+		require.False(t, v.HasActsAs())
+		require.True(t, v.HasTenant())
+		v.GetTenant().ProtoReflect().Range(func(fd protoreflect.FieldDescriptor, _ protoreflect.Value) bool {
+			t.Errorf("the tenant is selected with %s", fd.Name())
+			return true
+		})
+	}
 }
 
 // A tenant key is its own tenant: learned from roster once (`MeService`),
