@@ -124,10 +124,12 @@ holds a credential.
   end the cookie itself before then. What ends it sooner is its person:
   every call a session makes, on either surface and however it was minted,
   asks roster about the person it names (`HolderService.Get`, kept for
-  `auth.operators.ttl`, 30 s, whether or not `auth.operators` is set) and
-  is refused once they are suspended, erased or gone, or were **signed out
-  everywhere** at or after the session began (a password roster issues
-  afresh does that too). It fails
+  `auth.operators.ttl`, 30 s, whether or not `auth.operators` is set) --
+  when they were signed out everywhere, suspended and erased, and nothing
+  of them roster declares personal, so the asking is no row of roster's
+  access record -- and is refused once they are suspended, erased or
+  gone, or were **signed out everywhere** at or after the session began
+  (a password roster issues afresh does that too). It fails
   closed like a grant: while roster cannot be asked no session is served,
   the call is refused as `UNAVAILABLE`, and the failure is remembered for
   5 s. Signing out (`DELETE /session`, `/sso/logout`) clears the cookie in
@@ -1155,13 +1157,19 @@ portal ─ DelegationService.Revoke {handle} ─▶ Shale            (its own si
   roster says the person was signed out everywhere, suspended or erased.
 - **Every use asks again.** `Live`, `Timeline`, `Export` and `Catalog`
   take the handle and a fresh exchange token for the same app, ask roster
-  again what it grants the app's holder and the person (kept
-  `auth.operators.ttl`, 30 s), and serve the person as the gate would --
+  again whether the app's holder and the person are there and not
+  suspended (`TokenService/Introspect`, then `HolderService/Get` of each,
+  asked every use), and what it grants them (kept `auth.operators.ttl`,
+  30 s), and serve the person as the gate would --
   their tenant, their sites -- narrowed to the handle. Asking `Live` again
   before its tokens lapse is the renewal, and an open WHEP session takes the
   fresh token in place ([§39.4](16-relay.md#394-viewers)). Each use is said
   on the row as its last (below), `Catalog`'s as `Timeline`'s, and none
-  moves `date_ended`.
+  moves `date_ended`. Of the app and the person a use reads their standing
+  and nothing roster declares personal -- no alias, no name -- so it is no
+  row of roster's access record. Only `Start` reads more, once a
+  delegation: the app's alias, to compare with the client's, and the
+  person, as a sign-in does.
 - **What the person may see, asked by the app.** `Catalog` answers the
   sets the person sees now, each with its site and its cameras: what
   `SetService/List` and `SourceService/List` would answer the person

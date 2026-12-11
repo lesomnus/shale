@@ -135,7 +135,17 @@ func TestDelegatedViewing(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "a credential the interceptor knows is not an app's")
 
 	// Live through the handle: Bob's tokens, naming the portal, for minutes.
+	// Neither this nor any other use of the handle reads anybody's data at
+	// roster: whether the portal and Bob stand is all it asks, and roster's
+	// access record has no row of it.
 	rd := exchange("portal")
+	accessed := func() int {
+		t.Helper()
+		n, err := id.Accessed(ctx)
+		require.NoError(t, err)
+		return n
+	}
+	rows := accessed()
 	live, err := ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: started.GetHandle(), Set: byId}.Build())
 	require.NoError(t, err)
 	require.Len(t, live.GetSources(), 1)
@@ -153,6 +163,11 @@ func TestDelegatedViewing(t *testing.T) {
 		Set: byId, DateFrom: timestamppb.New(time.Now().Add(-time.Hour)), DateTo: timestamppb.Now(),
 	}.Build()}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "live only")
+	for range 5 {
+		_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: started.GetHandle(), Set: byId}.Build())
+		require.NoError(t, err)
+	}
+	require.Equal(t, rows, accessed(), "seven uses of a delegation, and no row at roster")
 	_, err = start(rd, personToken(bob.Id.String(), portalClient, shaleApi), false, true)
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "the portal is not granted recordings")
 	require.Contains(t, status.Convert(err).Message(), "grants the app nothing")
@@ -216,13 +231,33 @@ func TestDelegatedViewing(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	require.Contains(t, status.Convert(err).Message(), "good standing")
 
-	// Ended by the app, it answers nothing more.
+	// Somebody roster has no more is viewed for no more either.
+	dave, err := id.AddPerson(ctx, "acme", "dave", "Dave")
+	require.NoError(t, err)
+	_, err = id.Grant(ctx, "acme", "view-through-apps", nil, dave.Id)
+	require.NoError(t, err)
+	var forDave *api.DelegationStartResponse
+	require.Eventually(t, func() bool {
+		forDave, err = start(rd, personToken(dave.Id.String(), portalClient, shaleApi), true, false)
+		return err == nil
+	}, 10*time.Second, 200*time.Millisecond)
+	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: forDave.GetHandle(), Set: byId}.Build())
+	require.NoError(t, err)
+	require.NoError(t, id.Erase(ctx, dave.Id))
+	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: forDave.GetHandle(), Set: byId}.Build())
+	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Contains(t, status.Convert(err).Message(), "good standing")
+
+	// Ended by the app, it answers nothing more; ending it reads nobody's
+	// data at roster either.
 	again, err := start(rd, personToken(bob.Id.String(), portalClient, shaleApi), true, false)
 	require.NoError(t, err)
+	rows = accessed()
 	_, err = ds.Revoke(as(rd), api.DelegationRevokeRequest_builder{Handle: started.GetHandle()}.Build())
 	require.NoError(t, err)
 	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: started.GetHandle(), Set: byId}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	require.Equal(t, rows, accessed())
 
 	// And the portal's grant taken away at roster stops the next renewal of
 	// any other, once the answer about it lapses.
@@ -233,6 +268,12 @@ func TestDelegatedViewing(t *testing.T) {
 		_, err := ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: again.GetHandle(), Set: byId}.Build())
 		return err
 	})
+
+	// The portal suspended at roster proves no app at all.
+	require.NoError(t, id.Suspend(ctx, portal.Id))
+	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: again.GetHandle(), Set: byId}.Build())
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "%v", err)
+	require.Contains(t, status.Convert(err).Message(), "proves no app")
 }
 
 // `auth.delegation.persons: tenant` (§33.8): on a deployment whose reads

@@ -102,3 +102,81 @@ func TestWatch(t *testing.T) {
 	err := s.Watch(context.Background(), func(context.Context, Standing) {})
 	require.True(t, errors.Is(err, ErrNoSync), "%v", err)
 }
+
+// Whether an app and a person stand, asked on every delegated call and of
+// every session (§33.7, §33.8), reads neither's name: roster's access
+// record has no row of it however often it is asked, where the app's
+// alias, read once when a delegation starts, is one. And what it refused
+// it refuses still: a token that proves nothing, an app or a person
+// suspended, a person roster has no more.
+func TestStandingReadsNobodysData(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	s, err := Open(ctx, Config{}, t.TempDir(), nil)
+	require.NoError(t, err)
+	defer s.Close()
+	go s.Run(ctx)
+
+	_, _, err = s.Seed(ctx, "acme", "admin")
+	require.NoError(t, err)
+	bob, err := s.AddPerson(ctx, "acme", "bob", "Bob")
+	require.NoError(t, err)
+	portal, err := s.AddPerson(ctx, "acme", "portal", "Portal")
+	require.NoError(t, err)
+	_, err = s.Grant(ctx, "acme", "app", []string{"/roster.DelegationService/Exchange"}, portal.Id)
+	require.NoError(t, err)
+	tok, err := s.Exchange(ctx, "acme", "portal", []string{"/shale.DelegationService/*"})
+	require.NoError(t, err)
+	tenant := bob.Tenant
+	accessed := func() int {
+		t.Helper()
+		n, err := s.Accessed(ctx)
+		require.NoError(t, err)
+		return n
+	}
+
+	before := accessed()
+	for range 5 {
+		app, err := s.AppId(ctx, tenant, tok)
+		require.NoError(t, err)
+		require.Equal(t, portal.Id, app)
+		require.NoError(t, s.Standing(ctx, tenant, bob.Id))
+		st, err := s.StandingOf(ctx, tenant, bob.Id)
+		require.NoError(t, err)
+		require.Equal(t, bob.Id, st.Holder)
+		require.Zero(t, st.Since())
+	}
+	require.Equal(t, before, accessed(), "fifteen askings of whether somebody stands, and no row")
+
+	p, err := s.App(ctx, tenant, tok)
+	require.NoError(t, err)
+	require.Equal(t, portal.Id, p.Id)
+	require.Equal(t, "portal", p.Alias)
+	require.Equal(t, before+1, accessed(), "the app's alias is somebody's data")
+
+	_, err = s.AppId(ctx, tenant, "rd_nobody")
+	require.ErrorIs(t, err, ErrRefused)
+
+	require.NoError(t, s.SignOutEverywhere(ctx, bob.Id))
+	st, err := s.StandingOf(ctx, tenant, bob.Id)
+	require.NoError(t, err)
+	require.False(t, st.Invalidated.IsZero(), "signed out everywhere")
+	require.NoError(t, s.Standing(ctx, tenant, bob.Id), "signed out everywhere is still there and not suspended")
+
+	require.NoError(t, s.Suspend(ctx, bob.Id))
+	require.ErrorIs(t, s.Standing(ctx, tenant, bob.Id), ErrRefused)
+	st, err = s.StandingOf(ctx, tenant, bob.Id)
+	require.NoError(t, err)
+	require.False(t, st.Disabled.IsZero(), "suspended")
+
+	require.NoError(t, s.Suspend(ctx, portal.Id))
+	_, err = s.AppId(ctx, tenant, tok)
+	require.ErrorIs(t, err, ErrRefused, "an app suspended")
+
+	carol, err := s.AddPerson(ctx, "acme", "carol", "Carol")
+	require.NoError(t, err)
+	require.NoError(t, s.Erase(ctx, carol.Id))
+	require.ErrorIs(t, s.Standing(ctx, tenant, carol.Id), ErrNoPerson)
+	_, err = s.StandingOf(ctx, tenant, carol.Id)
+	require.ErrorIs(t, err, ErrNoPerson)
+}
