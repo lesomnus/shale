@@ -114,7 +114,11 @@ func (s NodeServiceServer) image(v *api.Node) *api.Node {
 func (s NodeServiceServer) stamp(ctx context.Context, p predicate.Node) (time.Time, error) {
 	q := s.Db.Node.Query().Where(p).Select(entNode.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -831,7 +835,11 @@ func (s RelayServiceServer) image(v *api.Relay) *api.Relay {
 func (s RelayServiceServer) stamp(ctx context.Context, p predicate.Relay) (time.Time, error) {
 	q := s.Db.Relay.Query().Where(p).Select(entRelay.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -1538,7 +1546,11 @@ func (s SatelliteServiceServer) image(v *api.Satellite) *api.Satellite {
 func (s SatelliteServiceServer) stamp(ctx context.Context, p predicate.Satellite) (time.Time, error) {
 	q := s.Db.Satellite.Query().Where(p).Select(entSatellite.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -2312,7 +2324,11 @@ func (s ProducerServiceServer) image(v *api.Producer) *api.Producer {
 func (s ProducerServiceServer) stamp(ctx context.Context, p predicate.Producer) (time.Time, error) {
 	q := s.Db.Producer.Query().Where(p).Select(entProducer.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -3197,7 +3213,11 @@ func (s ReaderServiceServer) image(v *api.Reader) *api.Reader {
 func (s ReaderServiceServer) stamp(ctx context.Context, p predicate.Reader) (time.Time, error) {
 	q := s.Db.Reader.Query().Where(p).Select(entReader.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

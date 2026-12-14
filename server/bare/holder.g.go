@@ -124,7 +124,11 @@ func (s HolderServiceServer) image(v *api.Holder) *api.Holder {
 func (s HolderServiceServer) stamp(ctx context.Context, p predicate.Holder) (time.Time, error) {
 	q := s.Db.Holder.Query().Where(p).Select(entHolder.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

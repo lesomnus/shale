@@ -134,7 +134,11 @@ func (s ReachServiceServer) image(v *api.Reach) *api.Reach {
 func (s ReachServiceServer) stamp(ctx context.Context, p predicate.Reach) (time.Time, error) {
 	q := s.Db.Reach.Query().Where(p).Select(entReach.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

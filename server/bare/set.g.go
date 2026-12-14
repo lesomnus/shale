@@ -139,7 +139,11 @@ func (s SetServiceServer) image(v *api.Set) *api.Set {
 func (s SetServiceServer) stamp(ctx context.Context, p predicate.Set) (time.Time, error) {
 	q := s.Db.Set.Query().Where(p).Select(entSet.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -917,7 +921,11 @@ func (s SourceServiceServer) image(v *api.Source) *api.Source {
 func (s SourceServiceServer) stamp(ctx context.Context, p predicate.Source) (time.Time, error) {
 	q := s.Db.Source.Query().Where(p).Select(entSource.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

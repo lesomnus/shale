@@ -124,7 +124,11 @@ func (s SiteServiceServer) image(v *api.Site) *api.Site {
 func (s SiteServiceServer) stamp(ctx context.Context, p predicate.Site) (time.Time, error) {
 	q := s.Db.Site.Query().Where(p).Select(entSite.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

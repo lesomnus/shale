@@ -192,7 +192,11 @@ func (s LaminaServiceServer) image(v *api.Lamina) *api.Lamina {
 func (s LaminaServiceServer) stamp(ctx context.Context, p predicate.Lamina) (time.Time, error) {
 	q := s.Db.Lamina.Query().Where(p).Select(entLamina.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -1103,7 +1107,11 @@ func (s AttemptServiceServer) image(v *api.Attempt) *api.Attempt {
 func (s AttemptServiceServer) stamp(ctx context.Context, p predicate.Attempt) (time.Time, error) {
 	q := s.Db.Attempt.Query().Where(p).Select(entAttempt.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

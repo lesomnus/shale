@@ -126,7 +126,11 @@ func (s DeviceServiceServer) image(v *api.Device) *api.Device {
 func (s DeviceServiceServer) stamp(ctx context.Context, p predicate.Device) (time.Time, error) {
 	q := s.Db.Device.Query().Where(p).Select(entDevice.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -805,7 +809,11 @@ func (s SinkServiceServer) image(v *api.Sink) *api.Sink {
 func (s SinkServiceServer) stamp(ctx context.Context, p predicate.Sink) (time.Time, error) {
 	q := s.Db.Sink.Query().Where(p).Select(entSink.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

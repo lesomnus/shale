@@ -139,7 +139,11 @@ func (s CameraWorkerServiceServer) image(v *api.CameraWorker) *api.CameraWorker 
 func (s CameraWorkerServiceServer) stamp(ctx context.Context, p predicate.CameraWorker) (time.Time, error) {
 	q := s.Db.CameraWorker.Query().Where(p).Select(entCameraWorker.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

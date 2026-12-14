@@ -111,7 +111,11 @@ func (s SigningKeyServiceServer) image(v *api.SigningKey) *api.SigningKey {
 func (s SigningKeyServiceServer) stamp(ctx context.Context, p predicate.SigningKey) (time.Time, error) {
 	q := s.Db.SigningKey.Query().Where(p).Select(entSigningKey.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -702,7 +706,11 @@ func (s PlacementPolicyServiceServer) image(v *api.PlacementPolicy) *api.Placeme
 func (s PlacementPolicyServiceServer) stamp(ctx context.Context, p predicate.PlacementPolicy) (time.Time, error) {
 	q := s.Db.PlacementPolicy.Query().Where(p).Select(entPlacementPolicy.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -1283,7 +1291,11 @@ func (s UploadPolicyServiceServer) image(v *api.UploadPolicy) *api.UploadPolicy 
 func (s UploadPolicyServiceServer) stamp(ctx context.Context, p predicate.UploadPolicy) (time.Time, error) {
 	q := s.Db.UploadPolicy.Query().Where(p).Select(entUploadPolicy.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -1864,7 +1876,11 @@ func (s AddressPolicyServiceServer) image(v *api.AddressPolicy) *api.AddressPoli
 func (s AddressPolicyServiceServer) stamp(ctx context.Context, p predicate.AddressPolicy) (time.Time, error) {
 	q := s.Db.AddressPolicy.Query().Where(p).Select(entAddressPolicy.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

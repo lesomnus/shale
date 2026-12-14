@@ -143,7 +143,11 @@ func (s CameraNetworkServiceServer) image(v *api.CameraNetwork) *api.CameraNetwo
 func (s CameraNetworkServiceServer) stamp(ctx context.Context, p predicate.CameraNetwork) (time.Time, error) {
 	q := s.Db.CameraNetwork.Query().Where(p).Select(entCameraNetwork.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -825,7 +829,11 @@ func (s CameraDeviceServiceServer) image(v *api.CameraDevice) *api.CameraDevice 
 func (s CameraDeviceServiceServer) stamp(ctx context.Context, p predicate.CameraDevice) (time.Time, error) {
 	q := s.Db.CameraDevice.Query().Where(p).Select(entCameraDevice.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -1610,7 +1618,11 @@ func (s CameraAssignmentServiceServer) image(v *api.CameraAssignment) *api.Camer
 func (s CameraAssignmentServiceServer) stamp(ctx context.Context, p predicate.CameraAssignment) (time.Time, error) {
 	q := s.Db.CameraAssignment.Query().Where(p).Select(entCameraAssignment.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -2407,7 +2419,11 @@ func (s CameraBindingServiceServer) image(v *api.CameraBinding) *api.CameraBindi
 func (s CameraBindingServiceServer) stamp(ctx context.Context, p predicate.CameraBinding) (time.Time, error) {
 	q := s.Db.CameraBinding.Query().Where(p).Select(entCameraBinding.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
@@ -3232,7 +3248,11 @@ func (s CameraJobServiceServer) image(v *api.CameraJob) *api.CameraJob {
 func (s CameraJobServiceServer) stamp(ctx context.Context, p predicate.CameraJob) (time.Time, error) {
 	q := s.Db.CameraJob.Query().Where(p).Select(entCameraJob.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})

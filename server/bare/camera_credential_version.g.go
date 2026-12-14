@@ -152,7 +152,11 @@ func (s CameraCredentialVersionServiceServer) image(v *api.CameraCredentialVersi
 func (s CameraCredentialVersionServiceServer) stamp(ctx context.Context, p predicate.CameraCredentialVersion) (time.Time, error) {
 	q := s.Db.CameraCredentialVersion.Query().Where(p).Select(entCameraCredentialVersion.FieldDateUpdated)
 	q.Modify(func(q *sql.Selector) {
-		if s.Db.Dialect() != dialect.SQLite {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
 			q.ForUpdate()
 		}
 	})
