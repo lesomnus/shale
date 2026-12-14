@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
 )
 
 // CameraWorkerDelete is the builder for deleting a CameraWorker entity.
@@ -40,7 +41,7 @@ func (_d *CameraWorkerDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *CameraWorkerDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(cameraworker.Table, sqlgraph.NewFieldSpec(cameraworker.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entcameraworker.Table, sqlgraph.NewFieldSpec(entcameraworker.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *CameraWorkerDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{cameraworker.Label}
+		return &NotFoundError{entcameraworker.Label}
 	default:
 		return nil
 	}

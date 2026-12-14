@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/signingkey"
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +20,7 @@ import (
 type SigningKeyQuery struct {
 	config
 	ctx        *QueryContext
-	order      []signingkey.OrderOption
+	order      []entsigningkey.OrderOption
 	inters     []Interceptor
 	predicates []predicate.SigningKey
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *SigningKeyQuery) Unique(unique bool) *SigningKeyQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SigningKeyQuery) Order(o ...signingkey.OrderOption) *SigningKeyQuery {
+func (_q *SigningKeyQuery) Order(o ...entsigningkey.OrderOption) *SigningKeyQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *SigningKeyQuery) First(ctx context.Context) (*SigningKey, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{signingkey.Label}
+		return nil, &NotFoundError{entsigningkey.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *SigningKeyQuery) FirstId(ctx context.Context) (id uuid.UUID, err error
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{signingkey.Label}
+		err = &NotFoundError{entsigningkey.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *SigningKeyQuery) Only(ctx context.Context) (*SigningKey, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{signingkey.Label}
+		return nil, &NotFoundError{entsigningkey.Label}
 	default:
-		return nil, &NotSingularError{signingkey.Label}
+		return nil, &NotSingularError{entsigningkey.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *SigningKeyQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error)
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{signingkey.Label}
+		err = &NotFoundError{entsigningkey.Label}
 	default:
-		err = &NotSingularError{signingkey.Label}
+		err = &NotSingularError{entsigningkey.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *SigningKeyQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error)
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(signingkey.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entsigningkey.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *SigningKeyQuery) Clone() *SigningKeyQuery {
 	return &SigningKeyQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]signingkey.OrderOption{}, _q.order...),
+		order:      append([]entsigningkey.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.SigningKey{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *SigningKeyQuery) Clone() *SigningKeyQuery {
 //	}
 //
 //	client.SigningKey.Query().
-//		GroupBy(signingkey.FieldAlias).
+//		GroupBy(entsigningkey.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SigningKeyQuery) GroupBy(field string, fields ...string) *SigningKeyGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SigningKeyGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = signingkey.Label
+	grbuild.label = entsigningkey.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *SigningKeyQuery) GroupBy(field string, fields ...string) *SigningKeyGr
 //	}
 //
 //	client.SigningKey.Query().
-//		Select(signingkey.FieldAlias).
+//		Select(entsigningkey.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *SigningKeyQuery) Select(fields ...string) *SigningKeySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SigningKeySelect{SigningKeyQuery: _q}
-	sbuild.label = signingkey.Label
+	sbuild.label = entsigningkey.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *SigningKeyQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !signingkey.ValidColumn(f) {
+		if !entsigningkey.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *SigningKeyQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SigningKeyQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(signingkey.Table, signingkey.Columns, sqlgraph.NewFieldSpec(signingkey.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entsigningkey.Table, entsigningkey.Columns, sqlgraph.NewFieldSpec(entsigningkey.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *SigningKeyQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, signingkey.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsigningkey.FieldId)
 		for i := range fields {
-			if fields[i] != signingkey.FieldId {
+			if fields[i] != entsigningkey.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *SigningKeyQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SigningKeyQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(signingkey.Table)
+	t1 := builder.Table(entsigningkey.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = signingkey.Columns
+		columns = entsigningkey.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

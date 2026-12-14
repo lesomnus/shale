@@ -9,45 +9,7 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	access "github.com/lesomnus/shale/internal/ent/access"
-	addresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
-	archived "github.com/lesomnus/shale/internal/ent/archived"
-	attempt "github.com/lesomnus/shale/internal/ent/attempt"
-	audit "github.com/lesomnus/shale/internal/ent/audit"
-	cameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
-	camerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
-	cameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
-	cameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
-	cameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
-	camerajob "github.com/lesomnus/shale/internal/ent/camerajob"
-	cameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
-	camerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
-	camerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
-	cameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
-	certificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
-	delegation "github.com/lesomnus/shale/internal/ent/delegation"
-	device "github.com/lesomnus/shale/internal/ent/device"
-	holder "github.com/lesomnus/shale/internal/ent/holder"
-	lamina "github.com/lesomnus/shale/internal/ent/lamina"
-	node "github.com/lesomnus/shale/internal/ent/node"
-	outbox "github.com/lesomnus/shale/internal/ent/outbox"
-	owed "github.com/lesomnus/shale/internal/ent/owed"
-	placementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	producer "github.com/lesomnus/shale/internal/ent/producer"
-	reach "github.com/lesomnus/shale/internal/ent/reach"
-	reader "github.com/lesomnus/shale/internal/ent/reader"
-	relay "github.com/lesomnus/shale/internal/ent/relay"
-	rowseal "github.com/lesomnus/shale/internal/ent/rowseal"
-	satellite "github.com/lesomnus/shale/internal/ent/satellite"
-	set "github.com/lesomnus/shale/internal/ent/set"
-	signingkey "github.com/lesomnus/shale/internal/ent/signingkey"
-	sink "github.com/lesomnus/shale/internal/ent/sink"
-	site "github.com/lesomnus/shale/internal/ent/site"
-	sitemember "github.com/lesomnus/shale/internal/ent/sitemember"
-	source "github.com/lesomnus/shale/internal/ent/source"
-	tenant "github.com/lesomnus/shale/internal/ent/tenant"
-	uploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	ent1 "github.com/protobuf-orm/ent"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	entpatch "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entpatch"
@@ -61,6 +23,47 @@ import (
 	strings "strings"
 	time "time"
 	uuid "uuid"
+)
+
+import (
+	entAccess "github.com/lesomnus/shale/internal/ent/access"
+	entAddressPolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entArchived "github.com/lesomnus/shale/internal/ent/archived"
+	entAttempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entAudit "github.com/lesomnus/shale/internal/ent/audit"
+	entCameraAssignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entCameraBinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entCameraCredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+	entCameraCredentialVersion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
+	entCameraDevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entCameraJob "github.com/lesomnus/shale/internal/ent/camerajob"
+	entCameraNetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entCameraPolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+	entCameraPreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entCameraWorker "github.com/lesomnus/shale/internal/ent/cameraworker"
+	entCertificateAuthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
+	entDelegation "github.com/lesomnus/shale/internal/ent/delegation"
+	entDevice "github.com/lesomnus/shale/internal/ent/device"
+	entHolder "github.com/lesomnus/shale/internal/ent/holder"
+	entLamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entNode "github.com/lesomnus/shale/internal/ent/node"
+	entOutbox "github.com/lesomnus/shale/internal/ent/outbox"
+	entOwed "github.com/lesomnus/shale/internal/ent/owed"
+	entPlacementPolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entProducer "github.com/lesomnus/shale/internal/ent/producer"
+	entReach "github.com/lesomnus/shale/internal/ent/reach"
+	entReader "github.com/lesomnus/shale/internal/ent/reader"
+	entRelay "github.com/lesomnus/shale/internal/ent/relay"
+	entRowSeal "github.com/lesomnus/shale/internal/ent/rowseal"
+	entSatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entSet "github.com/lesomnus/shale/internal/ent/set"
+	entSigningKey "github.com/lesomnus/shale/internal/ent/signingkey"
+	entSink "github.com/lesomnus/shale/internal/ent/sink"
+	entSite "github.com/lesomnus/shale/internal/ent/site"
+	entSiteMember "github.com/lesomnus/shale/internal/ent/sitemember"
+	entSource "github.com/lesomnus/shale/internal/ent/source"
+	entTenant "github.com/lesomnus/shale/internal/ent/tenant"
+	entUploadPolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 )
 
 // Store is what every server of this package runs with: the client its
@@ -358,11 +361,14 @@ func (rs Recorders) Record(ctx context.Context, s Server, c Change) error {
 // recorder's own failure.
 //
 // The answer is a [recordFailed], which unwraps to what the recorder
-// returned. The code and the words are for the caller; the cause is for
-// code around this server in the same process, which can then tell a
-// transaction the database aborted on the recorder's row from a write
-// that is wrong, as it can when the entity's own statement is the one
-// aborted.
+// returned. The code and the words are for the caller, and the words are
+// this server's alone -- which write could not be recorded, and nothing
+// of the recorder's error: what a recorder fails with is its store's,
+// and a store's error names its tables, its rows and its server, none of
+// which is the caller's to read. The cause is for code around this server
+// in the same process, which can then tell a transaction the database
+// aborted on the recorder's row from a write that is wrong, as it can
+// when the entity's own statement is the one aborted, and which logs it.
 //
 // It is also where [Change.Method] is filled in. The write sites know
 // which RPC of this server they are, and the request knows what it was
@@ -397,7 +403,7 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 			code = status.FromContextError(ended).Code()
 		}
 		return &recordFailed{
-			status: status.Newf(code, "record the write by %s: %s", c.By, err),
+			status: status.Newf(code, "record the write by %s", c.By),
 			cause:  err,
 		}
 	}
@@ -406,6 +412,8 @@ func record(ctx context.Context, rec Recorder, admit *admission, db *ent.Client,
 
 // recordFailed is what [record] answers for a recorder that failed: a
 // status in this server's words, over the error the recorder returned.
+// Error is the status's words too, so that what is said of it anywhere
+// is what the caller is told; the cause is [recordFailed.Unwrap]'s.
 // gRPC answers the status ([recordFailed.GRPCStatus]), and errors.Is and
 // errors.As reach the cause ([recordFailed.Unwrap]).
 //
@@ -958,7 +966,7 @@ func (ss Scopes) TenantScope(ctx context.Context) (predicate.Tenant, error) {
 		return nil, nil
 	}
 
-	return tenant.And(ps...), nil
+	return entTenant.And(ps...), nil
 }
 
 func (ss Scopes) SiteScope(ctx context.Context) (predicate.Site, error) {
@@ -978,7 +986,7 @@ func (ss Scopes) SiteScope(ctx context.Context) (predicate.Site, error) {
 		return nil, nil
 	}
 
-	return site.And(ps...), nil
+	return entSite.And(ps...), nil
 }
 
 func (ss Scopes) SetScope(ctx context.Context) (predicate.Set, error) {
@@ -998,7 +1006,7 @@ func (ss Scopes) SetScope(ctx context.Context) (predicate.Set, error) {
 		return nil, nil
 	}
 
-	return set.And(ps...), nil
+	return entSet.And(ps...), nil
 }
 
 func (ss Scopes) SourceScope(ctx context.Context) (predicate.Source, error) {
@@ -1018,7 +1026,7 @@ func (ss Scopes) SourceScope(ctx context.Context) (predicate.Source, error) {
 		return nil, nil
 	}
 
-	return source.And(ps...), nil
+	return entSource.And(ps...), nil
 }
 
 func (ss Scopes) NodeScope(ctx context.Context) (predicate.Node, error) {
@@ -1038,7 +1046,7 @@ func (ss Scopes) NodeScope(ctx context.Context) (predicate.Node, error) {
 		return nil, nil
 	}
 
-	return node.And(ps...), nil
+	return entNode.And(ps...), nil
 }
 
 func (ss Scopes) RelayScope(ctx context.Context) (predicate.Relay, error) {
@@ -1058,7 +1066,7 @@ func (ss Scopes) RelayScope(ctx context.Context) (predicate.Relay, error) {
 		return nil, nil
 	}
 
-	return relay.And(ps...), nil
+	return entRelay.And(ps...), nil
 }
 
 func (ss Scopes) SatelliteScope(ctx context.Context) (predicate.Satellite, error) {
@@ -1078,7 +1086,7 @@ func (ss Scopes) SatelliteScope(ctx context.Context) (predicate.Satellite, error
 		return nil, nil
 	}
 
-	return satellite.And(ps...), nil
+	return entSatellite.And(ps...), nil
 }
 
 func (ss Scopes) ProducerScope(ctx context.Context) (predicate.Producer, error) {
@@ -1098,7 +1106,7 @@ func (ss Scopes) ProducerScope(ctx context.Context) (predicate.Producer, error) 
 		return nil, nil
 	}
 
-	return producer.And(ps...), nil
+	return entProducer.And(ps...), nil
 }
 
 func (ss Scopes) ReaderScope(ctx context.Context) (predicate.Reader, error) {
@@ -1118,7 +1126,7 @@ func (ss Scopes) ReaderScope(ctx context.Context) (predicate.Reader, error) {
 		return nil, nil
 	}
 
-	return reader.And(ps...), nil
+	return entReader.And(ps...), nil
 }
 
 func (ss Scopes) CameraPresetScope(ctx context.Context) (predicate.CameraPreset, error) {
@@ -1138,7 +1146,7 @@ func (ss Scopes) CameraPresetScope(ctx context.Context) (predicate.CameraPreset,
 		return nil, nil
 	}
 
-	return camerapreset.And(ps...), nil
+	return entCameraPreset.And(ps...), nil
 }
 
 func (ss Scopes) CameraNetworkScope(ctx context.Context) (predicate.CameraNetwork, error) {
@@ -1158,7 +1166,7 @@ func (ss Scopes) CameraNetworkScope(ctx context.Context) (predicate.CameraNetwor
 		return nil, nil
 	}
 
-	return cameranetwork.And(ps...), nil
+	return entCameraNetwork.And(ps...), nil
 }
 
 func (ss Scopes) CameraDeviceScope(ctx context.Context) (predicate.CameraDevice, error) {
@@ -1178,7 +1186,7 @@ func (ss Scopes) CameraDeviceScope(ctx context.Context) (predicate.CameraDevice,
 		return nil, nil
 	}
 
-	return cameradevice.And(ps...), nil
+	return entCameraDevice.And(ps...), nil
 }
 
 func (ss Scopes) CameraAssignmentScope(ctx context.Context) (predicate.CameraAssignment, error) {
@@ -1198,7 +1206,7 @@ func (ss Scopes) CameraAssignmentScope(ctx context.Context) (predicate.CameraAss
 		return nil, nil
 	}
 
-	return cameraassignment.And(ps...), nil
+	return entCameraAssignment.And(ps...), nil
 }
 
 func (ss Scopes) CameraBindingScope(ctx context.Context) (predicate.CameraBinding, error) {
@@ -1218,7 +1226,7 @@ func (ss Scopes) CameraBindingScope(ctx context.Context) (predicate.CameraBindin
 		return nil, nil
 	}
 
-	return camerabinding.And(ps...), nil
+	return entCameraBinding.And(ps...), nil
 }
 
 func (ss Scopes) CameraJobScope(ctx context.Context) (predicate.CameraJob, error) {
@@ -1238,7 +1246,7 @@ func (ss Scopes) CameraJobScope(ctx context.Context) (predicate.CameraJob, error
 		return nil, nil
 	}
 
-	return camerajob.And(ps...), nil
+	return entCameraJob.And(ps...), nil
 }
 
 func (ss Scopes) CameraCredentialScope(ctx context.Context) (predicate.CameraCredential, error) {
@@ -1258,7 +1266,7 @@ func (ss Scopes) CameraCredentialScope(ctx context.Context) (predicate.CameraCre
 		return nil, nil
 	}
 
-	return cameracredential.And(ps...), nil
+	return entCameraCredential.And(ps...), nil
 }
 
 func (ss Scopes) CameraCredentialVersionScope(ctx context.Context) (predicate.CameraCredentialVersion, error) {
@@ -1278,7 +1286,7 @@ func (ss Scopes) CameraCredentialVersionScope(ctx context.Context) (predicate.Ca
 		return nil, nil
 	}
 
-	return cameracredentialversion.And(ps...), nil
+	return entCameraCredentialVersion.And(ps...), nil
 }
 
 func (ss Scopes) DeviceScope(ctx context.Context) (predicate.Device, error) {
@@ -1298,7 +1306,7 @@ func (ss Scopes) DeviceScope(ctx context.Context) (predicate.Device, error) {
 		return nil, nil
 	}
 
-	return device.And(ps...), nil
+	return entDevice.And(ps...), nil
 }
 
 func (ss Scopes) SinkScope(ctx context.Context) (predicate.Sink, error) {
@@ -1318,7 +1326,7 @@ func (ss Scopes) SinkScope(ctx context.Context) (predicate.Sink, error) {
 		return nil, nil
 	}
 
-	return sink.And(ps...), nil
+	return entSink.And(ps...), nil
 }
 
 func (ss Scopes) CameraWorkerScope(ctx context.Context) (predicate.CameraWorker, error) {
@@ -1338,7 +1346,7 @@ func (ss Scopes) CameraWorkerScope(ctx context.Context) (predicate.CameraWorker,
 		return nil, nil
 	}
 
-	return cameraworker.And(ps...), nil
+	return entCameraWorker.And(ps...), nil
 }
 
 func (ss Scopes) CameraPolicyScope(ctx context.Context) (predicate.CameraPolicy, error) {
@@ -1358,7 +1366,7 @@ func (ss Scopes) CameraPolicyScope(ctx context.Context) (predicate.CameraPolicy,
 		return nil, nil
 	}
 
-	return camerapolicy.And(ps...), nil
+	return entCameraPolicy.And(ps...), nil
 }
 
 func (ss Scopes) CertificateAuthorityScope(ctx context.Context) (predicate.CertificateAuthority, error) {
@@ -1378,7 +1386,7 @@ func (ss Scopes) CertificateAuthorityScope(ctx context.Context) (predicate.Certi
 		return nil, nil
 	}
 
-	return certificateauthority.And(ps...), nil
+	return entCertificateAuthority.And(ps...), nil
 }
 
 func (ss Scopes) HolderScope(ctx context.Context) (predicate.Holder, error) {
@@ -1398,7 +1406,7 @@ func (ss Scopes) HolderScope(ctx context.Context) (predicate.Holder, error) {
 		return nil, nil
 	}
 
-	return holder.And(ps...), nil
+	return entHolder.And(ps...), nil
 }
 
 func (ss Scopes) DelegationScope(ctx context.Context) (predicate.Delegation, error) {
@@ -1418,7 +1426,7 @@ func (ss Scopes) DelegationScope(ctx context.Context) (predicate.Delegation, err
 		return nil, nil
 	}
 
-	return delegation.And(ps...), nil
+	return entDelegation.And(ps...), nil
 }
 
 func (ss Scopes) LaminaScope(ctx context.Context) (predicate.Lamina, error) {
@@ -1438,7 +1446,7 @@ func (ss Scopes) LaminaScope(ctx context.Context) (predicate.Lamina, error) {
 		return nil, nil
 	}
 
-	return lamina.And(ps...), nil
+	return entLamina.And(ps...), nil
 }
 
 func (ss Scopes) AttemptScope(ctx context.Context) (predicate.Attempt, error) {
@@ -1458,7 +1466,7 @@ func (ss Scopes) AttemptScope(ctx context.Context) (predicate.Attempt, error) {
 		return nil, nil
 	}
 
-	return attempt.And(ps...), nil
+	return entAttempt.And(ps...), nil
 }
 
 func (ss Scopes) SiteMemberScope(ctx context.Context) (predicate.SiteMember, error) {
@@ -1478,7 +1486,7 @@ func (ss Scopes) SiteMemberScope(ctx context.Context) (predicate.SiteMember, err
 		return nil, nil
 	}
 
-	return sitemember.And(ps...), nil
+	return entSiteMember.And(ps...), nil
 }
 
 func (ss Scopes) AccessScope(ctx context.Context) (predicate.Access, error) {
@@ -1498,7 +1506,7 @@ func (ss Scopes) AccessScope(ctx context.Context) (predicate.Access, error) {
 		return nil, nil
 	}
 
-	return access.And(ps...), nil
+	return entAccess.And(ps...), nil
 }
 
 func (ss Scopes) ArchivedScope(ctx context.Context) (predicate.Archived, error) {
@@ -1518,7 +1526,7 @@ func (ss Scopes) ArchivedScope(ctx context.Context) (predicate.Archived, error) 
 		return nil, nil
 	}
 
-	return archived.And(ps...), nil
+	return entArchived.And(ps...), nil
 }
 
 func (ss Scopes) AuditScope(ctx context.Context) (predicate.Audit, error) {
@@ -1538,7 +1546,7 @@ func (ss Scopes) AuditScope(ctx context.Context) (predicate.Audit, error) {
 		return nil, nil
 	}
 
-	return audit.And(ps...), nil
+	return entAudit.And(ps...), nil
 }
 
 func (ss Scopes) OutboxScope(ctx context.Context) (predicate.Outbox, error) {
@@ -1558,7 +1566,7 @@ func (ss Scopes) OutboxScope(ctx context.Context) (predicate.Outbox, error) {
 		return nil, nil
 	}
 
-	return outbox.And(ps...), nil
+	return entOutbox.And(ps...), nil
 }
 
 func (ss Scopes) OwedScope(ctx context.Context) (predicate.Owed, error) {
@@ -1578,7 +1586,7 @@ func (ss Scopes) OwedScope(ctx context.Context) (predicate.Owed, error) {
 		return nil, nil
 	}
 
-	return owed.And(ps...), nil
+	return entOwed.And(ps...), nil
 }
 
 func (ss Scopes) RowSealScope(ctx context.Context) (predicate.RowSeal, error) {
@@ -1598,7 +1606,7 @@ func (ss Scopes) RowSealScope(ctx context.Context) (predicate.RowSeal, error) {
 		return nil, nil
 	}
 
-	return rowseal.And(ps...), nil
+	return entRowSeal.And(ps...), nil
 }
 
 func (ss Scopes) SigningKeyScope(ctx context.Context) (predicate.SigningKey, error) {
@@ -1618,7 +1626,7 @@ func (ss Scopes) SigningKeyScope(ctx context.Context) (predicate.SigningKey, err
 		return nil, nil
 	}
 
-	return signingkey.And(ps...), nil
+	return entSigningKey.And(ps...), nil
 }
 
 func (ss Scopes) PlacementPolicyScope(ctx context.Context) (predicate.PlacementPolicy, error) {
@@ -1638,7 +1646,7 @@ func (ss Scopes) PlacementPolicyScope(ctx context.Context) (predicate.PlacementP
 		return nil, nil
 	}
 
-	return placementpolicy.And(ps...), nil
+	return entPlacementPolicy.And(ps...), nil
 }
 
 func (ss Scopes) UploadPolicyScope(ctx context.Context) (predicate.UploadPolicy, error) {
@@ -1658,7 +1666,7 @@ func (ss Scopes) UploadPolicyScope(ctx context.Context) (predicate.UploadPolicy,
 		return nil, nil
 	}
 
-	return uploadpolicy.And(ps...), nil
+	return entUploadPolicy.And(ps...), nil
 }
 
 func (ss Scopes) AddressPolicyScope(ctx context.Context) (predicate.AddressPolicy, error) {
@@ -1678,7 +1686,7 @@ func (ss Scopes) AddressPolicyScope(ctx context.Context) (predicate.AddressPolic
 		return nil, nil
 	}
 
-	return addresspolicy.And(ps...), nil
+	return entAddressPolicy.And(ps...), nil
 }
 
 func (ss Scopes) ReachScope(ctx context.Context) (predicate.Reach, error) {
@@ -1698,7 +1706,7 @@ func (ss Scopes) ReachScope(ctx context.Context) (predicate.Reach, error) {
 		return nil, nil
 	}
 
-	return reach.And(ps...), nil
+	return entReach.And(ps...), nil
 }
 
 // Minter decides the key a row is stored under. It is asked once per Add,
@@ -1748,7 +1756,10 @@ func mint(ctx context.Context, m Minter, entity string, given uuid.UUID, ok bool
 // one a test has to take apart field by field.
 //
 // It is **not** about clock skew. What a deployment's clocks say to each
-// other is the deployment's business, and nothing here corrects it.
+// other is the deployment's business, and nothing here corrects it --
+// except that a version never goes back: a write stamps it with the
+// later of what the Clock says and the step past the version the row
+// holds ([stampAfter]).
 //
 // A nil Clock is `time.Now`, which is the difference between this and
 // [Minter]: a row has to be stamped with something, so there is no state
@@ -1774,9 +1785,8 @@ type Clock func() time.Time
 // test that hands in nanoseconds is answered what is stored.
 //
 // So a version moves in steps of a microsecond, on SQLite as on
-// PostgreSQL, and two writes of one row within the same microsecond
-// leave the same version. That is known and accepted: a clock that fine
-// was never one the database kept.
+// PostgreSQL: a second write of one row within the same microsecond is
+// stamped a microsecond past the first ([stampAfter]).
 func (s Store) now() time.Time {
 	if s.Now == nil {
 		return written(time.Now())
@@ -1802,6 +1812,22 @@ func (s Store) now() time.Time {
 // column is the time it was, with fewer digits written into it.
 func written(t time.Time) time.Time {
 	return t.UTC().Truncate(time.Microsecond)
+}
+
+// stampAfter is the version a write stamps over `prev`, the one the row
+// holds: `now`, or the step past `prev` when `now` is not later than it.
+// So a version never goes back and never comes back to one the row held,
+// whatever a clock says -- a replica's behind, or a write that read its
+// time before another that was executed first.
+//
+// The step is a microsecond, what [written] keeps. `prev` is cut before
+// it is stepped, so a version stored with nanoseconds, which SQLite can
+// hold, is still passed: the cut is less than the step.
+func stampAfter(now, prev time.Time) time.Time {
+	if next := written(prev).Add(time.Microsecond); now.Before(next) {
+		return next
+	}
+	return now
 }
 
 // writtenTimestamp is [written] for a Timestamp a patch document

@@ -22,6 +22,9 @@ func (e *Audit) Proto() *api.Audit {
 	if e.Presence != nil {
 		x.SetPresence(*e.Presence)
 	}
+	if e.Reason != nil {
+		x.SetReason(*e.Reason)
+	}
 	x.SetTraceId(e.TraceId)
 	x.SetAction(e.Action)
 	x.SetObjectId(e.ObjectId[:])

@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
 )
 
 // AddressPolicyDelete is the builder for deleting a AddressPolicy entity.
@@ -40,7 +41,7 @@ func (_d *AddressPolicyDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *AddressPolicyDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(addresspolicy.Table, sqlgraph.NewFieldSpec(addresspolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entaddresspolicy.Table, sqlgraph.NewFieldSpec(entaddresspolicy.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *AddressPolicyDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{addresspolicy.Label}
+		return &NotFoundError{entaddresspolicy.Label}
 	default:
 		return nil
 	}

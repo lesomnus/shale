@@ -10,10 +10,10 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -312,11 +312,11 @@ func (_c *CameraDeviceCreate) sqlSave(ctx context.Context) (*CameraDevice, error
 func (_c *CameraDeviceCreate) createSpec() (*CameraDevice, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraDevice{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(cameradevice.Table, sqlgraph.NewFieldSpec(cameradevice.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcameradevice.Table, sqlgraph.NewFieldSpec(entcameradevice.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraDevice{config: _c.config}
-		_spec.Returning = cameradevice.Columns
+		_spec.Returning = entcameradevice.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -331,135 +331,135 @@ func (_c *CameraDeviceCreate) createSpec() (*CameraDevice, *sqlgraph.CreateSpec,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(cameradevice.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcameradevice.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(cameradevice.FieldName, field.TypeString, value)
+		_spec.SetField(entcameradevice.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(cameradevice.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcameradevice.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(cameradevice.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcameradevice.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.DeviceKey(); ok {
-		_spec.SetField(cameradevice.FieldDeviceKey, field.TypeString, value)
+		_spec.SetField(entcameradevice.FieldDeviceKey, field.TypeString, value)
 		_node.DeviceKey = value
 	}
 	if value, ok := _c.mutation.Identity(); ok {
-		vv, err := cameradevice.ValueScanner.Identity.Value(value)
+		vv, err := entcameradevice.ValueScanner.Identity.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldIdentity, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldIdentity, field.TypeJson, vv)
 		_node.Identity = value
 	}
 	if value, ok := _c.mutation.Endpoints(); ok {
-		vv, err := cameradevice.ValueScanner.Endpoints.Value(value)
+		vv, err := entcameradevice.ValueScanner.Endpoints.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldEndpoints, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldEndpoints, field.TypeJson, vv)
 		_node.Endpoints = value
 	}
 	if value, ok := _c.mutation.ObservationRevision(); ok {
-		_spec.SetField(cameradevice.FieldObservationRevision, field.TypeInt64, value)
+		_spec.SetField(entcameradevice.FieldObservationRevision, field.TypeInt64, value)
 		_node.ObservationRevision = value
 	}
 	if value, ok := _c.mutation.ActiveJobId(); ok {
-		_spec.SetField(cameradevice.FieldActiveJobId, field.TypeUuid, value)
+		_spec.SetField(entcameradevice.FieldActiveJobId, field.TypeUuid, value)
 		_node.ActiveJobId = &value
 	}
 	if value, ok := _c.mutation.ClaimGeneration(); ok {
-		_spec.SetField(cameradevice.FieldClaimGeneration, field.TypeInt64, value)
+		_spec.SetField(entcameradevice.FieldClaimGeneration, field.TypeInt64, value)
 		_node.ClaimGeneration = value
 	}
 	if value, ok := _c.mutation.Enrollment(); ok {
-		vv, err := cameradevice.ValueScanner.Enrollment.Value(value)
+		vv, err := entcameradevice.ValueScanner.Enrollment.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldEnrollment, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldEnrollment, field.TypeJson, vv)
 		_node.Enrollment = value
 	}
 	if value, ok := _c.mutation.FactoryTls(); ok {
-		vv, err := cameradevice.ValueScanner.FactoryTls.Value(value)
+		vv, err := entcameradevice.ValueScanner.FactoryTls.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldFactoryTls, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldFactoryTls, field.TypeJson, vv)
 		_node.FactoryTls = value
 	}
 	if value, ok := _c.mutation.FirmwareTls(); ok {
-		vv, err := cameradevice.ValueScanner.FirmwareTls.Value(value)
+		vv, err := entcameradevice.ValueScanner.FirmwareTls.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldFirmwareTls, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldFirmwareTls, field.TypeJson, vv)
 		_node.FirmwareTls = value
 	}
 	if value, ok := _c.mutation.Transport(); ok {
-		vv, err := cameradevice.ValueScanner.Transport.Value(value)
+		vv, err := entcameradevice.ValueScanner.Transport.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldTransport, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldTransport, field.TypeJson, vv)
 		_node.Transport = value
 	}
 	if value, ok := _c.mutation.Clock(); ok {
-		vv, err := cameradevice.ValueScanner.Clock.Value(value)
+		vv, err := entcameradevice.ValueScanner.Clock.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameradevice.FieldClock, field.TypeJson, vv)
+		_spec.SetField(entcameradevice.FieldClock, field.TypeJson, vv)
 		_node.Clock = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(cameradevice.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameradevice.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(cameradevice.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameradevice.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(cameradevice.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcameradevice.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameradevice.TenantTable,
-			Columns: []string{cameradevice.TenantColumn},
+			Table:   entcameradevice.TenantTable,
+			Columns: []string{entcameradevice.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -472,11 +472,11 @@ func (_c *CameraDeviceCreate) createSpec() (*CameraDevice, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameradevice.SiteTable,
-			Columns: []string{cameradevice.SiteColumn},
+			Table:   entcameradevice.SiteTable,
+			Columns: []string{entcameradevice.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -489,11 +489,11 @@ func (_c *CameraDeviceCreate) createSpec() (*CameraDevice, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameradevice.NetworkTable,
-			Columns: []string{cameradevice.NetworkColumn},
+			Table:   entcameradevice.NetworkTable,
+			Columns: []string{entcameradevice.NetworkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameranetwork.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameranetwork.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

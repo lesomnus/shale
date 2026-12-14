@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/shale/internal/ent/attempt"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -198,7 +198,7 @@ func (_u *AttemptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(attempt.Table, attempt.Columns, sqlgraph.NewFieldSpec(attempt.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entattempt.Table, entattempt.Columns, sqlgraph.NewFieldSpec(entattempt.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -207,60 +207,60 @@ func (_u *AttemptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(attempt.FieldState, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldState); ok {
-		_spec.SetField(attempt.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldState); ok {
+		_spec.SetField(entattempt.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(attempt.FieldState, field.TypeInt32, value)
+		_spec.AddField(entattempt.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.FailureReason(); ok {
-		_spec.SetField(attempt.FieldFailureReason, field.TypeString, value)
+		_spec.SetField(entattempt.FieldFailureReason, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldFailureReason); ok {
-		_spec.SetField(attempt.FieldFailureReason, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldFailureReason); ok {
+		_spec.SetField(entattempt.FieldFailureReason, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(attempt.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateUpdated); ok {
-		_spec.SetField(attempt.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateUpdated); ok {
+		_spec.SetField(entattempt.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(attempt.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpired); ok {
-		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateExpired); ok {
+		_spec.SetField(entattempt.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(attempt.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
-		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateFinished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateFinished); ok {
-		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateFinished); ok {
+		_spec.SetField(entattempt.FieldDateFinished, field.TypeTime, e)
 	}
 	if _u.mutation.DateFinishedCleared() {
-		_spec.ClearField(attempt.FieldDateFinished, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateFinished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Rank(); ok {
-		_spec.SetField(attempt.FieldRank, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldRank, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldRank); ok {
-		_spec.SetField(attempt.FieldRank, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldRank); ok {
+		_spec.SetField(entattempt.FieldRank, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedRank(); ok {
-		_spec.AddField(attempt.FieldRank, field.TypeInt32, value)
+		_spec.AddField(entattempt.FieldRank, field.TypeInt32, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{attempt.Label}
+			err = &NotFoundError{entattempt.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -461,7 +461,7 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(attempt.Table, attempt.Columns, sqlgraph.NewFieldSpec(attempt.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entattempt.Table, entattempt.Columns, sqlgraph.NewFieldSpec(entattempt.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Attempt.id" for update`)}
@@ -469,12 +469,12 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, attempt.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entattempt.FieldId)
 		for _, f := range fields {
-			if !attempt.ValidColumn(f) {
+			if !entattempt.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != attempt.FieldId {
+			if f != entattempt.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -487,55 +487,55 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 		}
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(attempt.FieldState, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldState); ok {
-		_spec.SetField(attempt.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldState); ok {
+		_spec.SetField(entattempt.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(attempt.FieldState, field.TypeInt32, value)
+		_spec.AddField(entattempt.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.FailureReason(); ok {
-		_spec.SetField(attempt.FieldFailureReason, field.TypeString, value)
+		_spec.SetField(entattempt.FieldFailureReason, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldFailureReason); ok {
-		_spec.SetField(attempt.FieldFailureReason, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldFailureReason); ok {
+		_spec.SetField(entattempt.FieldFailureReason, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(attempt.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateUpdated); ok {
-		_spec.SetField(attempt.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateUpdated); ok {
+		_spec.SetField(entattempt.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(attempt.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateExpired); ok {
-		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateExpired); ok {
+		_spec.SetField(entattempt.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(attempt.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
-		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateFinished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldDateFinished); ok {
-		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldDateFinished); ok {
+		_spec.SetField(entattempt.FieldDateFinished, field.TypeTime, e)
 	}
 	if _u.mutation.DateFinishedCleared() {
-		_spec.ClearField(attempt.FieldDateFinished, field.TypeTime)
+		_spec.ClearField(entattempt.FieldDateFinished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Rank(); ok {
-		_spec.SetField(attempt.FieldRank, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldRank, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(attempt.FieldRank); ok {
-		_spec.SetField(attempt.FieldRank, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldRank); ok {
+		_spec.SetField(entattempt.FieldRank, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedRank(); ok {
-		_spec.AddField(attempt.FieldRank, field.TypeInt32, value)
+		_spec.AddField(entattempt.FieldRank, field.TypeInt32, value)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Attempt{config: _u.config}
@@ -543,7 +543,7 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{attempt.Label}
+			err = &NotFoundError{entattempt.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

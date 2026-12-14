@@ -8,10 +8,10 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/holder"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +22,7 @@ import (
 type ReachQuery struct {
 	config
 	ctx        *QueryContext
-	order      []reach.OrderOption
+	order      []entreach.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Reach
 	withTenant *TenantQuery
@@ -59,7 +59,7 @@ func (_q *ReachQuery) Unique(unique bool) *ReachQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *ReachQuery) Order(o ...reach.OrderOption) *ReachQuery {
+func (_q *ReachQuery) Order(o ...entreach.OrderOption) *ReachQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -76,9 +76,9 @@ func (_q *ReachQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(reach.Table, reach.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, reach.TenantTable, reach.TenantColumn),
+			sqlgraph.From(entreach.Table, entreach.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entreach.TenantTable, entreach.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -98,9 +98,9 @@ func (_q *ReachQuery) QueryHolder() *HolderQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(reach.Table, reach.FieldId, selector),
-			sqlgraph.To(holder.Table, holder.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, reach.HolderTable, reach.HolderColumn),
+			sqlgraph.From(entreach.Table, entreach.FieldId, selector),
+			sqlgraph.To(entholder.Table, entholder.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entreach.HolderTable, entreach.HolderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -116,7 +116,7 @@ func (_q *ReachQuery) First(ctx context.Context) (*Reach, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{reach.Label}
+		return nil, &NotFoundError{entreach.Label}
 	}
 	return nodes[0], nil
 }
@@ -138,7 +138,7 @@ func (_q *ReachQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{reach.Label}
+		err = &NotFoundError{entreach.Label}
 		return
 	}
 	return ids[0], nil
@@ -165,9 +165,9 @@ func (_q *ReachQuery) Only(ctx context.Context) (*Reach, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{reach.Label}
+		return nil, &NotFoundError{entreach.Label}
 	default:
-		return nil, &NotSingularError{reach.Label}
+		return nil, &NotSingularError{entreach.Label}
 	}
 }
 
@@ -192,9 +192,9 @@ func (_q *ReachQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{reach.Label}
+		err = &NotFoundError{entreach.Label}
 	default:
-		err = &NotSingularError{reach.Label}
+		err = &NotSingularError{entreach.Label}
 	}
 	return
 }
@@ -233,7 +233,7 @@ func (_q *ReachQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(reach.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entreach.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -297,7 +297,7 @@ func (_q *ReachQuery) Clone() *ReachQuery {
 	return &ReachQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]reach.OrderOption{}, _q.order...),
+		order:      append([]entreach.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Reach{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -342,14 +342,14 @@ func (_q *ReachQuery) WithHolder(opts ...func(*HolderQuery)) *ReachQuery {
 //	}
 //
 //	client.Reach.Query().
-//		GroupBy(reach.FieldName).
+//		GroupBy(entreach.FieldName).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ReachQuery) GroupBy(field string, fields ...string) *ReachGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &ReachGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = reach.Label
+	grbuild.label = entreach.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -364,12 +364,12 @@ func (_q *ReachQuery) GroupBy(field string, fields ...string) *ReachGroupBy {
 //	}
 //
 //	client.Reach.Query().
-//		Select(reach.FieldName).
+//		Select(entreach.FieldName).
 //		Scan(ctx, &v)
 func (_q *ReachQuery) Select(fields ...string) *ReachSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &ReachSelect{ReachQuery: _q}
-	sbuild.label = reach.Label
+	sbuild.label = entreach.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -391,7 +391,7 @@ func (_q *ReachQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !reach.ValidColumn(f) {
+		if !entreach.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -463,7 +463,7 @@ func (_q *ReachQuery) loadTenant(ctx context.Context, query *TenantQuery, nodes 
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -492,7 +492,7 @@ func (_q *ReachQuery) loadHolder(ctx context.Context, query *HolderQuery, nodes 
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(holder.IdIn(ids...))
+	query.Where(entholder.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -522,7 +522,7 @@ func (_q *ReachQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ReachQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(reach.Table, reach.Columns, sqlgraph.NewFieldSpec(reach.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entreach.Table, entreach.Columns, sqlgraph.NewFieldSpec(entreach.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -531,17 +531,17 @@ func (_q *ReachQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, reach.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entreach.FieldId)
 		for i := range fields {
-			if fields[i] != reach.FieldId {
+			if fields[i] != entreach.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(reach.FieldTenantId)
+			_spec.Node.AddColumnOnce(entreach.FieldTenantId)
 		}
 		if _q.withHolder != nil {
-			_spec.Node.AddColumnOnce(reach.FieldHolderId)
+			_spec.Node.AddColumnOnce(entreach.FieldHolderId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -569,10 +569,10 @@ func (_q *ReachQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *ReachQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(reach.Table)
+	t1 := builder.Table(entreach.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = reach.Columns
+		columns = entreach.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

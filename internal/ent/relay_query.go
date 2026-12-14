@@ -9,7 +9,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/relay"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +20,7 @@ import (
 type RelayQuery struct {
 	config
 	ctx        *QueryContext
-	order      []relay.OrderOption
+	order      []entrelay.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Relay
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *RelayQuery) Unique(unique bool) *RelayQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *RelayQuery) Order(o ...relay.OrderOption) *RelayQuery {
+func (_q *RelayQuery) Order(o ...entrelay.OrderOption) *RelayQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *RelayQuery) First(ctx context.Context) (*Relay, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{relay.Label}
+		return nil, &NotFoundError{entrelay.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *RelayQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{relay.Label}
+		err = &NotFoundError{entrelay.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *RelayQuery) Only(ctx context.Context) (*Relay, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{relay.Label}
+		return nil, &NotFoundError{entrelay.Label}
 	default:
-		return nil, &NotSingularError{relay.Label}
+		return nil, &NotSingularError{entrelay.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *RelayQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{relay.Label}
+		err = &NotFoundError{entrelay.Label}
 	default:
-		err = &NotSingularError{relay.Label}
+		err = &NotSingularError{entrelay.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *RelayQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(relay.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entrelay.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *RelayQuery) Clone() *RelayQuery {
 	return &RelayQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]relay.OrderOption{}, _q.order...),
+		order:      append([]entrelay.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Relay{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *RelayQuery) Clone() *RelayQuery {
 //	}
 //
 //	client.Relay.Query().
-//		GroupBy(relay.FieldAlias).
+//		GroupBy(entrelay.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *RelayQuery) GroupBy(field string, fields ...string) *RelayGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &RelayGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = relay.Label
+	grbuild.label = entrelay.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *RelayQuery) GroupBy(field string, fields ...string) *RelayGroupBy {
 //	}
 //
 //	client.Relay.Query().
-//		Select(relay.FieldAlias).
+//		Select(entrelay.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *RelayQuery) Select(fields ...string) *RelaySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &RelaySelect{RelayQuery: _q}
-	sbuild.label = relay.Label
+	sbuild.label = entrelay.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *RelayQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !relay.ValidColumn(f) {
+		if !entrelay.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *RelayQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *RelayQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(relay.Table, relay.Columns, sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entrelay.Table, entrelay.Columns, sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *RelayQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, relay.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entrelay.FieldId)
 		for i := range fields {
-			if fields[i] != relay.FieldId {
+			if fields[i] != entrelay.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *RelayQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *RelayQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(relay.Table)
+	t1 := builder.Table(entrelay.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = relay.Columns
+		columns = entrelay.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

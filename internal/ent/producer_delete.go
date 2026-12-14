@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/producer"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
 )
 
 // ProducerDelete is the builder for deleting a Producer entity.
@@ -40,7 +41,7 @@ func (_d *ProducerDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *ProducerDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(producer.Table, sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entproducer.Table, sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *ProducerDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{producer.Label}
+		return &NotFoundError{entproducer.Label}
 	default:
 		return nil
 	}

@@ -10,11 +10,11 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/camerapolicy"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entcamerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -271,11 +271,11 @@ func (_c *CameraPolicyCreate) sqlSave(ctx context.Context) (*CameraPolicy, error
 func (_c *CameraPolicyCreate) createSpec() (*CameraPolicy, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraPolicy{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(camerapolicy.Table, sqlgraph.NewFieldSpec(camerapolicy.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcamerapolicy.Table, sqlgraph.NewFieldSpec(entcamerapolicy.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraPolicy{config: _c.config}
-		_spec.Returning = camerapolicy.Columns
+		_spec.Returning = entcamerapolicy.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -290,61 +290,61 @@ func (_c *CameraPolicyCreate) createSpec() (*CameraPolicy, *sqlgraph.CreateSpec,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(camerapolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcamerapolicy.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(camerapolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entcamerapolicy.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(camerapolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcamerapolicy.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(camerapolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcamerapolicy.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.PolicyKey(); ok {
-		_spec.SetField(camerapolicy.FieldPolicyKey, field.TypeString, value)
+		_spec.SetField(entcamerapolicy.FieldPolicyKey, field.TypeString, value)
 		_node.PolicyKey = value
 	}
 	if value, ok := _c.mutation.Revision(); ok {
-		_spec.SetField(camerapolicy.FieldRevision, field.TypeString, value)
+		_spec.SetField(entcamerapolicy.FieldRevision, field.TypeString, value)
 		_node.Revision = value
 	}
 	if value, ok := _c.mutation.Enrollment(); ok {
-		vv, err := camerapolicy.ValueScanner.Enrollment.Value(value)
+		vv, err := entcamerapolicy.ValueScanner.Enrollment.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerapolicy.FieldEnrollment, field.TypeJson, vv)
+		_spec.SetField(entcamerapolicy.FieldEnrollment, field.TypeJson, vv)
 		_node.Enrollment = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(camerapolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcamerapolicy.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(camerapolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcamerapolicy.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(camerapolicy.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcamerapolicy.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapolicy.TenantTable,
-			Columns: []string{camerapolicy.TenantColumn},
+			Table:   entcamerapolicy.TenantTable,
+			Columns: []string{entcamerapolicy.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -357,11 +357,11 @@ func (_c *CameraPolicyCreate) createSpec() (*CameraPolicy, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapolicy.SiteTable,
-			Columns: []string{camerapolicy.SiteColumn},
+			Table:   entcamerapolicy.SiteTable,
+			Columns: []string{entcamerapolicy.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -374,11 +374,11 @@ func (_c *CameraPolicyCreate) createSpec() (*CameraPolicy, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapolicy.NetworkTable,
-			Columns: []string{camerapolicy.NetworkColumn},
+			Table:   entcamerapolicy.NetworkTable,
+			Columns: []string{entcamerapolicy.NetworkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameranetwork.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameranetwork.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -391,11 +391,11 @@ func (_c *CameraPolicyCreate) createSpec() (*CameraPolicy, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapolicy.PresetTable,
-			Columns: []string{camerapolicy.PresetColumn},
+			Table:   entcamerapolicy.PresetTable,
+			Columns: []string{entcamerapolicy.PresetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(camerapreset.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcamerapreset.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

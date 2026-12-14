@@ -10,8 +10,6 @@ import (
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	set "github.com/lesomnus/shale/internal/ent/set"
-	source "github.com/lesomnus/shale/internal/ent/source"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +20,13 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entSet "github.com/lesomnus/shale/internal/ent/set"
+	entSource "github.com/lesomnus/shale/internal/ent/source"
 )
 
 type SetServiceServer struct {
@@ -58,7 +62,7 @@ func SetNarrow(ctx context.Context, scope Scope, p predicate.Set) (predicate.Set
 	ps := make([]predicate.Set, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, set.DateErasedIsNil())
+	ps = append(ps, entSet.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -78,7 +82,7 @@ func SetNarrow(ctx context.Context, scope Scope, p predicate.Set) (predicate.Set
 	case 1:
 		return ps[0], nil
 	default:
-		return set.And(ps...), nil
+		return entSet.And(ps...), nil
 	}
 }
 
@@ -131,6 +135,26 @@ func (s SetServiceServer) image(v *api.Set) *api.Set {
 		}
 	}
 	return out
+}
+func (s SetServiceServer) stamp(ctx context.Context, p predicate.Set) (time.Time, error) {
+	q := s.Db.Set.Query().Where(p).Select(entSet.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -291,11 +315,7 @@ func (s setAddRuled) Add(ctx context.Context, req *api.SetAddRequest) (*api.Set,
 }
 
 func (s SetServiceServer) Get(ctx context.Context, req *api.SetGetRequest) (*api.Set, error) {
-	p, err := SetPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SetPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -316,59 +336,59 @@ func (s SetServiceServer) Get(ctx context.Context, req *api.SetGetRequest) (*api
 }
 
 func selectSetKey(q *ent.SetQuery) {
-	q.Select(set.FieldId)
+	q.Select(entSet.FieldId)
 }
 
 func SetSelectedFields(m *api.SetSelect) []string {
 	if m.GetAll() {
-		return set.Columns
+		return entSet.Columns
 	}
 
-	vs := make([]string, 0, len(set.Columns))
+	vs := make([]string, 0, len(entSet.Columns))
 	{
-		vs = append(vs, set.FieldId)
+		vs = append(vs, entSet.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, set.FieldAlias)
+		vs = append(vs, entSet.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, set.FieldName)
+		vs = append(vs, entSet.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, set.FieldDesc)
+		vs = append(vs, entSet.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, set.FieldLabels)
+		vs = append(vs, entSet.FieldLabels)
 	}
 	if m.GetPlacement() {
-		vs = append(vs, set.FieldPlacement)
+		vs = append(vs, entSet.FieldPlacement)
 	}
 	if m.GetRetention() {
-		vs = append(vs, set.FieldRetention)
+		vs = append(vs, entSet.FieldRetention)
 	}
 	if m.GetLink() {
-		vs = append(vs, set.FieldLink)
+		vs = append(vs, entSet.FieldLink)
 	}
 	if m.GetMaxBitrateTotal() {
-		vs = append(vs, set.FieldMaxBitrateTotal)
+		vs = append(vs, entSet.FieldMaxBitrateTotal)
 	}
 	if m.GetAutoRaise() {
-		vs = append(vs, set.FieldAutoRaise)
+		vs = append(vs, entSet.FieldAutoRaise)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, set.FieldDateUpdated)
+		vs = append(vs, entSet.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, set.FieldDateErased)
+		vs = append(vs, entSet.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, set.FieldDateCreated)
+		vs = append(vs, entSet.FieldDateCreated)
 	}
 	if m.GetChecksum() {
-		vs = append(vs, set.FieldChecksum)
+		vs = append(vs, entSet.FieldChecksum)
 	}
 	if m.GetProfileVersion() {
-		vs = append(vs, set.FieldProfileVersion)
+		vs = append(vs, entSet.FieldProfileVersion)
 	}
 
 	return vs
@@ -475,7 +495,26 @@ func SetGetKey(ctx context.Context, db *ent.Client, ref *api.SetRef) (uuid.UUID,
 var setOrmEntity = ormpatch.MustEntityOf(api.File_shale_set_proto, "Set")
 
 var setPatchColumns = entpatch.Columns{
-	1: set.FieldId, 2: set.TenantColumn, 3: set.SiteColumn, 4: set.FieldAlias, 5: set.FieldName, 6: set.FieldDesc, 7: set.FieldLabels, 8: set.FieldPlacement, 9: set.FieldRetention, 10: set.FieldLink, 11: set.FieldMaxBitrateTotal, 12: set.FieldAutoRaise, 13: set.FieldDateUpdated, 14: set.FieldDateErased, 15: set.FieldDateCreated, 16: set.FieldChecksum, 17: set.FieldProfileVersion}
+	1: entSet.FieldId, 2: entSet.TenantColumn, 3: entSet.SiteColumn, 4: entSet.FieldAlias, 5: entSet.FieldName, 6: entSet.FieldDesc, 7: entSet.FieldLabels, 8: entSet.FieldPlacement, 9: entSet.FieldRetention, 10: entSet.FieldLink, 11: entSet.FieldMaxBitrateTotal, 12: entSet.FieldAutoRaise, 13: entSet.FieldDateUpdated, 14: entSet.FieldDateErased, 15: entSet.FieldDateCreated, 16: entSet.FieldChecksum, 17: entSet.FieldProfileVersion}
+
+func (s SetServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SetRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SetGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SetPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Set.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Set not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SetServiceServer) apply(ctx context.Context, ref *api.SetRef, doc *patchpb.Patch, by string) (*api.Set, error) {
 	plan := &ormpatch.Plan{Entity: setOrmEntity}
@@ -515,13 +554,13 @@ func (s SetServiceServer) apply(ctx context.Context, ref *api.SetRef, doc *patch
 	st := s
 	st.Db = tx.Db
 
-	k, err := SetGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SetRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, set.IdEQ(k))
+	p, err := s.narrow(ctx, entSet.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -562,7 +601,11 @@ func (s SetServiceServer) apply(ctx context.Context, ref *api.SetRef, doc *patch
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -617,16 +660,12 @@ func (s SetServiceServer) Erase(ctx context.Context, req *api.SetRef) (*api.SetE
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SetPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SetPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -644,7 +683,7 @@ func (s SetServiceServer) Erase(ctx context.Context, req *api.SetRef) (*api.SetE
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Set.Query().Where(p).Select(set.FieldId).Only(ctx)
+			v, err = st.Db.Set.Query().Where(p).Select(entSet.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -657,13 +696,17 @@ func (s SetServiceServer) Erase(ctx context.Context, req *api.SetRef) (*api.SetE
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = set.And(p, set.IdEQ(v.Id))
+		p = entSet.And(p, entSet.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Set.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -702,7 +745,7 @@ func SetPick(req *api.SetRef) (predicate.Set, error) {
 		return nil, err
 	}
 
-	return set.And(set.DateErasedIsNil(), p), nil
+	return entSet.And(entSet.DateErasedIsNil(), p), nil
 }
 
 func pickSet(req *api.SetRef) (predicate.Set, error) {
@@ -711,23 +754,47 @@ func pickSet(req *api.SetRef) (predicate.Set, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return set.IdEQ(v), nil
+			return entSet.IdEQ(v), nil
 		}
 	case api.SetRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.Set, 0, 2)
-		ps = append(ps, set.AliasEQ(k.GetAlias()))
+		ps = append(ps, entSet.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, set.HasTenantWith(p))
+			ps = append(ps, entSet.HasTenantWith(p))
 		}
-		return set.And(ps...), nil
+		return entSet.And(ps...), nil
 	case api.SetRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Set")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SetPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Set is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SetPickWithin(ctx context.Context, scope Scope, req *api.SetRef) (predicate.Set, error) {
+	p, err := SetPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.SetRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.Set{}
+		ps = append(ps, entSet.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSet.HasTenantWith(p))
+		}
+		p = entSet.And(ps...)
+	}
+	return SetNarrow(ctx, scope, p)
 }
 
 type SourceServiceServer struct {
@@ -763,7 +830,7 @@ func SourceNarrow(ctx context.Context, scope Scope, p predicate.Source) (predica
 	ps := make([]predicate.Source, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, source.DateErasedIsNil())
+	ps = append(ps, entSource.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -783,7 +850,7 @@ func SourceNarrow(ctx context.Context, scope Scope, p predicate.Source) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return source.And(ps...), nil
+		return entSource.And(ps...), nil
 	}
 }
 
@@ -850,6 +917,26 @@ func (s SourceServiceServer) image(v *api.Source) *api.Source {
 		}
 	}
 	return out
+}
+func (s SourceServiceServer) stamp(ctx context.Context, p predicate.Source) (time.Time, error) {
+	q := s.Db.Source.Query().Where(p).Select(entSource.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1022,11 +1109,7 @@ func (s sourceAddRuled) Add(ctx context.Context, req *api.SourceAddRequest) (*ap
 }
 
 func (s SourceServiceServer) Get(ctx context.Context, req *api.SourceGetRequest) (*api.Source, error) {
-	p, err := SourcePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SourcePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1047,59 +1130,59 @@ func (s SourceServiceServer) Get(ctx context.Context, req *api.SourceGetRequest)
 }
 
 func selectSourceKey(q *ent.SourceQuery) {
-	q.Select(source.FieldId)
+	q.Select(entSource.FieldId)
 }
 
 func SourceSelectedFields(m *api.SourceSelect) []string {
 	if m.GetAll() {
-		return source.Columns
+		return entSource.Columns
 	}
 
-	vs := make([]string, 0, len(source.Columns))
+	vs := make([]string, 0, len(entSource.Columns))
 	{
-		vs = append(vs, source.FieldId)
+		vs = append(vs, entSource.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, source.FieldAlias)
+		vs = append(vs, entSource.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, source.FieldName)
+		vs = append(vs, entSource.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, source.FieldDesc)
+		vs = append(vs, entSource.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, source.FieldLabels)
+		vs = append(vs, entSource.FieldLabels)
 	}
 	if m.GetOrdinal() {
-		vs = append(vs, source.FieldOrdinal)
+		vs = append(vs, entSource.FieldOrdinal)
 	}
 	if m.GetZone() {
-		vs = append(vs, source.FieldZone)
+		vs = append(vs, entSource.FieldZone)
 	}
 	if m.GetProfile() {
-		vs = append(vs, source.FieldProfile)
+		vs = append(vs, entSource.FieldProfile)
 	}
 	if m.GetObserved() {
-		vs = append(vs, source.FieldObserved)
+		vs = append(vs, entSource.FieldObserved)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, source.FieldDateUpdated)
+		vs = append(vs, entSource.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, source.FieldDateErased)
+		vs = append(vs, entSource.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, source.FieldDateCreated)
+		vs = append(vs, entSource.FieldDateCreated)
 	}
 	if m.GetStarvation() {
-		vs = append(vs, source.FieldStarvation)
+		vs = append(vs, entSource.FieldStarvation)
 	}
 	if m.GetContentType() {
-		vs = append(vs, source.FieldContentType)
+		vs = append(vs, entSource.FieldContentType)
 	}
 	if m.GetLiveCapable() {
-		vs = append(vs, source.FieldLiveCapable)
+		vs = append(vs, entSource.FieldLiveCapable)
 	}
 
 	return vs
@@ -1221,7 +1304,26 @@ func SourceGetKey(ctx context.Context, db *ent.Client, ref *api.SourceRef) (uuid
 var sourceOrmEntity = ormpatch.MustEntityOf(api.File_shale_set_proto, "Source")
 
 var sourcePatchColumns = entpatch.Columns{
-	1: source.FieldId, 2: source.TenantColumn, 3: source.SiteColumn, 4: source.FieldAlias, 5: source.FieldName, 6: source.FieldDesc, 7: source.FieldLabels, 8: source.SetColumn, 9: source.FieldOrdinal, 10: source.FieldZone, 11: source.FieldProfile, 12: source.FieldObserved, 13: source.FieldDateUpdated, 14: source.FieldDateErased, 15: source.FieldDateCreated, 16: source.FieldStarvation, 17: source.FieldContentType, 18: source.FieldLiveCapable}
+	1: entSource.FieldId, 2: entSource.TenantColumn, 3: entSource.SiteColumn, 4: entSource.FieldAlias, 5: entSource.FieldName, 6: entSource.FieldDesc, 7: entSource.FieldLabels, 8: entSource.SetColumn, 9: entSource.FieldOrdinal, 10: entSource.FieldZone, 11: entSource.FieldProfile, 12: entSource.FieldObserved, 13: entSource.FieldDateUpdated, 14: entSource.FieldDateErased, 15: entSource.FieldDateCreated, 16: entSource.FieldStarvation, 17: entSource.FieldContentType, 18: entSource.FieldLiveCapable}
+
+func (s SourceServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SourceRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SourceGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SourcePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Source.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Source not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SourceServiceServer) apply(ctx context.Context, ref *api.SourceRef, doc *patchpb.Patch, by string) (*api.Source, error) {
 	plan := &ormpatch.Plan{Entity: sourceOrmEntity}
@@ -1261,13 +1363,13 @@ func (s SourceServiceServer) apply(ctx context.Context, ref *api.SourceRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := SourceGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SourceRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, source.IdEQ(k))
+	p, err := s.narrow(ctx, entSource.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1308,7 +1410,11 @@ func (s SourceServiceServer) apply(ctx context.Context, ref *api.SourceRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1363,16 +1469,12 @@ func (s SourceServiceServer) Erase(ctx context.Context, req *api.SourceRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SourcePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SourcePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1390,7 +1492,7 @@ func (s SourceServiceServer) Erase(ctx context.Context, req *api.SourceRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Source.Query().Where(p).Select(source.FieldId).Only(ctx)
+			v, err = st.Db.Source.Query().Where(p).Select(entSource.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1403,13 +1505,17 @@ func (s SourceServiceServer) Erase(ctx context.Context, req *api.SourceRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = source.And(p, source.IdEQ(v.Id))
+		p = entSource.And(p, entSource.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Source.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -1448,7 +1554,7 @@ func SourcePick(req *api.SourceRef) (predicate.Source, error) {
 		return nil, err
 	}
 
-	return source.And(source.DateErasedIsNil(), p), nil
+	return entSource.And(entSource.DateErasedIsNil(), p), nil
 }
 
 func pickSource(req *api.SourceRef) (predicate.Source, error) {
@@ -1457,31 +1563,65 @@ func pickSource(req *api.SourceRef) (predicate.Source, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return source.IdEQ(v), nil
+			return entSource.IdEQ(v), nil
 		}
 	case api.SourceRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.Source, 0, 2)
-		ps = append(ps, source.AliasEQ(k.GetAlias()))
+		ps = append(ps, entSource.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, source.HasTenantWith(p))
+			ps = append(ps, entSource.HasTenantWith(p))
 		}
-		return source.And(ps...), nil
+		return entSource.And(ps...), nil
 	case api.SourceRef_Member_case:
 		k := req.GetMember()
 		ps := make([]predicate.Source, 0, 2)
 		if p, err := SetPick(k.GetSet()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "member.set: %s", err)
 		} else {
-			ps = append(ps, source.HasSetWith(p))
+			ps = append(ps, entSource.HasSetWith(p))
 		}
-		ps = append(ps, source.OrdinalEQ(k.GetOrdinal()))
-		return source.And(ps...), nil
+		ps = append(ps, entSource.OrdinalEQ(k.GetOrdinal()))
+		return entSource.And(ps...), nil
 	case api.SourceRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Source")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SourcePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Source is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SourcePickWithin(ctx context.Context, scope Scope, req *api.SourceRef) (predicate.Source, error) {
+	p, err := SourcePick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.SourceRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.Source{}
+		ps = append(ps, entSource.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSource.HasTenantWith(p))
+		}
+		p = entSource.And(ps...)
+	case api.SourceRef_Member_case:
+		k := req.GetMember()
+		ps := []predicate.Source{}
+		if p, err := SetPickWithin(ctx, scope, k.GetSet()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSource.HasSetWith(p))
+		}
+		ps = append(ps, entSource.OrdinalEQ(k.GetOrdinal()))
+		p = entSource.And(ps...)
+	}
+	return SourceNarrow(ctx, scope, p)
 }

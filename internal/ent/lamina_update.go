@@ -9,10 +9,10 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/lamina"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/sink"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -463,7 +463,7 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(lamina.Table, lamina.Columns, sqlgraph.NewFieldSpec(lamina.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entlamina.Table, entlamina.Columns, sqlgraph.NewFieldSpec(entlamina.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -472,161 +472,161 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.LaminaKey(); ok {
-		_spec.SetField(lamina.FieldLaminaKey, field.TypeString, value)
+		_spec.SetField(entlamina.FieldLaminaKey, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldLaminaKey); ok {
-		_spec.SetField(lamina.FieldLaminaKey, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldLaminaKey); ok {
+		_spec.SetField(entlamina.FieldLaminaKey, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(lamina.FieldState, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldState); ok {
-		_spec.SetField(lamina.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldState); ok {
+		_spec.SetField(entlamina.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(lamina.FieldState, field.TypeInt32, value)
+		_spec.AddField(entlamina.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(lamina.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateUpdated); ok {
-		_spec.SetField(lamina.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateUpdated); ok {
+		_spec.SetField(entlamina.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(lamina.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateStarted(); ok {
-		_spec.SetField(lamina.FieldDateStarted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateStarted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateStarted); ok {
-		_spec.SetField(lamina.FieldDateStarted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateStarted); ok {
+		_spec.SetField(entlamina.FieldDateStarted, field.TypeTime, e)
 	}
 	if _u.mutation.DateStartedCleared() {
-		_spec.ClearField(lamina.FieldDateStarted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateStarted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateEnded(); ok {
-		_spec.SetField(lamina.FieldDateEnded, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateEnded, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateEnded); ok {
-		_spec.SetField(lamina.FieldDateEnded, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateEnded); ok {
+		_spec.SetField(entlamina.FieldDateEnded, field.TypeTime, e)
 	}
 	if _u.mutation.DateEndedCleared() {
-		_spec.ClearField(lamina.FieldDateEnded, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.EndedEstimated(); ok {
-		_spec.SetField(lamina.FieldEndedEstimated, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldEndedEstimated, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldEndedEstimated); ok {
-		_spec.SetField(lamina.FieldEndedEstimated, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldEndedEstimated); ok {
+		_spec.SetField(entlamina.FieldEndedEstimated, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.Size(); ok {
-		_spec.SetField(lamina.FieldSize, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldSize, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldSize); ok {
-		_spec.SetField(lamina.FieldSize, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldSize); ok {
+		_spec.SetField(entlamina.FieldSize, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedSize(); ok {
-		_spec.AddField(lamina.FieldSize, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldSize, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Incomplete(); ok {
-		_spec.SetField(lamina.FieldIncomplete, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldIncomplete, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldIncomplete); ok {
-		_spec.SetField(lamina.FieldIncomplete, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldIncomplete); ok {
+		_spec.SetField(entlamina.FieldIncomplete, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(lamina.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateExpired); ok {
-		_spec.SetField(lamina.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateExpired); ok {
+		_spec.SetField(entlamina.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(lamina.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateDeleted(); ok {
-		_spec.SetField(lamina.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateDeleted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateDeleted); ok {
-		_spec.SetField(lamina.FieldDateDeleted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateDeleted); ok {
+		_spec.SetField(entlamina.FieldDateDeleted, field.TypeTime, e)
 	}
 	if _u.mutation.DateDeletedCleared() {
-		_spec.ClearField(lamina.FieldDateDeleted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateDeleted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DatesSynced(); ok {
-		_spec.SetField(lamina.FieldDatesSynced, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldDatesSynced, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDatesSynced); ok {
-		_spec.SetField(lamina.FieldDatesSynced, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDatesSynced); ok {
+		_spec.SetField(entlamina.FieldDatesSynced, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.PlacementVersion(); ok {
-		_spec.SetField(lamina.FieldPlacementVersion, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldPlacementVersion, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldPlacementVersion); ok {
-		_spec.SetField(lamina.FieldPlacementVersion, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldPlacementVersion); ok {
+		_spec.SetField(entlamina.FieldPlacementVersion, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedPlacementVersion(); ok {
-		_spec.AddField(lamina.FieldPlacementVersion, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldPlacementVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateCommitted(); ok {
-		_spec.SetField(lamina.FieldDateCommitted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateCommitted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateCommitted); ok {
-		_spec.SetField(lamina.FieldDateCommitted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateCommitted); ok {
+		_spec.SetField(entlamina.FieldDateCommitted, field.TypeTime, e)
 	}
 	if _u.mutation.DateCommittedCleared() {
-		_spec.ClearField(lamina.FieldDateCommitted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateCommitted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
-		_spec.SetField(lamina.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateFinished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateFinished); ok {
-		_spec.SetField(lamina.FieldDateFinished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateFinished); ok {
+		_spec.SetField(entlamina.FieldDateFinished, field.TypeTime, e)
 	}
 	if _u.mutation.DateFinishedCleared() {
-		_spec.ClearField(lamina.FieldDateFinished, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateFinished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Checksum(); ok {
-		_spec.SetField(lamina.FieldChecksum, field.TypeBytes, value)
+		_spec.SetField(entlamina.FieldChecksum, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldChecksum); ok {
-		_spec.SetField(lamina.FieldChecksum, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldChecksum); ok {
+		_spec.SetField(entlamina.FieldChecksum, field.TypeBytes, e)
 	}
 	if _u.mutation.ChecksumCleared() {
-		_spec.ClearField(lamina.FieldChecksum, field.TypeBytes)
+		_spec.ClearField(entlamina.FieldChecksum, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.Epoch(); ok {
-		_spec.SetField(lamina.FieldEpoch, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldEpoch, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldEpoch); ok {
-		_spec.SetField(lamina.FieldEpoch, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldEpoch); ok {
+		_spec.SetField(entlamina.FieldEpoch, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedEpoch(); ok {
-		_spec.AddField(lamina.FieldEpoch, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldEpoch, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.SkipReason(); ok {
-		_spec.SetField(lamina.FieldSkipReason, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldSkipReason, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldSkipReason); ok {
-		_spec.SetField(lamina.FieldSkipReason, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldSkipReason); ok {
+		_spec.SetField(entlamina.FieldSkipReason, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedSkipReason(); ok {
-		_spec.AddField(lamina.FieldSkipReason, field.TypeInt32, value)
+		_spec.AddField(entlamina.FieldSkipReason, field.TypeInt32, value)
 	}
 	if _u.mutation.SkipReasonCleared() {
-		_spec.ClearField(lamina.FieldSkipReason, field.TypeInt32)
+		_spec.ClearField(entlamina.FieldSkipReason, field.TypeInt32)
 	}
 	if _u.mutation.CaptureEpochCleared() {
-		_spec.ClearField(lamina.FieldCaptureEpoch, field.TypeString)
+		_spec.ClearField(entlamina.FieldCaptureEpoch, field.TypeString)
 	}
 	if _u.mutation.SinkCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SinkTable,
-			Columns: []string{lamina.SinkColumn},
+			Table:   entlamina.SinkTable,
+			Columns: []string{entlamina.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -635,11 +635,11 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SinkTable,
-			Columns: []string{lamina.SinkColumn},
+			Table:   entlamina.SinkTable,
+			Columns: []string{entlamina.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -651,11 +651,11 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SatelliteTable,
-			Columns: []string{lamina.SatelliteColumn},
+			Table:   entlamina.SatelliteTable,
+			Columns: []string{entlamina.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -664,11 +664,11 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SatelliteTable,
-			Columns: []string{lamina.SatelliteColumn},
+			Table:   entlamina.SatelliteTable,
+			Columns: []string{entlamina.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -679,7 +679,7 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{lamina.Label}
+			err = &NotFoundError{entlamina.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -1142,7 +1142,7 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(lamina.Table, lamina.Columns, sqlgraph.NewFieldSpec(lamina.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entlamina.Table, entlamina.Columns, sqlgraph.NewFieldSpec(entlamina.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Lamina.id" for update`)}
@@ -1150,12 +1150,12 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, lamina.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entlamina.FieldId)
 		for _, f := range fields {
-			if !lamina.ValidColumn(f) {
+			if !entlamina.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != lamina.FieldId {
+			if f != entlamina.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -1168,161 +1168,161 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 		}
 	}
 	if value, ok := _u.mutation.LaminaKey(); ok {
-		_spec.SetField(lamina.FieldLaminaKey, field.TypeString, value)
+		_spec.SetField(entlamina.FieldLaminaKey, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldLaminaKey); ok {
-		_spec.SetField(lamina.FieldLaminaKey, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldLaminaKey); ok {
+		_spec.SetField(entlamina.FieldLaminaKey, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(lamina.FieldState, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldState); ok {
-		_spec.SetField(lamina.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldState); ok {
+		_spec.SetField(entlamina.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(lamina.FieldState, field.TypeInt32, value)
+		_spec.AddField(entlamina.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(lamina.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateUpdated); ok {
-		_spec.SetField(lamina.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateUpdated); ok {
+		_spec.SetField(entlamina.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(lamina.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateStarted(); ok {
-		_spec.SetField(lamina.FieldDateStarted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateStarted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateStarted); ok {
-		_spec.SetField(lamina.FieldDateStarted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateStarted); ok {
+		_spec.SetField(entlamina.FieldDateStarted, field.TypeTime, e)
 	}
 	if _u.mutation.DateStartedCleared() {
-		_spec.ClearField(lamina.FieldDateStarted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateStarted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateEnded(); ok {
-		_spec.SetField(lamina.FieldDateEnded, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateEnded, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateEnded); ok {
-		_spec.SetField(lamina.FieldDateEnded, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateEnded); ok {
+		_spec.SetField(entlamina.FieldDateEnded, field.TypeTime, e)
 	}
 	if _u.mutation.DateEndedCleared() {
-		_spec.ClearField(lamina.FieldDateEnded, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.EndedEstimated(); ok {
-		_spec.SetField(lamina.FieldEndedEstimated, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldEndedEstimated, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldEndedEstimated); ok {
-		_spec.SetField(lamina.FieldEndedEstimated, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldEndedEstimated); ok {
+		_spec.SetField(entlamina.FieldEndedEstimated, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.Size(); ok {
-		_spec.SetField(lamina.FieldSize, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldSize, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldSize); ok {
-		_spec.SetField(lamina.FieldSize, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldSize); ok {
+		_spec.SetField(entlamina.FieldSize, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedSize(); ok {
-		_spec.AddField(lamina.FieldSize, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldSize, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Incomplete(); ok {
-		_spec.SetField(lamina.FieldIncomplete, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldIncomplete, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldIncomplete); ok {
-		_spec.SetField(lamina.FieldIncomplete, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldIncomplete); ok {
+		_spec.SetField(entlamina.FieldIncomplete, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(lamina.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateExpired); ok {
-		_spec.SetField(lamina.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateExpired); ok {
+		_spec.SetField(entlamina.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(lamina.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateDeleted(); ok {
-		_spec.SetField(lamina.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateDeleted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateDeleted); ok {
-		_spec.SetField(lamina.FieldDateDeleted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateDeleted); ok {
+		_spec.SetField(entlamina.FieldDateDeleted, field.TypeTime, e)
 	}
 	if _u.mutation.DateDeletedCleared() {
-		_spec.ClearField(lamina.FieldDateDeleted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateDeleted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DatesSynced(); ok {
-		_spec.SetField(lamina.FieldDatesSynced, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldDatesSynced, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDatesSynced); ok {
-		_spec.SetField(lamina.FieldDatesSynced, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDatesSynced); ok {
+		_spec.SetField(entlamina.FieldDatesSynced, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.PlacementVersion(); ok {
-		_spec.SetField(lamina.FieldPlacementVersion, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldPlacementVersion, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldPlacementVersion); ok {
-		_spec.SetField(lamina.FieldPlacementVersion, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldPlacementVersion); ok {
+		_spec.SetField(entlamina.FieldPlacementVersion, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedPlacementVersion(); ok {
-		_spec.AddField(lamina.FieldPlacementVersion, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldPlacementVersion, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateCommitted(); ok {
-		_spec.SetField(lamina.FieldDateCommitted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateCommitted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateCommitted); ok {
-		_spec.SetField(lamina.FieldDateCommitted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateCommitted); ok {
+		_spec.SetField(entlamina.FieldDateCommitted, field.TypeTime, e)
 	}
 	if _u.mutation.DateCommittedCleared() {
-		_spec.ClearField(lamina.FieldDateCommitted, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateCommitted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateFinished(); ok {
-		_spec.SetField(lamina.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateFinished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldDateFinished); ok {
-		_spec.SetField(lamina.FieldDateFinished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldDateFinished); ok {
+		_spec.SetField(entlamina.FieldDateFinished, field.TypeTime, e)
 	}
 	if _u.mutation.DateFinishedCleared() {
-		_spec.ClearField(lamina.FieldDateFinished, field.TypeTime)
+		_spec.ClearField(entlamina.FieldDateFinished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Checksum(); ok {
-		_spec.SetField(lamina.FieldChecksum, field.TypeBytes, value)
+		_spec.SetField(entlamina.FieldChecksum, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldChecksum); ok {
-		_spec.SetField(lamina.FieldChecksum, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldChecksum); ok {
+		_spec.SetField(entlamina.FieldChecksum, field.TypeBytes, e)
 	}
 	if _u.mutation.ChecksumCleared() {
-		_spec.ClearField(lamina.FieldChecksum, field.TypeBytes)
+		_spec.ClearField(entlamina.FieldChecksum, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.Epoch(); ok {
-		_spec.SetField(lamina.FieldEpoch, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldEpoch, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldEpoch); ok {
-		_spec.SetField(lamina.FieldEpoch, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldEpoch); ok {
+		_spec.SetField(entlamina.FieldEpoch, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedEpoch(); ok {
-		_spec.AddField(lamina.FieldEpoch, field.TypeInt64, value)
+		_spec.AddField(entlamina.FieldEpoch, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.SkipReason(); ok {
-		_spec.SetField(lamina.FieldSkipReason, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldSkipReason, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(lamina.FieldSkipReason); ok {
-		_spec.SetField(lamina.FieldSkipReason, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldSkipReason); ok {
+		_spec.SetField(entlamina.FieldSkipReason, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedSkipReason(); ok {
-		_spec.AddField(lamina.FieldSkipReason, field.TypeInt32, value)
+		_spec.AddField(entlamina.FieldSkipReason, field.TypeInt32, value)
 	}
 	if _u.mutation.SkipReasonCleared() {
-		_spec.ClearField(lamina.FieldSkipReason, field.TypeInt32)
+		_spec.ClearField(entlamina.FieldSkipReason, field.TypeInt32)
 	}
 	if _u.mutation.CaptureEpochCleared() {
-		_spec.ClearField(lamina.FieldCaptureEpoch, field.TypeString)
+		_spec.ClearField(entlamina.FieldCaptureEpoch, field.TypeString)
 	}
 	if _u.mutation.SinkCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SinkTable,
-			Columns: []string{lamina.SinkColumn},
+			Table:   entlamina.SinkTable,
+			Columns: []string{entlamina.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1331,11 +1331,11 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SinkTable,
-			Columns: []string{lamina.SinkColumn},
+			Table:   entlamina.SinkTable,
+			Columns: []string{entlamina.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1347,11 +1347,11 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SatelliteTable,
-			Columns: []string{lamina.SatelliteColumn},
+			Table:   entlamina.SatelliteTable,
+			Columns: []string{entlamina.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1360,11 +1360,11 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SatelliteTable,
-			Columns: []string{lamina.SatelliteColumn},
+			Table:   entlamina.SatelliteTable,
+			Columns: []string{entlamina.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1378,7 +1378,7 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{lamina.Label}
+			err = &NotFoundError{entlamina.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

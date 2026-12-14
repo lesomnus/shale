@@ -9,8 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	attempt "github.com/lesomnus/shale/internal/ent/attempt"
-	lamina "github.com/lesomnus/shale/internal/ent/lamina"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -23,7 +21,13 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entAttempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entLamina "github.com/lesomnus/shale/internal/ent/lamina"
 )
 
 type LaminaServiceServer struct {
@@ -75,7 +79,7 @@ func LaminaNarrow(ctx context.Context, scope Scope, p predicate.Lamina) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return lamina.And(ps...), nil
+		return entLamina.And(ps...), nil
 	}
 }
 
@@ -184,6 +188,26 @@ func (s LaminaServiceServer) image(v *api.Lamina) *api.Lamina {
 		}
 	}
 	return out
+}
+func (s LaminaServiceServer) stamp(ctx context.Context, p predicate.Lamina) (time.Time, error) {
+	q := s.Db.Lamina.Query().Where(p).Select(entLamina.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -406,11 +430,7 @@ func (s laminaAddRuled) Add(ctx context.Context, req *api.LaminaAddRequest) (*ap
 }
 
 func (s LaminaServiceServer) Get(ctx context.Context, req *api.LaminaGetRequest) (*api.Lamina, error) {
-	p, err := LaminaPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := LaminaPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -431,74 +451,74 @@ func (s LaminaServiceServer) Get(ctx context.Context, req *api.LaminaGetRequest)
 }
 
 func selectLaminaKey(q *ent.LaminaQuery) {
-	q.Select(lamina.FieldId)
+	q.Select(entLamina.FieldId)
 }
 
 func LaminaSelectedFields(m *api.LaminaSelect) []string {
 	if m.GetAll() {
-		return lamina.Columns
+		return entLamina.Columns
 	}
 
-	vs := make([]string, 0, len(lamina.Columns))
+	vs := make([]string, 0, len(entLamina.Columns))
 	{
-		vs = append(vs, lamina.FieldId)
+		vs = append(vs, entLamina.FieldId)
 	}
 	if m.GetLaminaKey() {
-		vs = append(vs, lamina.FieldLaminaKey)
+		vs = append(vs, entLamina.FieldLaminaKey)
 	}
 	if m.GetState() {
-		vs = append(vs, lamina.FieldState)
+		vs = append(vs, entLamina.FieldState)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, lamina.FieldDateUpdated)
+		vs = append(vs, entLamina.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, lamina.FieldDateCreated)
+		vs = append(vs, entLamina.FieldDateCreated)
 	}
 	if m.GetDateStarted() {
-		vs = append(vs, lamina.FieldDateStarted)
+		vs = append(vs, entLamina.FieldDateStarted)
 	}
 	if m.GetDateEnded() {
-		vs = append(vs, lamina.FieldDateEnded)
+		vs = append(vs, entLamina.FieldDateEnded)
 	}
 	if m.GetEndedEstimated() {
-		vs = append(vs, lamina.FieldEndedEstimated)
+		vs = append(vs, entLamina.FieldEndedEstimated)
 	}
 	if m.GetSize() {
-		vs = append(vs, lamina.FieldSize)
+		vs = append(vs, entLamina.FieldSize)
 	}
 	if m.GetIncomplete() {
-		vs = append(vs, lamina.FieldIncomplete)
+		vs = append(vs, entLamina.FieldIncomplete)
 	}
 	if m.GetDateExpired() {
-		vs = append(vs, lamina.FieldDateExpired)
+		vs = append(vs, entLamina.FieldDateExpired)
 	}
 	if m.GetDateDeleted() {
-		vs = append(vs, lamina.FieldDateDeleted)
+		vs = append(vs, entLamina.FieldDateDeleted)
 	}
 	if m.GetDatesSynced() {
-		vs = append(vs, lamina.FieldDatesSynced)
+		vs = append(vs, entLamina.FieldDatesSynced)
 	}
 	if m.GetPlacementVersion() {
-		vs = append(vs, lamina.FieldPlacementVersion)
+		vs = append(vs, entLamina.FieldPlacementVersion)
 	}
 	if m.GetDateCommitted() {
-		vs = append(vs, lamina.FieldDateCommitted)
+		vs = append(vs, entLamina.FieldDateCommitted)
 	}
 	if m.GetDateFinished() {
-		vs = append(vs, lamina.FieldDateFinished)
+		vs = append(vs, entLamina.FieldDateFinished)
 	}
 	if m.GetChecksum() {
-		vs = append(vs, lamina.FieldChecksum)
+		vs = append(vs, entLamina.FieldChecksum)
 	}
 	if m.GetEpoch() {
-		vs = append(vs, lamina.FieldEpoch)
+		vs = append(vs, entLamina.FieldEpoch)
 	}
 	if m.GetSkipReason() {
-		vs = append(vs, lamina.FieldSkipReason)
+		vs = append(vs, entLamina.FieldSkipReason)
 	}
 	if m.GetCaptureEpoch() {
-		vs = append(vs, lamina.FieldCaptureEpoch)
+		vs = append(vs, entLamina.FieldCaptureEpoch)
 	}
 
 	return vs
@@ -681,7 +701,26 @@ func LaminaGetKey(ctx context.Context, db *ent.Client, ref *api.LaminaRef) (uuid
 var laminaOrmEntity = ormpatch.MustEntityOf(api.File_shale_lamina_proto, "Lamina")
 
 var laminaPatchColumns = entpatch.Columns{
-	1: lamina.FieldId, 2: lamina.TenantColumn, 3: lamina.SiteColumn, 8: lamina.SetColumn, 9: lamina.SourceColumn, 10: lamina.SinkColumn, 11: lamina.FieldLaminaKey, 12: lamina.FieldState, 13: lamina.FieldDateUpdated, 15: lamina.FieldDateCreated, 16: lamina.FieldDateStarted, 17: lamina.FieldDateEnded, 18: lamina.FieldEndedEstimated, 19: lamina.FieldSize, 20: lamina.FieldIncomplete, 21: lamina.FieldDateExpired, 22: lamina.FieldDateDeleted, 23: lamina.FieldDatesSynced, 24: lamina.FieldPlacementVersion, 25: lamina.FieldDateCommitted, 26: lamina.FieldDateFinished, 27: lamina.FieldChecksum, 28: lamina.FieldEpoch, 29: lamina.FieldSkipReason, 30: lamina.FieldCaptureEpoch, 31: lamina.SatelliteColumn}
+	1: entLamina.FieldId, 2: entLamina.TenantColumn, 3: entLamina.SiteColumn, 8: entLamina.SetColumn, 9: entLamina.SourceColumn, 10: entLamina.SinkColumn, 11: entLamina.FieldLaminaKey, 12: entLamina.FieldState, 13: entLamina.FieldDateUpdated, 15: entLamina.FieldDateCreated, 16: entLamina.FieldDateStarted, 17: entLamina.FieldDateEnded, 18: entLamina.FieldEndedEstimated, 19: entLamina.FieldSize, 20: entLamina.FieldIncomplete, 21: entLamina.FieldDateExpired, 22: entLamina.FieldDateDeleted, 23: entLamina.FieldDatesSynced, 24: entLamina.FieldPlacementVersion, 25: entLamina.FieldDateCommitted, 26: entLamina.FieldDateFinished, 27: entLamina.FieldChecksum, 28: entLamina.FieldEpoch, 29: entLamina.FieldSkipReason, 30: entLamina.FieldCaptureEpoch, 31: entLamina.SatelliteColumn}
+
+func (s LaminaServiceServer) key(ctx context.Context, db *ent.Client, ref *api.LaminaRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return LaminaGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := LaminaPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Lamina.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Lamina not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s LaminaServiceServer) apply(ctx context.Context, ref *api.LaminaRef, doc *patchpb.Patch, by string) (*api.Lamina, error) {
 	plan := &ormpatch.Plan{Entity: laminaOrmEntity}
@@ -721,13 +760,13 @@ func (s LaminaServiceServer) apply(ctx context.Context, ref *api.LaminaRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := LaminaGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.LaminaRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, lamina.IdEQ(k))
+	p, err := s.narrow(ctx, entLamina.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -768,7 +807,11 @@ func (s LaminaServiceServer) apply(ctx context.Context, ref *api.LaminaRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -823,11 +866,7 @@ func (s LaminaServiceServer) Erase(ctx context.Context, req *api.LaminaRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := LaminaPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := LaminaPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -850,7 +889,7 @@ func (s LaminaServiceServer) Erase(ctx context.Context, req *api.LaminaRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Lamina.Query().Where(p).Select(lamina.FieldId).Only(ctx)
+			v, err = st.Db.Lamina.Query().Where(p).Select(entLamina.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -863,7 +902,7 @@ func (s LaminaServiceServer) Erase(ctx context.Context, req *api.LaminaRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = lamina.And(p, lamina.IdEQ(v.Id))
+		p = entLamina.And(p, entLamina.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -899,13 +938,25 @@ func LaminaPick(req *api.LaminaRef) (predicate.Lamina, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return lamina.IdEQ(v), nil
+			return entLamina.IdEQ(v), nil
 		}
 	case api.LaminaRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Lamina")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// LaminaPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Lamina is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func LaminaPickWithin(ctx context.Context, scope Scope, req *api.LaminaRef) (predicate.Lamina, error) {
+	p, err := LaminaPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return LaminaNarrow(ctx, scope, p)
 }
 
 type AttemptServiceServer struct {
@@ -957,7 +1008,7 @@ func AttemptNarrow(ctx context.Context, scope Scope, p predicate.Attempt) (predi
 	case 1:
 		return ps[0], nil
 	default:
-		return attempt.And(ps...), nil
+		return entAttempt.And(ps...), nil
 	}
 }
 
@@ -1052,6 +1103,26 @@ func (s AttemptServiceServer) image(v *api.Attempt) *api.Attempt {
 		}
 	}
 	return out
+}
+func (s AttemptServiceServer) stamp(ctx context.Context, p predicate.Attempt) (time.Time, error) {
+	q := s.Db.Attempt.Query().Where(p).Select(entAttempt.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1228,11 +1299,7 @@ func (s attemptAddRuled) Add(ctx context.Context, req *api.AttemptAddRequest) (*
 }
 
 func (s AttemptServiceServer) Get(ctx context.Context, req *api.AttemptGetRequest) (*api.Attempt, error) {
-	p, err := AttemptPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AttemptPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1253,38 +1320,38 @@ func (s AttemptServiceServer) Get(ctx context.Context, req *api.AttemptGetReques
 }
 
 func selectAttemptKey(q *ent.AttemptQuery) {
-	q.Select(attempt.FieldId)
+	q.Select(entAttempt.FieldId)
 }
 
 func AttemptSelectedFields(m *api.AttemptSelect) []string {
 	if m.GetAll() {
-		return attempt.Columns
+		return entAttempt.Columns
 	}
 
-	vs := make([]string, 0, len(attempt.Columns))
+	vs := make([]string, 0, len(entAttempt.Columns))
 	{
-		vs = append(vs, attempt.FieldId)
+		vs = append(vs, entAttempt.FieldId)
 	}
 	if m.GetState() {
-		vs = append(vs, attempt.FieldState)
+		vs = append(vs, entAttempt.FieldState)
 	}
 	if m.GetFailureReason() {
-		vs = append(vs, attempt.FieldFailureReason)
+		vs = append(vs, entAttempt.FieldFailureReason)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, attempt.FieldDateUpdated)
+		vs = append(vs, entAttempt.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, attempt.FieldDateCreated)
+		vs = append(vs, entAttempt.FieldDateCreated)
 	}
 	if m.GetDateExpired() {
-		vs = append(vs, attempt.FieldDateExpired)
+		vs = append(vs, entAttempt.FieldDateExpired)
 	}
 	if m.GetDateFinished() {
-		vs = append(vs, attempt.FieldDateFinished)
+		vs = append(vs, entAttempt.FieldDateFinished)
 	}
 	if m.GetRank() {
-		vs = append(vs, attempt.FieldRank)
+		vs = append(vs, entAttempt.FieldRank)
 	}
 
 	return vs
@@ -1436,7 +1503,26 @@ func AttemptGetKey(ctx context.Context, db *ent.Client, ref *api.AttemptRef) (uu
 var attemptOrmEntity = ormpatch.MustEntityOf(api.File_shale_lamina_proto, "Attempt")
 
 var attemptPatchColumns = entpatch.Columns{
-	1: attempt.FieldId, 2: attempt.TenantColumn, 3: attempt.SiteColumn, 8: attempt.LaminaColumn, 9: attempt.SinkColumn, 10: attempt.NodeColumn, 11: attempt.FieldState, 12: attempt.FieldFailureReason, 13: attempt.FieldDateUpdated, 15: attempt.FieldDateCreated, 16: attempt.FieldDateExpired, 17: attempt.FieldDateFinished, 18: attempt.FieldRank}
+	1: entAttempt.FieldId, 2: entAttempt.TenantColumn, 3: entAttempt.SiteColumn, 8: entAttempt.LaminaColumn, 9: entAttempt.SinkColumn, 10: entAttempt.NodeColumn, 11: entAttempt.FieldState, 12: entAttempt.FieldFailureReason, 13: entAttempt.FieldDateUpdated, 15: entAttempt.FieldDateCreated, 16: entAttempt.FieldDateExpired, 17: entAttempt.FieldDateFinished, 18: entAttempt.FieldRank}
+
+func (s AttemptServiceServer) key(ctx context.Context, db *ent.Client, ref *api.AttemptRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return AttemptGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := AttemptPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Attempt.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Attempt not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s AttemptServiceServer) apply(ctx context.Context, ref *api.AttemptRef, doc *patchpb.Patch, by string) (*api.Attempt, error) {
 	plan := &ormpatch.Plan{Entity: attemptOrmEntity}
@@ -1476,13 +1562,13 @@ func (s AttemptServiceServer) apply(ctx context.Context, ref *api.AttemptRef, do
 	st := s
 	st.Db = tx.Db
 
-	k, err := AttemptGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.AttemptRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, attempt.IdEQ(k))
+	p, err := s.narrow(ctx, entAttempt.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1523,7 +1609,11 @@ func (s AttemptServiceServer) apply(ctx context.Context, ref *api.AttemptRef, do
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1578,11 +1668,7 @@ func (s AttemptServiceServer) Erase(ctx context.Context, req *api.AttemptRef) (*
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := AttemptPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AttemptPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -1605,7 +1691,7 @@ func (s AttemptServiceServer) Erase(ctx context.Context, req *api.AttemptRef) (*
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Attempt.Query().Where(p).Select(attempt.FieldId).Only(ctx)
+			v, err = st.Db.Attempt.Query().Where(p).Select(entAttempt.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1618,7 +1704,7 @@ func (s AttemptServiceServer) Erase(ctx context.Context, req *api.AttemptRef) (*
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = attempt.And(p, attempt.IdEQ(v.Id))
+		p = entAttempt.And(p, entAttempt.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -1654,11 +1740,23 @@ func AttemptPick(req *api.AttemptRef) (predicate.Attempt, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return attempt.IdEQ(v), nil
+			return entAttempt.IdEQ(v), nil
 		}
 	case api.AttemptRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Attempt")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AttemptPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Attempt is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AttemptPickWithin(ctx context.Context, scope Scope, req *api.AttemptRef) (predicate.Attempt, error) {
+	p, err := AttemptPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AttemptNarrow(ctx, scope, p)
 }

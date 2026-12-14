@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -161,8 +161,8 @@ func (_c *SiteCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *SiteCreate) defaults() {
 	if _, ok := _c.mutation.Visibility(); !ok {
-		if _, ok := _c.mutation.FieldExpr(site.FieldVisibility); !ok {
-			v := site.DefaultVisibility
+		if _, ok := _c.mutation.FieldExpr(entsite.FieldVisibility); !ok {
+			v := entsite.DefaultVisibility
 			_c.mutation.SetVisibility(v)
 		}
 	}
@@ -224,11 +224,11 @@ func (_c *SiteCreate) sqlSave(ctx context.Context) (*Site, error) {
 func (_c *SiteCreate) createSpec() (*Site, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Site{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(site.Table, sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsite.Table, sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Site{config: _c.config}
-		_spec.Returning = site.Columns
+		_spec.Returning = entsite.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -243,54 +243,54 @@ func (_c *SiteCreate) createSpec() (*Site, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(site.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsite.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(site.FieldName, field.TypeString, value)
+		_spec.SetField(entsite.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(site.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsite.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(site.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsite.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.RelaySelector(); ok {
-		_spec.SetField(site.FieldRelaySelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldRelaySelector, field.TypeJson, value)
 		_node.RelaySelector = value
 	}
 	if value, ok := _c.mutation.SatelliteSelector(); ok {
-		_spec.SetField(site.FieldSatelliteSelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldSatelliteSelector, field.TypeJson, value)
 		_node.SatelliteSelector = value
 	}
 	if value, ok := _c.mutation.Visibility(); ok {
-		_spec.SetField(site.FieldVisibility, field.TypeInt32, value)
+		_spec.SetField(entsite.FieldVisibility, field.TypeInt32, value)
 		_node.Visibility = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(site.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(site.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(site.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   site.TenantTable,
-			Columns: []string{site.TenantColumn},
+			Table:   entsite.TenantTable,
+			Columns: []string{entsite.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/certificateauthority"
+	entcertificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -241,11 +241,11 @@ func (_c *CertificateAuthorityCreate) sqlSave(ctx context.Context) (*Certificate
 func (_c *CertificateAuthorityCreate) createSpec() (*CertificateAuthority, *sqlgraph.CreateSpec) {
 	var (
 		_node = &CertificateAuthority{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(certificateauthority.Table, sqlgraph.NewFieldSpec(certificateauthority.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcertificateauthority.Table, sqlgraph.NewFieldSpec(entcertificateauthority.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CertificateAuthority{config: _c.config}
-		_spec.Returning = certificateauthority.Columns
+		_spec.Returning = entcertificateauthority.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -260,59 +260,59 @@ func (_c *CertificateAuthorityCreate) createSpec() (*CertificateAuthority, *sqlg
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(certificateauthority.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(certificateauthority.FieldName, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(certificateauthority.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(certificateauthority.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcertificateauthority.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Certificate(); ok {
-		_spec.SetField(certificateauthority.FieldCertificate, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldCertificate, field.TypeBytes, value)
 		_node.Certificate = value
 	}
 	if value, ok := _c.mutation.PrivateKey(); ok {
-		_spec.SetField(certificateauthority.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldPrivateKey, field.TypeBytes, value)
 		_node.PrivateKey = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(certificateauthority.FieldState, field.TypeInt32, value)
+		_spec.SetField(entcertificateauthority.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.Fingerprint(); ok {
-		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldFingerprint, field.TypeString, value)
 		_node.Fingerprint = value
 	}
 	if value, ok := _c.mutation.DateExpired(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateExpired, field.TypeTime, value)
 		_node.DateExpired = &value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(certificateauthority.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(certificateauthority.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateActive(); ok {
-		_spec.SetField(certificateauthority.FieldDateActive, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateActive, field.TypeTime, value)
 		_node.DateActive = &value
 	}
 	if value, ok := _c.mutation.DateRetired(); ok {
-		_spec.SetField(certificateauthority.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateRetired, field.TypeTime, value)
 		_node.DateRetired = &value
 	}
 	return _node, _spec

@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -177,11 +177,11 @@ func (_c *ReachCreate) sqlSave(ctx context.Context) (*Reach, error) {
 func (_c *ReachCreate) createSpec() (*Reach, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Reach{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(reach.Table, sqlgraph.NewFieldSpec(reach.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entreach.Table, sqlgraph.NewFieldSpec(entreach.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Reach{config: _c.config}
-		_spec.Returning = reach.Columns
+		_spec.Returning = entreach.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -196,37 +196,37 @@ func (_c *ReachCreate) createSpec() (*Reach, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(reach.FieldName, field.TypeString, value)
+		_spec.SetField(entreach.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Cameras(); ok {
-		vv, err := reach.ValueScanner.Cameras.Value(value)
+		vv, err := entreach.ValueScanner.Cameras.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(reach.FieldCameras, field.TypeJson, vv)
+		_spec.SetField(entreach.FieldCameras, field.TypeJson, vv)
 		_node.Cameras = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(reach.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entreach.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(reach.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entreach.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   reach.TenantTable,
-			Columns: []string{reach.TenantColumn},
+			Table:   entreach.TenantTable,
+			Columns: []string{entreach.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -239,11 +239,11 @@ func (_c *ReachCreate) createSpec() (*Reach, *sqlgraph.CreateSpec, error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   reach.HolderTable,
-			Columns: []string{reach.HolderColumn},
+			Table:   entreach.HolderTable,
+			Columns: []string{entreach.HolderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(holder.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entholder.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

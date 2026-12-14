@@ -8,8 +8,8 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -21,7 +21,7 @@ import (
 type DeviceQuery struct {
 	config
 	ctx        *QueryContext
-	order      []device.OrderOption
+	order      []entdevice.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Device
 	withNode   *NodeQuery
@@ -57,7 +57,7 @@ func (_q *DeviceQuery) Unique(unique bool) *DeviceQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *DeviceQuery) Order(o ...device.OrderOption) *DeviceQuery {
+func (_q *DeviceQuery) Order(o ...entdevice.OrderOption) *DeviceQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -74,9 +74,9 @@ func (_q *DeviceQuery) QueryNode() *NodeQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(device.Table, device.FieldId, selector),
-			sqlgraph.To(node.Table, node.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, device.NodeTable, device.NodeColumn),
+			sqlgraph.From(entdevice.Table, entdevice.FieldId, selector),
+			sqlgraph.To(entnode.Table, entnode.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entdevice.NodeTable, entdevice.NodeColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -92,7 +92,7 @@ func (_q *DeviceQuery) First(ctx context.Context) (*Device, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{device.Label}
+		return nil, &NotFoundError{entdevice.Label}
 	}
 	return nodes[0], nil
 }
@@ -114,7 +114,7 @@ func (_q *DeviceQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{device.Label}
+		err = &NotFoundError{entdevice.Label}
 		return
 	}
 	return ids[0], nil
@@ -141,9 +141,9 @@ func (_q *DeviceQuery) Only(ctx context.Context) (*Device, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{device.Label}
+		return nil, &NotFoundError{entdevice.Label}
 	default:
-		return nil, &NotSingularError{device.Label}
+		return nil, &NotSingularError{entdevice.Label}
 	}
 }
 
@@ -168,9 +168,9 @@ func (_q *DeviceQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{device.Label}
+		err = &NotFoundError{entdevice.Label}
 	default:
-		err = &NotSingularError{device.Label}
+		err = &NotSingularError{entdevice.Label}
 	}
 	return
 }
@@ -209,7 +209,7 @@ func (_q *DeviceQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(device.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entdevice.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -273,7 +273,7 @@ func (_q *DeviceQuery) Clone() *DeviceQuery {
 	return &DeviceQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]device.OrderOption{}, _q.order...),
+		order:      append([]entdevice.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Device{}, _q.predicates...),
 		withNode:   _q.withNode.Clone(),
@@ -306,14 +306,14 @@ func (_q *DeviceQuery) WithNode(opts ...func(*NodeQuery)) *DeviceQuery {
 //	}
 //
 //	client.Device.Query().
-//		GroupBy(device.FieldAlias).
+//		GroupBy(entdevice.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *DeviceQuery) GroupBy(field string, fields ...string) *DeviceGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &DeviceGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = device.Label
+	grbuild.label = entdevice.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -328,12 +328,12 @@ func (_q *DeviceQuery) GroupBy(field string, fields ...string) *DeviceGroupBy {
 //	}
 //
 //	client.Device.Query().
-//		Select(device.FieldAlias).
+//		Select(entdevice.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *DeviceQuery) Select(fields ...string) *DeviceSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &DeviceSelect{DeviceQuery: _q}
-	sbuild.label = device.Label
+	sbuild.label = entdevice.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -355,7 +355,7 @@ func (_q *DeviceQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !device.ValidColumn(f) {
+		if !entdevice.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -420,7 +420,7 @@ func (_q *DeviceQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IdIn(ids...))
+	query.Where(entnode.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -450,7 +450,7 @@ func (_q *DeviceQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *DeviceQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(device.Table, device.Columns, sqlgraph.NewFieldSpec(device.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entdevice.Table, entdevice.Columns, sqlgraph.NewFieldSpec(entdevice.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -459,14 +459,14 @@ func (_q *DeviceQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, device.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entdevice.FieldId)
 		for i := range fields {
-			if fields[i] != device.FieldId {
+			if fields[i] != entdevice.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(device.FieldNodeId)
+			_spec.Node.AddColumnOnce(entdevice.FieldNodeId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -494,10 +494,10 @@ func (_q *DeviceQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *DeviceQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(device.Table)
+	t1 := builder.Table(entdevice.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = device.Columns
+		columns = entdevice.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

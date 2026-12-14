@@ -14,14 +14,6 @@ func (x *CameraCredential) Ref() *CameraCredentialRef {
 	if v := x.GetId(); len(v) > 0 {
 		return CameraCredentialById(v)
 	}
-	{
-		v1 := x.GetDevice()
-		v2 := x.GetBindingKey()
-		v3 := x.GetPurpose()
-		if v1 != nil && len(v2) > 0 && len(v3) > 0 {
-			return CameraCredentialBySubject(v1.Ref(), v2, v3)
-		}
-	}
 
 	return nil
 }
@@ -34,11 +26,6 @@ func (x *CameraCredentialRef) Picks(v *CameraCredential) bool {
 	switch x.WhichKey() {
 	case CameraCredentialRef_Id_case:
 		return bytes.Equal(x.GetId(), v.GetId())
-	case CameraCredentialRef_Subject_case:
-		x := x.GetSubject()
-		return (x.GetDevice().Picks(v.GetDevice())) &&
-			(x.GetBindingKey() == v.GetBindingKey()) &&
-			(x.GetPurpose() == v.GetPurpose())
 	default:
 		return false
 	}
@@ -60,16 +47,4 @@ func CameraCredentialById(v []byte) *CameraCredentialRef {
 
 func CameraCredentialGetById(v []byte) *CameraCredentialGetRequest {
 	return CameraCredentialGetRequest_builder{Ref: CameraCredentialById(v)}.Build()
-}
-
-func CameraCredentialBySubject(device *CameraDeviceRef, binding_key string, purpose string) *CameraCredentialRef {
-	x := &CameraCredentialRefBySubject{}
-	x.SetDevice(device)
-	x.SetBindingKey(binding_key)
-	x.SetPurpose(purpose)
-	return CameraCredentialRef_builder{Subject: x}.Build()
-}
-
-func CameraCredentialGetBySubject(device *CameraDeviceRef, binding_key string, purpose string) *CameraCredentialGetRequest {
-	return CameraCredentialGetRequest_builder{Ref: CameraCredentialBySubject(device, binding_key, purpose)}.Build()
 }

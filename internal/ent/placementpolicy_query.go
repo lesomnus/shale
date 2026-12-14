@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type PlacementPolicyQuery struct {
 	config
 	ctx        *QueryContext
-	order      []placementpolicy.OrderOption
+	order      []entplacementpolicy.OrderOption
 	inters     []Interceptor
 	predicates []predicate.PlacementPolicy
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *PlacementPolicyQuery) Unique(unique bool) *PlacementPolicyQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *PlacementPolicyQuery) Order(o ...placementpolicy.OrderOption) *PlacementPolicyQuery {
+func (_q *PlacementPolicyQuery) Order(o ...entplacementpolicy.OrderOption) *PlacementPolicyQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *PlacementPolicyQuery) First(ctx context.Context) (*PlacementPolicy, er
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{placementpolicy.Label}
+		return nil, &NotFoundError{entplacementpolicy.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *PlacementPolicyQuery) FirstId(ctx context.Context) (id uuid.UUID, err 
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{placementpolicy.Label}
+		err = &NotFoundError{entplacementpolicy.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *PlacementPolicyQuery) Only(ctx context.Context) (*PlacementPolicy, err
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{placementpolicy.Label}
+		return nil, &NotFoundError{entplacementpolicy.Label}
 	default:
-		return nil, &NotSingularError{placementpolicy.Label}
+		return nil, &NotSingularError{entplacementpolicy.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *PlacementPolicyQuery) OnlyId(ctx context.Context) (id uuid.UUID, err e
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{placementpolicy.Label}
+		err = &NotFoundError{entplacementpolicy.Label}
 	default:
-		err = &NotSingularError{placementpolicy.Label}
+		err = &NotSingularError{entplacementpolicy.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *PlacementPolicyQuery) Ids(ctx context.Context) (ids []uuid.UUID, err e
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(placementpolicy.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entplacementpolicy.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *PlacementPolicyQuery) Clone() *PlacementPolicyQuery {
 	return &PlacementPolicyQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]placementpolicy.OrderOption{}, _q.order...),
+		order:      append([]entplacementpolicy.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.PlacementPolicy{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *PlacementPolicyQuery) Clone() *PlacementPolicyQuery {
 //	}
 //
 //	client.PlacementPolicy.Query().
-//		GroupBy(placementpolicy.FieldAlias).
+//		GroupBy(entplacementpolicy.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *PlacementPolicyQuery) GroupBy(field string, fields ...string) *PlacementPolicyGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &PlacementPolicyGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = placementpolicy.Label
+	grbuild.label = entplacementpolicy.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *PlacementPolicyQuery) GroupBy(field string, fields ...string) *Placeme
 //	}
 //
 //	client.PlacementPolicy.Query().
-//		Select(placementpolicy.FieldAlias).
+//		Select(entplacementpolicy.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *PlacementPolicyQuery) Select(fields ...string) *PlacementPolicySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &PlacementPolicySelect{PlacementPolicyQuery: _q}
-	sbuild.label = placementpolicy.Label
+	sbuild.label = entplacementpolicy.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *PlacementPolicyQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !placementpolicy.ValidColumn(f) {
+		if !entplacementpolicy.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *PlacementPolicyQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *PlacementPolicyQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(placementpolicy.Table, placementpolicy.Columns, sqlgraph.NewFieldSpec(placementpolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entplacementpolicy.Table, entplacementpolicy.Columns, sqlgraph.NewFieldSpec(entplacementpolicy.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *PlacementPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, placementpolicy.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entplacementpolicy.FieldId)
 		for i := range fields {
-			if fields[i] != placementpolicy.FieldId {
+			if fields[i] != entplacementpolicy.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *PlacementPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *PlacementPolicyQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(placementpolicy.Table)
+	t1 := builder.Table(entplacementpolicy.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = placementpolicy.Columns
+		columns = entplacementpolicy.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

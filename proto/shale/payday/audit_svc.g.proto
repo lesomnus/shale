@@ -29,6 +29,7 @@ message AuditAddRequest {
   bytes caller_id = 23 [(orm.field) = {type: TYPE_UUID}];
   bytes caller_tenant_id = 24 [(orm.field) = {type: TYPE_UUID}];
   string presence = 25;
+  string reason = 26;
   bytes trace_id = 9 [features.field_presence = IMPLICIT];
   string action = 10 [features.field_presence = IMPLICIT];
   bytes object_id = 11 [
@@ -67,6 +68,7 @@ message AuditSelect {
   bool caller_id = 23;
   bool caller_tenant_id = 24;
   bool presence = 25;
+  bool reason = 26;
   bool trace_id = 9;
   bool action = 10;
   bool object_id = 11;

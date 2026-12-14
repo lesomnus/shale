@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
+	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -50,20 +50,20 @@ func (*UploadPolicy) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case uploadpolicy.FieldLabels:
+		case entuploadpolicy.FieldLabels:
 			values[i] = new([]byte)
-		case uploadpolicy.FieldActive:
+		case entuploadpolicy.FieldActive:
 			values[i] = new(sql.NullBool)
-		case uploadpolicy.FieldVersion:
+		case entuploadpolicy.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case uploadpolicy.FieldAlias, uploadpolicy.FieldName, uploadpolicy.FieldDesc:
+		case entuploadpolicy.FieldAlias, entuploadpolicy.FieldName, entuploadpolicy.FieldDesc:
 			values[i] = new(sql.NullString)
-		case uploadpolicy.FieldDateUpdated, uploadpolicy.FieldDateErased, uploadpolicy.FieldDateCreated, uploadpolicy.FieldDateActivated:
+		case entuploadpolicy.FieldDateUpdated, entuploadpolicy.FieldDateErased, entuploadpolicy.FieldDateCreated, entuploadpolicy.FieldDateActivated:
 			values[i] = new(sql.NullTime)
-		case uploadpolicy.FieldId:
+		case entuploadpolicy.FieldId:
 			values[i] = new(uuid.UUID)
-		case uploadpolicy.FieldBounds:
-			values[i] = uploadpolicy.ValueScanner.Bounds.ScanValue()
+		case entuploadpolicy.FieldBounds:
+			values[i] = entuploadpolicy.ValueScanner.Bounds.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -79,31 +79,31 @@ func (_m *UploadPolicy) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case uploadpolicy.FieldId:
+		case entuploadpolicy.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case uploadpolicy.FieldAlias:
+		case entuploadpolicy.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case uploadpolicy.FieldName:
+		case entuploadpolicy.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case uploadpolicy.FieldDesc:
+		case entuploadpolicy.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case uploadpolicy.FieldLabels:
+		case entuploadpolicy.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -111,44 +111,44 @@ func (_m *UploadPolicy) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case uploadpolicy.FieldVersion:
+		case entuploadpolicy.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.Int64
 			}
-		case uploadpolicy.FieldBounds:
-			if value, err := uploadpolicy.ValueScanner.Bounds.FromValue(values[i]); err != nil {
+		case entuploadpolicy.FieldBounds:
+			if value, err := entuploadpolicy.ValueScanner.Bounds.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Bounds = value
 			}
-		case uploadpolicy.FieldActive:
+		case entuploadpolicy.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
 				_m.Active = value.Bool
 			}
-		case uploadpolicy.FieldDateUpdated:
+		case entuploadpolicy.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case uploadpolicy.FieldDateErased:
+		case entuploadpolicy.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case uploadpolicy.FieldDateCreated:
+		case entuploadpolicy.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case uploadpolicy.FieldDateActivated:
+		case entuploadpolicy.FieldDateActivated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_activated", values[i])
 			} else if value.Valid {

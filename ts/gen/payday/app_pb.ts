@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file payday/app.proto.
  */
 export const file_payday_app: GenFile = /*@__PURE__*/
-  fileDesc("ChBwYXlkYXkvYXBwLnByb3RvEgZwYXlkYXki0gEKA0FwcBIaCgRwYXN0GAEgASgLMgwucGF5ZGF5LlBhc3QSIAoHZG9tYWlucxgCIAEoCzIPLnBheWRheS5Eb21haW5zEh4KBm5vdGlmeRgDIAEoCzIOLnBheWRheS5Ob3RpZnkSHQoGbWV0ZXJzGAQgAygLMg0ucGF5ZGF5Lk1ldGVyEioKDGVudGl0bGVtZW50cxgFIAEoCzIULnBheWRheS5FbnRpdGxlbWVudHMSIgoIYWNjb3VudHMYBiABKAsyEC5wYXlkYXkuQWNjb3VudHMiIwoIQWNjb3VudHMSFwoFZmllbGQYASABKAsyCC5vcm0uUmVmIiMKBFBhc3QSDQoFZXZlbnQYASABKA0SDAoEZmFjdBgCIAEoDSIrCgdEb21haW5zEhAKCGFyY2hpdmVkGAEgASgNEg4KBmFjY2VzcxgCIAEoDSLrAgoGTm90aWZ5EhQKDG5vdGlmaWNhdGlvbhgBIAEoDRIPCgdyZWNlaXB0GAIgASgNEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEa2VlcBgGIAEoCzITLnBheWRheS5Ob3RpZnkuS2VlcBIpCghhY2NvdW50cxgHIAEoCzIXLnBheWRheS5Ob3RpZnkuQWNjb3VudHMaCgoIQWNjb3VudHMaeQoES2VlcBIOCgRkYXlzGAEgASgNSAASLgoHZm9yZXZlchgCIAEoCzIbLnBheWRheS5Ob3RpZnkuS2VlcC5Gb3JldmVySAASEgoKcmV0cnlfZGF5cxgDIAEoDRoWCgdGb3JldmVyEgsKA3doeRgBIAEoCUIFCgNob3dCCQoHdGVuYW5jeUoECAMQBCIeCgxFbnRpdGxlbWVudHMSDgoGZG9tYWluGAEgASgNQiZaH2dpdGh1Yi5jb20vbGVzb21udXMvcGF5ZGF5L3BkcGKSAwIIAmIIZWRpdGlvbnNw6Ac", [file_orm_ref, file_payday_entity, file_payday_meter]);
+  fileDesc("ChBwYXlkYXkvYXBwLnByb3RvEgZwYXlkYXki8gEKA0FwcBIaCgRwYXN0GAEgASgLMgwucGF5ZGF5LlBhc3QSIAoHZG9tYWlucxgCIAEoCzIPLnBheWRheS5Eb21haW5zEh4KBm5vdGlmeRgDIAEoCzIOLnBheWRheS5Ob3RpZnkSHQoGbWV0ZXJzGAQgAygLMg0ucGF5ZGF5Lk1ldGVyEioKDGVudGl0bGVtZW50cxgFIAEoCzIULnBheWRheS5FbnRpdGxlbWVudHMSIgoIYWNjb3VudHMYBiABKAsyEC5wYXlkYXkuQWNjb3VudHMSHgoGc2VhcmNoGAcgASgLMg4ucGF5ZGF5LlNlYXJjaCIXCgZTZWFyY2gSDQoFcXVldWUYASABKA0iIwoIQWNjb3VudHMSFwoFZmllbGQYASABKAsyCC5vcm0uUmVmIiMKBFBhc3QSDQoFZXZlbnQYASABKA0SDAoEZmFjdBgCIAEoDSIrCgdEb21haW5zEhAKCGFyY2hpdmVkGAEgASgNEg4KBmFjY2VzcxgCIAEoDSLrAgoGTm90aWZ5EhQKDG5vdGlmaWNhdGlvbhgBIAEoDRIPCgdyZWNlaXB0GAIgASgNEisKCHRlbmFudGVkGAQgASgLMhcucGF5ZGF5LkVudGl0eS5UZW5hbnRlZEgAEicKBmdsb2JhbBgFIAEoCzIVLnBheWRheS5FbnRpdHkuR2xvYmFsSAASIQoEa2VlcBgGIAEoCzITLnBheWRheS5Ob3RpZnkuS2VlcBIpCghhY2NvdW50cxgHIAEoCzIXLnBheWRheS5Ob3RpZnkuQWNjb3VudHMaCgoIQWNjb3VudHMaeQoES2VlcBIOCgRkYXlzGAEgASgNSAASLgoHZm9yZXZlchgCIAEoCzIbLnBheWRheS5Ob3RpZnkuS2VlcC5Gb3JldmVySAASEgoKcmV0cnlfZGF5cxgDIAEoDRoWCgdGb3JldmVyEgsKA3doeRgBIAEoCUIFCgNob3dCCQoHdGVuYW5jeUoECAMQBCIeCgxFbnRpdGxlbWVudHMSDgoGZG9tYWluGAEgASgNQiZaH2dpdGh1Yi5jb20vbGVzb21udXMvcGF5ZGF5L3BkcGKSAwIIAmIIZWRpdGlvbnNw6Ac", [file_orm_ref, file_payday_entity, file_payday_meter]);
 
 /**
  * App says that this file's proto package is the app's own.
@@ -52,7 +52,7 @@ export const file_payday_app: GenFile = /*@__PURE__*/
  * so that something could be added to it without every app that set it having
  * to change, and [App.past] is the first thing that was, [App.domains] the
  * second, [App.notify] the third, [App.meters] the fourth, [App.entitlements]
- * the fifth, [App.accounts] the sixth.
+ * the fifth, [App.accounts] the sixth, [App.search] the seventh.
  *
  * Setting it on more than one package is refused. Two answers to "where do
  * payday's entities go" is the thing this exists to avoid, and getting two of
@@ -151,6 +151,24 @@ export type App = Message<"payday.App"> & {
    * @generated from field: payday.Accounts accounts = 6;
    */
   accounts?: Accounts | undefined;
+
+  /**
+   * Search opts this app into a queue of the rows whose search documents are
+   * stale, kept in its own database and written in the transaction of each
+   * write, and says the domain of the one entity it is kept in (payday#379):
+   *
+   * 	option (payday.app) = {search: {queue: 44}};
+   *
+   * `pd gen` then writes payday's `SearchStale` into the app at that domain,
+   * and takes it out again when this goes. It is for an app whose deployments
+   * keep a search engine's index: a committed write is then always heard of
+   * by what keeps the index, and one rolled back leaves nothing. An app whose
+   * search reads each type's List needs none, and declaring a search
+   * (`(payday.entity).search`) asks for none. See [Search].
+   *
+   * @generated from field: payday.Search search = 7;
+   */
+  search?: Search | undefined;
 };
 
 /**
@@ -159,6 +177,49 @@ export type App = Message<"payday.App"> & {
  */
 export const AppSchema: GenMessage<App> = /*@__PURE__*/
   messageDesc(file_payday_app, 0);
+
+/**
+ * Search is the domain of the one table an app's search queue is kept in: one
+ * row for each write of a row whose search document is stale (payday#379).
+ *
+ * # Why the app numbers it
+ *
+ * For the reason [Past] says: a table an app opts into is numbered by the app,
+ * because payday cannot fix a number for it without taking that number from
+ * every app that already spent it. The generator finds it by its `own:`
+ * marker, never by its number.
+ *
+ * A domain like any other: 7..247, and one no other entity of the app's
+ * declares, the past's, the notifications', the entitlements' and the two of
+ * [Domains] included. Chosen once and never changed, since an identifier
+ * carries it for as long as anything names the row.
+ *
+ * # Why it is opt-in, and not part of declaring a search
+ *
+ * Because a queue nobody drains is a table that only grows. A search with no
+ * engine reads each type's List and keeps nothing, and an app whose
+ * deployments never run an engine would carry a table, a recorder and a write
+ * in every transaction for no reader. So an app that will be deployed with an
+ * engine says so here, and `pd gen` refuses it in an app that declares no
+ * search, which would queue nothing.
+ *
+ * @generated from message payday.Search
+ */
+export type Search = Message<"payday.Search"> & {
+  /**
+   * Queue is the domain of `SearchStale`.
+   *
+   * @generated from field: uint32 queue = 1;
+   */
+  queue: number;
+};
+
+/**
+ * Describes the message payday.Search.
+ * Use `create(SearchSchema)` to create a new message.
+ */
+export const SearchSchema: GenMessage<Search> = /*@__PURE__*/
+  messageDesc(file_payday_app, 1);
 
 /**
  * Accounts is the holder field that names the account a holder is a
@@ -207,7 +268,7 @@ export type Accounts = Message<"payday.Accounts"> & {
  * Use `create(AccountsSchema)` to create a new message.
  */
 export const AccountsSchema: GenMessage<Accounts> = /*@__PURE__*/
-  messageDesc(file_payday_app, 1);
+  messageDesc(file_payday_app, 2);
 
 /**
  * Past is the domain of each of the two entities an app's past is kept in.
@@ -252,7 +313,7 @@ export type Past = Message<"payday.Past"> & {
  * Use `create(PastSchema)` to create a new message.
  */
 export const PastSchema: GenMessage<Past> = /*@__PURE__*/
-  messageDesc(file_payday_app, 2);
+  messageDesc(file_payday_app, 3);
 
 /**
  * Domains is the domain of each of the two entities of payday's that an app may
@@ -307,7 +368,7 @@ export type Domains = Message<"payday.Domains"> & {
  * Use `create(DomainsSchema)` to create a new message.
  */
 export const DomainsSchema: GenMessage<Domains> = /*@__PURE__*/
-  messageDesc(file_payday_app, 3);
+  messageDesc(file_payday_app, 4);
 
 /**
  * Notify numbers the two records copied into an app that enables notifications.
@@ -386,7 +447,7 @@ export type Notify = Message<"payday.Notify"> & {
  * Use `create(NotifySchema)` to create a new message.
  */
 export const NotifySchema: GenMessage<Notify> = /*@__PURE__*/
-  messageDesc(file_payday_app, 4);
+  messageDesc(file_payday_app, 5);
 
 /**
  * Accounts is the account namespace, said. See [Notify.accounts].
@@ -401,7 +462,7 @@ export type Notify_Accounts = Message<"payday.Notify.Accounts"> & {
  * Use `create(Notify_AccountsSchema)` to create a new message.
  */
 export const Notify_AccountsSchema: GenMessage<Notify_Accounts> = /*@__PURE__*/
-  messageDesc(file_payday_app, 4, 0);
+  messageDesc(file_payday_app, 5, 0);
 
 /**
  * Keep is one of the two answers. See [Notify.keep].
@@ -452,7 +513,7 @@ export type Notify_Keep = Message<"payday.Notify.Keep"> & {
  * Use `create(Notify_KeepSchema)` to create a new message.
  */
 export const Notify_KeepSchema: GenMessage<Notify_Keep> = /*@__PURE__*/
-  messageDesc(file_payday_app, 4, 1);
+  messageDesc(file_payday_app, 5, 1);
 
 /**
  * @generated from message payday.Notify.Keep.Forever
@@ -471,7 +532,7 @@ export type Notify_Keep_Forever = Message<"payday.Notify.Keep.Forever"> & {
  * Use `create(Notify_Keep_ForeverSchema)` to create a new message.
  */
 export const Notify_Keep_ForeverSchema: GenMessage<Notify_Keep_Forever> = /*@__PURE__*/
-  messageDesc(file_payday_app, 4, 1, 0);
+  messageDesc(file_payday_app, 5, 1, 0);
 
 /**
  * Entitlements is the domain of the one table an app's copy of its tenants'
@@ -515,5 +576,5 @@ export type Entitlements = Message<"payday.Entitlements"> & {
  * Use `create(EntitlementsSchema)` to create a new message.
  */
 export const EntitlementsSchema: GenMessage<Entitlements> = /*@__PURE__*/
-  messageDesc(file_payday_app, 5);
+  messageDesc(file_payday_app, 6);
 

@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/shale/internal/ent/certificateauthority"
+	entcertificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -275,7 +275,7 @@ func (_u *CertificateAuthorityUpdate) Modify(modifiers ...func(u *sql.UpdateBuil
 }
 
 func (_u *CertificateAuthorityUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(certificateauthority.Table, certificateauthority.Columns, sqlgraph.NewFieldSpec(certificateauthority.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcertificateauthority.Table, entcertificateauthority.Columns, sqlgraph.NewFieldSpec(entcertificateauthority.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -284,114 +284,114 @@ func (_u *CertificateAuthorityUpdate) sqlSave(ctx context.Context) (_node int, e
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(certificateauthority.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldAlias); ok {
-		_spec.SetField(certificateauthority.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldAlias); ok {
+		_spec.SetField(entcertificateauthority.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(certificateauthority.FieldName, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldName); ok {
-		_spec.SetField(certificateauthority.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldName); ok {
+		_spec.SetField(entcertificateauthority.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(certificateauthority.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDesc); ok {
-		_spec.SetField(certificateauthority.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDesc); ok {
+		_spec.SetField(entcertificateauthority.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(certificateauthority.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcertificateauthority.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldLabels); ok {
-		_spec.SetField(certificateauthority.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldLabels); ok {
+		_spec.SetField(entcertificateauthority.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(certificateauthority.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcertificateauthority.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Certificate(); ok {
-		_spec.SetField(certificateauthority.FieldCertificate, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldCertificate, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldCertificate); ok {
-		_spec.SetField(certificateauthority.FieldCertificate, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldCertificate); ok {
+		_spec.SetField(entcertificateauthority.FieldCertificate, field.TypeBytes, e)
 	}
 	if _u.mutation.CertificateCleared() {
-		_spec.ClearField(certificateauthority.FieldCertificate, field.TypeBytes)
+		_spec.ClearField(entcertificateauthority.FieldCertificate, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PrivateKey(); ok {
-		_spec.SetField(certificateauthority.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldPrivateKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldPrivateKey); ok {
-		_spec.SetField(certificateauthority.FieldPrivateKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldPrivateKey); ok {
+		_spec.SetField(entcertificateauthority.FieldPrivateKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PrivateKeyCleared() {
-		_spec.ClearField(certificateauthority.FieldPrivateKey, field.TypeBytes)
+		_spec.ClearField(entcertificateauthority.FieldPrivateKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(certificateauthority.FieldState, field.TypeInt32, value)
+		_spec.SetField(entcertificateauthority.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldState); ok {
-		_spec.SetField(certificateauthority.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldState); ok {
+		_spec.SetField(entcertificateauthority.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(certificateauthority.FieldState, field.TypeInt32, value)
+		_spec.AddField(entcertificateauthority.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Fingerprint(); ok {
-		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldFingerprint, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldFingerprint); ok {
-		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldFingerprint); ok {
+		_spec.SetField(entcertificateauthority.FieldFingerprint, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpired); ok {
-		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateExpired); ok {
+		_spec.SetField(entcertificateauthority.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(certificateauthority.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateUpdated); ok {
-		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateUpdated); ok {
+		_spec.SetField(entcertificateauthority.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(certificateauthority.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateErased); ok {
-		_spec.SetField(certificateauthority.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateErased); ok {
+		_spec.SetField(entcertificateauthority.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(certificateauthority.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(certificateauthority.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActive(); ok {
-		_spec.SetField(certificateauthority.FieldDateActive, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateActive, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateActive); ok {
-		_spec.SetField(certificateauthority.FieldDateActive, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateActive); ok {
+		_spec.SetField(entcertificateauthority.FieldDateActive, field.TypeTime, e)
 	}
 	if _u.mutation.DateActiveCleared() {
-		_spec.ClearField(certificateauthority.FieldDateActive, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateActive, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRetired(); ok {
-		_spec.SetField(certificateauthority.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateRetired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateRetired); ok {
-		_spec.SetField(certificateauthority.FieldDateRetired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateRetired); ok {
+		_spec.SetField(entcertificateauthority.FieldDateRetired, field.TypeTime, e)
 	}
 	if _u.mutation.DateRetiredCleared() {
-		_spec.ClearField(certificateauthority.FieldDateRetired, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateRetired, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{certificateauthority.Label}
+			err = &NotFoundError{entcertificateauthority.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -669,7 +669,7 @@ func (_u *CertificateAuthorityUpdateOne) Modify(modifiers ...func(u *sql.UpdateB
 }
 
 func (_u *CertificateAuthorityUpdateOne) sqlSave(ctx context.Context) (_node *CertificateAuthority, err error) {
-	_spec := sqlgraph.NewUpdateSpec(certificateauthority.Table, certificateauthority.Columns, sqlgraph.NewFieldSpec(certificateauthority.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcertificateauthority.Table, entcertificateauthority.Columns, sqlgraph.NewFieldSpec(entcertificateauthority.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "CertificateAuthority.id" for update`)}
@@ -677,12 +677,12 @@ func (_u *CertificateAuthorityUpdateOne) sqlSave(ctx context.Context) (_node *Ce
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, certificateauthority.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcertificateauthority.FieldId)
 		for _, f := range fields {
-			if !certificateauthority.ValidColumn(f) {
+			if !entcertificateauthority.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != certificateauthority.FieldId {
+			if f != entcertificateauthority.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -695,109 +695,109 @@ func (_u *CertificateAuthorityUpdateOne) sqlSave(ctx context.Context) (_node *Ce
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(certificateauthority.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldAlias); ok {
-		_spec.SetField(certificateauthority.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldAlias); ok {
+		_spec.SetField(entcertificateauthority.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(certificateauthority.FieldName, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldName); ok {
-		_spec.SetField(certificateauthority.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldName); ok {
+		_spec.SetField(entcertificateauthority.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(certificateauthority.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDesc); ok {
-		_spec.SetField(certificateauthority.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDesc); ok {
+		_spec.SetField(entcertificateauthority.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(certificateauthority.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcertificateauthority.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldLabels); ok {
-		_spec.SetField(certificateauthority.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldLabels); ok {
+		_spec.SetField(entcertificateauthority.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(certificateauthority.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcertificateauthority.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Certificate(); ok {
-		_spec.SetField(certificateauthority.FieldCertificate, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldCertificate, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldCertificate); ok {
-		_spec.SetField(certificateauthority.FieldCertificate, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldCertificate); ok {
+		_spec.SetField(entcertificateauthority.FieldCertificate, field.TypeBytes, e)
 	}
 	if _u.mutation.CertificateCleared() {
-		_spec.ClearField(certificateauthority.FieldCertificate, field.TypeBytes)
+		_spec.ClearField(entcertificateauthority.FieldCertificate, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PrivateKey(); ok {
-		_spec.SetField(certificateauthority.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entcertificateauthority.FieldPrivateKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldPrivateKey); ok {
-		_spec.SetField(certificateauthority.FieldPrivateKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldPrivateKey); ok {
+		_spec.SetField(entcertificateauthority.FieldPrivateKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PrivateKeyCleared() {
-		_spec.ClearField(certificateauthority.FieldPrivateKey, field.TypeBytes)
+		_spec.ClearField(entcertificateauthority.FieldPrivateKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(certificateauthority.FieldState, field.TypeInt32, value)
+		_spec.SetField(entcertificateauthority.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldState); ok {
-		_spec.SetField(certificateauthority.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldState); ok {
+		_spec.SetField(entcertificateauthority.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(certificateauthority.FieldState, field.TypeInt32, value)
+		_spec.AddField(entcertificateauthority.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Fingerprint(); ok {
-		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, value)
+		_spec.SetField(entcertificateauthority.FieldFingerprint, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldFingerprint); ok {
-		_spec.SetField(certificateauthority.FieldFingerprint, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldFingerprint); ok {
+		_spec.SetField(entcertificateauthority.FieldFingerprint, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateExpired(); ok {
-		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateExpired); ok {
-		_spec.SetField(certificateauthority.FieldDateExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateExpired); ok {
+		_spec.SetField(entcertificateauthority.FieldDateExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateExpiredCleared() {
-		_spec.ClearField(certificateauthority.FieldDateExpired, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateUpdated); ok {
-		_spec.SetField(certificateauthority.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateUpdated); ok {
+		_spec.SetField(entcertificateauthority.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(certificateauthority.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateErased); ok {
-		_spec.SetField(certificateauthority.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateErased); ok {
+		_spec.SetField(entcertificateauthority.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(certificateauthority.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(certificateauthority.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActive(); ok {
-		_spec.SetField(certificateauthority.FieldDateActive, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateActive, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateActive); ok {
-		_spec.SetField(certificateauthority.FieldDateActive, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateActive); ok {
+		_spec.SetField(entcertificateauthority.FieldDateActive, field.TypeTime, e)
 	}
 	if _u.mutation.DateActiveCleared() {
-		_spec.ClearField(certificateauthority.FieldDateActive, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateActive, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRetired(); ok {
-		_spec.SetField(certificateauthority.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entcertificateauthority.FieldDateRetired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(certificateauthority.FieldDateRetired); ok {
-		_spec.SetField(certificateauthority.FieldDateRetired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcertificateauthority.FieldDateRetired); ok {
+		_spec.SetField(entcertificateauthority.FieldDateRetired, field.TypeTime, e)
 	}
 	if _u.mutation.DateRetiredCleared() {
-		_spec.ClearField(certificateauthority.FieldDateRetired, field.TypeTime)
+		_spec.ClearField(entcertificateauthority.FieldDateRetired, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &CertificateAuthority{config: _u.config}
@@ -805,7 +805,7 @@ func (_u *CertificateAuthorityUpdateOne) sqlSave(ctx context.Context) (_node *Ce
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{certificateauthority.Label}
+			err = &NotFoundError{entcertificateauthority.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

@@ -10,7 +10,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/relay"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
@@ -397,7 +397,7 @@ func (_u *RelayUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *RelayUpd
 }
 
 func (_u *RelayUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(relay.Table, relay.Columns, sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entrelay.Table, entrelay.Columns, sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -406,199 +406,199 @@ func (_u *RelayUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(relay.FieldAlias, field.TypeString, value)
+		_spec.SetField(entrelay.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldAlias); ok {
-		_spec.SetField(relay.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldAlias); ok {
+		_spec.SetField(entrelay.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(relay.FieldName, field.TypeString, value)
+		_spec.SetField(entrelay.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldName); ok {
-		_spec.SetField(relay.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldName); ok {
+		_spec.SetField(entrelay.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(relay.FieldDesc, field.TypeString, value)
+		_spec.SetField(entrelay.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDesc); ok {
-		_spec.SetField(relay.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDesc); ok {
+		_spec.SetField(entrelay.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(relay.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldLabels); ok {
-		_spec.SetField(relay.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldLabels); ok {
+		_spec.SetField(entrelay.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(relay.FieldLabels, field.TypeJson)
+		_spec.ClearField(entrelay.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(relay.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldHardwareId); ok {
-		_spec.SetField(relay.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldHardwareId); ok {
+		_spec.SetField(entrelay.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(relay.FieldHostname, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldHostname); ok {
-		_spec.SetField(relay.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldHostname); ok {
+		_spec.SetField(entrelay.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(relay.FieldState, field.TypeInt32, value)
+		_spec.SetField(entrelay.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldState); ok {
-		_spec.SetField(relay.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldState); ok {
+		_spec.SetField(entrelay.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(relay.FieldState, field.TypeInt32, value)
+		_spec.AddField(entrelay.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(relay.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldCertSerial); ok {
-		_spec.SetField(relay.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldCertSerial); ok {
+		_spec.SetField(entrelay.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := relay.ValueScanner.Join.Value(value)
+		vv, err := entrelay.ValueScanner.Join.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(relay.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldJoin); ok {
-		_spec.SetField(relay.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldJoin); ok {
+		_spec.SetField(entrelay.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(relay.FieldJoin, field.TypeJson)
+		_spec.ClearField(entrelay.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(relay.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateUpdated); ok {
-		_spec.SetField(relay.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateUpdated); ok {
+		_spec.SetField(entrelay.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(relay.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateErased); ok {
-		_spec.SetField(relay.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateErased); ok {
+		_spec.SetField(entrelay.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(relay.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(relay.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(relay.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateAdopted); ok {
-		_spec.SetField(relay.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateAdopted); ok {
+		_spec.SetField(entrelay.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(relay.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(relay.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateSeen); ok {
-		_spec.SetField(relay.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateSeen); ok {
+		_spec.SetField(entrelay.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(relay.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpired); ok {
-		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateCertExpired); ok {
+		_spec.SetField(entrelay.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(relay.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
-		vv, err := relay.ValueScanner.Interfaces.Value(value)
+		vv, err := entrelay.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(relay.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldInterfaces, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldInterfaces); ok {
-		_spec.SetField(relay.FieldInterfaces, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldInterfaces); ok {
+		_spec.SetField(entrelay.FieldInterfaces, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedInterfaces(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, relay.FieldInterfaces, value)
+			sqljson.Append(u, entrelay.FieldInterfaces, value)
 		})
 	}
 	if _u.mutation.InterfacesCleared() {
-		_spec.ClearField(relay.FieldInterfaces, field.TypeJson)
+		_spec.ClearField(entrelay.FieldInterfaces, field.TypeJson)
 	}
 	if value, ok := _u.mutation.KeyIds(); ok {
-		_spec.SetField(relay.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldKeyIds, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldKeyIds); ok {
-		_spec.SetField(relay.FieldKeyIds, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldKeyIds); ok {
+		_spec.SetField(entrelay.FieldKeyIds, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedKeyIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, relay.FieldKeyIds, value)
+			sqljson.Append(u, entrelay.FieldKeyIds, value)
 		})
 	}
 	if _u.mutation.KeyIdsCleared() {
-		_spec.ClearField(relay.FieldKeyIds, field.TypeJson)
+		_spec.ClearField(entrelay.FieldKeyIds, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(relay.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldCaHash); ok {
-		_spec.SetField(relay.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldCaHash); ok {
+		_spec.SetField(entrelay.FieldCaHash, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(relay.FieldVersion, field.TypeString, value)
+		_spec.SetField(entrelay.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldVersion); ok {
-		_spec.SetField(relay.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldVersion); ok {
+		_spec.SetField(entrelay.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.IngestAddress(); ok {
-		_spec.SetField(relay.FieldIngestAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldIngestAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldIngestAddress); ok {
-		_spec.SetField(relay.FieldIngestAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldIngestAddress); ok {
+		_spec.SetField(entrelay.FieldIngestAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.WhepAddress(); ok {
-		_spec.SetField(relay.FieldWhepAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldWhepAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldWhepAddress); ok {
-		_spec.SetField(relay.FieldWhepAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldWhepAddress); ok {
+		_spec.SetField(entrelay.FieldWhepAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := relay.ValueScanner.Status.Value(value)
+		vv, err := entrelay.ValueScanner.Status.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(relay.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldStatus); ok {
-		_spec.SetField(relay.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldStatus); ok {
+		_spec.SetField(entrelay.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(relay.FieldStatus, field.TypeJson)
+		_spec.ClearField(entrelay.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{relay.Label}
+			err = &NotFoundError{entrelay.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -996,7 +996,7 @@ func (_u *RelayUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Relay
 }
 
 func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error) {
-	_spec := sqlgraph.NewUpdateSpec(relay.Table, relay.Columns, sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entrelay.Table, entrelay.Columns, sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Relay.id" for update`)}
@@ -1004,12 +1004,12 @@ func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error)
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, relay.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entrelay.FieldId)
 		for _, f := range fields {
-			if !relay.ValidColumn(f) {
+			if !entrelay.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != relay.FieldId {
+			if f != entrelay.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -1022,194 +1022,194 @@ func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error)
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(relay.FieldAlias, field.TypeString, value)
+		_spec.SetField(entrelay.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldAlias); ok {
-		_spec.SetField(relay.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldAlias); ok {
+		_spec.SetField(entrelay.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(relay.FieldName, field.TypeString, value)
+		_spec.SetField(entrelay.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldName); ok {
-		_spec.SetField(relay.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldName); ok {
+		_spec.SetField(entrelay.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(relay.FieldDesc, field.TypeString, value)
+		_spec.SetField(entrelay.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDesc); ok {
-		_spec.SetField(relay.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDesc); ok {
+		_spec.SetField(entrelay.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(relay.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldLabels); ok {
-		_spec.SetField(relay.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldLabels); ok {
+		_spec.SetField(entrelay.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(relay.FieldLabels, field.TypeJson)
+		_spec.ClearField(entrelay.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(relay.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldHardwareId); ok {
-		_spec.SetField(relay.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldHardwareId); ok {
+		_spec.SetField(entrelay.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(relay.FieldHostname, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldHostname); ok {
-		_spec.SetField(relay.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldHostname); ok {
+		_spec.SetField(entrelay.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(relay.FieldState, field.TypeInt32, value)
+		_spec.SetField(entrelay.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldState); ok {
-		_spec.SetField(relay.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldState); ok {
+		_spec.SetField(entrelay.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(relay.FieldState, field.TypeInt32, value)
+		_spec.AddField(entrelay.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(relay.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldCertSerial); ok {
-		_spec.SetField(relay.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldCertSerial); ok {
+		_spec.SetField(entrelay.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := relay.ValueScanner.Join.Value(value)
+		vv, err := entrelay.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(relay.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldJoin); ok {
-		_spec.SetField(relay.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldJoin); ok {
+		_spec.SetField(entrelay.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(relay.FieldJoin, field.TypeJson)
+		_spec.ClearField(entrelay.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(relay.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateUpdated); ok {
-		_spec.SetField(relay.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateUpdated); ok {
+		_spec.SetField(entrelay.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(relay.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateErased); ok {
-		_spec.SetField(relay.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateErased); ok {
+		_spec.SetField(entrelay.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(relay.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(relay.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(relay.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateAdopted); ok {
-		_spec.SetField(relay.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateAdopted); ok {
+		_spec.SetField(entrelay.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(relay.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(relay.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateSeen); ok {
-		_spec.SetField(relay.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateSeen); ok {
+		_spec.SetField(entrelay.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(relay.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldDateCertExpired); ok {
-		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldDateCertExpired); ok {
+		_spec.SetField(entrelay.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(relay.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entrelay.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
-		vv, err := relay.ValueScanner.Interfaces.Value(value)
+		vv, err := entrelay.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(relay.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldInterfaces, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldInterfaces); ok {
-		_spec.SetField(relay.FieldInterfaces, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldInterfaces); ok {
+		_spec.SetField(entrelay.FieldInterfaces, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedInterfaces(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, relay.FieldInterfaces, value)
+			sqljson.Append(u, entrelay.FieldInterfaces, value)
 		})
 	}
 	if _u.mutation.InterfacesCleared() {
-		_spec.ClearField(relay.FieldInterfaces, field.TypeJson)
+		_spec.ClearField(entrelay.FieldInterfaces, field.TypeJson)
 	}
 	if value, ok := _u.mutation.KeyIds(); ok {
-		_spec.SetField(relay.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldKeyIds, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldKeyIds); ok {
-		_spec.SetField(relay.FieldKeyIds, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldKeyIds); ok {
+		_spec.SetField(entrelay.FieldKeyIds, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedKeyIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, relay.FieldKeyIds, value)
+			sqljson.Append(u, entrelay.FieldKeyIds, value)
 		})
 	}
 	if _u.mutation.KeyIdsCleared() {
-		_spec.ClearField(relay.FieldKeyIds, field.TypeJson)
+		_spec.ClearField(entrelay.FieldKeyIds, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(relay.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldCaHash); ok {
-		_spec.SetField(relay.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldCaHash); ok {
+		_spec.SetField(entrelay.FieldCaHash, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(relay.FieldVersion, field.TypeString, value)
+		_spec.SetField(entrelay.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldVersion); ok {
-		_spec.SetField(relay.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldVersion); ok {
+		_spec.SetField(entrelay.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.IngestAddress(); ok {
-		_spec.SetField(relay.FieldIngestAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldIngestAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldIngestAddress); ok {
-		_spec.SetField(relay.FieldIngestAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldIngestAddress); ok {
+		_spec.SetField(entrelay.FieldIngestAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.WhepAddress(); ok {
-		_spec.SetField(relay.FieldWhepAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldWhepAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldWhepAddress); ok {
-		_spec.SetField(relay.FieldWhepAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldWhepAddress); ok {
+		_spec.SetField(entrelay.FieldWhepAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := relay.ValueScanner.Status.Value(value)
+		vv, err := entrelay.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(relay.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(relay.FieldStatus); ok {
-		_spec.SetField(relay.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldStatus); ok {
+		_spec.SetField(entrelay.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(relay.FieldStatus, field.TypeJson)
+		_spec.ClearField(entrelay.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Relay{config: _u.config}
@@ -1217,7 +1217,7 @@ func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error)
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{relay.Label}
+			err = &NotFoundError{entrelay.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

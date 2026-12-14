@@ -10,8 +10,8 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -80,7 +80,7 @@ func (e ReaderEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -90,20 +90,20 @@ func (*Reader) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case reader.FieldLabels:
+		case entreader.FieldLabels:
 			values[i] = new([]byte)
-		case reader.FieldAllSites:
+		case entreader.FieldAllSites:
 			values[i] = new(sql.NullBool)
-		case reader.FieldState:
+		case entreader.FieldState:
 			values[i] = new(sql.NullInt64)
-		case reader.FieldAlias, reader.FieldName, reader.FieldDesc, reader.FieldHardwareId, reader.FieldHostname, reader.FieldCertSerial, reader.FieldVersion, reader.FieldCaHash:
+		case entreader.FieldAlias, entreader.FieldName, entreader.FieldDesc, entreader.FieldHardwareId, entreader.FieldHostname, entreader.FieldCertSerial, entreader.FieldVersion, entreader.FieldCaHash:
 			values[i] = new(sql.NullString)
-		case reader.FieldDateUpdated, reader.FieldDateErased, reader.FieldDateCreated, reader.FieldDateAdopted, reader.FieldDateSeen, reader.FieldDateCertExpired:
+		case entreader.FieldDateUpdated, entreader.FieldDateErased, entreader.FieldDateCreated, entreader.FieldDateAdopted, entreader.FieldDateSeen, entreader.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
-		case reader.FieldId, reader.FieldTenantId:
+		case entreader.FieldId, entreader.FieldTenantId:
 			values[i] = new(uuid.UUID)
-		case reader.FieldJoin:
-			values[i] = reader.ValueScanner.Join.ScanValue()
+		case entreader.FieldJoin:
+			values[i] = entreader.ValueScanner.Join.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -119,31 +119,31 @@ func (_m *Reader) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case reader.FieldId:
+		case entreader.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case reader.FieldAlias:
+		case entreader.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case reader.FieldName:
+		case entreader.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case reader.FieldDesc:
+		case entreader.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case reader.FieldLabels:
+		case entreader.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -151,95 +151,95 @@ func (_m *Reader) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case reader.FieldHardwareId:
+		case entreader.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case reader.FieldHostname:
+		case entreader.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case reader.FieldState:
+		case entreader.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case reader.FieldCertSerial:
+		case entreader.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case reader.FieldJoin:
-			if value, err := reader.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entreader.FieldJoin:
+			if value, err := entreader.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case reader.FieldDateUpdated:
+		case entreader.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case reader.FieldDateErased:
+		case entreader.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case reader.FieldDateCreated:
+		case entreader.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case reader.FieldDateAdopted:
+		case entreader.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case reader.FieldDateSeen:
+		case entreader.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case reader.FieldDateCertExpired:
+		case entreader.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case reader.FieldVersion:
+		case entreader.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case reader.FieldAllSites:
+		case entreader.FieldAllSites:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field all_sites", values[i])
 			} else if value.Valid {
 				_m.AllSites = value.Bool
 			}
-		case reader.FieldCaHash:
+		case entreader.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case reader.FieldTenantId:
+		case entreader.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {

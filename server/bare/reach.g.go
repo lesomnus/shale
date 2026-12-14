@@ -10,7 +10,6 @@ import (
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	reach "github.com/lesomnus/shale/internal/ent/reach"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entReach "github.com/lesomnus/shale/internal/ent/reach"
 )
 
 type ReachServiceServer struct {
@@ -73,7 +77,7 @@ func ReachNarrow(ctx context.Context, scope Scope, p predicate.Reach) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return reach.And(ps...), nil
+		return entReach.And(ps...), nil
 	}
 }
 
@@ -126,6 +130,26 @@ func (s ReachServiceServer) image(v *api.Reach) *api.Reach {
 		}
 	}
 	return out
+}
+func (s ReachServiceServer) stamp(ctx context.Context, p predicate.Reach) (time.Time, error) {
+	q := s.Db.Reach.Query().Where(p).Select(entReach.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -269,11 +293,7 @@ func (s reachAddRuled) Add(ctx context.Context, req *api.ReachAddRequest) (*api.
 }
 
 func (s ReachServiceServer) Get(ctx context.Context, req *api.ReachGetRequest) (*api.Reach, error) {
-	p, err := ReachPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ReachPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -294,29 +314,29 @@ func (s ReachServiceServer) Get(ctx context.Context, req *api.ReachGetRequest) (
 }
 
 func selectReachKey(q *ent.ReachQuery) {
-	q.Select(reach.FieldId)
+	q.Select(entReach.FieldId)
 }
 
 func ReachSelectedFields(m *api.ReachSelect) []string {
 	if m.GetAll() {
-		return reach.Columns
+		return entReach.Columns
 	}
 
-	vs := make([]string, 0, len(reach.Columns))
+	vs := make([]string, 0, len(entReach.Columns))
 	{
-		vs = append(vs, reach.FieldId)
+		vs = append(vs, entReach.FieldId)
 	}
 	if m.GetName() {
-		vs = append(vs, reach.FieldName)
+		vs = append(vs, entReach.FieldName)
 	}
 	if m.GetCameras() {
-		vs = append(vs, reach.FieldCameras)
+		vs = append(vs, entReach.FieldCameras)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, reach.FieldDateUpdated)
+		vs = append(vs, entReach.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, reach.FieldDateCreated)
+		vs = append(vs, entReach.FieldDateCreated)
 	}
 
 	return vs
@@ -423,7 +443,26 @@ func ReachGetKey(ctx context.Context, db *ent.Client, ref *api.ReachRef) (uuid.U
 var reachOrmEntity = ormpatch.MustEntityOf(api.File_shale_reach_proto, "Reach")
 
 var reachPatchColumns = entpatch.Columns{
-	1: reach.FieldId, 2: reach.TenantColumn, 5: reach.FieldName, 8: reach.HolderColumn, 9: reach.FieldCameras, 13: reach.FieldDateUpdated, 15: reach.FieldDateCreated}
+	1: entReach.FieldId, 2: entReach.TenantColumn, 5: entReach.FieldName, 8: entReach.HolderColumn, 9: entReach.FieldCameras, 13: entReach.FieldDateUpdated, 15: entReach.FieldDateCreated}
+
+func (s ReachServiceServer) key(ctx context.Context, db *ent.Client, ref *api.ReachRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return ReachGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := ReachPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Reach.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Reach not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s ReachServiceServer) apply(ctx context.Context, ref *api.ReachRef, doc *patchpb.Patch, by string) (*api.Reach, error) {
 	plan := &ormpatch.Plan{Entity: reachOrmEntity}
@@ -463,13 +502,13 @@ func (s ReachServiceServer) apply(ctx context.Context, ref *api.ReachRef, doc *p
 	st := s
 	st.Db = tx.Db
 
-	k, err := ReachGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.ReachRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, reach.IdEQ(k))
+	p, err := s.narrow(ctx, entReach.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -510,7 +549,11 @@ func (s ReachServiceServer) apply(ctx context.Context, ref *api.ReachRef, doc *p
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -565,11 +608,7 @@ func (s ReachServiceServer) Erase(ctx context.Context, req *api.ReachRef) (*api.
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ReachPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ReachPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -592,7 +631,7 @@ func (s ReachServiceServer) Erase(ctx context.Context, req *api.ReachRef) (*api.
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Reach.Query().Where(p).Select(reach.FieldId).Only(ctx)
+			v, err = st.Db.Reach.Query().Where(p).Select(entReach.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -605,7 +644,7 @@ func (s ReachServiceServer) Erase(ctx context.Context, req *api.ReachRef) (*api.
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = reach.And(p, reach.IdEQ(v.Id))
+		p = entReach.And(p, entReach.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -641,11 +680,23 @@ func ReachPick(req *api.ReachRef) (predicate.Reach, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return reach.IdEQ(v), nil
+			return entReach.IdEQ(v), nil
 		}
 	case api.ReachRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Reach")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ReachPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Reach is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ReachPickWithin(ctx context.Context, scope Scope, req *api.ReachRef) (predicate.Reach, error) {
+	p, err := ReachPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return ReachNarrow(ctx, scope, p)
 }

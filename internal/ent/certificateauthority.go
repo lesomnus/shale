@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/certificateauthority"
+	entcertificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -55,15 +55,15 @@ func (*CertificateAuthority) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case certificateauthority.FieldLabels, certificateauthority.FieldCertificate, certificateauthority.FieldPrivateKey:
+		case entcertificateauthority.FieldLabels, entcertificateauthority.FieldCertificate, entcertificateauthority.FieldPrivateKey:
 			values[i] = new([]byte)
-		case certificateauthority.FieldState:
+		case entcertificateauthority.FieldState:
 			values[i] = new(sql.NullInt64)
-		case certificateauthority.FieldAlias, certificateauthority.FieldName, certificateauthority.FieldDesc, certificateauthority.FieldFingerprint:
+		case entcertificateauthority.FieldAlias, entcertificateauthority.FieldName, entcertificateauthority.FieldDesc, entcertificateauthority.FieldFingerprint:
 			values[i] = new(sql.NullString)
-		case certificateauthority.FieldDateExpired, certificateauthority.FieldDateUpdated, certificateauthority.FieldDateErased, certificateauthority.FieldDateCreated, certificateauthority.FieldDateActive, certificateauthority.FieldDateRetired:
+		case entcertificateauthority.FieldDateExpired, entcertificateauthority.FieldDateUpdated, entcertificateauthority.FieldDateErased, entcertificateauthority.FieldDateCreated, entcertificateauthority.FieldDateActive, entcertificateauthority.FieldDateRetired:
 			values[i] = new(sql.NullTime)
-		case certificateauthority.FieldId:
+		case entcertificateauthority.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -80,31 +80,31 @@ func (_m *CertificateAuthority) assignValues(columns []string, values []any) err
 	}
 	for i := range columns {
 		switch columns[i] {
-		case certificateauthority.FieldId:
+		case entcertificateauthority.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case certificateauthority.FieldAlias:
+		case entcertificateauthority.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case certificateauthority.FieldName:
+		case entcertificateauthority.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case certificateauthority.FieldDesc:
+		case entcertificateauthority.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case certificateauthority.FieldLabels:
+		case entcertificateauthority.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -112,64 +112,64 @@ func (_m *CertificateAuthority) assignValues(columns []string, values []any) err
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case certificateauthority.FieldCertificate:
+		case entcertificateauthority.FieldCertificate:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field certificate", values[i])
 			} else if value != nil {
 				_m.Certificate = *value
 			}
-		case certificateauthority.FieldPrivateKey:
+		case entcertificateauthority.FieldPrivateKey:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field private_key", values[i])
 			} else if value != nil {
 				_m.PrivateKey = *value
 			}
-		case certificateauthority.FieldState:
+		case entcertificateauthority.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case certificateauthority.FieldFingerprint:
+		case entcertificateauthority.FieldFingerprint:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field fingerprint", values[i])
 			} else if value.Valid {
 				_m.Fingerprint = value.String
 			}
-		case certificateauthority.FieldDateExpired:
+		case entcertificateauthority.FieldDateExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_expired", values[i])
 			} else if value.Valid {
 				_m.DateExpired = new(time.Time)
 				*_m.DateExpired = value.Time
 			}
-		case certificateauthority.FieldDateUpdated:
+		case entcertificateauthority.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case certificateauthority.FieldDateErased:
+		case entcertificateauthority.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case certificateauthority.FieldDateCreated:
+		case entcertificateauthority.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case certificateauthority.FieldDateActive:
+		case entcertificateauthority.FieldDateActive:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_active", values[i])
 			} else if value.Valid {
 				_m.DateActive = new(time.Time)
 				*_m.DateActive = value.Time
 			}
-		case certificateauthority.FieldDateRetired:
+		case entcertificateauthority.FieldDateRetired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_retired", values[i])
 			} else if value.Valid {

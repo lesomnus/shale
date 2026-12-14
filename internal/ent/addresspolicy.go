@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -54,22 +54,22 @@ func (*AddressPolicy) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case addresspolicy.FieldLabels, addresspolicy.FieldDnsTsigSecret:
+		case entaddresspolicy.FieldLabels, entaddresspolicy.FieldDnsTsigSecret:
 			values[i] = new([]byte)
-		case addresspolicy.FieldActive:
+		case entaddresspolicy.FieldActive:
 			values[i] = new(sql.NullBool)
-		case addresspolicy.FieldVersion:
+		case entaddresspolicy.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case addresspolicy.FieldAlias, addresspolicy.FieldName, addresspolicy.FieldDesc:
+		case entaddresspolicy.FieldAlias, entaddresspolicy.FieldName, entaddresspolicy.FieldDesc:
 			values[i] = new(sql.NullString)
-		case addresspolicy.FieldDateUpdated, addresspolicy.FieldDateErased, addresspolicy.FieldDateCreated, addresspolicy.FieldDateActivated:
+		case entaddresspolicy.FieldDateUpdated, entaddresspolicy.FieldDateErased, entaddresspolicy.FieldDateCreated, entaddresspolicy.FieldDateActivated:
 			values[i] = new(sql.NullTime)
-		case addresspolicy.FieldId:
+		case entaddresspolicy.FieldId:
 			values[i] = new(uuid.UUID)
-		case addresspolicy.FieldParams:
-			values[i] = addresspolicy.ValueScanner.Params.ScanValue()
-		case addresspolicy.FieldDnsSync:
-			values[i] = addresspolicy.ValueScanner.DnsSync.ScanValue()
+		case entaddresspolicy.FieldParams:
+			values[i] = entaddresspolicy.ValueScanner.Params.ScanValue()
+		case entaddresspolicy.FieldDnsSync:
+			values[i] = entaddresspolicy.ValueScanner.DnsSync.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -85,31 +85,31 @@ func (_m *AddressPolicy) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case addresspolicy.FieldId:
+		case entaddresspolicy.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case addresspolicy.FieldAlias:
+		case entaddresspolicy.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case addresspolicy.FieldName:
+		case entaddresspolicy.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case addresspolicy.FieldDesc:
+		case entaddresspolicy.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case addresspolicy.FieldLabels:
+		case entaddresspolicy.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -117,58 +117,58 @@ func (_m *AddressPolicy) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case addresspolicy.FieldVersion:
+		case entaddresspolicy.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.Int64
 			}
-		case addresspolicy.FieldParams:
-			if value, err := addresspolicy.ValueScanner.Params.FromValue(values[i]); err != nil {
+		case entaddresspolicy.FieldParams:
+			if value, err := entaddresspolicy.ValueScanner.Params.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Params = value
 			}
-		case addresspolicy.FieldActive:
+		case entaddresspolicy.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
 				_m.Active = value.Bool
 			}
-		case addresspolicy.FieldDnsTsigSecret:
+		case entaddresspolicy.FieldDnsTsigSecret:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field dns_tsig_secret", values[i])
 			} else if value != nil {
 				_m.DnsTsigSecret = *value
 			}
-		case addresspolicy.FieldDateUpdated:
+		case entaddresspolicy.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case addresspolicy.FieldDateErased:
+		case entaddresspolicy.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case addresspolicy.FieldDateCreated:
+		case entaddresspolicy.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case addresspolicy.FieldDateActivated:
+		case entaddresspolicy.FieldDateActivated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_activated", values[i])
 			} else if value.Valid {
 				_m.DateActivated = new(time.Time)
 				*_m.DateActivated = value.Time
 			}
-		case addresspolicy.FieldDnsSync:
-			if value, err := addresspolicy.ValueScanner.DnsSync.FromValue(values[i]); err != nil {
+		case entaddresspolicy.FieldDnsSync:
+			if value, err := entaddresspolicy.ValueScanner.DnsSync.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.DnsSync = value

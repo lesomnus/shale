@@ -11,44 +11,44 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/access"
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
-	"github.com/lesomnus/shale/internal/ent/archived"
-	"github.com/lesomnus/shale/internal/ent/attempt"
-	"github.com/lesomnus/shale/internal/ent/audit"
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameracredential"
-	"github.com/lesomnus/shale/internal/ent/cameracredentialversion"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/camerajob"
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/camerapolicy"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
-	"github.com/lesomnus/shale/internal/ent/certificateauthority"
-	"github.com/lesomnus/shale/internal/ent/delegation"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/outbox"
-	"github.com/lesomnus/shale/internal/ent/owed"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/rowseal"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/signingkey"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/sitemember"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
-	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
+	entaccess "github.com/lesomnus/shale/internal/ent/access"
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entarchived "github.com/lesomnus/shale/internal/ent/archived"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entaudit "github.com/lesomnus/shale/internal/ent/audit"
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entcameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entcamerajob "github.com/lesomnus/shale/internal/ent/camerajob"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entcamerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
+	entcertificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entoutbox "github.com/lesomnus/shale/internal/ent/outbox"
+	entowed "github.com/lesomnus/shale/internal/ent/owed"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+	entrowseal "github.com/lesomnus/shale/internal/ent/rowseal"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsitemember "github.com/lesomnus/shale/internal/ent/sitemember"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
+	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	"github.com/protobuf-orm/ent"
 )
 
@@ -103,7 +103,7 @@ const (
 
 // AccessMutation represents an operation that mutates the Access nodes in the graph.
 type AccessMutation struct {
-	access.Mutation
+	entaccess.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -118,7 +118,7 @@ type accessOption func(*AccessMutation)
 // newAccessMutation creates new mutation for the Access entity.
 func newAccessMutation(c config, op Op, opts ...accessOption) *AccessMutation {
 	m := &AccessMutation{
-		Mutation: *access.NewMutation(op),
+		Mutation: *entaccess.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -421,29 +421,29 @@ func (m *AccessMutation) OldSubjectCount(ctx context.Context) (v uint32, err err
 // database failed.
 func (m *AccessMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case access.FieldTenantId:
+	case entaccess.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case access.FieldActorId:
+	case entaccess.FieldActorId:
 		return m.OldActorId(ctx)
-	case access.FieldTraceId:
+	case entaccess.FieldTraceId:
 		return m.OldTraceId(ctx)
-	case access.FieldAction:
+	case entaccess.FieldAction:
 		return m.OldAction(ctx)
-	case access.FieldKind:
+	case entaccess.FieldKind:
 		return m.OldKind(ctx)
-	case access.FieldResult:
+	case entaccess.FieldResult:
 		return m.OldResult(ctx)
-	case access.FieldDateCreated:
+	case entaccess.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case access.FieldActorTenantId:
+	case entaccess.FieldActorTenantId:
 		return m.OldActorTenantId(ctx)
-	case access.FieldValue:
+	case entaccess.FieldValue:
 		return m.OldValue(ctx)
-	case access.FieldDomain:
+	case entaccess.FieldDomain:
 		return m.OldDomain(ctx)
-	case access.FieldSubjects:
+	case entaccess.FieldSubjects:
 		return m.OldSubjects(ctx)
-	case access.FieldSubjectCount:
+	case entaccess.FieldSubjectCount:
 		return m.OldSubjectCount(ctx)
 	}
 	return nil, fmt.Errorf("unknown Access field %s", name)
@@ -451,7 +451,7 @@ func (m *AccessMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // AddressPolicyMutation represents an operation that mutates the AddressPolicy nodes in the graph.
 type AddressPolicyMutation struct {
-	addresspolicy.Mutation
+	entaddresspolicy.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -466,7 +466,7 @@ type addresspolicyOption func(*AddressPolicyMutation)
 // newAddressPolicyMutation creates new mutation for the AddressPolicy entity.
 func newAddressPolicyMutation(c config, op Op, opts ...addresspolicyOption) *AddressPolicyMutation {
 	m := &AddressPolicyMutation{
-		Mutation: *addresspolicy.NewMutation(op),
+		Mutation: *entaddresspolicy.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -786,31 +786,31 @@ func (m *AddressPolicyMutation) OldDnsSync(ctx context.Context) (v *api.DnsSync,
 // database failed.
 func (m *AddressPolicyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case addresspolicy.FieldAlias:
+	case entaddresspolicy.FieldAlias:
 		return m.OldAlias(ctx)
-	case addresspolicy.FieldName:
+	case entaddresspolicy.FieldName:
 		return m.OldName(ctx)
-	case addresspolicy.FieldDesc:
+	case entaddresspolicy.FieldDesc:
 		return m.OldDesc(ctx)
-	case addresspolicy.FieldLabels:
+	case entaddresspolicy.FieldLabels:
 		return m.OldLabels(ctx)
-	case addresspolicy.FieldVersion:
+	case entaddresspolicy.FieldVersion:
 		return m.OldVersion(ctx)
-	case addresspolicy.FieldParams:
+	case entaddresspolicy.FieldParams:
 		return m.OldParams(ctx)
-	case addresspolicy.FieldActive:
+	case entaddresspolicy.FieldActive:
 		return m.OldActive(ctx)
-	case addresspolicy.FieldDnsTsigSecret:
+	case entaddresspolicy.FieldDnsTsigSecret:
 		return m.OldDnsTsigSecret(ctx)
-	case addresspolicy.FieldDateUpdated:
+	case entaddresspolicy.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case addresspolicy.FieldDateErased:
+	case entaddresspolicy.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case addresspolicy.FieldDateCreated:
+	case entaddresspolicy.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case addresspolicy.FieldDateActivated:
+	case entaddresspolicy.FieldDateActivated:
 		return m.OldDateActivated(ctx)
-	case addresspolicy.FieldDnsSync:
+	case entaddresspolicy.FieldDnsSync:
 		return m.OldDnsSync(ctx)
 	}
 	return nil, fmt.Errorf("unknown AddressPolicy field %s", name)
@@ -818,7 +818,7 @@ func (m *AddressPolicyMutation) OldField(ctx context.Context, name string) (ent.
 
 // ArchivedMutation represents an operation that mutates the Archived nodes in the graph.
 type ArchivedMutation struct {
-	archived.Mutation
+	entarchived.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -833,7 +833,7 @@ type archivedOption func(*ArchivedMutation)
 // newArchivedMutation creates new mutation for the Archived entity.
 func newArchivedMutation(c config, op Op, opts ...archivedOption) *ArchivedMutation {
 	m := &ArchivedMutation{
-		Mutation: *archived.NewMutation(op),
+		Mutation: *entarchived.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -1119,27 +1119,27 @@ func (m *ArchivedMutation) OldSignedBy(ctx context.Context) (v []byte, err error
 // database failed.
 func (m *ArchivedMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case archived.FieldLabels:
+	case entarchived.FieldLabels:
 		return m.OldLabels(ctx)
-	case archived.FieldNamespace:
+	case entarchived.FieldNamespace:
 		return m.OldNamespace(ctx)
-	case archived.FieldDigest:
+	case entarchived.FieldDigest:
 		return m.OldDigest(ctx)
-	case archived.FieldIntent:
+	case entarchived.FieldIntent:
 		return m.OldIntent(ctx)
-	case archived.FieldState:
+	case entarchived.FieldState:
 		return m.OldState(ctx)
-	case archived.FieldSince:
+	case entarchived.FieldSince:
 		return m.OldSince(ctx)
-	case archived.FieldDateUpdated:
+	case entarchived.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case archived.FieldDateCreated:
+	case entarchived.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case archived.FieldGone:
+	case entarchived.FieldGone:
 		return m.OldGone(ctx)
-	case archived.FieldSignature:
+	case entarchived.FieldSignature:
 		return m.OldSignature(ctx)
-	case archived.FieldSignedBy:
+	case entarchived.FieldSignedBy:
 		return m.OldSignedBy(ctx)
 	}
 	return nil, fmt.Errorf("unknown Archived field %s", name)
@@ -1147,7 +1147,7 @@ func (m *ArchivedMutation) OldField(ctx context.Context, name string) (ent.Value
 
 // AttemptMutation represents an operation that mutates the Attempt nodes in the graph.
 type AttemptMutation struct {
-	attempt.Mutation
+	entattempt.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -1162,7 +1162,7 @@ type attemptOption func(*AttemptMutation)
 // newAttemptMutation creates new mutation for the Attempt entity.
 func newAttemptMutation(c config, op Op, opts ...attemptOption) *AttemptMutation {
 	m := &AttemptMutation{
-		Mutation: *attempt.NewMutation(op),
+		Mutation: *entattempt.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -1465,29 +1465,29 @@ func (m *AttemptMutation) OldNodeId(ctx context.Context) (v uuid.UUID, err error
 // database failed.
 func (m *AttemptMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case attempt.FieldState:
+	case entattempt.FieldState:
 		return m.OldState(ctx)
-	case attempt.FieldFailureReason:
+	case entattempt.FieldFailureReason:
 		return m.OldFailureReason(ctx)
-	case attempt.FieldDateUpdated:
+	case entattempt.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case attempt.FieldDateCreated:
+	case entattempt.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case attempt.FieldDateExpired:
+	case entattempt.FieldDateExpired:
 		return m.OldDateExpired(ctx)
-	case attempt.FieldDateFinished:
+	case entattempt.FieldDateFinished:
 		return m.OldDateFinished(ctx)
-	case attempt.FieldRank:
+	case entattempt.FieldRank:
 		return m.OldRank(ctx)
-	case attempt.FieldTenantId:
+	case entattempt.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case attempt.FieldSiteId:
+	case entattempt.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case attempt.FieldLaminaId:
+	case entattempt.FieldLaminaId:
 		return m.OldLaminaId(ctx)
-	case attempt.FieldSinkId:
+	case entattempt.FieldSinkId:
 		return m.OldSinkId(ctx)
-	case attempt.FieldNodeId:
+	case entattempt.FieldNodeId:
 		return m.OldNodeId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Attempt field %s", name)
@@ -1495,7 +1495,7 @@ func (m *AttemptMutation) OldField(ctx context.Context, name string) (ent.Value,
 
 // AuditMutation represents an operation that mutates the Audit nodes in the graph.
 type AuditMutation struct {
-	audit.Mutation
+	entaudit.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -1510,7 +1510,7 @@ type auditOption func(*AuditMutation)
 // newAuditMutation creates new mutation for the Audit entity.
 func newAuditMutation(c config, op Op, opts ...auditOption) *AuditMutation {
 	m := &AuditMutation{
-		Mutation: *audit.NewMutation(op),
+		Mutation: *entaudit.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -1687,6 +1687,23 @@ func (m *AuditMutation) OldPresence(ctx context.Context) (v *string, err error) 
 		return v, fmt.Errorf("querying old value for OldPresence: %w", err)
 	}
 	return oldValue.Presence, nil
+}
+
+// OldReason returns the old "reason" field's value of the Audit entity.
+// If the Audit object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AuditMutation) OldReason(ctx context.Context) (v *string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldReason is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldReason requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldReason: %w", err)
+	}
+	return oldValue.Reason, nil
 }
 
 // OldTraceId returns the old "trace_id" field's value of the Audit entity.
@@ -1898,39 +1915,41 @@ func (m *AuditMutation) OldDigestFields(ctx context.Context) (v []uint32, err er
 // database failed.
 func (m *AuditMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case audit.FieldTenantId:
+	case entaudit.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case audit.FieldActorId:
+	case entaudit.FieldActorId:
 		return m.OldActorId(ctx)
-	case audit.FieldCallerId:
+	case entaudit.FieldCallerId:
 		return m.OldCallerId(ctx)
-	case audit.FieldCallerTenantId:
+	case entaudit.FieldCallerTenantId:
 		return m.OldCallerTenantId(ctx)
-	case audit.FieldPresence:
+	case entaudit.FieldPresence:
 		return m.OldPresence(ctx)
-	case audit.FieldTraceId:
+	case entaudit.FieldReason:
+		return m.OldReason(ctx)
+	case entaudit.FieldTraceId:
 		return m.OldTraceId(ctx)
-	case audit.FieldAction:
+	case entaudit.FieldAction:
 		return m.OldAction(ctx)
-	case audit.FieldObjectId:
+	case entaudit.FieldObjectId:
 		return m.OldObjectId(ctx)
-	case audit.FieldPatch:
+	case entaudit.FieldPatch:
 		return m.OldPatch(ctx)
-	case audit.FieldDateCreated:
+	case entaudit.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case audit.FieldActorTenantId:
+	case entaudit.FieldActorTenantId:
 		return m.OldActorTenantId(ctx)
-	case audit.FieldValue:
+	case entaudit.FieldValue:
 		return m.OldValue(ctx)
-	case audit.FieldCounterpartTenantId:
+	case entaudit.FieldCounterpartTenantId:
 		return m.OldCounterpartTenantId(ctx)
-	case audit.FieldDomain:
+	case entaudit.FieldDomain:
 		return m.OldDomain(ctx)
-	case audit.FieldFields:
+	case entaudit.FieldFields:
 		return m.OldFields(ctx)
-	case audit.FieldDigest:
+	case entaudit.FieldDigest:
 		return m.OldDigest(ctx)
-	case audit.FieldDigestFields:
+	case entaudit.FieldDigestFields:
 		return m.OldDigestFields(ctx)
 	}
 	return nil, fmt.Errorf("unknown Audit field %s", name)
@@ -1938,7 +1957,7 @@ func (m *AuditMutation) OldField(ctx context.Context, name string) (ent.Value, e
 
 // CameraAssignmentMutation represents an operation that mutates the CameraAssignment nodes in the graph.
 type CameraAssignmentMutation struct {
-	cameraassignment.Mutation
+	entcameraassignment.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -1953,7 +1972,7 @@ type cameraassignmentOption func(*CameraAssignmentMutation)
 // newCameraAssignmentMutation creates new mutation for the CameraAssignment entity.
 func newCameraAssignmentMutation(c config, op Op, opts ...cameraassignmentOption) *CameraAssignmentMutation {
 	m := &CameraAssignmentMutation{
-		Mutation: *cameraassignment.NewMutation(op),
+		Mutation: *entcameraassignment.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -2324,37 +2343,37 @@ func (m *CameraAssignmentMutation) OldProducerId(ctx context.Context) (v uuid.UU
 // database failed.
 func (m *CameraAssignmentMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameraassignment.FieldAlias:
+	case entcameraassignment.FieldAlias:
 		return m.OldAlias(ctx)
-	case cameraassignment.FieldName:
+	case entcameraassignment.FieldName:
 		return m.OldName(ctx)
-	case cameraassignment.FieldDesc:
+	case entcameraassignment.FieldDesc:
 		return m.OldDesc(ctx)
-	case cameraassignment.FieldLabels:
+	case entcameraassignment.FieldLabels:
 		return m.OldLabels(ctx)
-	case cameraassignment.FieldWorkerSlot:
+	case entcameraassignment.FieldWorkerSlot:
 		return m.OldWorkerSlot(ctx)
-	case cameraassignment.FieldWorkerId:
+	case entcameraassignment.FieldWorkerId:
 		return m.OldWorkerId(ctx)
-	case cameraassignment.FieldGeneration:
+	case entcameraassignment.FieldGeneration:
 		return m.OldGeneration(ctx)
-	case cameraassignment.FieldCatalogRevision:
+	case entcameraassignment.FieldCatalogRevision:
 		return m.OldCatalogRevision(ctx)
-	case cameraassignment.FieldDateUpdated:
+	case entcameraassignment.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameraassignment.FieldDateErased:
+	case entcameraassignment.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameraassignment.FieldDateCreated:
+	case entcameraassignment.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameraassignment.FieldTenantId:
+	case entcameraassignment.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameraassignment.FieldSiteId:
+	case entcameraassignment.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case cameraassignment.FieldNetworkId:
+	case entcameraassignment.FieldNetworkId:
 		return m.OldNetworkId(ctx)
-	case cameraassignment.FieldSetId:
+	case entcameraassignment.FieldSetId:
 		return m.OldSetId(ctx)
-	case cameraassignment.FieldProducerId:
+	case entcameraassignment.FieldProducerId:
 		return m.OldProducerId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraAssignment field %s", name)
@@ -2362,7 +2381,7 @@ func (m *CameraAssignmentMutation) OldField(ctx context.Context, name string) (e
 
 // CameraBindingMutation represents an operation that mutates the CameraBinding nodes in the graph.
 type CameraBindingMutation struct {
-	camerabinding.Mutation
+	entcamerabinding.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -2377,7 +2396,7 @@ type camerabindingOption func(*CameraBindingMutation)
 // newCameraBindingMutation creates new mutation for the CameraBinding entity.
 func newCameraBindingMutation(c config, op Op, opts ...camerabindingOption) *CameraBindingMutation {
 	m := &CameraBindingMutation{
-		Mutation: *camerabinding.NewMutation(op),
+		Mutation: *entcamerabinding.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -2867,51 +2886,51 @@ func (m *CameraBindingMutation) OldSourceId(ctx context.Context) (v uuid.UUID, e
 // database failed.
 func (m *CameraBindingMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case camerabinding.FieldAlias:
+	case entcamerabinding.FieldAlias:
 		return m.OldAlias(ctx)
-	case camerabinding.FieldName:
+	case entcamerabinding.FieldName:
 		return m.OldName(ctx)
-	case camerabinding.FieldDesc:
+	case entcamerabinding.FieldDesc:
 		return m.OldDesc(ctx)
-	case camerabinding.FieldLabels:
+	case entcamerabinding.FieldLabels:
 		return m.OldLabels(ctx)
-	case camerabinding.FieldLogicalKey:
+	case entcamerabinding.FieldLogicalKey:
 		return m.OldLogicalKey(ctx)
-	case camerabinding.FieldSourceAlias:
+	case entcamerabinding.FieldSourceAlias:
 		return m.OldSourceAlias(ctx)
-	case camerabinding.FieldDesired:
+	case entcamerabinding.FieldDesired:
 		return m.OldDesired(ctx)
-	case camerabinding.FieldObserved:
+	case entcamerabinding.FieldObserved:
 		return m.OldObserved(ctx)
-	case camerabinding.FieldAppliedRevision:
+	case entcamerabinding.FieldAppliedRevision:
 		return m.OldAppliedRevision(ctx)
-	case camerabinding.FieldCollect:
+	case entcamerabinding.FieldCollect:
 		return m.OldCollect(ctx)
-	case camerabinding.FieldStartingApplication:
+	case entcamerabinding.FieldStartingApplication:
 		return m.OldStartingApplication(ctx)
-	case camerabinding.FieldAppliedApplication:
+	case entcamerabinding.FieldAppliedApplication:
 		return m.OldAppliedApplication(ctx)
-	case camerabinding.FieldPreviousApplications:
+	case entcamerabinding.FieldPreviousApplications:
 		return m.OldPreviousApplications(ctx)
-	case camerabinding.FieldAdmittedSpecRevision:
+	case entcamerabinding.FieldAdmittedSpecRevision:
 		return m.OldAdmittedSpecRevision(ctx)
-	case camerabinding.FieldAdmittedAssignmentGeneration:
+	case entcamerabinding.FieldAdmittedAssignmentGeneration:
 		return m.OldAdmittedAssignmentGeneration(ctx)
-	case camerabinding.FieldDateUpdated:
+	case entcamerabinding.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case camerabinding.FieldDateErased:
+	case entcamerabinding.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case camerabinding.FieldDateCreated:
+	case entcamerabinding.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case camerabinding.FieldTenantId:
+	case entcamerabinding.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case camerabinding.FieldSiteId:
+	case entcamerabinding.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case camerabinding.FieldAssignmentId:
+	case entcamerabinding.FieldAssignmentId:
 		return m.OldAssignmentId(ctx)
-	case camerabinding.FieldDeviceId:
+	case entcamerabinding.FieldDeviceId:
 		return m.OldDeviceId(ctx)
-	case camerabinding.FieldSourceId:
+	case entcamerabinding.FieldSourceId:
 		return m.OldSourceId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraBinding field %s", name)
@@ -2919,7 +2938,7 @@ func (m *CameraBindingMutation) OldField(ctx context.Context, name string) (ent.
 
 // CameraCredentialMutation represents an operation that mutates the CameraCredential nodes in the graph.
 type CameraCredentialMutation struct {
-	cameracredential.Mutation
+	entcameracredential.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -2934,7 +2953,7 @@ type cameracredentialOption func(*CameraCredentialMutation)
 // newCameraCredentialMutation creates new mutation for the CameraCredential entity.
 func newCameraCredentialMutation(c config, op Op, opts ...cameracredentialOption) *CameraCredentialMutation {
 	m := &CameraCredentialMutation{
-		Mutation: *cameracredential.NewMutation(op),
+		Mutation: *entcameracredential.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -3220,27 +3239,27 @@ func (m *CameraCredentialMutation) OldBindingId(ctx context.Context) (v uuid.UUI
 // database failed.
 func (m *CameraCredentialMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameracredential.FieldBindingKey:
+	case entcameracredential.FieldBindingKey:
 		return m.OldBindingKey(ctx)
-	case cameracredential.FieldPurpose:
+	case entcameracredential.FieldPurpose:
 		return m.OldPurpose(ctx)
-	case cameracredential.FieldCurrentVersion:
+	case entcameracredential.FieldCurrentVersion:
 		return m.OldCurrentVersion(ctx)
-	case cameracredential.FieldDateUpdated:
+	case entcameracredential.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameracredential.FieldDateErased:
+	case entcameracredential.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameracredential.FieldDateCreated:
+	case entcameracredential.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameracredential.FieldDateRevoked:
+	case entcameracredential.FieldDateRevoked:
 		return m.OldDateRevoked(ctx)
-	case cameracredential.FieldTenantId:
+	case entcameracredential.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameracredential.FieldSiteId:
+	case entcameracredential.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case cameracredential.FieldDeviceId:
+	case entcameracredential.FieldDeviceId:
 		return m.OldDeviceId(ctx)
-	case cameracredential.FieldBindingId:
+	case entcameracredential.FieldBindingId:
 		return m.OldBindingId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraCredential field %s", name)
@@ -3248,7 +3267,7 @@ func (m *CameraCredentialMutation) OldField(ctx context.Context, name string) (e
 
 // CameraCredentialVersionMutation represents an operation that mutates the CameraCredentialVersion nodes in the graph.
 type CameraCredentialVersionMutation struct {
-	cameracredentialversion.Mutation
+	entcameracredentialversion.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -3263,7 +3282,7 @@ type cameracredentialversionOption func(*CameraCredentialVersionMutation)
 // newCameraCredentialVersionMutation creates new mutation for the CameraCredentialVersion entity.
 func newCameraCredentialVersionMutation(c config, op Op, opts ...cameracredentialversionOption) *CameraCredentialVersionMutation {
 	m := &CameraCredentialVersionMutation{
-		Mutation: *cameracredentialversion.NewMutation(op),
+		Mutation: *entcameracredentialversion.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -3685,43 +3704,43 @@ func (m *CameraCredentialVersionMutation) OldCredentialId(ctx context.Context) (
 // database failed.
 func (m *CameraCredentialVersionMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameracredentialversion.FieldVersion:
+	case entcameracredentialversion.FieldVersion:
 		return m.OldVersion(ctx)
-	case cameracredentialversion.FieldIntentKey:
+	case entcameracredentialversion.FieldIntentKey:
 		return m.OldIntentKey(ctx)
-	case cameracredentialversion.FieldAccess:
+	case entcameracredentialversion.FieldAccess:
 		return m.OldAccess(ctx)
-	case cameracredentialversion.FieldBackend:
+	case entcameracredentialversion.FieldBackend:
 		return m.OldBackend(ctx)
-	case cameracredentialversion.FieldDateUpdated:
+	case entcameracredentialversion.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameracredentialversion.FieldDateErased:
+	case entcameracredentialversion.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameracredentialversion.FieldDateCreated:
+	case entcameracredentialversion.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameracredentialversion.FieldSealedEnvelope:
+	case entcameracredentialversion.FieldSealedEnvelope:
 		return m.OldSealedEnvelope(ctx)
-	case cameracredentialversion.FieldImportTag:
+	case entcameracredentialversion.FieldImportTag:
 		return m.OldImportTag(ctx)
-	case cameracredentialversion.FieldOrigin:
+	case entcameracredentialversion.FieldOrigin:
 		return m.OldOrigin(ctx)
-	case cameracredentialversion.FieldDateRevoked:
+	case entcameracredentialversion.FieldDateRevoked:
 		return m.OldDateRevoked(ctx)
-	case cameracredentialversion.FieldLegacy:
+	case entcameracredentialversion.FieldLegacy:
 		return m.OldLegacy(ctx)
-	case cameracredentialversion.FieldLegacyKey:
+	case entcameracredentialversion.FieldLegacyKey:
 		return m.OldLegacyKey(ctx)
-	case cameracredentialversion.FieldReusedFrom:
+	case entcameracredentialversion.FieldReusedFrom:
 		return m.OldReusedFrom(ctx)
-	case cameracredentialversion.FieldRequestHash:
+	case entcameracredentialversion.FieldRequestHash:
 		return m.OldRequestHash(ctx)
-	case cameracredentialversion.FieldPrepareTag:
+	case entcameracredentialversion.FieldPrepareTag:
 		return m.OldPrepareTag(ctx)
-	case cameracredentialversion.FieldTenantId:
+	case entcameracredentialversion.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameracredentialversion.FieldSiteId:
+	case entcameracredentialversion.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case cameracredentialversion.FieldCredentialId:
+	case entcameracredentialversion.FieldCredentialId:
 		return m.OldCredentialId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraCredentialVersion field %s", name)
@@ -3729,7 +3748,7 @@ func (m *CameraCredentialVersionMutation) OldField(ctx context.Context, name str
 
 // CameraDeviceMutation represents an operation that mutates the CameraDevice nodes in the graph.
 type CameraDeviceMutation struct {
-	cameradevice.Mutation
+	entcameradevice.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -3744,7 +3763,7 @@ type cameradeviceOption func(*CameraDeviceMutation)
 // newCameraDeviceMutation creates new mutation for the CameraDevice entity.
 func newCameraDeviceMutation(c config, op Op, opts ...cameradeviceOption) *CameraDeviceMutation {
 	m := &CameraDeviceMutation{
-		Mutation: *cameradevice.NewMutation(op),
+		Mutation: *entcameradevice.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -4200,47 +4219,47 @@ func (m *CameraDeviceMutation) OldNetworkId(ctx context.Context) (v uuid.UUID, e
 // database failed.
 func (m *CameraDeviceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameradevice.FieldAlias:
+	case entcameradevice.FieldAlias:
 		return m.OldAlias(ctx)
-	case cameradevice.FieldName:
+	case entcameradevice.FieldName:
 		return m.OldName(ctx)
-	case cameradevice.FieldDesc:
+	case entcameradevice.FieldDesc:
 		return m.OldDesc(ctx)
-	case cameradevice.FieldLabels:
+	case entcameradevice.FieldLabels:
 		return m.OldLabels(ctx)
-	case cameradevice.FieldDeviceKey:
+	case entcameradevice.FieldDeviceKey:
 		return m.OldDeviceKey(ctx)
-	case cameradevice.FieldIdentity:
+	case entcameradevice.FieldIdentity:
 		return m.OldIdentity(ctx)
-	case cameradevice.FieldEndpoints:
+	case entcameradevice.FieldEndpoints:
 		return m.OldEndpoints(ctx)
-	case cameradevice.FieldObservationRevision:
+	case entcameradevice.FieldObservationRevision:
 		return m.OldObservationRevision(ctx)
-	case cameradevice.FieldActiveJobId:
+	case entcameradevice.FieldActiveJobId:
 		return m.OldActiveJobId(ctx)
-	case cameradevice.FieldClaimGeneration:
+	case entcameradevice.FieldClaimGeneration:
 		return m.OldClaimGeneration(ctx)
-	case cameradevice.FieldEnrollment:
+	case entcameradevice.FieldEnrollment:
 		return m.OldEnrollment(ctx)
-	case cameradevice.FieldFactoryTls:
+	case entcameradevice.FieldFactoryTls:
 		return m.OldFactoryTls(ctx)
-	case cameradevice.FieldFirmwareTls:
+	case entcameradevice.FieldFirmwareTls:
 		return m.OldFirmwareTls(ctx)
-	case cameradevice.FieldTransport:
+	case entcameradevice.FieldTransport:
 		return m.OldTransport(ctx)
-	case cameradevice.FieldClock:
+	case entcameradevice.FieldClock:
 		return m.OldClock(ctx)
-	case cameradevice.FieldDateUpdated:
+	case entcameradevice.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameradevice.FieldDateErased:
+	case entcameradevice.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameradevice.FieldDateCreated:
+	case entcameradevice.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameradevice.FieldTenantId:
+	case entcameradevice.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameradevice.FieldSiteId:
+	case entcameradevice.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case cameradevice.FieldNetworkId:
+	case entcameradevice.FieldNetworkId:
 		return m.OldNetworkId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraDevice field %s", name)
@@ -4248,7 +4267,7 @@ func (m *CameraDeviceMutation) OldField(ctx context.Context, name string) (ent.V
 
 // CameraJobMutation represents an operation that mutates the CameraJob nodes in the graph.
 type CameraJobMutation struct {
-	camerajob.Mutation
+	entcamerajob.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -4263,7 +4282,7 @@ type camerajobOption func(*CameraJobMutation)
 // newCameraJobMutation creates new mutation for the CameraJob entity.
 func newCameraJobMutation(c config, op Op, opts ...camerajobOption) *CameraJobMutation {
 	m := &CameraJobMutation{
-		Mutation: *camerajob.NewMutation(op),
+		Mutation: *entcamerajob.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -4787,55 +4806,55 @@ func (m *CameraJobMutation) OldAssignmentId(ctx context.Context) (v uuid.UUID, e
 // database failed.
 func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case camerajob.FieldAlias:
+	case entcamerajob.FieldAlias:
 		return m.OldAlias(ctx)
-	case camerajob.FieldName:
+	case entcamerajob.FieldName:
 		return m.OldName(ctx)
-	case camerajob.FieldDesc:
+	case entcamerajob.FieldDesc:
 		return m.OldDesc(ctx)
-	case camerajob.FieldLabels:
+	case entcamerajob.FieldLabels:
 		return m.OldLabels(ctx)
-	case camerajob.FieldRequestKey:
+	case entcamerajob.FieldRequestKey:
 		return m.OldRequestKey(ctx)
-	case camerajob.FieldRequestHash:
+	case entcamerajob.FieldRequestHash:
 		return m.OldRequestHash(ctx)
-	case camerajob.FieldStage:
+	case entcamerajob.FieldStage:
 		return m.OldStage(ctx)
-	case camerajob.FieldLeaseGeneration:
+	case entcamerajob.FieldLeaseGeneration:
 		return m.OldLeaseGeneration(ctx)
-	case camerajob.FieldAssignmentGeneration:
+	case entcamerajob.FieldAssignmentGeneration:
 		return m.OldAssignmentGeneration(ctx)
-	case camerajob.FieldLeaseOwner:
+	case entcamerajob.FieldLeaseOwner:
 		return m.OldLeaseOwner(ctx)
-	case camerajob.FieldDateLeaseExpired:
+	case entcamerajob.FieldDateLeaseExpired:
 		return m.OldDateLeaseExpired(ctx)
-	case camerajob.FieldInputs:
+	case entcamerajob.FieldInputs:
 		return m.OldInputs(ctx)
-	case camerajob.FieldObserved:
+	case entcamerajob.FieldObserved:
 		return m.OldObserved(ctx)
-	case camerajob.FieldPublishedRevision:
+	case entcamerajob.FieldPublishedRevision:
 		return m.OldPublishedRevision(ctx)
-	case camerajob.FieldDatePublished:
+	case entcamerajob.FieldDatePublished:
 		return m.OldDatePublished(ctx)
-	case camerajob.FieldLastOperationKey:
+	case entcamerajob.FieldLastOperationKey:
 		return m.OldLastOperationKey(ctx)
-	case camerajob.FieldLastOperationHash:
+	case entcamerajob.FieldLastOperationHash:
 		return m.OldLastOperationHash(ctx)
-	case camerajob.FieldPinnedPreset:
+	case entcamerajob.FieldPinnedPreset:
 		return m.OldPinnedPreset(ctx)
-	case camerajob.FieldDateUpdated:
+	case entcamerajob.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case camerajob.FieldDateErased:
+	case entcamerajob.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case camerajob.FieldDateCreated:
+	case entcamerajob.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case camerajob.FieldTenantId:
+	case entcamerajob.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case camerajob.FieldSiteId:
+	case entcamerajob.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case camerajob.FieldBindingId:
+	case entcamerajob.FieldBindingId:
 		return m.OldBindingId(ctx)
-	case camerajob.FieldAssignmentId:
+	case entcamerajob.FieldAssignmentId:
 		return m.OldAssignmentId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraJob field %s", name)
@@ -4843,7 +4862,7 @@ func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Valu
 
 // CameraNetworkMutation represents an operation that mutates the CameraNetwork nodes in the graph.
 type CameraNetworkMutation struct {
-	cameranetwork.Mutation
+	entcameranetwork.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -4858,7 +4877,7 @@ type cameranetworkOption func(*CameraNetworkMutation)
 // newCameraNetworkMutation creates new mutation for the CameraNetwork entity.
 func newCameraNetworkMutation(c config, op Op, opts ...cameranetworkOption) *CameraNetworkMutation {
 	m := &CameraNetworkMutation{
-		Mutation: *cameranetwork.NewMutation(op),
+		Mutation: *entcameranetwork.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -5212,35 +5231,35 @@ func (m *CameraNetworkMutation) OldSiteId(ctx context.Context) (v uuid.UUID, err
 // database failed.
 func (m *CameraNetworkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameranetwork.FieldAlias:
+	case entcameranetwork.FieldAlias:
 		return m.OldAlias(ctx)
-	case cameranetwork.FieldName:
+	case entcameranetwork.FieldName:
 		return m.OldName(ctx)
-	case cameranetwork.FieldDesc:
+	case entcameranetwork.FieldDesc:
 		return m.OldDesc(ctx)
-	case cameranetwork.FieldLabels:
+	case entcameranetwork.FieldLabels:
 		return m.OldLabels(ctx)
-	case cameranetwork.FieldCidrs:
+	case entcameranetwork.FieldCidrs:
 		return m.OldCidrs(ctx)
-	case cameranetwork.FieldMulticast:
+	case entcameranetwork.FieldMulticast:
 		return m.OldMulticast(ctx)
-	case cameranetwork.FieldSeeds:
+	case entcameranetwork.FieldSeeds:
 		return m.OldSeeds(ctx)
-	case cameranetwork.FieldInterfaceHint:
+	case entcameranetwork.FieldInterfaceHint:
 		return m.OldInterfaceHint(ctx)
-	case cameranetwork.FieldRevision:
+	case entcameranetwork.FieldRevision:
 		return m.OldRevision(ctx)
-	case cameranetwork.FieldActivePolicyId:
+	case entcameranetwork.FieldActivePolicyId:
 		return m.OldActivePolicyId(ctx)
-	case cameranetwork.FieldDateUpdated:
+	case entcameranetwork.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameranetwork.FieldDateErased:
+	case entcameranetwork.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameranetwork.FieldDateCreated:
+	case entcameranetwork.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameranetwork.FieldTenantId:
+	case entcameranetwork.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameranetwork.FieldSiteId:
+	case entcameranetwork.FieldSiteId:
 		return m.OldSiteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraNetwork field %s", name)
@@ -5248,7 +5267,7 @@ func (m *CameraNetworkMutation) OldField(ctx context.Context, name string) (ent.
 
 // CameraPolicyMutation represents an operation that mutates the CameraPolicy nodes in the graph.
 type CameraPolicyMutation struct {
-	camerapolicy.Mutation
+	entcamerapolicy.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -5263,7 +5282,7 @@ type camerapolicyOption func(*CameraPolicyMutation)
 // newCameraPolicyMutation creates new mutation for the CameraPolicy entity.
 func newCameraPolicyMutation(c config, op Op, opts ...camerapolicyOption) *CameraPolicyMutation {
 	m := &CameraPolicyMutation{
-		Mutation: *camerapolicy.NewMutation(op),
+		Mutation: *entcamerapolicy.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -5600,33 +5619,33 @@ func (m *CameraPolicyMutation) OldPresetId(ctx context.Context) (v uuid.UUID, er
 // database failed.
 func (m *CameraPolicyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case camerapolicy.FieldAlias:
+	case entcamerapolicy.FieldAlias:
 		return m.OldAlias(ctx)
-	case camerapolicy.FieldName:
+	case entcamerapolicy.FieldName:
 		return m.OldName(ctx)
-	case camerapolicy.FieldDesc:
+	case entcamerapolicy.FieldDesc:
 		return m.OldDesc(ctx)
-	case camerapolicy.FieldLabels:
+	case entcamerapolicy.FieldLabels:
 		return m.OldLabels(ctx)
-	case camerapolicy.FieldPolicyKey:
+	case entcamerapolicy.FieldPolicyKey:
 		return m.OldPolicyKey(ctx)
-	case camerapolicy.FieldRevision:
+	case entcamerapolicy.FieldRevision:
 		return m.OldRevision(ctx)
-	case camerapolicy.FieldEnrollment:
+	case entcamerapolicy.FieldEnrollment:
 		return m.OldEnrollment(ctx)
-	case camerapolicy.FieldDateUpdated:
+	case entcamerapolicy.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case camerapolicy.FieldDateErased:
+	case entcamerapolicy.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case camerapolicy.FieldDateCreated:
+	case entcamerapolicy.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case camerapolicy.FieldTenantId:
+	case entcamerapolicy.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case camerapolicy.FieldSiteId:
+	case entcamerapolicy.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case camerapolicy.FieldNetworkId:
+	case entcamerapolicy.FieldNetworkId:
 		return m.OldNetworkId(ctx)
-	case camerapolicy.FieldPresetId:
+	case entcamerapolicy.FieldPresetId:
 		return m.OldPresetId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraPolicy field %s", name)
@@ -5634,7 +5653,7 @@ func (m *CameraPolicyMutation) OldField(ctx context.Context, name string) (ent.V
 
 // CameraPresetMutation represents an operation that mutates the CameraPreset nodes in the graph.
 type CameraPresetMutation struct {
-	camerapreset.Mutation
+	entcamerapreset.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -5649,7 +5668,7 @@ type camerapresetOption func(*CameraPresetMutation)
 // newCameraPresetMutation creates new mutation for the CameraPreset entity.
 func newCameraPresetMutation(c config, op Op, opts ...camerapresetOption) *CameraPresetMutation {
 	m := &CameraPresetMutation{
-		Mutation: *camerapreset.NewMutation(op),
+		Mutation: *entcamerapreset.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -5952,29 +5971,29 @@ func (m *CameraPresetMutation) OldSiteId(ctx context.Context) (v uuid.UUID, err 
 // database failed.
 func (m *CameraPresetMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case camerapreset.FieldAlias:
+	case entcamerapreset.FieldAlias:
 		return m.OldAlias(ctx)
-	case camerapreset.FieldName:
+	case entcamerapreset.FieldName:
 		return m.OldName(ctx)
-	case camerapreset.FieldDesc:
+	case entcamerapreset.FieldDesc:
 		return m.OldDesc(ctx)
-	case camerapreset.FieldLabels:
+	case entcamerapreset.FieldLabels:
 		return m.OldLabels(ctx)
-	case camerapreset.FieldPresetKey:
+	case entcamerapreset.FieldPresetKey:
 		return m.OldPresetKey(ctx)
-	case camerapreset.FieldRevision:
+	case entcamerapreset.FieldRevision:
 		return m.OldRevision(ctx)
-	case camerapreset.FieldRules:
+	case entcamerapreset.FieldRules:
 		return m.OldRules(ctx)
-	case camerapreset.FieldDateUpdated:
+	case entcamerapreset.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case camerapreset.FieldDateErased:
+	case entcamerapreset.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case camerapreset.FieldDateCreated:
+	case entcamerapreset.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case camerapreset.FieldTenantId:
+	case entcamerapreset.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case camerapreset.FieldSiteId:
+	case entcamerapreset.FieldSiteId:
 		return m.OldSiteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraPreset field %s", name)
@@ -5982,7 +6001,7 @@ func (m *CameraPresetMutation) OldField(ctx context.Context, name string) (ent.V
 
 // CameraWorkerMutation represents an operation that mutates the CameraWorker nodes in the graph.
 type CameraWorkerMutation struct {
-	cameraworker.Mutation
+	entcameraworker.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -5997,7 +6016,7 @@ type cameraworkerOption func(*CameraWorkerMutation)
 // newCameraWorkerMutation creates new mutation for the CameraWorker entity.
 func newCameraWorkerMutation(c config, op Op, opts ...cameraworkerOption) *CameraWorkerMutation {
 	m := &CameraWorkerMutation{
-		Mutation: *cameraworker.NewMutation(op),
+		Mutation: *entcameraworker.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -6470,49 +6489,49 @@ func (m *CameraWorkerMutation) OldSiteId(ctx context.Context) (v uuid.UUID, err 
 // database failed.
 func (m *CameraWorkerMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case cameraworker.FieldAlias:
+	case entcameraworker.FieldAlias:
 		return m.OldAlias(ctx)
-	case cameraworker.FieldName:
+	case entcameraworker.FieldName:
 		return m.OldName(ctx)
-	case cameraworker.FieldDesc:
+	case entcameraworker.FieldDesc:
 		return m.OldDesc(ctx)
-	case cameraworker.FieldLabels:
+	case entcameraworker.FieldLabels:
 		return m.OldLabels(ctx)
-	case cameraworker.FieldHardwareId:
+	case entcameraworker.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case cameraworker.FieldHostname:
+	case entcameraworker.FieldHostname:
 		return m.OldHostname(ctx)
-	case cameraworker.FieldState:
+	case entcameraworker.FieldState:
 		return m.OldState(ctx)
-	case cameraworker.FieldCertSerial:
+	case entcameraworker.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case cameraworker.FieldJoin:
+	case entcameraworker.FieldJoin:
 		return m.OldJoin(ctx)
-	case cameraworker.FieldDateUpdated:
+	case entcameraworker.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case cameraworker.FieldDateErased:
+	case entcameraworker.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case cameraworker.FieldDateCreated:
+	case entcameraworker.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case cameraworker.FieldDateAdopted:
+	case entcameraworker.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case cameraworker.FieldDateSeen:
+	case entcameraworker.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case cameraworker.FieldDateCertExpired:
+	case entcameraworker.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case cameraworker.FieldVersion:
+	case entcameraworker.FieldVersion:
 		return m.OldVersion(ctx)
-	case cameraworker.FieldApprovedKeyFingerprint:
+	case entcameraworker.FieldApprovedKeyFingerprint:
 		return m.OldApprovedKeyFingerprint(ctx)
-	case cameraworker.FieldDateCertIssued:
+	case entcameraworker.FieldDateCertIssued:
 		return m.OldDateCertIssued(ctx)
-	case cameraworker.FieldCertificate:
+	case entcameraworker.FieldCertificate:
 		return m.OldCertificate(ctx)
-	case cameraworker.FieldCaHash:
+	case entcameraworker.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case cameraworker.FieldTenantId:
+	case entcameraworker.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case cameraworker.FieldSiteId:
+	case entcameraworker.FieldSiteId:
 		return m.OldSiteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown CameraWorker field %s", name)
@@ -6520,7 +6539,7 @@ func (m *CameraWorkerMutation) OldField(ctx context.Context, name string) (ent.V
 
 // CertificateAuthorityMutation represents an operation that mutates the CertificateAuthority nodes in the graph.
 type CertificateAuthorityMutation struct {
-	certificateauthority.Mutation
+	entcertificateauthority.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -6535,7 +6554,7 @@ type certificateauthorityOption func(*CertificateAuthorityMutation)
 // newCertificateAuthorityMutation creates new mutation for the CertificateAuthority entity.
 func newCertificateAuthorityMutation(c config, op Op, opts ...certificateauthorityOption) *CertificateAuthorityMutation {
 	m := &CertificateAuthorityMutation{
-		Mutation: *certificateauthority.NewMutation(op),
+		Mutation: *entcertificateauthority.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -6872,33 +6891,33 @@ func (m *CertificateAuthorityMutation) OldDateRetired(ctx context.Context) (v *t
 // database failed.
 func (m *CertificateAuthorityMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case certificateauthority.FieldAlias:
+	case entcertificateauthority.FieldAlias:
 		return m.OldAlias(ctx)
-	case certificateauthority.FieldName:
+	case entcertificateauthority.FieldName:
 		return m.OldName(ctx)
-	case certificateauthority.FieldDesc:
+	case entcertificateauthority.FieldDesc:
 		return m.OldDesc(ctx)
-	case certificateauthority.FieldLabels:
+	case entcertificateauthority.FieldLabels:
 		return m.OldLabels(ctx)
-	case certificateauthority.FieldCertificate:
+	case entcertificateauthority.FieldCertificate:
 		return m.OldCertificate(ctx)
-	case certificateauthority.FieldPrivateKey:
+	case entcertificateauthority.FieldPrivateKey:
 		return m.OldPrivateKey(ctx)
-	case certificateauthority.FieldState:
+	case entcertificateauthority.FieldState:
 		return m.OldState(ctx)
-	case certificateauthority.FieldFingerprint:
+	case entcertificateauthority.FieldFingerprint:
 		return m.OldFingerprint(ctx)
-	case certificateauthority.FieldDateExpired:
+	case entcertificateauthority.FieldDateExpired:
 		return m.OldDateExpired(ctx)
-	case certificateauthority.FieldDateUpdated:
+	case entcertificateauthority.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case certificateauthority.FieldDateErased:
+	case entcertificateauthority.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case certificateauthority.FieldDateCreated:
+	case entcertificateauthority.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case certificateauthority.FieldDateActive:
+	case entcertificateauthority.FieldDateActive:
 		return m.OldDateActive(ctx)
-	case certificateauthority.FieldDateRetired:
+	case entcertificateauthority.FieldDateRetired:
 		return m.OldDateRetired(ctx)
 	}
 	return nil, fmt.Errorf("unknown CertificateAuthority field %s", name)
@@ -6906,7 +6925,7 @@ func (m *CertificateAuthorityMutation) OldField(ctx context.Context, name string
 
 // DelegationMutation represents an operation that mutates the Delegation nodes in the graph.
 type DelegationMutation struct {
-	delegation.Mutation
+	entdelegation.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -6921,7 +6940,7 @@ type delegationOption func(*DelegationMutation)
 // newDelegationMutation creates new mutation for the Delegation entity.
 func newDelegationMutation(c config, op Op, opts ...delegationOption) *DelegationMutation {
 	m := &DelegationMutation{
-		Mutation: *delegation.NewMutation(op),
+		Mutation: *entdelegation.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -7309,39 +7328,39 @@ func (m *DelegationMutation) OldHolderId(ctx context.Context) (v uuid.UUID, err 
 // database failed.
 func (m *DelegationMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case delegation.FieldApp:
+	case entdelegation.FieldApp:
 		return m.OldApp(ctx)
-	case delegation.FieldClientId:
+	case entdelegation.FieldClientId:
 		return m.OldClientId(ctx)
-	case delegation.FieldSecretHash:
+	case entdelegation.FieldSecretHash:
 		return m.OldSecretHash(ctx)
-	case delegation.FieldLive:
+	case entdelegation.FieldLive:
 		return m.OldLive(ctx)
-	case delegation.FieldRecordings:
+	case entdelegation.FieldRecordings:
 		return m.OldRecordings(ctx)
-	case delegation.FieldSets:
+	case entdelegation.FieldSets:
 		return m.OldSets(ctx)
-	case delegation.FieldSources:
+	case entdelegation.FieldSources:
 		return m.OldSources(ctx)
-	case delegation.FieldDateRecordingsFrom:
+	case entdelegation.FieldDateRecordingsFrom:
 		return m.OldDateRecordingsFrom(ctx)
-	case delegation.FieldDateRecordingsTo:
+	case entdelegation.FieldDateRecordingsTo:
 		return m.OldDateRecordingsTo(ctx)
-	case delegation.FieldDateEnded:
+	case entdelegation.FieldDateEnded:
 		return m.OldDateEnded(ctx)
-	case delegation.FieldDateRevoked:
+	case entdelegation.FieldDateRevoked:
 		return m.OldDateRevoked(ctx)
-	case delegation.FieldDateUsed:
+	case entdelegation.FieldDateUsed:
 		return m.OldDateUsed(ctx)
-	case delegation.FieldDateUpdated:
+	case entdelegation.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case delegation.FieldDateErased:
+	case entdelegation.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case delegation.FieldDateCreated:
+	case entdelegation.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case delegation.FieldTenantId:
+	case entdelegation.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case delegation.FieldHolderId:
+	case entdelegation.FieldHolderId:
 		return m.OldHolderId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Delegation field %s", name)
@@ -7349,7 +7368,7 @@ func (m *DelegationMutation) OldField(ctx context.Context, name string) (ent.Val
 
 // DeviceMutation represents an operation that mutates the Device nodes in the graph.
 type DeviceMutation struct {
-	device.Mutation
+	entdevice.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -7364,7 +7383,7 @@ type deviceOption func(*DeviceMutation)
 // newDeviceMutation creates new mutation for the Device entity.
 func newDeviceMutation(c config, op Op, opts ...deviceOption) *DeviceMutation {
 	m := &DeviceMutation{
-		Mutation: *device.NewMutation(op),
+		Mutation: *entdevice.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -7786,43 +7805,43 @@ func (m *DeviceMutation) OldNodeId(ctx context.Context) (v uuid.UUID, err error)
 // database failed.
 func (m *DeviceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case device.FieldAlias:
+	case entdevice.FieldAlias:
 		return m.OldAlias(ctx)
-	case device.FieldName:
+	case entdevice.FieldName:
 		return m.OldName(ctx)
-	case device.FieldDesc:
+	case entdevice.FieldDesc:
 		return m.OldDesc(ctx)
-	case device.FieldLabels:
+	case entdevice.FieldLabels:
 		return m.OldLabels(ctx)
-	case device.FieldHardwareId:
+	case entdevice.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case device.FieldSlot:
+	case entdevice.FieldSlot:
 		return m.OldSlot(ctx)
-	case device.FieldHealth:
+	case entdevice.FieldHealth:
 		return m.OldHealth(ctx)
-	case device.FieldFailureScore:
+	case entdevice.FieldFailureScore:
 		return m.OldFailureScore(ctx)
-	case device.FieldDateUpdated:
+	case entdevice.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case device.FieldDateErased:
+	case entdevice.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case device.FieldDateCreated:
+	case entdevice.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case device.FieldDateScored:
+	case entdevice.FieldDateScored:
 		return m.OldDateScored(ctx)
-	case device.FieldQuarantine:
+	case entdevice.FieldQuarantine:
 		return m.OldQuarantine(ctx)
-	case device.FieldSmart:
+	case entdevice.FieldSmart:
 		return m.OldSmart(ctx)
-	case device.FieldCapacity:
+	case entdevice.FieldCapacity:
 		return m.OldCapacity(ctx)
-	case device.FieldModel:
+	case entdevice.FieldModel:
 		return m.OldModel(ctx)
-	case device.FieldReport:
+	case entdevice.FieldReport:
 		return m.OldReport(ctx)
-	case device.FieldDateSeen:
+	case entdevice.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case device.FieldNodeId:
+	case entdevice.FieldNodeId:
 		return m.OldNodeId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Device field %s", name)
@@ -7830,7 +7849,7 @@ func (m *DeviceMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // HolderMutation represents an operation that mutates the Holder nodes in the graph.
 type HolderMutation struct {
-	holder.Mutation
+	entholder.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -7845,7 +7864,7 @@ type holderOption func(*HolderMutation)
 // newHolderMutation creates new mutation for the Holder entity.
 func newHolderMutation(c config, op Op, opts ...holderOption) *HolderMutation {
 	m := &HolderMutation{
-		Mutation: *holder.NewMutation(op),
+		Mutation: *entholder.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -8097,23 +8116,23 @@ func (m *HolderMutation) OldTenantId(ctx context.Context) (v uuid.UUID, err erro
 // database failed.
 func (m *HolderMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case holder.FieldAlias:
+	case entholder.FieldAlias:
 		return m.OldAlias(ctx)
-	case holder.FieldName:
+	case entholder.FieldName:
 		return m.OldName(ctx)
-	case holder.FieldDesc:
+	case entholder.FieldDesc:
 		return m.OldDesc(ctx)
-	case holder.FieldLabels:
+	case entholder.FieldLabels:
 		return m.OldLabels(ctx)
-	case holder.FieldDateUpdated:
+	case entholder.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case holder.FieldDateErased:
+	case entholder.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case holder.FieldDateCreated:
+	case entholder.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case holder.FieldAllSites:
+	case entholder.FieldAllSites:
 		return m.OldAllSites(ctx)
-	case holder.FieldTenantId:
+	case entholder.FieldTenantId:
 		return m.OldTenantId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Holder field %s", name)
@@ -8121,7 +8140,7 @@ func (m *HolderMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // LaminaMutation represents an operation that mutates the Lamina nodes in the graph.
 type LaminaMutation struct {
-	lamina.Mutation
+	entlamina.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -8136,7 +8155,7 @@ type laminaOption func(*LaminaMutation)
 // newLaminaMutation creates new mutation for the Lamina entity.
 func newLaminaMutation(c config, op Op, opts ...laminaOption) *LaminaMutation {
 	m := &LaminaMutation{
-		Mutation: *lamina.NewMutation(op),
+		Mutation: *entlamina.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -8660,55 +8679,55 @@ func (m *LaminaMutation) OldSatelliteId(ctx context.Context) (v uuid.UUID, err e
 // database failed.
 func (m *LaminaMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case lamina.FieldLaminaKey:
+	case entlamina.FieldLaminaKey:
 		return m.OldLaminaKey(ctx)
-	case lamina.FieldState:
+	case entlamina.FieldState:
 		return m.OldState(ctx)
-	case lamina.FieldDateUpdated:
+	case entlamina.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case lamina.FieldDateCreated:
+	case entlamina.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case lamina.FieldDateStarted:
+	case entlamina.FieldDateStarted:
 		return m.OldDateStarted(ctx)
-	case lamina.FieldDateEnded:
+	case entlamina.FieldDateEnded:
 		return m.OldDateEnded(ctx)
-	case lamina.FieldEndedEstimated:
+	case entlamina.FieldEndedEstimated:
 		return m.OldEndedEstimated(ctx)
-	case lamina.FieldSize:
+	case entlamina.FieldSize:
 		return m.OldSize(ctx)
-	case lamina.FieldIncomplete:
+	case entlamina.FieldIncomplete:
 		return m.OldIncomplete(ctx)
-	case lamina.FieldDateExpired:
+	case entlamina.FieldDateExpired:
 		return m.OldDateExpired(ctx)
-	case lamina.FieldDateDeleted:
+	case entlamina.FieldDateDeleted:
 		return m.OldDateDeleted(ctx)
-	case lamina.FieldDatesSynced:
+	case entlamina.FieldDatesSynced:
 		return m.OldDatesSynced(ctx)
-	case lamina.FieldPlacementVersion:
+	case entlamina.FieldPlacementVersion:
 		return m.OldPlacementVersion(ctx)
-	case lamina.FieldDateCommitted:
+	case entlamina.FieldDateCommitted:
 		return m.OldDateCommitted(ctx)
-	case lamina.FieldDateFinished:
+	case entlamina.FieldDateFinished:
 		return m.OldDateFinished(ctx)
-	case lamina.FieldChecksum:
+	case entlamina.FieldChecksum:
 		return m.OldChecksum(ctx)
-	case lamina.FieldEpoch:
+	case entlamina.FieldEpoch:
 		return m.OldEpoch(ctx)
-	case lamina.FieldSkipReason:
+	case entlamina.FieldSkipReason:
 		return m.OldSkipReason(ctx)
-	case lamina.FieldCaptureEpoch:
+	case entlamina.FieldCaptureEpoch:
 		return m.OldCaptureEpoch(ctx)
-	case lamina.FieldTenantId:
+	case entlamina.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case lamina.FieldSiteId:
+	case entlamina.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case lamina.FieldSetId:
+	case entlamina.FieldSetId:
 		return m.OldSetId(ctx)
-	case lamina.FieldSourceId:
+	case entlamina.FieldSourceId:
 		return m.OldSourceId(ctx)
-	case lamina.FieldSinkId:
+	case entlamina.FieldSinkId:
 		return m.OldSinkId(ctx)
-	case lamina.FieldSatelliteId:
+	case entlamina.FieldSatelliteId:
 		return m.OldSatelliteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Lamina field %s", name)
@@ -8716,7 +8735,7 @@ func (m *LaminaMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // NodeMutation represents an operation that mutates the Node nodes in the graph.
 type NodeMutation struct {
-	node.Mutation
+	entnode.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -8731,7 +8750,7 @@ type nodeOption func(*NodeMutation)
 // newNodeMutation creates new mutation for the Node entity.
 func newNodeMutation(c config, op Op, opts ...nodeOption) *NodeMutation {
 	m := &NodeMutation{
-		Mutation: *node.NewMutation(op),
+		Mutation: *entnode.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -9238,53 +9257,53 @@ func (m *NodeMutation) OldDateScored(ctx context.Context) (v *time.Time, err err
 // database failed.
 func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case node.FieldAlias:
+	case entnode.FieldAlias:
 		return m.OldAlias(ctx)
-	case node.FieldName:
+	case entnode.FieldName:
 		return m.OldName(ctx)
-	case node.FieldDesc:
+	case entnode.FieldDesc:
 		return m.OldDesc(ctx)
-	case node.FieldLabels:
+	case entnode.FieldLabels:
 		return m.OldLabels(ctx)
-	case node.FieldHardwareId:
+	case entnode.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case node.FieldHostname:
+	case entnode.FieldHostname:
 		return m.OldHostname(ctx)
-	case node.FieldState:
+	case entnode.FieldState:
 		return m.OldState(ctx)
-	case node.FieldCertSerial:
+	case entnode.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case node.FieldJoin:
+	case entnode.FieldJoin:
 		return m.OldJoin(ctx)
-	case node.FieldDateUpdated:
+	case entnode.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case node.FieldDateErased:
+	case entnode.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case node.FieldDateCreated:
+	case entnode.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case node.FieldDateAdopted:
+	case entnode.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case node.FieldDateSeen:
+	case entnode.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case node.FieldDateCertExpired:
+	case entnode.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case node.FieldInterfaces:
+	case entnode.FieldInterfaces:
 		return m.OldInterfaces(ctx)
-	case node.FieldKeyIds:
+	case entnode.FieldKeyIds:
 		return m.OldKeyIds(ctx)
-	case node.FieldCaHash:
+	case entnode.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case node.FieldVersion:
+	case entnode.FieldVersion:
 		return m.OldVersion(ctx)
-	case node.FieldControlAddress:
+	case entnode.FieldControlAddress:
 		return m.OldControlAddress(ctx)
-	case node.FieldDataAddress:
+	case entnode.FieldDataAddress:
 		return m.OldDataAddress(ctx)
-	case node.FieldStatus:
+	case entnode.FieldStatus:
 		return m.OldStatus(ctx)
-	case node.FieldFailureScore:
+	case entnode.FieldFailureScore:
 		return m.OldFailureScore(ctx)
-	case node.FieldDateScored:
+	case entnode.FieldDateScored:
 		return m.OldDateScored(ctx)
 	}
 	return nil, fmt.Errorf("unknown Node field %s", name)
@@ -9292,7 +9311,7 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 
 // OutboxMutation represents an operation that mutates the Outbox nodes in the graph.
 type OutboxMutation struct {
-	outbox.Mutation
+	entoutbox.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -9307,7 +9326,7 @@ type outboxOption func(*OutboxMutation)
 // newOutboxMutation creates new mutation for the Outbox entity.
 func newOutboxMutation(c config, op Op, opts ...outboxOption) *OutboxMutation {
 	m := &OutboxMutation{
-		Mutation: *outbox.NewMutation(op),
+		Mutation: *entoutbox.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -9576,25 +9595,25 @@ func (m *OutboxMutation) OldSignal(ctx context.Context) (v *[]byte, err error) {
 // database failed.
 func (m *OutboxMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case outbox.FieldTenantId:
+	case entoutbox.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case outbox.FieldActorId:
+	case entoutbox.FieldActorId:
 		return m.OldActorId(ctx)
-	case outbox.FieldMethod:
+	case entoutbox.FieldMethod:
 		return m.OldMethod(ctx)
-	case outbox.FieldBy:
+	case entoutbox.FieldBy:
 		return m.OldBy(ctx)
-	case outbox.FieldObjectId:
+	case entoutbox.FieldObjectId:
 		return m.OldObjectId(ctx)
-	case outbox.FieldPatch:
+	case entoutbox.FieldPatch:
 		return m.OldPatch(ctx)
-	case outbox.FieldDateCreated:
+	case entoutbox.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case outbox.FieldEvent:
+	case entoutbox.FieldEvent:
 		return m.OldEvent(ctx)
-	case outbox.FieldRoutes:
+	case entoutbox.FieldRoutes:
 		return m.OldRoutes(ctx)
-	case outbox.FieldSignal:
+	case entoutbox.FieldSignal:
 		return m.OldSignal(ctx)
 	}
 	return nil, fmt.Errorf("unknown Outbox field %s", name)
@@ -9602,7 +9621,7 @@ func (m *OutboxMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // OwedMutation represents an operation that mutates the Owed nodes in the graph.
 type OwedMutation struct {
-	owed.Mutation
+	entowed.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -9617,7 +9636,7 @@ type owedOption func(*OwedMutation)
 // newOwedMutation creates new mutation for the Owed entity.
 func newOwedMutation(c config, op Op, opts ...owedOption) *OwedMutation {
 	m := &OwedMutation{
-		Mutation: *owed.NewMutation(op),
+		Mutation: *entowed.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -9767,11 +9786,11 @@ func (m *OwedMutation) OldDateCreated(ctx context.Context) (v time.Time, err err
 // database failed.
 func (m *OwedMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case owed.FieldObject:
+	case entowed.FieldObject:
 		return m.OldObject(ctx)
-	case owed.FieldHeldBy:
+	case entowed.FieldHeldBy:
 		return m.OldHeldBy(ctx)
-	case owed.FieldDateCreated:
+	case entowed.FieldDateCreated:
 		return m.OldDateCreated(ctx)
 	}
 	return nil, fmt.Errorf("unknown Owed field %s", name)
@@ -9779,7 +9798,7 @@ func (m *OwedMutation) OldField(ctx context.Context, name string) (ent.Value, er
 
 // PlacementPolicyMutation represents an operation that mutates the PlacementPolicy nodes in the graph.
 type PlacementPolicyMutation struct {
-	placementpolicy.Mutation
+	entplacementpolicy.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -9794,7 +9813,7 @@ type placementpolicyOption func(*PlacementPolicyMutation)
 // newPlacementPolicyMutation creates new mutation for the PlacementPolicy entity.
 func newPlacementPolicyMutation(c config, op Op, opts ...placementpolicyOption) *PlacementPolicyMutation {
 	m := &PlacementPolicyMutation{
-		Mutation: *placementpolicy.NewMutation(op),
+		Mutation: *entplacementpolicy.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -10080,27 +10099,27 @@ func (m *PlacementPolicyMutation) OldDateActivated(ctx context.Context) (v *time
 // database failed.
 func (m *PlacementPolicyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case placementpolicy.FieldAlias:
+	case entplacementpolicy.FieldAlias:
 		return m.OldAlias(ctx)
-	case placementpolicy.FieldName:
+	case entplacementpolicy.FieldName:
 		return m.OldName(ctx)
-	case placementpolicy.FieldDesc:
+	case entplacementpolicy.FieldDesc:
 		return m.OldDesc(ctx)
-	case placementpolicy.FieldLabels:
+	case entplacementpolicy.FieldLabels:
 		return m.OldLabels(ctx)
-	case placementpolicy.FieldVersion:
+	case entplacementpolicy.FieldVersion:
 		return m.OldVersion(ctx)
-	case placementpolicy.FieldParams:
+	case entplacementpolicy.FieldParams:
 		return m.OldParams(ctx)
-	case placementpolicy.FieldActive:
+	case entplacementpolicy.FieldActive:
 		return m.OldActive(ctx)
-	case placementpolicy.FieldDateUpdated:
+	case entplacementpolicy.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case placementpolicy.FieldDateErased:
+	case entplacementpolicy.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case placementpolicy.FieldDateCreated:
+	case entplacementpolicy.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case placementpolicy.FieldDateActivated:
+	case entplacementpolicy.FieldDateActivated:
 		return m.OldDateActivated(ctx)
 	}
 	return nil, fmt.Errorf("unknown PlacementPolicy field %s", name)
@@ -10108,7 +10127,7 @@ func (m *PlacementPolicyMutation) OldField(ctx context.Context, name string) (en
 
 // ProducerMutation represents an operation that mutates the Producer nodes in the graph.
 type ProducerMutation struct {
-	producer.Mutation
+	entproducer.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -10123,7 +10142,7 @@ type producerOption func(*ProducerMutation)
 // newProducerMutation creates new mutation for the Producer entity.
 func newProducerMutation(c config, op Op, opts ...producerOption) *ProducerMutation {
 	m := &ProducerMutation{
-		Mutation: *producer.NewMutation(op),
+		Mutation: *entproducer.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -10630,53 +10649,53 @@ func (m *ProducerMutation) OldSatelliteId(ctx context.Context) (v uuid.UUID, err
 // database failed.
 func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case producer.FieldAlias:
+	case entproducer.FieldAlias:
 		return m.OldAlias(ctx)
-	case producer.FieldName:
+	case entproducer.FieldName:
 		return m.OldName(ctx)
-	case producer.FieldDesc:
+	case entproducer.FieldDesc:
 		return m.OldDesc(ctx)
-	case producer.FieldLabels:
+	case entproducer.FieldLabels:
 		return m.OldLabels(ctx)
-	case producer.FieldHardwareId:
+	case entproducer.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case producer.FieldHostname:
+	case entproducer.FieldHostname:
 		return m.OldHostname(ctx)
-	case producer.FieldState:
+	case entproducer.FieldState:
 		return m.OldState(ctx)
-	case producer.FieldCertSerial:
+	case entproducer.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case producer.FieldDateUpdated:
+	case entproducer.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case producer.FieldDateErased:
+	case entproducer.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case producer.FieldDateCreated:
+	case entproducer.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case producer.FieldJoin:
+	case entproducer.FieldJoin:
 		return m.OldJoin(ctx)
-	case producer.FieldDateAdopted:
+	case entproducer.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case producer.FieldDateSeen:
+	case entproducer.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case producer.FieldDateCertExpired:
+	case entproducer.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case producer.FieldStatus:
+	case entproducer.FieldStatus:
 		return m.OldStatus(ctx)
-	case producer.FieldVersion:
+	case entproducer.FieldVersion:
 		return m.OldVersion(ctx)
-	case producer.FieldLive:
+	case entproducer.FieldLive:
 		return m.OldLive(ctx)
-	case producer.FieldCaHash:
+	case entproducer.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case producer.FieldTenantId:
+	case entproducer.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case producer.FieldSiteId:
+	case entproducer.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case producer.FieldSetId:
+	case entproducer.FieldSetId:
 		return m.OldSetId(ctx)
-	case producer.FieldRelayId:
+	case entproducer.FieldRelayId:
 		return m.OldRelayId(ctx)
-	case producer.FieldSatelliteId:
+	case entproducer.FieldSatelliteId:
 		return m.OldSatelliteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Producer field %s", name)
@@ -10684,7 +10703,7 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 
 // ReachMutation represents an operation that mutates the Reach nodes in the graph.
 type ReachMutation struct {
-	reach.Mutation
+	entreach.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -10699,7 +10718,7 @@ type reachOption func(*ReachMutation)
 // newReachMutation creates new mutation for the Reach entity.
 func newReachMutation(c config, op Op, opts ...reachOption) *ReachMutation {
 	m := &ReachMutation{
-		Mutation: *reach.NewMutation(op),
+		Mutation: *entreach.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -10900,17 +10919,17 @@ func (m *ReachMutation) OldHolderId(ctx context.Context) (v uuid.UUID, err error
 // database failed.
 func (m *ReachMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case reach.FieldName:
+	case entreach.FieldName:
 		return m.OldName(ctx)
-	case reach.FieldCameras:
+	case entreach.FieldCameras:
 		return m.OldCameras(ctx)
-	case reach.FieldDateUpdated:
+	case entreach.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case reach.FieldDateCreated:
+	case entreach.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case reach.FieldTenantId:
+	case entreach.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case reach.FieldHolderId:
+	case entreach.FieldHolderId:
 		return m.OldHolderId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Reach field %s", name)
@@ -10918,7 +10937,7 @@ func (m *ReachMutation) OldField(ctx context.Context, name string) (ent.Value, e
 
 // ReaderMutation represents an operation that mutates the Reader nodes in the graph.
 type ReaderMutation struct {
-	reader.Mutation
+	entreader.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -10933,7 +10952,7 @@ type readerOption func(*ReaderMutation)
 // newReaderMutation creates new mutation for the Reader entity.
 func newReaderMutation(c config, op Op, opts ...readerOption) *ReaderMutation {
 	m := &ReaderMutation{
-		Mutation: *reader.NewMutation(op),
+		Mutation: *entreader.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -11355,43 +11374,43 @@ func (m *ReaderMutation) OldTenantId(ctx context.Context) (v uuid.UUID, err erro
 // database failed.
 func (m *ReaderMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case reader.FieldAlias:
+	case entreader.FieldAlias:
 		return m.OldAlias(ctx)
-	case reader.FieldName:
+	case entreader.FieldName:
 		return m.OldName(ctx)
-	case reader.FieldDesc:
+	case entreader.FieldDesc:
 		return m.OldDesc(ctx)
-	case reader.FieldLabels:
+	case entreader.FieldLabels:
 		return m.OldLabels(ctx)
-	case reader.FieldHardwareId:
+	case entreader.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case reader.FieldHostname:
+	case entreader.FieldHostname:
 		return m.OldHostname(ctx)
-	case reader.FieldState:
+	case entreader.FieldState:
 		return m.OldState(ctx)
-	case reader.FieldCertSerial:
+	case entreader.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case reader.FieldJoin:
+	case entreader.FieldJoin:
 		return m.OldJoin(ctx)
-	case reader.FieldDateUpdated:
+	case entreader.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case reader.FieldDateErased:
+	case entreader.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case reader.FieldDateCreated:
+	case entreader.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case reader.FieldDateAdopted:
+	case entreader.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case reader.FieldDateSeen:
+	case entreader.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case reader.FieldDateCertExpired:
+	case entreader.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case reader.FieldVersion:
+	case entreader.FieldVersion:
 		return m.OldVersion(ctx)
-	case reader.FieldAllSites:
+	case entreader.FieldAllSites:
 		return m.OldAllSites(ctx)
-	case reader.FieldCaHash:
+	case entreader.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case reader.FieldTenantId:
+	case entreader.FieldTenantId:
 		return m.OldTenantId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Reader field %s", name)
@@ -11399,7 +11418,7 @@ func (m *ReaderMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // RelayMutation represents an operation that mutates the Relay nodes in the graph.
 type RelayMutation struct {
-	relay.Mutation
+	entrelay.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -11414,7 +11433,7 @@ type relayOption func(*RelayMutation)
 // newRelayMutation creates new mutation for the Relay entity.
 func newRelayMutation(c config, op Op, opts ...relayOption) *RelayMutation {
 	m := &RelayMutation{
-		Mutation: *relay.NewMutation(op),
+		Mutation: *entrelay.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -11887,49 +11906,49 @@ func (m *RelayMutation) OldStatus(ctx context.Context) (v *api.RelayStatus, err 
 // database failed.
 func (m *RelayMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case relay.FieldAlias:
+	case entrelay.FieldAlias:
 		return m.OldAlias(ctx)
-	case relay.FieldName:
+	case entrelay.FieldName:
 		return m.OldName(ctx)
-	case relay.FieldDesc:
+	case entrelay.FieldDesc:
 		return m.OldDesc(ctx)
-	case relay.FieldLabels:
+	case entrelay.FieldLabels:
 		return m.OldLabels(ctx)
-	case relay.FieldHardwareId:
+	case entrelay.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case relay.FieldHostname:
+	case entrelay.FieldHostname:
 		return m.OldHostname(ctx)
-	case relay.FieldState:
+	case entrelay.FieldState:
 		return m.OldState(ctx)
-	case relay.FieldCertSerial:
+	case entrelay.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case relay.FieldJoin:
+	case entrelay.FieldJoin:
 		return m.OldJoin(ctx)
-	case relay.FieldDateUpdated:
+	case entrelay.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case relay.FieldDateErased:
+	case entrelay.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case relay.FieldDateCreated:
+	case entrelay.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case relay.FieldDateAdopted:
+	case entrelay.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case relay.FieldDateSeen:
+	case entrelay.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case relay.FieldDateCertExpired:
+	case entrelay.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case relay.FieldInterfaces:
+	case entrelay.FieldInterfaces:
 		return m.OldInterfaces(ctx)
-	case relay.FieldKeyIds:
+	case entrelay.FieldKeyIds:
 		return m.OldKeyIds(ctx)
-	case relay.FieldCaHash:
+	case entrelay.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case relay.FieldVersion:
+	case entrelay.FieldVersion:
 		return m.OldVersion(ctx)
-	case relay.FieldIngestAddress:
+	case entrelay.FieldIngestAddress:
 		return m.OldIngestAddress(ctx)
-	case relay.FieldWhepAddress:
+	case entrelay.FieldWhepAddress:
 		return m.OldWhepAddress(ctx)
-	case relay.FieldStatus:
+	case entrelay.FieldStatus:
 		return m.OldStatus(ctx)
 	}
 	return nil, fmt.Errorf("unknown Relay field %s", name)
@@ -11937,7 +11956,7 @@ func (m *RelayMutation) OldField(ctx context.Context, name string) (ent.Value, e
 
 // RowSealMutation represents an operation that mutates the RowSeal nodes in the graph.
 type RowSealMutation struct {
-	rowseal.Mutation
+	entrowseal.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -11952,7 +11971,7 @@ type rowsealOption func(*RowSealMutation)
 // newRowSealMutation creates new mutation for the RowSeal entity.
 func newRowSealMutation(c config, op Op, opts ...rowsealOption) *RowSealMutation {
 	m := &RowSealMutation{
-		Mutation: *rowseal.NewMutation(op),
+		Mutation: *entrowseal.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -12102,11 +12121,11 @@ func (m *RowSealMutation) OldFields(ctx context.Context) (v []uint32, err error)
 // database failed.
 func (m *RowSealMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case rowseal.FieldTenantId:
+	case entrowseal.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case rowseal.FieldSum:
+	case entrowseal.FieldSum:
 		return m.OldSum(ctx)
-	case rowseal.FieldFields:
+	case entrowseal.FieldFields:
 		return m.OldFields(ctx)
 	}
 	return nil, fmt.Errorf("unknown RowSeal field %s", name)
@@ -12114,7 +12133,7 @@ func (m *RowSealMutation) OldField(ctx context.Context, name string) (ent.Value,
 
 // SatelliteMutation represents an operation that mutates the Satellite nodes in the graph.
 type SatelliteMutation struct {
-	satellite.Mutation
+	entsatellite.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -12129,7 +12148,7 @@ type satelliteOption func(*SatelliteMutation)
 // newSatelliteMutation creates new mutation for the Satellite entity.
 func newSatelliteMutation(c config, op Op, opts ...satelliteOption) *SatelliteMutation {
 	m := &SatelliteMutation{
-		Mutation: *satellite.NewMutation(op),
+		Mutation: *entsatellite.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -12585,47 +12604,47 @@ func (m *SatelliteMutation) OldStatus(ctx context.Context) (v *api.SatelliteStat
 // database failed.
 func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case satellite.FieldAlias:
+	case entsatellite.FieldAlias:
 		return m.OldAlias(ctx)
-	case satellite.FieldName:
+	case entsatellite.FieldName:
 		return m.OldName(ctx)
-	case satellite.FieldDesc:
+	case entsatellite.FieldDesc:
 		return m.OldDesc(ctx)
-	case satellite.FieldLabels:
+	case entsatellite.FieldLabels:
 		return m.OldLabels(ctx)
-	case satellite.FieldHardwareId:
+	case entsatellite.FieldHardwareId:
 		return m.OldHardwareId(ctx)
-	case satellite.FieldHostname:
+	case entsatellite.FieldHostname:
 		return m.OldHostname(ctx)
-	case satellite.FieldState:
+	case entsatellite.FieldState:
 		return m.OldState(ctx)
-	case satellite.FieldCertSerial:
+	case entsatellite.FieldCertSerial:
 		return m.OldCertSerial(ctx)
-	case satellite.FieldJoin:
+	case entsatellite.FieldJoin:
 		return m.OldJoin(ctx)
-	case satellite.FieldDateUpdated:
+	case entsatellite.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case satellite.FieldDateErased:
+	case entsatellite.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case satellite.FieldDateCreated:
+	case entsatellite.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case satellite.FieldDateAdopted:
+	case entsatellite.FieldDateAdopted:
 		return m.OldDateAdopted(ctx)
-	case satellite.FieldDateSeen:
+	case entsatellite.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case satellite.FieldDateCertExpired:
+	case entsatellite.FieldDateCertExpired:
 		return m.OldDateCertExpired(ctx)
-	case satellite.FieldInterfaces:
+	case entsatellite.FieldInterfaces:
 		return m.OldInterfaces(ctx)
-	case satellite.FieldKeyIds:
+	case entsatellite.FieldKeyIds:
 		return m.OldKeyIds(ctx)
-	case satellite.FieldCaHash:
+	case entsatellite.FieldCaHash:
 		return m.OldCaHash(ctx)
-	case satellite.FieldVersion:
+	case entsatellite.FieldVersion:
 		return m.OldVersion(ctx)
-	case satellite.FieldUploadAddress:
+	case entsatellite.FieldUploadAddress:
 		return m.OldUploadAddress(ctx)
-	case satellite.FieldStatus:
+	case entsatellite.FieldStatus:
 		return m.OldStatus(ctx)
 	}
 	return nil, fmt.Errorf("unknown Satellite field %s", name)
@@ -12633,7 +12652,7 @@ func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Valu
 
 // SetMutation represents an operation that mutates the Set nodes in the graph.
 type SetMutation struct {
-	set.Mutation
+	entset.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -12648,7 +12667,7 @@ type setOption func(*SetMutation)
 // newSetMutation creates new mutation for the Set entity.
 func newSetMutation(c config, op Op, opts ...setOption) *SetMutation {
 	m := &SetMutation{
-		Mutation: *set.NewMutation(op),
+		Mutation: *entset.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -13019,37 +13038,37 @@ func (m *SetMutation) OldSiteId(ctx context.Context) (v uuid.UUID, err error) {
 // database failed.
 func (m *SetMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case set.FieldAlias:
+	case entset.FieldAlias:
 		return m.OldAlias(ctx)
-	case set.FieldName:
+	case entset.FieldName:
 		return m.OldName(ctx)
-	case set.FieldDesc:
+	case entset.FieldDesc:
 		return m.OldDesc(ctx)
-	case set.FieldLabels:
+	case entset.FieldLabels:
 		return m.OldLabels(ctx)
-	case set.FieldPlacement:
+	case entset.FieldPlacement:
 		return m.OldPlacement(ctx)
-	case set.FieldRetention:
+	case entset.FieldRetention:
 		return m.OldRetention(ctx)
-	case set.FieldLink:
+	case entset.FieldLink:
 		return m.OldLink(ctx)
-	case set.FieldMaxBitrateTotal:
+	case entset.FieldMaxBitrateTotal:
 		return m.OldMaxBitrateTotal(ctx)
-	case set.FieldAutoRaise:
+	case entset.FieldAutoRaise:
 		return m.OldAutoRaise(ctx)
-	case set.FieldDateUpdated:
+	case entset.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case set.FieldDateErased:
+	case entset.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case set.FieldDateCreated:
+	case entset.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case set.FieldChecksum:
+	case entset.FieldChecksum:
 		return m.OldChecksum(ctx)
-	case set.FieldProfileVersion:
+	case entset.FieldProfileVersion:
 		return m.OldProfileVersion(ctx)
-	case set.FieldTenantId:
+	case entset.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case set.FieldSiteId:
+	case entset.FieldSiteId:
 		return m.OldSiteId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Set field %s", name)
@@ -13057,7 +13076,7 @@ func (m *SetMutation) OldField(ctx context.Context, name string) (ent.Value, err
 
 // SigningKeyMutation represents an operation that mutates the SigningKey nodes in the graph.
 type SigningKeyMutation struct {
-	signingkey.Mutation
+	entsigningkey.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -13072,7 +13091,7 @@ type signingkeyOption func(*SigningKeyMutation)
 // newSigningKeyMutation creates new mutation for the SigningKey entity.
 func newSigningKeyMutation(c config, op Op, opts ...signingkeyOption) *SigningKeyMutation {
 	m := &SigningKeyMutation{
-		Mutation: *signingkey.NewMutation(op),
+		Mutation: *entsigningkey.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -13375,29 +13394,29 @@ func (m *SigningKeyMutation) OldDateRetired(ctx context.Context) (v *time.Time, 
 // database failed.
 func (m *SigningKeyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case signingkey.FieldAlias:
+	case entsigningkey.FieldAlias:
 		return m.OldAlias(ctx)
-	case signingkey.FieldName:
+	case entsigningkey.FieldName:
 		return m.OldName(ctx)
-	case signingkey.FieldDesc:
+	case entsigningkey.FieldDesc:
 		return m.OldDesc(ctx)
-	case signingkey.FieldLabels:
+	case entsigningkey.FieldLabels:
 		return m.OldLabels(ctx)
-	case signingkey.FieldPublicKey:
+	case entsigningkey.FieldPublicKey:
 		return m.OldPublicKey(ctx)
-	case signingkey.FieldPrivateKey:
+	case entsigningkey.FieldPrivateKey:
 		return m.OldPrivateKey(ctx)
-	case signingkey.FieldState:
+	case entsigningkey.FieldState:
 		return m.OldState(ctx)
-	case signingkey.FieldDateUpdated:
+	case entsigningkey.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case signingkey.FieldDateErased:
+	case entsigningkey.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case signingkey.FieldDateCreated:
+	case entsigningkey.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case signingkey.FieldDateSigning:
+	case entsigningkey.FieldDateSigning:
 		return m.OldDateSigning(ctx)
-	case signingkey.FieldDateRetired:
+	case entsigningkey.FieldDateRetired:
 		return m.OldDateRetired(ctx)
 	}
 	return nil, fmt.Errorf("unknown SigningKey field %s", name)
@@ -13405,7 +13424,7 @@ func (m *SigningKeyMutation) OldField(ctx context.Context, name string) (ent.Val
 
 // SinkMutation represents an operation that mutates the Sink nodes in the graph.
 type SinkMutation struct {
-	sink.Mutation
+	entsink.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -13420,7 +13439,7 @@ type sinkOption func(*SinkMutation)
 // newSinkMutation creates new mutation for the Sink entity.
 func newSinkMutation(c config, op Op, opts ...sinkOption) *SinkMutation {
 	m := &SinkMutation{
-		Mutation: *sink.NewMutation(op),
+		Mutation: *entsink.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -13910,51 +13929,51 @@ func (m *SinkMutation) OldDeviceId(ctx context.Context) (v uuid.UUID, err error)
 // database failed.
 func (m *SinkMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case sink.FieldAlias:
+	case entsink.FieldAlias:
 		return m.OldAlias(ctx)
-	case sink.FieldName:
+	case entsink.FieldName:
 		return m.OldName(ctx)
-	case sink.FieldDesc:
+	case entsink.FieldDesc:
 		return m.OldDesc(ctx)
-	case sink.FieldLabels:
+	case entsink.FieldLabels:
 		return m.OldLabels(ctx)
-	case sink.FieldPath:
+	case entsink.FieldPath:
 		return m.OldPath(ctx)
-	case sink.FieldCapacity:
+	case entsink.FieldCapacity:
 		return m.OldCapacity(ctx)
-	case sink.FieldFree:
+	case entsink.FieldFree:
 		return m.OldFree(ctx)
-	case sink.FieldDateUpdated:
+	case entsink.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case sink.FieldDateErased:
+	case entsink.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case sink.FieldDateCreated:
+	case entsink.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case sink.FieldPressure:
+	case entsink.FieldPressure:
 		return m.OldPressure(ctx)
-	case sink.FieldCapabilities:
+	case entsink.FieldCapabilities:
 		return m.OldCapabilities(ctx)
-	case sink.FieldAttachment:
+	case entsink.FieldAttachment:
 		return m.OldAttachment(ctx)
-	case sink.FieldAcceptWrites:
+	case entsink.FieldAcceptWrites:
 		return m.OldAcceptWrites(ctx)
-	case sink.FieldDateSeen:
+	case entsink.FieldDateSeen:
 		return m.OldDateSeen(ctx)
-	case sink.FieldUploadsInFlight:
+	case entsink.FieldUploadsInFlight:
 		return m.OldUploadsInFlight(ctx)
-	case sink.FieldDateReconciled:
+	case entsink.FieldDateReconciled:
 		return m.OldDateReconciled(ctx)
-	case sink.FieldReportedBy:
+	case entsink.FieldReportedBy:
 		return m.OldReportedBy(ctx)
-	case sink.FieldWarnings:
+	case entsink.FieldWarnings:
 		return m.OldWarnings(ctx)
-	case sink.FieldCapacityClamped:
+	case entsink.FieldCapacityClamped:
 		return m.OldCapacityClamped(ctx)
-	case sink.FieldLaminae:
+	case entsink.FieldLaminae:
 		return m.OldLaminae(ctx)
-	case sink.FieldNodeId:
+	case entsink.FieldNodeId:
 		return m.OldNodeId(ctx)
-	case sink.FieldDeviceId:
+	case entsink.FieldDeviceId:
 		return m.OldDeviceId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Sink field %s", name)
@@ -13962,7 +13981,7 @@ func (m *SinkMutation) OldField(ctx context.Context, name string) (ent.Value, er
 
 // SiteMutation represents an operation that mutates the Site nodes in the graph.
 type SiteMutation struct {
-	site.Mutation
+	entsite.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -13977,7 +13996,7 @@ type siteOption func(*SiteMutation)
 // newSiteMutation creates new mutation for the Site entity.
 func newSiteMutation(c config, op Op, opts ...siteOption) *SiteMutation {
 	m := &SiteMutation{
-		Mutation: *site.NewMutation(op),
+		Mutation: *entsite.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -14263,27 +14282,27 @@ func (m *SiteMutation) OldTenantId(ctx context.Context) (v uuid.UUID, err error)
 // database failed.
 func (m *SiteMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case site.FieldAlias:
+	case entsite.FieldAlias:
 		return m.OldAlias(ctx)
-	case site.FieldName:
+	case entsite.FieldName:
 		return m.OldName(ctx)
-	case site.FieldDesc:
+	case entsite.FieldDesc:
 		return m.OldDesc(ctx)
-	case site.FieldLabels:
+	case entsite.FieldLabels:
 		return m.OldLabels(ctx)
-	case site.FieldRelaySelector:
+	case entsite.FieldRelaySelector:
 		return m.OldRelaySelector(ctx)
-	case site.FieldSatelliteSelector:
+	case entsite.FieldSatelliteSelector:
 		return m.OldSatelliteSelector(ctx)
-	case site.FieldVisibility:
+	case entsite.FieldVisibility:
 		return m.OldVisibility(ctx)
-	case site.FieldDateUpdated:
+	case entsite.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case site.FieldDateErased:
+	case entsite.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case site.FieldDateCreated:
+	case entsite.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case site.FieldTenantId:
+	case entsite.FieldTenantId:
 		return m.OldTenantId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Site field %s", name)
@@ -14291,7 +14310,7 @@ func (m *SiteMutation) OldField(ctx context.Context, name string) (ent.Value, er
 
 // SiteMemberMutation represents an operation that mutates the SiteMember nodes in the graph.
 type SiteMemberMutation struct {
-	sitemember.Mutation
+	entsitemember.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -14306,7 +14325,7 @@ type sitememberOption func(*SiteMemberMutation)
 // newSiteMemberMutation creates new mutation for the SiteMember entity.
 func newSiteMemberMutation(c config, op Op, opts ...sitememberOption) *SiteMemberMutation {
 	m := &SiteMemberMutation{
-		Mutation: *sitemember.NewMutation(op),
+		Mutation: *entsitemember.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -14507,17 +14526,17 @@ func (m *SiteMemberMutation) OldReaderId(ctx context.Context) (v uuid.UUID, err 
 // database failed.
 func (m *SiteMemberMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case sitemember.FieldDateUpdated:
+	case entsitemember.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case sitemember.FieldDateCreated:
+	case entsitemember.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case sitemember.FieldTenantId:
+	case entsitemember.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case sitemember.FieldSiteId:
+	case entsitemember.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case sitemember.FieldHolderId:
+	case entsitemember.FieldHolderId:
 		return m.OldHolderId(ctx)
-	case sitemember.FieldReaderId:
+	case entsitemember.FieldReaderId:
 		return m.OldReaderId(ctx)
 	}
 	return nil, fmt.Errorf("unknown SiteMember field %s", name)
@@ -14525,7 +14544,7 @@ func (m *SiteMemberMutation) OldField(ctx context.Context, name string) (ent.Val
 
 // SourceMutation represents an operation that mutates the Source nodes in the graph.
 type SourceMutation struct {
-	source.Mutation
+	entsource.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -14540,7 +14559,7 @@ type sourceOption func(*SourceMutation)
 // newSourceMutation creates new mutation for the Source entity.
 func newSourceMutation(c config, op Op, opts ...sourceOption) *SourceMutation {
 	m := &SourceMutation{
-		Mutation: *source.NewMutation(op),
+		Mutation: *entsource.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -14928,39 +14947,39 @@ func (m *SourceMutation) OldSetId(ctx context.Context) (v uuid.UUID, err error) 
 // database failed.
 func (m *SourceMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case source.FieldAlias:
+	case entsource.FieldAlias:
 		return m.OldAlias(ctx)
-	case source.FieldName:
+	case entsource.FieldName:
 		return m.OldName(ctx)
-	case source.FieldDesc:
+	case entsource.FieldDesc:
 		return m.OldDesc(ctx)
-	case source.FieldLabels:
+	case entsource.FieldLabels:
 		return m.OldLabels(ctx)
-	case source.FieldOrdinal:
+	case entsource.FieldOrdinal:
 		return m.OldOrdinal(ctx)
-	case source.FieldZone:
+	case entsource.FieldZone:
 		return m.OldZone(ctx)
-	case source.FieldProfile:
+	case entsource.FieldProfile:
 		return m.OldProfile(ctx)
-	case source.FieldObserved:
+	case entsource.FieldObserved:
 		return m.OldObserved(ctx)
-	case source.FieldDateUpdated:
+	case entsource.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case source.FieldDateErased:
+	case entsource.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case source.FieldDateCreated:
+	case entsource.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case source.FieldStarvation:
+	case entsource.FieldStarvation:
 		return m.OldStarvation(ctx)
-	case source.FieldContentType:
+	case entsource.FieldContentType:
 		return m.OldContentType(ctx)
-	case source.FieldLiveCapable:
+	case entsource.FieldLiveCapable:
 		return m.OldLiveCapable(ctx)
-	case source.FieldTenantId:
+	case entsource.FieldTenantId:
 		return m.OldTenantId(ctx)
-	case source.FieldSiteId:
+	case entsource.FieldSiteId:
 		return m.OldSiteId(ctx)
-	case source.FieldSetId:
+	case entsource.FieldSetId:
 		return m.OldSetId(ctx)
 	}
 	return nil, fmt.Errorf("unknown Source field %s", name)
@@ -14968,7 +14987,7 @@ func (m *SourceMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // TenantMutation represents an operation that mutates the Tenant nodes in the graph.
 type TenantMutation struct {
-	tenant.Mutation
+	enttenant.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -14983,7 +15002,7 @@ type tenantOption func(*TenantMutation)
 // newTenantMutation creates new mutation for the Tenant entity.
 func newTenantMutation(c config, op Op, opts ...tenantOption) *TenantMutation {
 	m := &TenantMutation{
-		Mutation: *tenant.NewMutation(op),
+		Mutation: *enttenant.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -15218,21 +15237,21 @@ func (m *TenantMutation) OldStoredBytes(ctx context.Context) (v int64, err error
 // database failed.
 func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case tenant.FieldAlias:
+	case enttenant.FieldAlias:
 		return m.OldAlias(ctx)
-	case tenant.FieldName:
+	case enttenant.FieldName:
 		return m.OldName(ctx)
-	case tenant.FieldDesc:
+	case enttenant.FieldDesc:
 		return m.OldDesc(ctx)
-	case tenant.FieldLabels:
+	case enttenant.FieldLabels:
 		return m.OldLabels(ctx)
-	case tenant.FieldDateUpdated:
+	case enttenant.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case tenant.FieldDateCreated:
+	case enttenant.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case tenant.FieldCapacityShare:
+	case enttenant.FieldCapacityShare:
 		return m.OldCapacityShare(ctx)
-	case tenant.FieldStoredBytes:
+	case enttenant.FieldStoredBytes:
 		return m.OldStoredBytes(ctx)
 	}
 	return nil, fmt.Errorf("unknown Tenant field %s", name)
@@ -15240,7 +15259,7 @@ func (m *TenantMutation) OldField(ctx context.Context, name string) (ent.Value, 
 
 // UploadPolicyMutation represents an operation that mutates the UploadPolicy nodes in the graph.
 type UploadPolicyMutation struct {
-	uploadpolicy.Mutation
+	entuploadpolicy.Mutation
 	config
 	id       *uuid.UUID
 	done     bool
@@ -15255,7 +15274,7 @@ type uploadpolicyOption func(*UploadPolicyMutation)
 // newUploadPolicyMutation creates new mutation for the UploadPolicy entity.
 func newUploadPolicyMutation(c config, op Op, opts ...uploadpolicyOption) *UploadPolicyMutation {
 	m := &UploadPolicyMutation{
-		Mutation: *uploadpolicy.NewMutation(op),
+		Mutation: *entuploadpolicy.NewMutation(op),
 		config:   c,
 	}
 	for _, opt := range opts {
@@ -15541,27 +15560,27 @@ func (m *UploadPolicyMutation) OldDateActivated(ctx context.Context) (v *time.Ti
 // database failed.
 func (m *UploadPolicyMutation) OldField(ctx context.Context, name string) (ent.Value, error) {
 	switch name {
-	case uploadpolicy.FieldAlias:
+	case entuploadpolicy.FieldAlias:
 		return m.OldAlias(ctx)
-	case uploadpolicy.FieldName:
+	case entuploadpolicy.FieldName:
 		return m.OldName(ctx)
-	case uploadpolicy.FieldDesc:
+	case entuploadpolicy.FieldDesc:
 		return m.OldDesc(ctx)
-	case uploadpolicy.FieldLabels:
+	case entuploadpolicy.FieldLabels:
 		return m.OldLabels(ctx)
-	case uploadpolicy.FieldVersion:
+	case entuploadpolicy.FieldVersion:
 		return m.OldVersion(ctx)
-	case uploadpolicy.FieldBounds:
+	case entuploadpolicy.FieldBounds:
 		return m.OldBounds(ctx)
-	case uploadpolicy.FieldActive:
+	case entuploadpolicy.FieldActive:
 		return m.OldActive(ctx)
-	case uploadpolicy.FieldDateUpdated:
+	case entuploadpolicy.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
-	case uploadpolicy.FieldDateErased:
+	case entuploadpolicy.FieldDateErased:
 		return m.OldDateErased(ctx)
-	case uploadpolicy.FieldDateCreated:
+	case entuploadpolicy.FieldDateCreated:
 		return m.OldDateCreated(ctx)
-	case uploadpolicy.FieldDateActivated:
+	case entuploadpolicy.FieldDateActivated:
 		return m.OldDateActivated(ctx)
 	}
 	return nil, fmt.Errorf("unknown UploadPolicy field %s", name)

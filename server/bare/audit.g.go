@@ -7,7 +7,6 @@ import (
 	context "context"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	audit "github.com/lesomnus/shale/internal/ent/audit"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -17,6 +16,10 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	uuid "uuid"
+)
+
+import (
+	entAudit "github.com/lesomnus/shale/internal/ent/audit"
 )
 
 type AuditServiceServer struct {
@@ -68,7 +71,7 @@ func AuditNarrow(ctx context.Context, scope Scope, p predicate.Audit) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return audit.And(ps...), nil
+		return entAudit.And(ps...), nil
 	}
 }
 
@@ -139,6 +142,9 @@ func (st AuditServiceServer) create(ctx context.Context, req *api.AuditAddReques
 	}
 	if req.HasPresence() {
 		q.SetPresence(req.GetPresence())
+	}
+	if req.HasReason() {
+		q.SetReason(req.GetReason())
 	}
 	q.SetTraceId(req.GetTraceId())
 	q.SetAction(req.GetAction())
@@ -278,11 +284,7 @@ func (s auditAddRuled) Add(ctx context.Context, req *api.AuditAddRequest) (*api.
 }
 
 func (s AuditServiceServer) Get(ctx context.Context, req *api.AuditGetRequest) (*api.Audit, error) {
-	p, err := AuditPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AuditPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -303,68 +305,71 @@ func (s AuditServiceServer) Get(ctx context.Context, req *api.AuditGetRequest) (
 }
 
 func selectAuditKey(q *ent.AuditQuery) {
-	q.Select(audit.FieldId)
+	q.Select(entAudit.FieldId)
 }
 
 func AuditSelectedFields(m *api.AuditSelect) []string {
 	if m.GetAll() {
-		return audit.Columns
+		return entAudit.Columns
 	}
 
-	vs := make([]string, 0, len(audit.Columns))
+	vs := make([]string, 0, len(entAudit.Columns))
 	{
-		vs = append(vs, audit.FieldId)
+		vs = append(vs, entAudit.FieldId)
 	}
 	if m.GetTenantId() {
-		vs = append(vs, audit.FieldTenantId)
+		vs = append(vs, entAudit.FieldTenantId)
 	}
 	if m.GetActorId() {
-		vs = append(vs, audit.FieldActorId)
+		vs = append(vs, entAudit.FieldActorId)
 	}
 	if m.GetCallerId() {
-		vs = append(vs, audit.FieldCallerId)
+		vs = append(vs, entAudit.FieldCallerId)
 	}
 	if m.GetCallerTenantId() {
-		vs = append(vs, audit.FieldCallerTenantId)
+		vs = append(vs, entAudit.FieldCallerTenantId)
 	}
 	if m.GetPresence() {
-		vs = append(vs, audit.FieldPresence)
+		vs = append(vs, entAudit.FieldPresence)
+	}
+	if m.GetReason() {
+		vs = append(vs, entAudit.FieldReason)
 	}
 	if m.GetTraceId() {
-		vs = append(vs, audit.FieldTraceId)
+		vs = append(vs, entAudit.FieldTraceId)
 	}
 	if m.GetAction() {
-		vs = append(vs, audit.FieldAction)
+		vs = append(vs, entAudit.FieldAction)
 	}
 	if m.GetObjectId() {
-		vs = append(vs, audit.FieldObjectId)
+		vs = append(vs, entAudit.FieldObjectId)
 	}
 	if m.GetPatch() {
-		vs = append(vs, audit.FieldPatch)
+		vs = append(vs, entAudit.FieldPatch)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, audit.FieldDateCreated)
+		vs = append(vs, entAudit.FieldDateCreated)
 	}
 	if m.GetActorTenantId() {
-		vs = append(vs, audit.FieldActorTenantId)
+		vs = append(vs, entAudit.FieldActorTenantId)
 	}
 	if m.GetValue() {
-		vs = append(vs, audit.FieldValue)
+		vs = append(vs, entAudit.FieldValue)
 	}
 	if m.GetCounterpartTenantId() {
-		vs = append(vs, audit.FieldCounterpartTenantId)
+		vs = append(vs, entAudit.FieldCounterpartTenantId)
 	}
 	if m.GetDomain() {
-		vs = append(vs, audit.FieldDomain)
+		vs = append(vs, entAudit.FieldDomain)
 	}
 	if m.GetFields() {
-		vs = append(vs, audit.FieldFields)
+		vs = append(vs, entAudit.FieldFields)
 	}
 	if m.GetDigest() {
-		vs = append(vs, audit.FieldDigest)
+		vs = append(vs, entAudit.FieldDigest)
 	}
 	if m.GetDigestFields() {
-		vs = append(vs, audit.FieldDigestFields)
+		vs = append(vs, entAudit.FieldDigestFields)
 	}
 
 	return vs
@@ -397,11 +402,23 @@ func AuditPick(req *api.AuditRef) (predicate.Audit, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return audit.IdEQ(v), nil
+			return entAudit.IdEQ(v), nil
 		}
 	case api.AuditRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Audit")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AuditPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Audit is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AuditPickWithin(ctx context.Context, scope Scope, req *api.AuditRef) (predicate.Audit, error) {
+	p, err := AuditPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AuditNarrow(ctx, scope, p)
 }

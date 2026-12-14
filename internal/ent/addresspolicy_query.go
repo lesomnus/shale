@@ -8,7 +8,7 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +20,7 @@ import (
 type AddressPolicyQuery struct {
 	config
 	ctx        *QueryContext
-	order      []addresspolicy.OrderOption
+	order      []entaddresspolicy.OrderOption
 	inters     []Interceptor
 	predicates []predicate.AddressPolicy
 	modifiers  []func(*sql.Selector)
@@ -55,7 +55,7 @@ func (_q *AddressPolicyQuery) Unique(unique bool) *AddressPolicyQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *AddressPolicyQuery) Order(o ...addresspolicy.OrderOption) *AddressPolicyQuery {
+func (_q *AddressPolicyQuery) Order(o ...entaddresspolicy.OrderOption) *AddressPolicyQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -68,7 +68,7 @@ func (_q *AddressPolicyQuery) First(ctx context.Context) (*AddressPolicy, error)
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{addresspolicy.Label}
+		return nil, &NotFoundError{entaddresspolicy.Label}
 	}
 	return nodes[0], nil
 }
@@ -90,7 +90,7 @@ func (_q *AddressPolicyQuery) FirstId(ctx context.Context) (id uuid.UUID, err er
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{addresspolicy.Label}
+		err = &NotFoundError{entaddresspolicy.Label}
 		return
 	}
 	return ids[0], nil
@@ -117,9 +117,9 @@ func (_q *AddressPolicyQuery) Only(ctx context.Context) (*AddressPolicy, error) 
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{addresspolicy.Label}
+		return nil, &NotFoundError{entaddresspolicy.Label}
 	default:
-		return nil, &NotSingularError{addresspolicy.Label}
+		return nil, &NotSingularError{entaddresspolicy.Label}
 	}
 }
 
@@ -144,9 +144,9 @@ func (_q *AddressPolicyQuery) OnlyId(ctx context.Context) (id uuid.UUID, err err
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{addresspolicy.Label}
+		err = &NotFoundError{entaddresspolicy.Label}
 	default:
-		err = &NotSingularError{addresspolicy.Label}
+		err = &NotSingularError{entaddresspolicy.Label}
 	}
 	return
 }
@@ -185,7 +185,7 @@ func (_q *AddressPolicyQuery) Ids(ctx context.Context) (ids []uuid.UUID, err err
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(addresspolicy.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entaddresspolicy.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -249,7 +249,7 @@ func (_q *AddressPolicyQuery) Clone() *AddressPolicyQuery {
 	return &AddressPolicyQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]addresspolicy.OrderOption{}, _q.order...),
+		order:      append([]entaddresspolicy.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.AddressPolicy{}, _q.predicates...),
 		// clone intermediate query.
@@ -270,14 +270,14 @@ func (_q *AddressPolicyQuery) Clone() *AddressPolicyQuery {
 //	}
 //
 //	client.AddressPolicy.Query().
-//		GroupBy(addresspolicy.FieldAlias).
+//		GroupBy(entaddresspolicy.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *AddressPolicyQuery) GroupBy(field string, fields ...string) *AddressPolicyGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &AddressPolicyGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = addresspolicy.Label
+	grbuild.label = entaddresspolicy.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -292,12 +292,12 @@ func (_q *AddressPolicyQuery) GroupBy(field string, fields ...string) *AddressPo
 //	}
 //
 //	client.AddressPolicy.Query().
-//		Select(addresspolicy.FieldAlias).
+//		Select(entaddresspolicy.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *AddressPolicyQuery) Select(fields ...string) *AddressPolicySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &AddressPolicySelect{AddressPolicyQuery: _q}
-	sbuild.label = addresspolicy.Label
+	sbuild.label = entaddresspolicy.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -319,7 +319,7 @@ func (_q *AddressPolicyQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !addresspolicy.ValidColumn(f) {
+		if !entaddresspolicy.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -374,7 +374,7 @@ func (_q *AddressPolicyQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *AddressPolicyQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(addresspolicy.Table, addresspolicy.Columns, sqlgraph.NewFieldSpec(addresspolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entaddresspolicy.Table, entaddresspolicy.Columns, sqlgraph.NewFieldSpec(entaddresspolicy.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -383,9 +383,9 @@ func (_q *AddressPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, addresspolicy.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaddresspolicy.FieldId)
 		for i := range fields {
-			if fields[i] != addresspolicy.FieldId {
+			if fields[i] != entaddresspolicy.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
@@ -415,10 +415,10 @@ func (_q *AddressPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *AddressPolicyQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(addresspolicy.Table)
+	t1 := builder.Table(entaddresspolicy.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = addresspolicy.Columns
+		columns = entaddresspolicy.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -76,24 +76,24 @@ func (*Node) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case node.FieldLabels, node.FieldKeyIds:
+		case entnode.FieldLabels, entnode.FieldKeyIds:
 			values[i] = new([]byte)
-		case node.FieldFailureScore:
+		case entnode.FieldFailureScore:
 			values[i] = new(sql.NullFloat64)
-		case node.FieldState:
+		case entnode.FieldState:
 			values[i] = new(sql.NullInt64)
-		case node.FieldAlias, node.FieldName, node.FieldDesc, node.FieldHardwareId, node.FieldHostname, node.FieldCertSerial, node.FieldCaHash, node.FieldVersion, node.FieldControlAddress, node.FieldDataAddress:
+		case entnode.FieldAlias, entnode.FieldName, entnode.FieldDesc, entnode.FieldHardwareId, entnode.FieldHostname, entnode.FieldCertSerial, entnode.FieldCaHash, entnode.FieldVersion, entnode.FieldControlAddress, entnode.FieldDataAddress:
 			values[i] = new(sql.NullString)
-		case node.FieldDateUpdated, node.FieldDateErased, node.FieldDateCreated, node.FieldDateAdopted, node.FieldDateSeen, node.FieldDateCertExpired, node.FieldDateScored:
+		case entnode.FieldDateUpdated, entnode.FieldDateErased, entnode.FieldDateCreated, entnode.FieldDateAdopted, entnode.FieldDateSeen, entnode.FieldDateCertExpired, entnode.FieldDateScored:
 			values[i] = new(sql.NullTime)
-		case node.FieldId:
+		case entnode.FieldId:
 			values[i] = new(uuid.UUID)
-		case node.FieldJoin:
-			values[i] = node.ValueScanner.Join.ScanValue()
-		case node.FieldInterfaces:
-			values[i] = node.ValueScanner.Interfaces.ScanValue()
-		case node.FieldStatus:
-			values[i] = node.ValueScanner.Status.ScanValue()
+		case entnode.FieldJoin:
+			values[i] = entnode.ValueScanner.Join.ScanValue()
+		case entnode.FieldInterfaces:
+			values[i] = entnode.ValueScanner.Interfaces.ScanValue()
+		case entnode.FieldStatus:
+			values[i] = entnode.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -109,31 +109,31 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case node.FieldId:
+		case entnode.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case node.FieldAlias:
+		case entnode.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case node.FieldName:
+		case entnode.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case node.FieldDesc:
+		case entnode.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case node.FieldLabels:
+		case entnode.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -141,83 +141,83 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case node.FieldHardwareId:
+		case entnode.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case node.FieldHostname:
+		case entnode.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case node.FieldState:
+		case entnode.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case node.FieldCertSerial:
+		case entnode.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case node.FieldJoin:
-			if value, err := node.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entnode.FieldJoin:
+			if value, err := entnode.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case node.FieldDateUpdated:
+		case entnode.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case node.FieldDateErased:
+		case entnode.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case node.FieldDateCreated:
+		case entnode.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case node.FieldDateAdopted:
+		case entnode.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case node.FieldDateSeen:
+		case entnode.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case node.FieldDateCertExpired:
+		case entnode.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case node.FieldInterfaces:
-			if value, err := node.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
+		case entnode.FieldInterfaces:
+			if value, err := entnode.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Interfaces = value
 			}
-		case node.FieldKeyIds:
+		case entnode.FieldKeyIds:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field key_ids", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -225,43 +225,43 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field key_ids: %w", err)
 				}
 			}
-		case node.FieldCaHash:
+		case entnode.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case node.FieldVersion:
+		case entnode.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case node.FieldControlAddress:
+		case entnode.FieldControlAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field control_address", values[i])
 			} else if value.Valid {
 				_m.ControlAddress = value.String
 			}
-		case node.FieldDataAddress:
+		case entnode.FieldDataAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field data_address", values[i])
 			} else if value.Valid {
 				_m.DataAddress = value.String
 			}
-		case node.FieldStatus:
-			if value, err := node.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entnode.FieldStatus:
+			if value, err := entnode.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value
 			}
-		case node.FieldFailureScore:
+		case entnode.FieldFailureScore:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
 				return fmt.Errorf("unexpected type %T for field failure_score", values[i])
 			} else if value.Valid {
 				_m.FailureScore = value.Float64
 			}
-		case node.FieldDateScored:
+		case entnode.FieldDateScored:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_scored", values[i])
 			} else if value.Valid {

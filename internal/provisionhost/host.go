@@ -418,7 +418,7 @@ func errorCode(err error) string {
 // Handler uses Payday's HTTP mux/CORS support. These deliberately explicit HTTP
 // routes authenticate independently; no CP permission is bypassed by this mux.
 func (h *Host) Handler() (http.Handler, error) {
-	mux, err := web.New(config.HttpConfig{}, grpc.NewServer())
+	mux, err := web.New(config.ServerConfig{}, grpc.NewServer())
 	if err != nil {
 		return nil, err
 	}

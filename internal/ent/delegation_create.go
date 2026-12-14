@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/delegation"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -299,11 +299,11 @@ func (_c *DelegationCreate) sqlSave(ctx context.Context) (*Delegation, error) {
 func (_c *DelegationCreate) createSpec() (*Delegation, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Delegation{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(delegation.Table, sqlgraph.NewFieldSpec(delegation.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entdelegation.Table, sqlgraph.NewFieldSpec(entdelegation.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Delegation{config: _c.config}
-		_spec.Returning = delegation.Columns
+		_spec.Returning = entdelegation.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -318,74 +318,74 @@ func (_c *DelegationCreate) createSpec() (*Delegation, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.App(); ok {
-		_spec.SetField(delegation.FieldApp, field.TypeBytes, value)
+		_spec.SetField(entdelegation.FieldApp, field.TypeBytes, value)
 		_node.App = value
 	}
 	if value, ok := _c.mutation.ClientId(); ok {
-		_spec.SetField(delegation.FieldClientId, field.TypeString, value)
+		_spec.SetField(entdelegation.FieldClientId, field.TypeString, value)
 		_node.ClientId = value
 	}
 	if value, ok := _c.mutation.SecretHash(); ok {
-		_spec.SetField(delegation.FieldSecretHash, field.TypeBytes, value)
+		_spec.SetField(entdelegation.FieldSecretHash, field.TypeBytes, value)
 		_node.SecretHash = value
 	}
 	if value, ok := _c.mutation.Live(); ok {
-		_spec.SetField(delegation.FieldLive, field.TypeBool, value)
+		_spec.SetField(entdelegation.FieldLive, field.TypeBool, value)
 		_node.Live = value
 	}
 	if value, ok := _c.mutation.Recordings(); ok {
-		_spec.SetField(delegation.FieldRecordings, field.TypeBool, value)
+		_spec.SetField(entdelegation.FieldRecordings, field.TypeBool, value)
 		_node.Recordings = value
 	}
 	if value, ok := _c.mutation.Sets(); ok {
-		_spec.SetField(delegation.FieldSets, field.TypeJson, value)
+		_spec.SetField(entdelegation.FieldSets, field.TypeJson, value)
 		_node.Sets = value
 	}
 	if value, ok := _c.mutation.Sources(); ok {
-		_spec.SetField(delegation.FieldSources, field.TypeJson, value)
+		_spec.SetField(entdelegation.FieldSources, field.TypeJson, value)
 		_node.Sources = value
 	}
 	if value, ok := _c.mutation.DateRecordingsFrom(); ok {
-		_spec.SetField(delegation.FieldDateRecordingsFrom, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateRecordingsFrom, field.TypeTime, value)
 		_node.DateRecordingsFrom = &value
 	}
 	if value, ok := _c.mutation.DateRecordingsTo(); ok {
-		_spec.SetField(delegation.FieldDateRecordingsTo, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateRecordingsTo, field.TypeTime, value)
 		_node.DateRecordingsTo = &value
 	}
 	if value, ok := _c.mutation.DateEnded(); ok {
-		_spec.SetField(delegation.FieldDateEnded, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateEnded, field.TypeTime, value)
 		_node.DateEnded = value
 	}
 	if value, ok := _c.mutation.DateRevoked(); ok {
-		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateRevoked, field.TypeTime, value)
 		_node.DateRevoked = &value
 	}
 	if value, ok := _c.mutation.DateUsed(); ok {
-		_spec.SetField(delegation.FieldDateUsed, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUsed, field.TypeTime, value)
 		_node.DateUsed = &value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(delegation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(delegation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(delegation.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   delegation.TenantTable,
-			Columns: []string{delegation.TenantColumn},
+			Table:   entdelegation.TenantTable,
+			Columns: []string{entdelegation.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -398,11 +398,11 @@ func (_c *DelegationCreate) createSpec() (*Delegation, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   delegation.HolderTable,
-			Columns: []string{delegation.HolderColumn},
+			Table:   entdelegation.HolderTable,
+			Columns: []string{entdelegation.HolderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(holder.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entholder.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -203,7 +203,7 @@ func (_u *PlacementPolicyUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder))
 }
 
 func (_u *PlacementPolicyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(placementpolicy.Table, placementpolicy.Columns, sqlgraph.NewFieldSpec(placementpolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entplacementpolicy.Table, entplacementpolicy.Columns, sqlgraph.NewFieldSpec(entplacementpolicy.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -212,85 +212,85 @@ func (_u *PlacementPolicyUpdate) sqlSave(ctx context.Context) (_node int, err er
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(placementpolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldAlias); ok {
-		_spec.SetField(placementpolicy.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldAlias); ok {
+		_spec.SetField(entplacementpolicy.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(placementpolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldName); ok {
-		_spec.SetField(placementpolicy.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldName); ok {
+		_spec.SetField(entplacementpolicy.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(placementpolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDesc); ok {
-		_spec.SetField(placementpolicy.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDesc); ok {
+		_spec.SetField(entplacementpolicy.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(placementpolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entplacementpolicy.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldLabels); ok {
-		_spec.SetField(placementpolicy.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldLabels); ok {
+		_spec.SetField(entplacementpolicy.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(placementpolicy.FieldLabels, field.TypeJson)
+		_spec.ClearField(entplacementpolicy.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Params(); ok {
-		vv, err := placementpolicy.ValueScanner.Params.Value(value)
+		vv, err := entplacementpolicy.ValueScanner.Params.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(placementpolicy.FieldParams, field.TypeJson, vv)
+		_spec.SetField(entplacementpolicy.FieldParams, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldParams); ok {
-		_spec.SetField(placementpolicy.FieldParams, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldParams); ok {
+		_spec.SetField(entplacementpolicy.FieldParams, field.TypeJson, e)
 	}
 	if _u.mutation.ParamsCleared() {
-		_spec.ClearField(placementpolicy.FieldParams, field.TypeJson)
+		_spec.ClearField(entplacementpolicy.FieldParams, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(placementpolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entplacementpolicy.FieldActive, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldActive); ok {
-		_spec.SetField(placementpolicy.FieldActive, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldActive); ok {
+		_spec.SetField(entplacementpolicy.FieldActive, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(placementpolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateUpdated); ok {
-		_spec.SetField(placementpolicy.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateUpdated); ok {
+		_spec.SetField(entplacementpolicy.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(placementpolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateErased); ok {
-		_spec.SetField(placementpolicy.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateErased); ok {
+		_spec.SetField(entplacementpolicy.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActivated(); ok {
-		_spec.SetField(placementpolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateActivated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateActivated); ok {
-		_spec.SetField(placementpolicy.FieldDateActivated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateActivated); ok {
+		_spec.SetField(entplacementpolicy.FieldDateActivated, field.TypeTime, e)
 	}
 	if _u.mutation.DateActivatedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateActivated, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateActivated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{placementpolicy.Label}
+			err = &NotFoundError{entplacementpolicy.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -495,7 +495,7 @@ func (_u *PlacementPolicyUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilde
 }
 
 func (_u *PlacementPolicyUpdateOne) sqlSave(ctx context.Context) (_node *PlacementPolicy, err error) {
-	_spec := sqlgraph.NewUpdateSpec(placementpolicy.Table, placementpolicy.Columns, sqlgraph.NewFieldSpec(placementpolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entplacementpolicy.Table, entplacementpolicy.Columns, sqlgraph.NewFieldSpec(entplacementpolicy.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "PlacementPolicy.id" for update`)}
@@ -503,12 +503,12 @@ func (_u *PlacementPolicyUpdateOne) sqlSave(ctx context.Context) (_node *Placeme
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, placementpolicy.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entplacementpolicy.FieldId)
 		for _, f := range fields {
-			if !placementpolicy.ValidColumn(f) {
+			if !entplacementpolicy.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != placementpolicy.FieldId {
+			if f != entplacementpolicy.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -521,80 +521,80 @@ func (_u *PlacementPolicyUpdateOne) sqlSave(ctx context.Context) (_node *Placeme
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(placementpolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldAlias); ok {
-		_spec.SetField(placementpolicy.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldAlias); ok {
+		_spec.SetField(entplacementpolicy.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(placementpolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldName); ok {
-		_spec.SetField(placementpolicy.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldName); ok {
+		_spec.SetField(entplacementpolicy.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(placementpolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDesc); ok {
-		_spec.SetField(placementpolicy.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDesc); ok {
+		_spec.SetField(entplacementpolicy.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(placementpolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entplacementpolicy.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldLabels); ok {
-		_spec.SetField(placementpolicy.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldLabels); ok {
+		_spec.SetField(entplacementpolicy.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(placementpolicy.FieldLabels, field.TypeJson)
+		_spec.ClearField(entplacementpolicy.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Params(); ok {
-		vv, err := placementpolicy.ValueScanner.Params.Value(value)
+		vv, err := entplacementpolicy.ValueScanner.Params.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(placementpolicy.FieldParams, field.TypeJson, vv)
+		_spec.SetField(entplacementpolicy.FieldParams, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldParams); ok {
-		_spec.SetField(placementpolicy.FieldParams, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldParams); ok {
+		_spec.SetField(entplacementpolicy.FieldParams, field.TypeJson, e)
 	}
 	if _u.mutation.ParamsCleared() {
-		_spec.ClearField(placementpolicy.FieldParams, field.TypeJson)
+		_spec.ClearField(entplacementpolicy.FieldParams, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(placementpolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entplacementpolicy.FieldActive, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldActive); ok {
-		_spec.SetField(placementpolicy.FieldActive, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldActive); ok {
+		_spec.SetField(entplacementpolicy.FieldActive, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(placementpolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateUpdated); ok {
-		_spec.SetField(placementpolicy.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateUpdated); ok {
+		_spec.SetField(entplacementpolicy.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(placementpolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateErased); ok {
-		_spec.SetField(placementpolicy.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateErased); ok {
+		_spec.SetField(entplacementpolicy.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActivated(); ok {
-		_spec.SetField(placementpolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateActivated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(placementpolicy.FieldDateActivated); ok {
-		_spec.SetField(placementpolicy.FieldDateActivated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entplacementpolicy.FieldDateActivated); ok {
+		_spec.SetField(entplacementpolicy.FieldDateActivated, field.TypeTime, e)
 	}
 	if _u.mutation.DateActivatedCleared() {
-		_spec.ClearField(placementpolicy.FieldDateActivated, field.TypeTime)
+		_spec.ClearField(entplacementpolicy.FieldDateActivated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &PlacementPolicy{config: _u.config}
@@ -602,7 +602,7 @@ func (_u *PlacementPolicyUpdateOne) sqlSave(ctx context.Context) (_node *Placeme
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{placementpolicy.Label}
+			err = &NotFoundError{entplacementpolicy.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

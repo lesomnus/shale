@@ -612,62 +612,11 @@ func (x *CameraCredentialVersionRef) GetId() []byte {
 	return nil
 }
 
-func (x *CameraCredentialVersionRef) GetVersion() *CameraCredentialVersionRefByVersion {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Version); ok {
-			return x.Version
-		}
-	}
-	return nil
-}
-
-func (x *CameraCredentialVersionRef) GetIntent() *CameraCredentialVersionRefByIntent {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Intent); ok {
-			return x.Intent
-		}
-	}
-	return nil
-}
-
-func (x *CameraCredentialVersionRef) GetLegacy() *CameraCredentialVersionRefByLegacy {
-	if x != nil {
-		if x, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Legacy); ok {
-			return x.Legacy
-		}
-	}
-	return nil
-}
-
 func (x *CameraCredentialVersionRef) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Key = &cameraCredentialVersionRef_Id{v}
-}
-
-func (x *CameraCredentialVersionRef) SetVersion(v *CameraCredentialVersionRefByVersion) {
-	if v == nil {
-		x.xxx_hidden_Key = nil
-		return
-	}
-	x.xxx_hidden_Key = &cameraCredentialVersionRef_Version{v}
-}
-
-func (x *CameraCredentialVersionRef) SetIntent(v *CameraCredentialVersionRefByIntent) {
-	if v == nil {
-		x.xxx_hidden_Key = nil
-		return
-	}
-	x.xxx_hidden_Key = &cameraCredentialVersionRef_Intent{v}
-}
-
-func (x *CameraCredentialVersionRef) SetLegacy(v *CameraCredentialVersionRefByLegacy) {
-	if v == nil {
-		x.xxx_hidden_Key = nil
-		return
-	}
-	x.xxx_hidden_Key = &cameraCredentialVersionRef_Legacy{v}
 }
 
 func (x *CameraCredentialVersionRef) HasKey() bool {
@@ -685,30 +634,6 @@ func (x *CameraCredentialVersionRef) HasId() bool {
 	return ok
 }
 
-func (x *CameraCredentialVersionRef) HasVersion() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Version)
-	return ok
-}
-
-func (x *CameraCredentialVersionRef) HasIntent() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Intent)
-	return ok
-}
-
-func (x *CameraCredentialVersionRef) HasLegacy() bool {
-	if x == nil {
-		return false
-	}
-	_, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Legacy)
-	return ok
-}
-
 func (x *CameraCredentialVersionRef) ClearKey() {
 	x.xxx_hidden_Key = nil
 }
@@ -719,29 +644,8 @@ func (x *CameraCredentialVersionRef) ClearId() {
 	}
 }
 
-func (x *CameraCredentialVersionRef) ClearVersion() {
-	if _, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Version); ok {
-		x.xxx_hidden_Key = nil
-	}
-}
-
-func (x *CameraCredentialVersionRef) ClearIntent() {
-	if _, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Intent); ok {
-		x.xxx_hidden_Key = nil
-	}
-}
-
-func (x *CameraCredentialVersionRef) ClearLegacy() {
-	if _, ok := x.xxx_hidden_Key.(*cameraCredentialVersionRef_Legacy); ok {
-		x.xxx_hidden_Key = nil
-	}
-}
-
 const CameraCredentialVersionRef_Key_not_set_case case_CameraCredentialVersionRef_Key = 0
 const CameraCredentialVersionRef_Id_case case_CameraCredentialVersionRef_Key = 1
-const CameraCredentialVersionRef_Version_case case_CameraCredentialVersionRef_Key = 9
-const CameraCredentialVersionRef_Intent_case case_CameraCredentialVersionRef_Key = 10
-const CameraCredentialVersionRef_Legacy_case case_CameraCredentialVersionRef_Key = 21
 
 func (x *CameraCredentialVersionRef) WhichKey() case_CameraCredentialVersionRef_Key {
 	if x == nil {
@@ -750,12 +654,6 @@ func (x *CameraCredentialVersionRef) WhichKey() case_CameraCredentialVersionRef_
 	switch x.xxx_hidden_Key.(type) {
 	case *cameraCredentialVersionRef_Id:
 		return CameraCredentialVersionRef_Id_case
-	case *cameraCredentialVersionRef_Version:
-		return CameraCredentialVersionRef_Version_case
-	case *cameraCredentialVersionRef_Intent:
-		return CameraCredentialVersionRef_Intent_case
-	case *cameraCredentialVersionRef_Legacy:
-		return CameraCredentialVersionRef_Legacy_case
 	default:
 		return CameraCredentialVersionRef_Key_not_set_case
 	}
@@ -765,10 +663,7 @@ type CameraCredentialVersionRef_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	// Fields of oneof xxx_hidden_Key:
-	Id      []byte
-	Version *CameraCredentialVersionRefByVersion
-	Intent  *CameraCredentialVersionRefByIntent
-	Legacy  *CameraCredentialVersionRefByLegacy
+	Id []byte
 	// -- end of xxx_hidden_Key
 }
 
@@ -778,15 +673,6 @@ func (b0 CameraCredentialVersionRef_builder) Build() *CameraCredentialVersionRef
 	_, _ = b, x
 	if b.Id != nil {
 		x.xxx_hidden_Key = &cameraCredentialVersionRef_Id{b.Id}
-	}
-	if b.Version != nil {
-		x.xxx_hidden_Key = &cameraCredentialVersionRef_Version{b.Version}
-	}
-	if b.Intent != nil {
-		x.xxx_hidden_Key = &cameraCredentialVersionRef_Intent{b.Intent}
-	}
-	if b.Legacy != nil {
-		x.xxx_hidden_Key = &cameraCredentialVersionRef_Legacy{b.Legacy}
 	}
 	return m0
 }
@@ -809,309 +695,7 @@ type cameraCredentialVersionRef_Id struct {
 	Id []byte `protobuf:"bytes,1,opt,name=id,oneof"`
 }
 
-type cameraCredentialVersionRef_Version struct {
-	Version *CameraCredentialVersionRefByVersion `protobuf:"bytes,9,opt,name=version,oneof"`
-}
-
-type cameraCredentialVersionRef_Intent struct {
-	Intent *CameraCredentialVersionRefByIntent `protobuf:"bytes,10,opt,name=intent,oneof"`
-}
-
-type cameraCredentialVersionRef_Legacy struct {
-	Legacy *CameraCredentialVersionRefByLegacy `protobuf:"bytes,21,opt,name=legacy,oneof"`
-}
-
 func (*cameraCredentialVersionRef_Id) isCameraCredentialVersionRef_Key() {}
-
-func (*cameraCredentialVersionRef_Version) isCameraCredentialVersionRef_Key() {}
-
-func (*cameraCredentialVersionRef_Intent) isCameraCredentialVersionRef_Key() {}
-
-func (*cameraCredentialVersionRef_Legacy) isCameraCredentialVersionRef_Key() {}
-
-type CameraCredentialVersionRefByVersion struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Version     *string                `protobuf:"bytes,9,opt,name=version"`
-	xxx_hidden_Credential  *CameraCredentialRef   `protobuf:"bytes,8,opt,name=credential"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
-}
-
-func (x *CameraCredentialVersionRefByVersion) Reset() {
-	*x = CameraCredentialVersionRefByVersion{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[3]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CameraCredentialVersionRefByVersion) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CameraCredentialVersionRefByVersion) ProtoMessage() {}
-
-func (x *CameraCredentialVersionRefByVersion) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[3]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *CameraCredentialVersionRefByVersion) GetVersion() string {
-	if x != nil {
-		if x.xxx_hidden_Version != nil {
-			return *x.xxx_hidden_Version
-		}
-		return ""
-	}
-	return ""
-}
-
-func (x *CameraCredentialVersionRefByVersion) GetCredential() *CameraCredentialRef {
-	if x != nil {
-		return x.xxx_hidden_Credential
-	}
-	return nil
-}
-
-func (x *CameraCredentialVersionRefByVersion) SetVersion(v string) {
-	x.xxx_hidden_Version = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
-}
-
-func (x *CameraCredentialVersionRefByVersion) SetCredential(v *CameraCredentialRef) {
-	x.xxx_hidden_Credential = v
-}
-
-func (x *CameraCredentialVersionRefByVersion) HasVersion() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
-}
-
-func (x *CameraCredentialVersionRefByVersion) HasCredential() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Credential != nil
-}
-
-func (x *CameraCredentialVersionRefByVersion) ClearVersion() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
-	x.xxx_hidden_Version = nil
-}
-
-func (x *CameraCredentialVersionRefByVersion) ClearCredential() {
-	x.xxx_hidden_Credential = nil
-}
-
-type CameraCredentialVersionRefByVersion_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	Version    *string
-	Credential *CameraCredentialRef
-}
-
-func (b0 CameraCredentialVersionRefByVersion_builder) Build() *CameraCredentialVersionRefByVersion {
-	m0 := &CameraCredentialVersionRefByVersion{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
-		x.xxx_hidden_Version = b.Version
-	}
-	x.xxx_hidden_Credential = b.Credential
-	return m0
-}
-
-type CameraCredentialVersionRefByIntent struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_IntentKey   *string                `protobuf:"bytes,10,opt,name=intent_key,json=intentKey"`
-	xxx_hidden_Credential  *CameraCredentialRef   `protobuf:"bytes,8,opt,name=credential"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
-}
-
-func (x *CameraCredentialVersionRefByIntent) Reset() {
-	*x = CameraCredentialVersionRefByIntent{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CameraCredentialVersionRefByIntent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CameraCredentialVersionRefByIntent) ProtoMessage() {}
-
-func (x *CameraCredentialVersionRefByIntent) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *CameraCredentialVersionRefByIntent) GetIntentKey() string {
-	if x != nil {
-		if x.xxx_hidden_IntentKey != nil {
-			return *x.xxx_hidden_IntentKey
-		}
-		return ""
-	}
-	return ""
-}
-
-func (x *CameraCredentialVersionRefByIntent) GetCredential() *CameraCredentialRef {
-	if x != nil {
-		return x.xxx_hidden_Credential
-	}
-	return nil
-}
-
-func (x *CameraCredentialVersionRefByIntent) SetIntentKey(v string) {
-	x.xxx_hidden_IntentKey = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 2)
-}
-
-func (x *CameraCredentialVersionRefByIntent) SetCredential(v *CameraCredentialRef) {
-	x.xxx_hidden_Credential = v
-}
-
-func (x *CameraCredentialVersionRefByIntent) HasIntentKey() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
-}
-
-func (x *CameraCredentialVersionRefByIntent) HasCredential() bool {
-	if x == nil {
-		return false
-	}
-	return x.xxx_hidden_Credential != nil
-}
-
-func (x *CameraCredentialVersionRefByIntent) ClearIntentKey() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
-	x.xxx_hidden_IntentKey = nil
-}
-
-func (x *CameraCredentialVersionRefByIntent) ClearCredential() {
-	x.xxx_hidden_Credential = nil
-}
-
-type CameraCredentialVersionRefByIntent_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	IntentKey  *string
-	Credential *CameraCredentialRef
-}
-
-func (b0 CameraCredentialVersionRefByIntent_builder) Build() *CameraCredentialVersionRefByIntent {
-	m0 := &CameraCredentialVersionRefByIntent{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.IntentKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 2)
-		x.xxx_hidden_IntentKey = b.IntentKey
-	}
-	x.xxx_hidden_Credential = b.Credential
-	return m0
-}
-
-type CameraCredentialVersionRefByLegacy struct {
-	state                  protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_LegacyKey   *string                `protobuf:"bytes,21,opt,name=legacy_key,json=legacyKey"`
-	XXX_raceDetectHookData protoimpl.RaceDetectHookData
-	XXX_presence           [1]uint32
-	unknownFields          protoimpl.UnknownFields
-	sizeCache              protoimpl.SizeCache
-}
-
-func (x *CameraCredentialVersionRefByLegacy) Reset() {
-	*x = CameraCredentialVersionRefByLegacy{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CameraCredentialVersionRefByLegacy) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CameraCredentialVersionRefByLegacy) ProtoMessage() {}
-
-func (x *CameraCredentialVersionRefByLegacy) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-func (x *CameraCredentialVersionRefByLegacy) GetLegacyKey() string {
-	if x != nil {
-		if x.xxx_hidden_LegacyKey != nil {
-			return *x.xxx_hidden_LegacyKey
-		}
-		return ""
-	}
-	return ""
-}
-
-func (x *CameraCredentialVersionRefByLegacy) SetLegacyKey(v string) {
-	x.xxx_hidden_LegacyKey = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 1)
-}
-
-func (x *CameraCredentialVersionRefByLegacy) HasLegacyKey() bool {
-	if x == nil {
-		return false
-	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
-}
-
-func (x *CameraCredentialVersionRefByLegacy) ClearLegacyKey() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
-	x.xxx_hidden_LegacyKey = nil
-}
-
-type CameraCredentialVersionRefByLegacy_builder struct {
-	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
-
-	LegacyKey *string
-}
-
-func (b0 CameraCredentialVersionRefByLegacy_builder) Build() *CameraCredentialVersionRefByLegacy {
-	m0 := &CameraCredentialVersionRefByLegacy{}
-	b, x := &b0, m0
-	_, _ = b, x
-	if b.LegacyKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 1)
-		x.xxx_hidden_LegacyKey = b.LegacyKey
-	}
-	return m0
-}
 
 type CameraCredentialVersionSelect struct {
 	state                     protoimpl.MessageState  `protogen:"opaque.v1"`
@@ -1143,7 +727,7 @@ type CameraCredentialVersionSelect struct {
 
 func (x *CameraCredentialVersionSelect) Reset() {
 	*x = CameraCredentialVersionSelect{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[6]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1155,7 +739,7 @@ func (x *CameraCredentialVersionSelect) String() string {
 func (*CameraCredentialVersionSelect) ProtoMessage() {}
 
 func (x *CameraCredentialVersionSelect) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[6]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1758,7 +1342,7 @@ type CameraCredentialVersionPatchRequest struct {
 
 func (x *CameraCredentialVersionPatchRequest) Reset() {
 	*x = CameraCredentialVersionPatchRequest{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[7]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1770,7 +1354,7 @@ func (x *CameraCredentialVersionPatchRequest) String() string {
 func (*CameraCredentialVersionPatchRequest) ProtoMessage() {}
 
 func (x *CameraCredentialVersionPatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[7]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1952,7 +1536,7 @@ type CameraCredentialVersionListRequest struct {
 
 func (x *CameraCredentialVersionListRequest) Reset() {
 	*x = CameraCredentialVersionListRequest{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[8]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1964,7 +1548,7 @@ func (x *CameraCredentialVersionListRequest) String() string {
 func (*CameraCredentialVersionListRequest) ProtoMessage() {}
 
 func (x *CameraCredentialVersionListRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[8]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2096,7 +1680,7 @@ type CameraCredentialVersionListResponse struct {
 
 func (x *CameraCredentialVersionListResponse) Reset() {
 	*x = CameraCredentialVersionListResponse{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[9]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2108,7 +1692,7 @@ func (x *CameraCredentialVersionListResponse) String() string {
 func (*CameraCredentialVersionListResponse) ProtoMessage() {}
 
 func (x *CameraCredentialVersionListResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[9]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2178,7 +1762,7 @@ type CameraCredentialVersionFilter struct {
 
 func (x *CameraCredentialVersionFilter) Reset() {
 	*x = CameraCredentialVersionFilter{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[10]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2190,7 +1774,7 @@ func (x *CameraCredentialVersionFilter) String() string {
 func (*CameraCredentialVersionFilter) ProtoMessage() {}
 
 func (x *CameraCredentialVersionFilter) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[10]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2319,7 +1903,7 @@ type CameraCredentialVersionWatchRequest struct {
 
 func (x *CameraCredentialVersionWatchRequest) Reset() {
 	*x = CameraCredentialVersionWatchRequest{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[11]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2331,7 +1915,7 @@ func (x *CameraCredentialVersionWatchRequest) String() string {
 func (*CameraCredentialVersionWatchRequest) ProtoMessage() {}
 
 func (x *CameraCredentialVersionWatchRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[11]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2405,7 +1989,7 @@ type CameraCredentialVersionWatchResponse struct {
 
 func (x *CameraCredentialVersionWatchResponse) Reset() {
 	*x = CameraCredentialVersionWatchResponse{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[12]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2417,7 +2001,7 @@ func (x *CameraCredentialVersionWatchResponse) String() string {
 func (*CameraCredentialVersionWatchResponse) ProtoMessage() {}
 
 func (x *CameraCredentialVersionWatchResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[12]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2469,7 +2053,7 @@ type CameraCredentialVersionWatchItem struct {
 
 func (x *CameraCredentialVersionWatchItem) Reset() {
 	*x = CameraCredentialVersionWatchItem{}
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[13]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2481,7 +2065,7 @@ func (x *CameraCredentialVersionWatchItem) String() string {
 func (*CameraCredentialVersionWatchItem) ProtoMessage() {}
 
 func (x *CameraCredentialVersionWatchItem) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[13]
+	mi := &file_shale_camera_credential_version_svc_g_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2625,29 +2209,10 @@ const file_shale_camera_credential_version_svc_g_proto_rawDesc = "" +
 	"prepareTag\"\x96\x01\n" +
 	"!CameraCredentialVersionGetRequest\x123\n" +
 	"\x03ref\x18\x01 \x01(\v2!.shale.CameraCredentialVersionRefR\x03ref\x12<\n" +
-	"\x06select\x18\x02 \x01(\v2$.shale.CameraCredentialVersionSelectR\x06select\"\x8f\x02\n" +
+	"\x06select\x18\x02 \x01(\v2$.shale.CameraCredentialVersionSelectR\x06select\"=\n" +
 	"\x1aCameraCredentialVersionRef\x12\x18\n" +
-	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12F\n" +
-	"\aversion\x18\t \x01(\v2*.shale.CameraCredentialVersionRefByVersionH\x00R\aversion\x12C\n" +
-	"\x06intent\x18\n" +
-	" \x01(\v2).shale.CameraCredentialVersionRefByIntentH\x00R\x06intent\x12C\n" +
-	"\x06legacy\x18\x15 \x01(\v2).shale.CameraCredentialVersionRefByLegacyH\x00R\x06legacyB\x05\n" +
-	"\x03key\"{\n" +
-	"#CameraCredentialVersionRefByVersion\x12\x18\n" +
-	"\aversion\x18\t \x01(\tR\aversion\x12:\n" +
-	"\n" +
-	"credential\x18\b \x01(\v2\x1a.shale.CameraCredentialRefR\n" +
-	"credential\"\x7f\n" +
-	"\"CameraCredentialVersionRefByIntent\x12\x1d\n" +
-	"\n" +
-	"intent_key\x18\n" +
-	" \x01(\tR\tintentKey\x12:\n" +
-	"\n" +
-	"credential\x18\b \x01(\v2\x1a.shale.CameraCredentialRefR\n" +
-	"credential\"C\n" +
-	"\"CameraCredentialVersionRefByLegacy\x12\x1d\n" +
-	"\n" +
-	"legacy_key\x18\x15 \x01(\tR\tlegacyKey\"\xb5\x05\n" +
+	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
+	"\x03key\"\xb5\x05\n" +
 	"\x1dCameraCredentialVersionSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -2716,81 +2281,73 @@ const file_shale_camera_credential_version_svc_g_proto_rawDesc = "" +
 	"\x04List\x12).shale.CameraCredentialVersionListRequest\x1a*.shale.CameraCredentialVersionListResponse\x12b\n" +
 	"\x05Watch\x12*.shale.CameraCredentialVersionWatchRequest\x1a+.shale.CameraCredentialVersionWatchResponse0\x01B\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
-var file_shale_camera_credential_version_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_shale_camera_credential_version_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_shale_camera_credential_version_svc_g_proto_goTypes = []any{
 	(*CameraCredentialVersionAddRequest)(nil),    // 0: shale.CameraCredentialVersionAddRequest
 	(*CameraCredentialVersionGetRequest)(nil),    // 1: shale.CameraCredentialVersionGetRequest
 	(*CameraCredentialVersionRef)(nil),           // 2: shale.CameraCredentialVersionRef
-	(*CameraCredentialVersionRefByVersion)(nil),  // 3: shale.CameraCredentialVersionRefByVersion
-	(*CameraCredentialVersionRefByIntent)(nil),   // 4: shale.CameraCredentialVersionRefByIntent
-	(*CameraCredentialVersionRefByLegacy)(nil),   // 5: shale.CameraCredentialVersionRefByLegacy
-	(*CameraCredentialVersionSelect)(nil),        // 6: shale.CameraCredentialVersionSelect
-	(*CameraCredentialVersionPatchRequest)(nil),  // 7: shale.CameraCredentialVersionPatchRequest
-	(*CameraCredentialVersionListRequest)(nil),   // 8: shale.CameraCredentialVersionListRequest
-	(*CameraCredentialVersionListResponse)(nil),  // 9: shale.CameraCredentialVersionListResponse
-	(*CameraCredentialVersionFilter)(nil),        // 10: shale.CameraCredentialVersionFilter
-	(*CameraCredentialVersionWatchRequest)(nil),  // 11: shale.CameraCredentialVersionWatchRequest
-	(*CameraCredentialVersionWatchResponse)(nil), // 12: shale.CameraCredentialVersionWatchResponse
-	(*CameraCredentialVersionWatchItem)(nil),     // 13: shale.CameraCredentialVersionWatchItem
-	(*TenantRef)(nil),                            // 14: shale.TenantRef
-	(*SiteRef)(nil),                              // 15: shale.SiteRef
-	(*CameraCredentialRef)(nil),                  // 16: shale.CameraCredentialRef
-	(*timestamppb.Timestamp)(nil),                // 17: google.protobuf.Timestamp
-	(CameraCredentialOrigin)(0),                  // 18: shale.CameraCredentialOrigin
-	(*CameraLegacyCredentialReference)(nil),      // 19: shale.CameraLegacyCredentialReference
-	(*CameraCredentialReference)(nil),            // 20: shale.CameraCredentialReference
-	(*TenantSelect)(nil),                         // 21: shale.TenantSelect
-	(*SiteSelect)(nil),                           // 22: shale.SiteSelect
-	(*CameraCredentialSelect)(nil),               // 23: shale.CameraCredentialSelect
-	(*CameraCredentialVersion)(nil),              // 24: shale.CameraCredentialVersion
+	(*CameraCredentialVersionSelect)(nil),        // 3: shale.CameraCredentialVersionSelect
+	(*CameraCredentialVersionPatchRequest)(nil),  // 4: shale.CameraCredentialVersionPatchRequest
+	(*CameraCredentialVersionListRequest)(nil),   // 5: shale.CameraCredentialVersionListRequest
+	(*CameraCredentialVersionListResponse)(nil),  // 6: shale.CameraCredentialVersionListResponse
+	(*CameraCredentialVersionFilter)(nil),        // 7: shale.CameraCredentialVersionFilter
+	(*CameraCredentialVersionWatchRequest)(nil),  // 8: shale.CameraCredentialVersionWatchRequest
+	(*CameraCredentialVersionWatchResponse)(nil), // 9: shale.CameraCredentialVersionWatchResponse
+	(*CameraCredentialVersionWatchItem)(nil),     // 10: shale.CameraCredentialVersionWatchItem
+	(*TenantRef)(nil),                            // 11: shale.TenantRef
+	(*SiteRef)(nil),                              // 12: shale.SiteRef
+	(*CameraCredentialRef)(nil),                  // 13: shale.CameraCredentialRef
+	(*timestamppb.Timestamp)(nil),                // 14: google.protobuf.Timestamp
+	(CameraCredentialOrigin)(0),                  // 15: shale.CameraCredentialOrigin
+	(*CameraLegacyCredentialReference)(nil),      // 16: shale.CameraLegacyCredentialReference
+	(*CameraCredentialReference)(nil),            // 17: shale.CameraCredentialReference
+	(*TenantSelect)(nil),                         // 18: shale.TenantSelect
+	(*SiteSelect)(nil),                           // 19: shale.SiteSelect
+	(*CameraCredentialSelect)(nil),               // 20: shale.CameraCredentialSelect
+	(*CameraCredentialVersion)(nil),              // 21: shale.CameraCredentialVersion
 }
 var file_shale_camera_credential_version_svc_g_proto_depIdxs = []int32{
-	14, // 0: shale.CameraCredentialVersionAddRequest.tenant:type_name -> shale.TenantRef
-	15, // 1: shale.CameraCredentialVersionAddRequest.site:type_name -> shale.SiteRef
-	16, // 2: shale.CameraCredentialVersionAddRequest.credential:type_name -> shale.CameraCredentialRef
-	17, // 3: shale.CameraCredentialVersionAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	18, // 4: shale.CameraCredentialVersionAddRequest.origin:type_name -> shale.CameraCredentialOrigin
-	17, // 5: shale.CameraCredentialVersionAddRequest.date_revoked:type_name -> google.protobuf.Timestamp
-	19, // 6: shale.CameraCredentialVersionAddRequest.legacy:type_name -> shale.CameraLegacyCredentialReference
-	20, // 7: shale.CameraCredentialVersionAddRequest.reused_from:type_name -> shale.CameraCredentialReference
+	11, // 0: shale.CameraCredentialVersionAddRequest.tenant:type_name -> shale.TenantRef
+	12, // 1: shale.CameraCredentialVersionAddRequest.site:type_name -> shale.SiteRef
+	13, // 2: shale.CameraCredentialVersionAddRequest.credential:type_name -> shale.CameraCredentialRef
+	14, // 3: shale.CameraCredentialVersionAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	15, // 4: shale.CameraCredentialVersionAddRequest.origin:type_name -> shale.CameraCredentialOrigin
+	14, // 5: shale.CameraCredentialVersionAddRequest.date_revoked:type_name -> google.protobuf.Timestamp
+	16, // 6: shale.CameraCredentialVersionAddRequest.legacy:type_name -> shale.CameraLegacyCredentialReference
+	17, // 7: shale.CameraCredentialVersionAddRequest.reused_from:type_name -> shale.CameraCredentialReference
 	2,  // 8: shale.CameraCredentialVersionGetRequest.ref:type_name -> shale.CameraCredentialVersionRef
-	6,  // 9: shale.CameraCredentialVersionGetRequest.select:type_name -> shale.CameraCredentialVersionSelect
-	3,  // 10: shale.CameraCredentialVersionRef.version:type_name -> shale.CameraCredentialVersionRefByVersion
-	4,  // 11: shale.CameraCredentialVersionRef.intent:type_name -> shale.CameraCredentialVersionRefByIntent
-	5,  // 12: shale.CameraCredentialVersionRef.legacy:type_name -> shale.CameraCredentialVersionRefByLegacy
-	16, // 13: shale.CameraCredentialVersionRefByVersion.credential:type_name -> shale.CameraCredentialRef
-	16, // 14: shale.CameraCredentialVersionRefByIntent.credential:type_name -> shale.CameraCredentialRef
-	21, // 15: shale.CameraCredentialVersionSelect.tenant:type_name -> shale.TenantSelect
-	22, // 16: shale.CameraCredentialVersionSelect.site:type_name -> shale.SiteSelect
-	23, // 17: shale.CameraCredentialVersionSelect.credential:type_name -> shale.CameraCredentialSelect
-	2,  // 18: shale.CameraCredentialVersionPatchRequest.ref:type_name -> shale.CameraCredentialVersionRef
-	17, // 19: shale.CameraCredentialVersionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	17, // 20: shale.CameraCredentialVersionPatchRequest.date_revoked:type_name -> google.protobuf.Timestamp
-	10, // 21: shale.CameraCredentialVersionListRequest.filters:type_name -> shale.CameraCredentialVersionFilter
-	6,  // 22: shale.CameraCredentialVersionListRequest.select:type_name -> shale.CameraCredentialVersionSelect
-	24, // 23: shale.CameraCredentialVersionListResponse.items:type_name -> shale.CameraCredentialVersion
-	2,  // 24: shale.CameraCredentialVersionFilter.ref:type_name -> shale.CameraCredentialVersionRef
-	14, // 25: shale.CameraCredentialVersionFilter.tenant:type_name -> shale.TenantRef
-	15, // 26: shale.CameraCredentialVersionFilter.site:type_name -> shale.SiteRef
-	16, // 27: shale.CameraCredentialVersionFilter.credential:type_name -> shale.CameraCredentialRef
-	10, // 28: shale.CameraCredentialVersionWatchRequest.filters:type_name -> shale.CameraCredentialVersionFilter
-	13, // 29: shale.CameraCredentialVersionWatchResponse.items:type_name -> shale.CameraCredentialVersionWatchItem
-	24, // 30: shale.CameraCredentialVersionWatchItem.value:type_name -> shale.CameraCredentialVersion
-	0,  // 31: shale.CameraCredentialVersionService.Add:input_type -> shale.CameraCredentialVersionAddRequest
-	1,  // 32: shale.CameraCredentialVersionService.Get:input_type -> shale.CameraCredentialVersionGetRequest
-	7,  // 33: shale.CameraCredentialVersionService.Patch:input_type -> shale.CameraCredentialVersionPatchRequest
-	8,  // 34: shale.CameraCredentialVersionService.List:input_type -> shale.CameraCredentialVersionListRequest
-	11, // 35: shale.CameraCredentialVersionService.Watch:input_type -> shale.CameraCredentialVersionWatchRequest
-	24, // 36: shale.CameraCredentialVersionService.Add:output_type -> shale.CameraCredentialVersion
-	24, // 37: shale.CameraCredentialVersionService.Get:output_type -> shale.CameraCredentialVersion
-	24, // 38: shale.CameraCredentialVersionService.Patch:output_type -> shale.CameraCredentialVersion
-	9,  // 39: shale.CameraCredentialVersionService.List:output_type -> shale.CameraCredentialVersionListResponse
-	12, // 40: shale.CameraCredentialVersionService.Watch:output_type -> shale.CameraCredentialVersionWatchResponse
-	36, // [36:41] is the sub-list for method output_type
-	31, // [31:36] is the sub-list for method input_type
-	31, // [31:31] is the sub-list for extension type_name
-	31, // [31:31] is the sub-list for extension extendee
-	0,  // [0:31] is the sub-list for field type_name
+	3,  // 9: shale.CameraCredentialVersionGetRequest.select:type_name -> shale.CameraCredentialVersionSelect
+	18, // 10: shale.CameraCredentialVersionSelect.tenant:type_name -> shale.TenantSelect
+	19, // 11: shale.CameraCredentialVersionSelect.site:type_name -> shale.SiteSelect
+	20, // 12: shale.CameraCredentialVersionSelect.credential:type_name -> shale.CameraCredentialSelect
+	2,  // 13: shale.CameraCredentialVersionPatchRequest.ref:type_name -> shale.CameraCredentialVersionRef
+	14, // 14: shale.CameraCredentialVersionPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	14, // 15: shale.CameraCredentialVersionPatchRequest.date_revoked:type_name -> google.protobuf.Timestamp
+	7,  // 16: shale.CameraCredentialVersionListRequest.filters:type_name -> shale.CameraCredentialVersionFilter
+	3,  // 17: shale.CameraCredentialVersionListRequest.select:type_name -> shale.CameraCredentialVersionSelect
+	21, // 18: shale.CameraCredentialVersionListResponse.items:type_name -> shale.CameraCredentialVersion
+	2,  // 19: shale.CameraCredentialVersionFilter.ref:type_name -> shale.CameraCredentialVersionRef
+	11, // 20: shale.CameraCredentialVersionFilter.tenant:type_name -> shale.TenantRef
+	12, // 21: shale.CameraCredentialVersionFilter.site:type_name -> shale.SiteRef
+	13, // 22: shale.CameraCredentialVersionFilter.credential:type_name -> shale.CameraCredentialRef
+	7,  // 23: shale.CameraCredentialVersionWatchRequest.filters:type_name -> shale.CameraCredentialVersionFilter
+	10, // 24: shale.CameraCredentialVersionWatchResponse.items:type_name -> shale.CameraCredentialVersionWatchItem
+	21, // 25: shale.CameraCredentialVersionWatchItem.value:type_name -> shale.CameraCredentialVersion
+	0,  // 26: shale.CameraCredentialVersionService.Add:input_type -> shale.CameraCredentialVersionAddRequest
+	1,  // 27: shale.CameraCredentialVersionService.Get:input_type -> shale.CameraCredentialVersionGetRequest
+	4,  // 28: shale.CameraCredentialVersionService.Patch:input_type -> shale.CameraCredentialVersionPatchRequest
+	5,  // 29: shale.CameraCredentialVersionService.List:input_type -> shale.CameraCredentialVersionListRequest
+	8,  // 30: shale.CameraCredentialVersionService.Watch:input_type -> shale.CameraCredentialVersionWatchRequest
+	21, // 31: shale.CameraCredentialVersionService.Add:output_type -> shale.CameraCredentialVersion
+	21, // 32: shale.CameraCredentialVersionService.Get:output_type -> shale.CameraCredentialVersion
+	21, // 33: shale.CameraCredentialVersionService.Patch:output_type -> shale.CameraCredentialVersion
+	6,  // 34: shale.CameraCredentialVersionService.List:output_type -> shale.CameraCredentialVersionListResponse
+	9,  // 35: shale.CameraCredentialVersionService.Watch:output_type -> shale.CameraCredentialVersionWatchResponse
+	31, // [31:36] is the sub-list for method output_type
+	26, // [26:31] is the sub-list for method input_type
+	26, // [26:26] is the sub-list for extension type_name
+	26, // [26:26] is the sub-list for extension extendee
+	0,  // [0:26] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_credential_version_svc_g_proto_init() }
@@ -2805,9 +2362,6 @@ func file_shale_camera_credential_version_svc_g_proto_init() {
 	file_shale_site_svc_g_proto_init()
 	file_shale_camera_credential_version_svc_g_proto_msgTypes[2].OneofWrappers = []any{
 		(*cameraCredentialVersionRef_Id)(nil),
-		(*cameraCredentialVersionRef_Version)(nil),
-		(*cameraCredentialVersionRef_Intent)(nil),
-		(*cameraCredentialVersionRef_Legacy)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -2815,7 +2369,7 @@ func file_shale_camera_credential_version_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_camera_credential_version_svc_g_proto_rawDesc), len(file_shale_camera_credential_version_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

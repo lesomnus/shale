@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -265,11 +265,11 @@ func (_c *SetCreate) sqlSave(ctx context.Context) (*Set, error) {
 func (_c *SetCreate) createSpec() (*Set, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Set{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(set.Table, sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entset.Table, sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Set{config: _c.config}
-		_spec.Returning = set.Columns
+		_spec.Returning = entset.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -284,91 +284,91 @@ func (_c *SetCreate) createSpec() (*Set, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(set.FieldAlias, field.TypeString, value)
+		_spec.SetField(entset.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(set.FieldName, field.TypeString, value)
+		_spec.SetField(entset.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(set.FieldDesc, field.TypeString, value)
+		_spec.SetField(entset.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(set.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entset.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Placement(); ok {
-		vv, err := set.ValueScanner.Placement.Value(value)
+		vv, err := entset.ValueScanner.Placement.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(set.FieldPlacement, field.TypeJson, vv)
+		_spec.SetField(entset.FieldPlacement, field.TypeJson, vv)
 		_node.Placement = value
 	}
 	if value, ok := _c.mutation.Retention(); ok {
-		vv, err := set.ValueScanner.Retention.Value(value)
+		vv, err := entset.ValueScanner.Retention.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(set.FieldRetention, field.TypeJson, vv)
+		_spec.SetField(entset.FieldRetention, field.TypeJson, vv)
 		_node.Retention = value
 	}
 	if value, ok := _c.mutation.Link(); ok {
-		vv, err := set.ValueScanner.Link.Value(value)
+		vv, err := entset.ValueScanner.Link.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(set.FieldLink, field.TypeJson, vv)
+		_spec.SetField(entset.FieldLink, field.TypeJson, vv)
 		_node.Link = value
 	}
 	if value, ok := _c.mutation.MaxBitrateTotal(); ok {
-		_spec.SetField(set.FieldMaxBitrateTotal, field.TypeInt64, value)
+		_spec.SetField(entset.FieldMaxBitrateTotal, field.TypeInt64, value)
 		_node.MaxBitrateTotal = value
 	}
 	if value, ok := _c.mutation.AutoRaise(); ok {
-		_spec.SetField(set.FieldAutoRaise, field.TypeBool, value)
+		_spec.SetField(entset.FieldAutoRaise, field.TypeBool, value)
 		_node.AutoRaise = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(set.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entset.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(set.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entset.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(set.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entset.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Checksum(); ok {
-		_spec.SetField(set.FieldChecksum, field.TypeBool, value)
+		_spec.SetField(entset.FieldChecksum, field.TypeBool, value)
 		_node.Checksum = value
 	}
 	if value, ok := _c.mutation.ProfileVersion(); ok {
-		_spec.SetField(set.FieldProfileVersion, field.TypeInt64, value)
+		_spec.SetField(entset.FieldProfileVersion, field.TypeInt64, value)
 		_node.ProfileVersion = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   set.TenantTable,
-			Columns: []string{set.TenantColumn},
+			Table:   entset.TenantTable,
+			Columns: []string{entset.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -381,11 +381,11 @@ func (_c *SetCreate) createSpec() (*Set, *sqlgraph.CreateSpec, error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   set.SiteTable,
-			Columns: []string{set.SiteColumn},
+			Table:   entset.SiteTable,
+			Columns: []string{entset.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

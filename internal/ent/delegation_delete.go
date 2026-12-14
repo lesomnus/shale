@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/delegation"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
 )
 
 // DelegationDelete is the builder for deleting a Delegation entity.
@@ -40,7 +41,7 @@ func (_d *DelegationDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *DelegationDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(delegation.Table, sqlgraph.NewFieldSpec(delegation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entdelegation.Table, sqlgraph.NewFieldSpec(entdelegation.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *DelegationDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{delegation.Label}
+		return &NotFoundError{entdelegation.Label}
 	default:
 		return nil
 	}

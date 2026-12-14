@@ -7,7 +7,6 @@ import (
 	context "context"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	camerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -18,6 +17,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entCameraPolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
 )
 
 type CameraPolicyServiceServer struct {
@@ -53,7 +56,7 @@ func CameraPolicyNarrow(ctx context.Context, scope Scope, p predicate.CameraPoli
 	ps := make([]predicate.CameraPolicy, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, camerapolicy.DateErasedIsNil())
+	ps = append(ps, entCameraPolicy.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -73,7 +76,7 @@ func CameraPolicyNarrow(ctx context.Context, scope Scope, p predicate.CameraPoli
 	case 1:
 		return ps[0], nil
 	default:
-		return camerapolicy.And(ps...), nil
+		return entCameraPolicy.And(ps...), nil
 	}
 }
 
@@ -322,11 +325,7 @@ func (s cameraPolicyAddRuled) Add(ctx context.Context, req *api.CameraPolicyAddR
 }
 
 func (s CameraPolicyServiceServer) Get(ctx context.Context, req *api.CameraPolicyGetRequest) (*api.CameraPolicy, error) {
-	p, err := CameraPolicyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraPolicyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -347,47 +346,47 @@ func (s CameraPolicyServiceServer) Get(ctx context.Context, req *api.CameraPolic
 }
 
 func selectCameraPolicyKey(q *ent.CameraPolicyQuery) {
-	q.Select(camerapolicy.FieldId)
+	q.Select(entCameraPolicy.FieldId)
 }
 
 func CameraPolicySelectedFields(m *api.CameraPolicySelect) []string {
 	if m.GetAll() {
-		return camerapolicy.Columns
+		return entCameraPolicy.Columns
 	}
 
-	vs := make([]string, 0, len(camerapolicy.Columns))
+	vs := make([]string, 0, len(entCameraPolicy.Columns))
 	{
-		vs = append(vs, camerapolicy.FieldId)
+		vs = append(vs, entCameraPolicy.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, camerapolicy.FieldAlias)
+		vs = append(vs, entCameraPolicy.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, camerapolicy.FieldName)
+		vs = append(vs, entCameraPolicy.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, camerapolicy.FieldDesc)
+		vs = append(vs, entCameraPolicy.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, camerapolicy.FieldLabels)
+		vs = append(vs, entCameraPolicy.FieldLabels)
 	}
 	if m.GetPolicyKey() {
-		vs = append(vs, camerapolicy.FieldPolicyKey)
+		vs = append(vs, entCameraPolicy.FieldPolicyKey)
 	}
 	if m.GetRevision() {
-		vs = append(vs, camerapolicy.FieldRevision)
+		vs = append(vs, entCameraPolicy.FieldRevision)
 	}
 	if m.GetEnrollment() {
-		vs = append(vs, camerapolicy.FieldEnrollment)
+		vs = append(vs, entCameraPolicy.FieldEnrollment)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, camerapolicy.FieldDateUpdated)
+		vs = append(vs, entCameraPolicy.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, camerapolicy.FieldDateErased)
+		vs = append(vs, entCameraPolicy.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, camerapolicy.FieldDateCreated)
+		vs = append(vs, entCameraPolicy.FieldDateCreated)
 	}
 
 	return vs
@@ -489,7 +488,7 @@ func CameraPolicyPick(req *api.CameraPolicyRef) (predicate.CameraPolicy, error) 
 		return nil, err
 	}
 
-	return camerapolicy.And(camerapolicy.DateErasedIsNil(), p), nil
+	return entCameraPolicy.And(entCameraPolicy.DateErasedIsNil(), p), nil
 }
 
 func pickCameraPolicy(req *api.CameraPolicyRef) (predicate.CameraPolicy, error) {
@@ -498,7 +497,7 @@ func pickCameraPolicy(req *api.CameraPolicyRef) (predicate.CameraPolicy, error) 
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return camerapolicy.IdEQ(v), nil
+			return entCameraPolicy.IdEQ(v), nil
 		}
 	case api.CameraPolicyRef_Revision_case:
 		k := req.GetRevision()
@@ -506,14 +505,39 @@ func pickCameraPolicy(req *api.CameraPolicyRef) (predicate.CameraPolicy, error) 
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "revision.tenant: %s", err)
 		} else {
-			ps = append(ps, camerapolicy.HasTenantWith(p))
+			ps = append(ps, entCameraPolicy.HasTenantWith(p))
 		}
-		ps = append(ps, camerapolicy.PolicyKeyEQ(k.GetPolicyKey()))
-		ps = append(ps, camerapolicy.RevisionEQ(k.GetRevision()))
-		return camerapolicy.And(ps...), nil
+		ps = append(ps, entCameraPolicy.PolicyKeyEQ(k.GetPolicyKey()))
+		ps = append(ps, entCameraPolicy.RevisionEQ(k.GetRevision()))
+		return entCameraPolicy.And(ps...), nil
 	case api.CameraPolicyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraPolicy")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraPolicyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraPolicy is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraPolicyPickWithin(ctx context.Context, scope Scope, req *api.CameraPolicyRef) (predicate.CameraPolicy, error) {
+	p, err := CameraPolicyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraPolicyRef_Revision_case:
+		k := req.GetRevision()
+		ps := []predicate.CameraPolicy{}
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraPolicy.HasTenantWith(p))
+		}
+		ps = append(ps, entCameraPolicy.PolicyKeyEQ(k.GetPolicyKey()))
+		ps = append(ps, entCameraPolicy.RevisionEQ(k.GetRevision()))
+		p = entCameraPolicy.And(ps...)
+	}
+	return CameraPolicyNarrow(ctx, scope, p)
 }

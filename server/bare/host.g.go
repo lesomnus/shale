@@ -9,12 +9,7 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	node "github.com/lesomnus/shale/internal/ent/node"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	producer "github.com/lesomnus/shale/internal/ent/producer"
-	reader "github.com/lesomnus/shale/internal/ent/reader"
-	relay "github.com/lesomnus/shale/internal/ent/relay"
-	satellite "github.com/lesomnus/shale/internal/ent/satellite"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -26,7 +21,16 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entNode "github.com/lesomnus/shale/internal/ent/node"
+	entProducer "github.com/lesomnus/shale/internal/ent/producer"
+	entReader "github.com/lesomnus/shale/internal/ent/reader"
+	entRelay "github.com/lesomnus/shale/internal/ent/relay"
+	entSatellite "github.com/lesomnus/shale/internal/ent/satellite"
 )
 
 type NodeServiceServer struct {
@@ -62,7 +66,7 @@ func NodeNarrow(ctx context.Context, scope Scope, p predicate.Node) (predicate.N
 	ps := make([]predicate.Node, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, node.DateErasedIsNil())
+	ps = append(ps, entNode.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -82,7 +86,7 @@ func NodeNarrow(ctx context.Context, scope Scope, p predicate.Node) (predicate.N
 	case 1:
 		return ps[0], nil
 	default:
-		return node.And(ps...), nil
+		return entNode.And(ps...), nil
 	}
 }
 
@@ -106,6 +110,26 @@ func (s NodeServiceServer) image(v *api.Node) *api.Node {
 	}
 	out := proto.Clone(v).(*api.Node)
 	return out
+}
+func (s NodeServiceServer) stamp(ctx context.Context, p predicate.Node) (time.Time, error) {
+	q := s.Db.Node.Query().Where(p).Select(entNode.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -268,11 +292,7 @@ func (s nodeAddRuled) Add(ctx context.Context, req *api.NodeAddRequest) (*api.No
 }
 
 func (s NodeServiceServer) Get(ctx context.Context, req *api.NodeGetRequest) (*api.Node, error) {
-	p, err := NodePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := NodePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -293,89 +313,89 @@ func (s NodeServiceServer) Get(ctx context.Context, req *api.NodeGetRequest) (*a
 }
 
 func selectNodeKey(q *ent.NodeQuery) {
-	q.Select(node.FieldId)
+	q.Select(entNode.FieldId)
 }
 
 func NodeSelectedFields(m *api.NodeSelect) []string {
 	if m.GetAll() {
-		return node.Columns
+		return entNode.Columns
 	}
 
-	vs := make([]string, 0, len(node.Columns))
+	vs := make([]string, 0, len(entNode.Columns))
 	{
-		vs = append(vs, node.FieldId)
+		vs = append(vs, entNode.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, node.FieldAlias)
+		vs = append(vs, entNode.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, node.FieldName)
+		vs = append(vs, entNode.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, node.FieldDesc)
+		vs = append(vs, entNode.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, node.FieldLabels)
+		vs = append(vs, entNode.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, node.FieldHardwareId)
+		vs = append(vs, entNode.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, node.FieldHostname)
+		vs = append(vs, entNode.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, node.FieldState)
+		vs = append(vs, entNode.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, node.FieldCertSerial)
+		vs = append(vs, entNode.FieldCertSerial)
 	}
 	if m.GetJoin() {
-		vs = append(vs, node.FieldJoin)
+		vs = append(vs, entNode.FieldJoin)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, node.FieldDateUpdated)
+		vs = append(vs, entNode.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, node.FieldDateErased)
+		vs = append(vs, entNode.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, node.FieldDateCreated)
+		vs = append(vs, entNode.FieldDateCreated)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, node.FieldDateAdopted)
+		vs = append(vs, entNode.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, node.FieldDateSeen)
+		vs = append(vs, entNode.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, node.FieldDateCertExpired)
+		vs = append(vs, entNode.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
-		vs = append(vs, node.FieldInterfaces)
+		vs = append(vs, entNode.FieldInterfaces)
 	}
 	if m.GetKeyIds() {
-		vs = append(vs, node.FieldKeyIds)
+		vs = append(vs, entNode.FieldKeyIds)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, node.FieldCaHash)
+		vs = append(vs, entNode.FieldCaHash)
 	}
 	if m.GetVersion() {
-		vs = append(vs, node.FieldVersion)
+		vs = append(vs, entNode.FieldVersion)
 	}
 	if m.GetControlAddress() {
-		vs = append(vs, node.FieldControlAddress)
+		vs = append(vs, entNode.FieldControlAddress)
 	}
 	if m.GetDataAddress() {
-		vs = append(vs, node.FieldDataAddress)
+		vs = append(vs, entNode.FieldDataAddress)
 	}
 	if m.GetStatus() {
-		vs = append(vs, node.FieldStatus)
+		vs = append(vs, entNode.FieldStatus)
 	}
 	if m.GetFailureScore() {
-		vs = append(vs, node.FieldFailureScore)
+		vs = append(vs, entNode.FieldFailureScore)
 	}
 	if m.GetDateScored() {
-		vs = append(vs, node.FieldDateScored)
+		vs = append(vs, entNode.FieldDateScored)
 	}
 
 	return vs
@@ -452,7 +472,26 @@ func NodeGetKey(ctx context.Context, db *ent.Client, ref *api.NodeRef) (uuid.UUI
 var nodeOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Node")
 
 var nodePatchColumns = entpatch.Columns{
-	1: node.FieldId, 4: node.FieldAlias, 5: node.FieldName, 6: node.FieldDesc, 7: node.FieldLabels, 8: node.FieldHardwareId, 9: node.FieldHostname, 10: node.FieldState, 11: node.FieldCertSerial, 12: node.FieldJoin, 13: node.FieldDateUpdated, 14: node.FieldDateErased, 15: node.FieldDateCreated, 16: node.FieldDateAdopted, 17: node.FieldDateSeen, 18: node.FieldDateCertExpired, 19: node.FieldInterfaces, 20: node.FieldKeyIds, 21: node.FieldCaHash, 22: node.FieldVersion, 23: node.FieldControlAddress, 24: node.FieldDataAddress, 25: node.FieldStatus, 26: node.FieldFailureScore, 27: node.FieldDateScored}
+	1: entNode.FieldId, 4: entNode.FieldAlias, 5: entNode.FieldName, 6: entNode.FieldDesc, 7: entNode.FieldLabels, 8: entNode.FieldHardwareId, 9: entNode.FieldHostname, 10: entNode.FieldState, 11: entNode.FieldCertSerial, 12: entNode.FieldJoin, 13: entNode.FieldDateUpdated, 14: entNode.FieldDateErased, 15: entNode.FieldDateCreated, 16: entNode.FieldDateAdopted, 17: entNode.FieldDateSeen, 18: entNode.FieldDateCertExpired, 19: entNode.FieldInterfaces, 20: entNode.FieldKeyIds, 21: entNode.FieldCaHash, 22: entNode.FieldVersion, 23: entNode.FieldControlAddress, 24: entNode.FieldDataAddress, 25: entNode.FieldStatus, 26: entNode.FieldFailureScore, 27: entNode.FieldDateScored}
+
+func (s NodeServiceServer) key(ctx context.Context, db *ent.Client, ref *api.NodeRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return NodeGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := NodePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Node.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Node not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s NodeServiceServer) apply(ctx context.Context, ref *api.NodeRef, doc *patchpb.Patch, by string) (*api.Node, error) {
 	plan := &ormpatch.Plan{Entity: nodeOrmEntity}
@@ -492,13 +531,13 @@ func (s NodeServiceServer) apply(ctx context.Context, ref *api.NodeRef, doc *pat
 	st := s
 	st.Db = tx.Db
 
-	k, err := NodeGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.NodeRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, node.IdEQ(k))
+	p, err := s.narrow(ctx, entNode.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -539,7 +578,11 @@ func (s NodeServiceServer) apply(ctx context.Context, ref *api.NodeRef, doc *pat
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -594,16 +637,12 @@ func (s NodeServiceServer) Erase(ctx context.Context, req *api.NodeRef) (*api.No
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := NodePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := NodePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -621,7 +660,7 @@ func (s NodeServiceServer) Erase(ctx context.Context, req *api.NodeRef) (*api.No
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Node.Query().Where(p).Select(node.FieldId).Only(ctx)
+			v, err = st.Db.Node.Query().Where(p).Select(entNode.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -634,13 +673,17 @@ func (s NodeServiceServer) Erase(ctx context.Context, req *api.NodeRef) (*api.No
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = node.And(p, node.IdEQ(v.Id))
+		p = entNode.And(p, entNode.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Node.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -679,7 +722,7 @@ func NodePick(req *api.NodeRef) (predicate.Node, error) {
 		return nil, err
 	}
 
-	return node.And(node.DateErasedIsNil(), p), nil
+	return entNode.And(entNode.DateErasedIsNil(), p), nil
 }
 
 func pickNode(req *api.NodeRef) (predicate.Node, error) {
@@ -688,15 +731,27 @@ func pickNode(req *api.NodeRef) (predicate.Node, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return node.IdEQ(v), nil
+			return entNode.IdEQ(v), nil
 		}
 	case api.NodeRef_Alias_case:
-		return node.AliasEQ(req.GetAlias()), nil
+		return entNode.AliasEQ(req.GetAlias()), nil
 	case api.NodeRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Node")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// NodePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Node is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func NodePickWithin(ctx context.Context, scope Scope, req *api.NodeRef) (predicate.Node, error) {
+	p, err := NodePick(req)
+	if err != nil {
+		return nil, err
+	}
+	return NodeNarrow(ctx, scope, p)
 }
 
 type RelayServiceServer struct {
@@ -732,7 +787,7 @@ func RelayNarrow(ctx context.Context, scope Scope, p predicate.Relay) (predicate
 	ps := make([]predicate.Relay, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, relay.DateErasedIsNil())
+	ps = append(ps, entRelay.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -752,7 +807,7 @@ func RelayNarrow(ctx context.Context, scope Scope, p predicate.Relay) (predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return relay.And(ps...), nil
+		return entRelay.And(ps...), nil
 	}
 }
 
@@ -776,6 +831,26 @@ func (s RelayServiceServer) image(v *api.Relay) *api.Relay {
 	}
 	out := proto.Clone(v).(*api.Relay)
 	return out
+}
+func (s RelayServiceServer) stamp(ctx context.Context, p predicate.Relay) (time.Time, error) {
+	q := s.Db.Relay.Query().Where(p).Select(entRelay.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -934,11 +1009,7 @@ func (s relayAddRuled) Add(ctx context.Context, req *api.RelayAddRequest) (*api.
 }
 
 func (s RelayServiceServer) Get(ctx context.Context, req *api.RelayGetRequest) (*api.Relay, error) {
-	p, err := RelayPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := RelayPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -959,83 +1030,83 @@ func (s RelayServiceServer) Get(ctx context.Context, req *api.RelayGetRequest) (
 }
 
 func selectRelayKey(q *ent.RelayQuery) {
-	q.Select(relay.FieldId)
+	q.Select(entRelay.FieldId)
 }
 
 func RelaySelectedFields(m *api.RelaySelect) []string {
 	if m.GetAll() {
-		return relay.Columns
+		return entRelay.Columns
 	}
 
-	vs := make([]string, 0, len(relay.Columns))
+	vs := make([]string, 0, len(entRelay.Columns))
 	{
-		vs = append(vs, relay.FieldId)
+		vs = append(vs, entRelay.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, relay.FieldAlias)
+		vs = append(vs, entRelay.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, relay.FieldName)
+		vs = append(vs, entRelay.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, relay.FieldDesc)
+		vs = append(vs, entRelay.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, relay.FieldLabels)
+		vs = append(vs, entRelay.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, relay.FieldHardwareId)
+		vs = append(vs, entRelay.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, relay.FieldHostname)
+		vs = append(vs, entRelay.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, relay.FieldState)
+		vs = append(vs, entRelay.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, relay.FieldCertSerial)
+		vs = append(vs, entRelay.FieldCertSerial)
 	}
 	if m.GetJoin() {
-		vs = append(vs, relay.FieldJoin)
+		vs = append(vs, entRelay.FieldJoin)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, relay.FieldDateUpdated)
+		vs = append(vs, entRelay.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, relay.FieldDateErased)
+		vs = append(vs, entRelay.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, relay.FieldDateCreated)
+		vs = append(vs, entRelay.FieldDateCreated)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, relay.FieldDateAdopted)
+		vs = append(vs, entRelay.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, relay.FieldDateSeen)
+		vs = append(vs, entRelay.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, relay.FieldDateCertExpired)
+		vs = append(vs, entRelay.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
-		vs = append(vs, relay.FieldInterfaces)
+		vs = append(vs, entRelay.FieldInterfaces)
 	}
 	if m.GetKeyIds() {
-		vs = append(vs, relay.FieldKeyIds)
+		vs = append(vs, entRelay.FieldKeyIds)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, relay.FieldCaHash)
+		vs = append(vs, entRelay.FieldCaHash)
 	}
 	if m.GetVersion() {
-		vs = append(vs, relay.FieldVersion)
+		vs = append(vs, entRelay.FieldVersion)
 	}
 	if m.GetIngestAddress() {
-		vs = append(vs, relay.FieldIngestAddress)
+		vs = append(vs, entRelay.FieldIngestAddress)
 	}
 	if m.GetWhepAddress() {
-		vs = append(vs, relay.FieldWhepAddress)
+		vs = append(vs, entRelay.FieldWhepAddress)
 	}
 	if m.GetStatus() {
-		vs = append(vs, relay.FieldStatus)
+		vs = append(vs, entRelay.FieldStatus)
 	}
 
 	return vs
@@ -1112,7 +1183,26 @@ func RelayGetKey(ctx context.Context, db *ent.Client, ref *api.RelayRef) (uuid.U
 var relayOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Relay")
 
 var relayPatchColumns = entpatch.Columns{
-	1: relay.FieldId, 4: relay.FieldAlias, 5: relay.FieldName, 6: relay.FieldDesc, 7: relay.FieldLabels, 8: relay.FieldHardwareId, 9: relay.FieldHostname, 10: relay.FieldState, 11: relay.FieldCertSerial, 12: relay.FieldJoin, 13: relay.FieldDateUpdated, 14: relay.FieldDateErased, 15: relay.FieldDateCreated, 16: relay.FieldDateAdopted, 17: relay.FieldDateSeen, 18: relay.FieldDateCertExpired, 19: relay.FieldInterfaces, 20: relay.FieldKeyIds, 21: relay.FieldCaHash, 22: relay.FieldVersion, 23: relay.FieldIngestAddress, 24: relay.FieldWhepAddress, 25: relay.FieldStatus}
+	1: entRelay.FieldId, 4: entRelay.FieldAlias, 5: entRelay.FieldName, 6: entRelay.FieldDesc, 7: entRelay.FieldLabels, 8: entRelay.FieldHardwareId, 9: entRelay.FieldHostname, 10: entRelay.FieldState, 11: entRelay.FieldCertSerial, 12: entRelay.FieldJoin, 13: entRelay.FieldDateUpdated, 14: entRelay.FieldDateErased, 15: entRelay.FieldDateCreated, 16: entRelay.FieldDateAdopted, 17: entRelay.FieldDateSeen, 18: entRelay.FieldDateCertExpired, 19: entRelay.FieldInterfaces, 20: entRelay.FieldKeyIds, 21: entRelay.FieldCaHash, 22: entRelay.FieldVersion, 23: entRelay.FieldIngestAddress, 24: entRelay.FieldWhepAddress, 25: entRelay.FieldStatus}
+
+func (s RelayServiceServer) key(ctx context.Context, db *ent.Client, ref *api.RelayRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return RelayGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := RelayPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Relay.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Relay not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s RelayServiceServer) apply(ctx context.Context, ref *api.RelayRef, doc *patchpb.Patch, by string) (*api.Relay, error) {
 	plan := &ormpatch.Plan{Entity: relayOrmEntity}
@@ -1152,13 +1242,13 @@ func (s RelayServiceServer) apply(ctx context.Context, ref *api.RelayRef, doc *p
 	st := s
 	st.Db = tx.Db
 
-	k, err := RelayGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.RelayRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, relay.IdEQ(k))
+	p, err := s.narrow(ctx, entRelay.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1199,7 +1289,11 @@ func (s RelayServiceServer) apply(ctx context.Context, ref *api.RelayRef, doc *p
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1254,16 +1348,12 @@ func (s RelayServiceServer) Erase(ctx context.Context, req *api.RelayRef) (*api.
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := RelayPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := RelayPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1281,7 +1371,7 @@ func (s RelayServiceServer) Erase(ctx context.Context, req *api.RelayRef) (*api.
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Relay.Query().Where(p).Select(relay.FieldId).Only(ctx)
+			v, err = st.Db.Relay.Query().Where(p).Select(entRelay.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1294,13 +1384,17 @@ func (s RelayServiceServer) Erase(ctx context.Context, req *api.RelayRef) (*api.
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = relay.And(p, relay.IdEQ(v.Id))
+		p = entRelay.And(p, entRelay.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Relay.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -1339,7 +1433,7 @@ func RelayPick(req *api.RelayRef) (predicate.Relay, error) {
 		return nil, err
 	}
 
-	return relay.And(relay.DateErasedIsNil(), p), nil
+	return entRelay.And(entRelay.DateErasedIsNil(), p), nil
 }
 
 func pickRelay(req *api.RelayRef) (predicate.Relay, error) {
@@ -1348,15 +1442,27 @@ func pickRelay(req *api.RelayRef) (predicate.Relay, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return relay.IdEQ(v), nil
+			return entRelay.IdEQ(v), nil
 		}
 	case api.RelayRef_Alias_case:
-		return relay.AliasEQ(req.GetAlias()), nil
+		return entRelay.AliasEQ(req.GetAlias()), nil
 	case api.RelayRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Relay")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// RelayPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Relay is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func RelayPickWithin(ctx context.Context, scope Scope, req *api.RelayRef) (predicate.Relay, error) {
+	p, err := RelayPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return RelayNarrow(ctx, scope, p)
 }
 
 type SatelliteServiceServer struct {
@@ -1392,7 +1498,7 @@ func SatelliteNarrow(ctx context.Context, scope Scope, p predicate.Satellite) (p
 	ps := make([]predicate.Satellite, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, satellite.DateErasedIsNil())
+	ps = append(ps, entSatellite.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -1412,7 +1518,7 @@ func SatelliteNarrow(ctx context.Context, scope Scope, p predicate.Satellite) (p
 	case 1:
 		return ps[0], nil
 	default:
-		return satellite.And(ps...), nil
+		return entSatellite.And(ps...), nil
 	}
 }
 
@@ -1436,6 +1542,26 @@ func (s SatelliteServiceServer) image(v *api.Satellite) *api.Satellite {
 	}
 	out := proto.Clone(v).(*api.Satellite)
 	return out
+}
+func (s SatelliteServiceServer) stamp(ctx context.Context, p predicate.Satellite) (time.Time, error) {
+	q := s.Db.Satellite.Query().Where(p).Select(entSatellite.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1593,11 +1719,7 @@ func (s satelliteAddRuled) Add(ctx context.Context, req *api.SatelliteAddRequest
 }
 
 func (s SatelliteServiceServer) Get(ctx context.Context, req *api.SatelliteGetRequest) (*api.Satellite, error) {
-	p, err := SatellitePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SatellitePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1618,80 +1740,80 @@ func (s SatelliteServiceServer) Get(ctx context.Context, req *api.SatelliteGetRe
 }
 
 func selectSatelliteKey(q *ent.SatelliteQuery) {
-	q.Select(satellite.FieldId)
+	q.Select(entSatellite.FieldId)
 }
 
 func SatelliteSelectedFields(m *api.SatelliteSelect) []string {
 	if m.GetAll() {
-		return satellite.Columns
+		return entSatellite.Columns
 	}
 
-	vs := make([]string, 0, len(satellite.Columns))
+	vs := make([]string, 0, len(entSatellite.Columns))
 	{
-		vs = append(vs, satellite.FieldId)
+		vs = append(vs, entSatellite.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, satellite.FieldAlias)
+		vs = append(vs, entSatellite.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, satellite.FieldName)
+		vs = append(vs, entSatellite.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, satellite.FieldDesc)
+		vs = append(vs, entSatellite.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, satellite.FieldLabels)
+		vs = append(vs, entSatellite.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, satellite.FieldHardwareId)
+		vs = append(vs, entSatellite.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, satellite.FieldHostname)
+		vs = append(vs, entSatellite.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, satellite.FieldState)
+		vs = append(vs, entSatellite.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, satellite.FieldCertSerial)
+		vs = append(vs, entSatellite.FieldCertSerial)
 	}
 	if m.GetJoin() {
-		vs = append(vs, satellite.FieldJoin)
+		vs = append(vs, entSatellite.FieldJoin)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, satellite.FieldDateUpdated)
+		vs = append(vs, entSatellite.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, satellite.FieldDateErased)
+		vs = append(vs, entSatellite.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, satellite.FieldDateCreated)
+		vs = append(vs, entSatellite.FieldDateCreated)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, satellite.FieldDateAdopted)
+		vs = append(vs, entSatellite.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, satellite.FieldDateSeen)
+		vs = append(vs, entSatellite.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, satellite.FieldDateCertExpired)
+		vs = append(vs, entSatellite.FieldDateCertExpired)
 	}
 	if m.GetInterfaces() {
-		vs = append(vs, satellite.FieldInterfaces)
+		vs = append(vs, entSatellite.FieldInterfaces)
 	}
 	if m.GetKeyIds() {
-		vs = append(vs, satellite.FieldKeyIds)
+		vs = append(vs, entSatellite.FieldKeyIds)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, satellite.FieldCaHash)
+		vs = append(vs, entSatellite.FieldCaHash)
 	}
 	if m.GetVersion() {
-		vs = append(vs, satellite.FieldVersion)
+		vs = append(vs, entSatellite.FieldVersion)
 	}
 	if m.GetUploadAddress() {
-		vs = append(vs, satellite.FieldUploadAddress)
+		vs = append(vs, entSatellite.FieldUploadAddress)
 	}
 	if m.GetStatus() {
-		vs = append(vs, satellite.FieldStatus)
+		vs = append(vs, entSatellite.FieldStatus)
 	}
 
 	return vs
@@ -1768,7 +1890,26 @@ func SatelliteGetKey(ctx context.Context, db *ent.Client, ref *api.SatelliteRef)
 var satelliteOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Satellite")
 
 var satellitePatchColumns = entpatch.Columns{
-	1: satellite.FieldId, 4: satellite.FieldAlias, 5: satellite.FieldName, 6: satellite.FieldDesc, 7: satellite.FieldLabels, 8: satellite.FieldHardwareId, 9: satellite.FieldHostname, 10: satellite.FieldState, 11: satellite.FieldCertSerial, 12: satellite.FieldJoin, 13: satellite.FieldDateUpdated, 14: satellite.FieldDateErased, 15: satellite.FieldDateCreated, 16: satellite.FieldDateAdopted, 17: satellite.FieldDateSeen, 18: satellite.FieldDateCertExpired, 19: satellite.FieldInterfaces, 20: satellite.FieldKeyIds, 21: satellite.FieldCaHash, 22: satellite.FieldVersion, 23: satellite.FieldUploadAddress, 24: satellite.FieldStatus}
+	1: entSatellite.FieldId, 4: entSatellite.FieldAlias, 5: entSatellite.FieldName, 6: entSatellite.FieldDesc, 7: entSatellite.FieldLabels, 8: entSatellite.FieldHardwareId, 9: entSatellite.FieldHostname, 10: entSatellite.FieldState, 11: entSatellite.FieldCertSerial, 12: entSatellite.FieldJoin, 13: entSatellite.FieldDateUpdated, 14: entSatellite.FieldDateErased, 15: entSatellite.FieldDateCreated, 16: entSatellite.FieldDateAdopted, 17: entSatellite.FieldDateSeen, 18: entSatellite.FieldDateCertExpired, 19: entSatellite.FieldInterfaces, 20: entSatellite.FieldKeyIds, 21: entSatellite.FieldCaHash, 22: entSatellite.FieldVersion, 23: entSatellite.FieldUploadAddress, 24: entSatellite.FieldStatus}
+
+func (s SatelliteServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SatelliteRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SatelliteGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SatellitePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Satellite.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Satellite not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SatelliteServiceServer) apply(ctx context.Context, ref *api.SatelliteRef, doc *patchpb.Patch, by string) (*api.Satellite, error) {
 	plan := &ormpatch.Plan{Entity: satelliteOrmEntity}
@@ -1808,13 +1949,13 @@ func (s SatelliteServiceServer) apply(ctx context.Context, ref *api.SatelliteRef
 	st := s
 	st.Db = tx.Db
 
-	k, err := SatelliteGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SatelliteRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, satellite.IdEQ(k))
+	p, err := s.narrow(ctx, entSatellite.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1855,7 +1996,11 @@ func (s SatelliteServiceServer) apply(ctx context.Context, ref *api.SatelliteRef
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1910,16 +2055,12 @@ func (s SatelliteServiceServer) Erase(ctx context.Context, req *api.SatelliteRef
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SatellitePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SatellitePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -1937,7 +2078,7 @@ func (s SatelliteServiceServer) Erase(ctx context.Context, req *api.SatelliteRef
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Satellite.Query().Where(p).Select(satellite.FieldId).Only(ctx)
+			v, err = st.Db.Satellite.Query().Where(p).Select(entSatellite.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -1950,13 +2091,17 @@ func (s SatelliteServiceServer) Erase(ctx context.Context, req *api.SatelliteRef
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = satellite.And(p, satellite.IdEQ(v.Id))
+		p = entSatellite.And(p, entSatellite.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Satellite.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -1995,7 +2140,7 @@ func SatellitePick(req *api.SatelliteRef) (predicate.Satellite, error) {
 		return nil, err
 	}
 
-	return satellite.And(satellite.DateErasedIsNil(), p), nil
+	return entSatellite.And(entSatellite.DateErasedIsNil(), p), nil
 }
 
 func pickSatellite(req *api.SatelliteRef) (predicate.Satellite, error) {
@@ -2004,15 +2149,27 @@ func pickSatellite(req *api.SatelliteRef) (predicate.Satellite, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return satellite.IdEQ(v), nil
+			return entSatellite.IdEQ(v), nil
 		}
 	case api.SatelliteRef_Alias_case:
-		return satellite.AliasEQ(req.GetAlias()), nil
+		return entSatellite.AliasEQ(req.GetAlias()), nil
 	case api.SatelliteRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Satellite")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SatellitePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Satellite is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SatellitePickWithin(ctx context.Context, scope Scope, req *api.SatelliteRef) (predicate.Satellite, error) {
+	p, err := SatellitePick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SatelliteNarrow(ctx, scope, p)
 }
 
 type ProducerServiceServer struct {
@@ -2048,7 +2205,7 @@ func ProducerNarrow(ctx context.Context, scope Scope, p predicate.Producer) (pre
 	ps := make([]predicate.Producer, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, producer.DateErasedIsNil())
+	ps = append(ps, entProducer.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -2068,7 +2225,7 @@ func ProducerNarrow(ctx context.Context, scope Scope, p predicate.Producer) (pre
 	case 1:
 		return ps[0], nil
 	default:
-		return producer.And(ps...), nil
+		return entProducer.And(ps...), nil
 	}
 }
 
@@ -2163,6 +2320,26 @@ func (s ProducerServiceServer) image(v *api.Producer) *api.Producer {
 		}
 	}
 	return out
+}
+func (s ProducerServiceServer) stamp(ctx context.Context, p predicate.Producer) (time.Time, error) {
+	q := s.Db.Producer.Query().Where(p).Select(entProducer.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -2370,11 +2547,7 @@ func (s producerAddRuled) Add(ctx context.Context, req *api.ProducerAddRequest) 
 }
 
 func (s ProducerServiceServer) Get(ctx context.Context, req *api.ProducerGetRequest) (*api.Producer, error) {
-	p, err := ProducerPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ProducerPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -2395,74 +2568,74 @@ func (s ProducerServiceServer) Get(ctx context.Context, req *api.ProducerGetRequ
 }
 
 func selectProducerKey(q *ent.ProducerQuery) {
-	q.Select(producer.FieldId)
+	q.Select(entProducer.FieldId)
 }
 
 func ProducerSelectedFields(m *api.ProducerSelect) []string {
 	if m.GetAll() {
-		return producer.Columns
+		return entProducer.Columns
 	}
 
-	vs := make([]string, 0, len(producer.Columns))
+	vs := make([]string, 0, len(entProducer.Columns))
 	{
-		vs = append(vs, producer.FieldId)
+		vs = append(vs, entProducer.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, producer.FieldAlias)
+		vs = append(vs, entProducer.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, producer.FieldName)
+		vs = append(vs, entProducer.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, producer.FieldDesc)
+		vs = append(vs, entProducer.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, producer.FieldLabels)
+		vs = append(vs, entProducer.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, producer.FieldHardwareId)
+		vs = append(vs, entProducer.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, producer.FieldHostname)
+		vs = append(vs, entProducer.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, producer.FieldState)
+		vs = append(vs, entProducer.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, producer.FieldCertSerial)
+		vs = append(vs, entProducer.FieldCertSerial)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, producer.FieldDateUpdated)
+		vs = append(vs, entProducer.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, producer.FieldDateErased)
+		vs = append(vs, entProducer.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, producer.FieldDateCreated)
+		vs = append(vs, entProducer.FieldDateCreated)
 	}
 	if m.GetJoin() {
-		vs = append(vs, producer.FieldJoin)
+		vs = append(vs, entProducer.FieldJoin)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, producer.FieldDateAdopted)
+		vs = append(vs, entProducer.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, producer.FieldDateSeen)
+		vs = append(vs, entProducer.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, producer.FieldDateCertExpired)
+		vs = append(vs, entProducer.FieldDateCertExpired)
 	}
 	if m.GetStatus() {
-		vs = append(vs, producer.FieldStatus)
+		vs = append(vs, entProducer.FieldStatus)
 	}
 	if m.GetVersion() {
-		vs = append(vs, producer.FieldVersion)
+		vs = append(vs, entProducer.FieldVersion)
 	}
 	if m.GetLive() {
-		vs = append(vs, producer.FieldLive)
+		vs = append(vs, entProducer.FieldLive)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, producer.FieldCaHash)
+		vs = append(vs, entProducer.FieldCaHash)
 	}
 
 	return vs
@@ -2642,7 +2815,26 @@ func ProducerGetKey(ctx context.Context, db *ent.Client, ref *api.ProducerRef) (
 var producerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Producer")
 
 var producerPatchColumns = entpatch.Columns{
-	1: producer.FieldId, 2: producer.TenantColumn, 3: producer.SiteColumn, 4: producer.FieldAlias, 5: producer.FieldName, 6: producer.FieldDesc, 7: producer.FieldLabels, 8: producer.SetColumn, 9: producer.FieldHardwareId, 10: producer.FieldHostname, 11: producer.FieldState, 12: producer.FieldCertSerial, 13: producer.FieldDateUpdated, 14: producer.FieldDateErased, 15: producer.FieldDateCreated, 16: producer.FieldJoin, 17: producer.FieldDateAdopted, 18: producer.FieldDateSeen, 19: producer.FieldDateCertExpired, 20: producer.RelayColumn, 21: producer.FieldStatus, 22: producer.FieldVersion, 23: producer.FieldLive, 24: producer.FieldCaHash, 25: producer.SatelliteColumn}
+	1: entProducer.FieldId, 2: entProducer.TenantColumn, 3: entProducer.SiteColumn, 4: entProducer.FieldAlias, 5: entProducer.FieldName, 6: entProducer.FieldDesc, 7: entProducer.FieldLabels, 8: entProducer.SetColumn, 9: entProducer.FieldHardwareId, 10: entProducer.FieldHostname, 11: entProducer.FieldState, 12: entProducer.FieldCertSerial, 13: entProducer.FieldDateUpdated, 14: entProducer.FieldDateErased, 15: entProducer.FieldDateCreated, 16: entProducer.FieldJoin, 17: entProducer.FieldDateAdopted, 18: entProducer.FieldDateSeen, 19: entProducer.FieldDateCertExpired, 20: entProducer.RelayColumn, 21: entProducer.FieldStatus, 22: entProducer.FieldVersion, 23: entProducer.FieldLive, 24: entProducer.FieldCaHash, 25: entProducer.SatelliteColumn}
+
+func (s ProducerServiceServer) key(ctx context.Context, db *ent.Client, ref *api.ProducerRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return ProducerGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := ProducerPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Producer.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Producer not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s ProducerServiceServer) apply(ctx context.Context, ref *api.ProducerRef, doc *patchpb.Patch, by string) (*api.Producer, error) {
 	plan := &ormpatch.Plan{Entity: producerOrmEntity}
@@ -2682,13 +2874,13 @@ func (s ProducerServiceServer) apply(ctx context.Context, ref *api.ProducerRef, 
 	st := s
 	st.Db = tx.Db
 
-	k, err := ProducerGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.ProducerRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, producer.IdEQ(k))
+	p, err := s.narrow(ctx, entProducer.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -2729,7 +2921,11 @@ func (s ProducerServiceServer) apply(ctx context.Context, ref *api.ProducerRef, 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -2784,16 +2980,12 @@ func (s ProducerServiceServer) Erase(ctx context.Context, req *api.ProducerRef) 
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ProducerPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ProducerPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -2811,7 +3003,7 @@ func (s ProducerServiceServer) Erase(ctx context.Context, req *api.ProducerRef) 
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Producer.Query().Where(p).Select(producer.FieldId).Only(ctx)
+			v, err = st.Db.Producer.Query().Where(p).Select(entProducer.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -2824,13 +3016,17 @@ func (s ProducerServiceServer) Erase(ctx context.Context, req *api.ProducerRef) 
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = producer.And(p, producer.IdEQ(v.Id))
+		p = entProducer.And(p, entProducer.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Producer.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -2869,7 +3065,7 @@ func ProducerPick(req *api.ProducerRef) (predicate.Producer, error) {
 		return nil, err
 	}
 
-	return producer.And(producer.DateErasedIsNil(), p), nil
+	return entProducer.And(entProducer.DateErasedIsNil(), p), nil
 }
 
 func pickProducer(req *api.ProducerRef) (predicate.Producer, error) {
@@ -2878,23 +3074,47 @@ func pickProducer(req *api.ProducerRef) (predicate.Producer, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return producer.IdEQ(v), nil
+			return entProducer.IdEQ(v), nil
 		}
 	case api.ProducerRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.Producer, 0, 2)
-		ps = append(ps, producer.AliasEQ(k.GetAlias()))
+		ps = append(ps, entProducer.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, producer.HasTenantWith(p))
+			ps = append(ps, entProducer.HasTenantWith(p))
 		}
-		return producer.And(ps...), nil
+		return entProducer.And(ps...), nil
 	case api.ProducerRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Producer")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ProducerPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Producer is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ProducerPickWithin(ctx context.Context, scope Scope, req *api.ProducerRef) (predicate.Producer, error) {
+	p, err := ProducerPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.ProducerRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.Producer{}
+		ps = append(ps, entProducer.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entProducer.HasTenantWith(p))
+		}
+		p = entProducer.And(ps...)
+	}
+	return ProducerNarrow(ctx, scope, p)
 }
 
 type ReaderServiceServer struct {
@@ -2930,7 +3150,7 @@ func ReaderNarrow(ctx context.Context, scope Scope, p predicate.Reader) (predica
 	ps := make([]predicate.Reader, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, reader.DateErasedIsNil())
+	ps = append(ps, entReader.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -2950,7 +3170,7 @@ func ReaderNarrow(ctx context.Context, scope Scope, p predicate.Reader) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return reader.And(ps...), nil
+		return entReader.And(ps...), nil
 	}
 }
 
@@ -2989,6 +3209,26 @@ func (s ReaderServiceServer) image(v *api.Reader) *api.Reader {
 		}
 	}
 	return out
+}
+func (s ReaderServiceServer) stamp(ctx context.Context, p predicate.Reader) (time.Time, error) {
+	q := s.Db.Reader.Query().Where(p).Select(entReader.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -3149,11 +3389,7 @@ func (s readerAddRuled) Add(ctx context.Context, req *api.ReaderAddRequest) (*ap
 }
 
 func (s ReaderServiceServer) Get(ctx context.Context, req *api.ReaderGetRequest) (*api.Reader, error) {
-	p, err := ReaderPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ReaderPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -3174,71 +3410,71 @@ func (s ReaderServiceServer) Get(ctx context.Context, req *api.ReaderGetRequest)
 }
 
 func selectReaderKey(q *ent.ReaderQuery) {
-	q.Select(reader.FieldId)
+	q.Select(entReader.FieldId)
 }
 
 func ReaderSelectedFields(m *api.ReaderSelect) []string {
 	if m.GetAll() {
-		return reader.Columns
+		return entReader.Columns
 	}
 
-	vs := make([]string, 0, len(reader.Columns))
+	vs := make([]string, 0, len(entReader.Columns))
 	{
-		vs = append(vs, reader.FieldId)
+		vs = append(vs, entReader.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, reader.FieldAlias)
+		vs = append(vs, entReader.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, reader.FieldName)
+		vs = append(vs, entReader.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, reader.FieldDesc)
+		vs = append(vs, entReader.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, reader.FieldLabels)
+		vs = append(vs, entReader.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, reader.FieldHardwareId)
+		vs = append(vs, entReader.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, reader.FieldHostname)
+		vs = append(vs, entReader.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, reader.FieldState)
+		vs = append(vs, entReader.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, reader.FieldCertSerial)
+		vs = append(vs, entReader.FieldCertSerial)
 	}
 	if m.GetJoin() {
-		vs = append(vs, reader.FieldJoin)
+		vs = append(vs, entReader.FieldJoin)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, reader.FieldDateUpdated)
+		vs = append(vs, entReader.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, reader.FieldDateErased)
+		vs = append(vs, entReader.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, reader.FieldDateCreated)
+		vs = append(vs, entReader.FieldDateCreated)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, reader.FieldDateAdopted)
+		vs = append(vs, entReader.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, reader.FieldDateSeen)
+		vs = append(vs, entReader.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, reader.FieldDateCertExpired)
+		vs = append(vs, entReader.FieldDateCertExpired)
 	}
 	if m.GetVersion() {
-		vs = append(vs, reader.FieldVersion)
+		vs = append(vs, entReader.FieldVersion)
 	}
 	if m.GetAllSites() {
-		vs = append(vs, reader.FieldAllSites)
+		vs = append(vs, entReader.FieldAllSites)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, reader.FieldCaHash)
+		vs = append(vs, entReader.FieldCaHash)
 	}
 
 	return vs
@@ -3330,7 +3566,26 @@ func ReaderGetKey(ctx context.Context, db *ent.Client, ref *api.ReaderRef) (uuid
 var readerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Reader")
 
 var readerPatchColumns = entpatch.Columns{
-	1: reader.FieldId, 2: reader.TenantColumn, 4: reader.FieldAlias, 5: reader.FieldName, 6: reader.FieldDesc, 7: reader.FieldLabels, 8: reader.FieldHardwareId, 9: reader.FieldHostname, 10: reader.FieldState, 11: reader.FieldCertSerial, 12: reader.FieldJoin, 13: reader.FieldDateUpdated, 14: reader.FieldDateErased, 15: reader.FieldDateCreated, 16: reader.FieldDateAdopted, 17: reader.FieldDateSeen, 18: reader.FieldDateCertExpired, 19: reader.FieldVersion, 20: reader.FieldAllSites, 21: reader.FieldCaHash}
+	1: entReader.FieldId, 2: entReader.TenantColumn, 4: entReader.FieldAlias, 5: entReader.FieldName, 6: entReader.FieldDesc, 7: entReader.FieldLabels, 8: entReader.FieldHardwareId, 9: entReader.FieldHostname, 10: entReader.FieldState, 11: entReader.FieldCertSerial, 12: entReader.FieldJoin, 13: entReader.FieldDateUpdated, 14: entReader.FieldDateErased, 15: entReader.FieldDateCreated, 16: entReader.FieldDateAdopted, 17: entReader.FieldDateSeen, 18: entReader.FieldDateCertExpired, 19: entReader.FieldVersion, 20: entReader.FieldAllSites, 21: entReader.FieldCaHash}
+
+func (s ReaderServiceServer) key(ctx context.Context, db *ent.Client, ref *api.ReaderRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return ReaderGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := ReaderPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Reader.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Reader not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s ReaderServiceServer) apply(ctx context.Context, ref *api.ReaderRef, doc *patchpb.Patch, by string) (*api.Reader, error) {
 	plan := &ormpatch.Plan{Entity: readerOrmEntity}
@@ -3370,13 +3625,13 @@ func (s ReaderServiceServer) apply(ctx context.Context, ref *api.ReaderRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := ReaderGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.ReaderRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, reader.IdEQ(k))
+	p, err := s.narrow(ctx, entReader.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -3417,7 +3672,11 @@ func (s ReaderServiceServer) apply(ctx context.Context, ref *api.ReaderRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -3472,16 +3731,12 @@ func (s ReaderServiceServer) Erase(ctx context.Context, req *api.ReaderRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := ReaderPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := ReaderPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -3499,7 +3754,7 @@ func (s ReaderServiceServer) Erase(ctx context.Context, req *api.ReaderRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Reader.Query().Where(p).Select(reader.FieldId).Only(ctx)
+			v, err = st.Db.Reader.Query().Where(p).Select(entReader.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -3512,13 +3767,17 @@ func (s ReaderServiceServer) Erase(ctx context.Context, req *api.ReaderRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = reader.And(p, reader.IdEQ(v.Id))
+		p = entReader.And(p, entReader.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Reader.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -3557,7 +3816,7 @@ func ReaderPick(req *api.ReaderRef) (predicate.Reader, error) {
 		return nil, err
 	}
 
-	return reader.And(reader.DateErasedIsNil(), p), nil
+	return entReader.And(entReader.DateErasedIsNil(), p), nil
 }
 
 func pickReader(req *api.ReaderRef) (predicate.Reader, error) {
@@ -3566,21 +3825,45 @@ func pickReader(req *api.ReaderRef) (predicate.Reader, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return reader.IdEQ(v), nil
+			return entReader.IdEQ(v), nil
 		}
 	case api.ReaderRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.Reader, 0, 2)
-		ps = append(ps, reader.AliasEQ(k.GetAlias()))
+		ps = append(ps, entReader.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, reader.HasTenantWith(p))
+			ps = append(ps, entReader.HasTenantWith(p))
 		}
-		return reader.And(ps...), nil
+		return entReader.And(ps...), nil
 	case api.ReaderRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Reader")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// ReaderPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Reader is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func ReaderPickWithin(ctx context.Context, scope Scope, req *api.ReaderRef) (predicate.Reader, error) {
+	p, err := ReaderPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.ReaderRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.Reader{}
+		ps = append(ps, entReader.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entReader.HasTenantWith(p))
+		}
+		p = entReader.And(ps...)
+	}
+	return ReaderNarrow(ctx, scope, p)
 }

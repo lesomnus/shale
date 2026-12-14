@@ -8,12 +8,12 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/attempt"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -76,7 +76,7 @@ func (e AttemptEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -87,7 +87,7 @@ func (e AttemptEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -98,7 +98,7 @@ func (e AttemptEdges) LaminaOrErr() (*Lamina, error) {
 	if e.Lamina != nil {
 		return e.Lamina, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: lamina.Label}
+		return nil, &NotFoundError{label: entlamina.Label}
 	}
 	return nil, &NotLoadedError{edge: "lamina"}
 }
@@ -109,7 +109,7 @@ func (e AttemptEdges) SinkOrErr() (*Sink, error) {
 	if e.Sink != nil {
 		return e.Sink, nil
 	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: sink.Label}
+		return nil, &NotFoundError{label: entsink.Label}
 	}
 	return nil, &NotLoadedError{edge: "sink"}
 }
@@ -120,7 +120,7 @@ func (e AttemptEdges) NodeOrErr() (*Node, error) {
 	if e.Node != nil {
 		return e.Node, nil
 	} else if e.loadedTypes[4] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: entnode.Label}
 	}
 	return nil, &NotLoadedError{edge: "node"}
 }
@@ -130,15 +130,15 @@ func (*Attempt) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case attempt.FieldState, attempt.FieldRank:
+		case entattempt.FieldState, entattempt.FieldRank:
 			values[i] = new(sql.NullInt64)
-		case attempt.FieldFailureReason:
+		case entattempt.FieldFailureReason:
 			values[i] = new(sql.NullString)
-		case attempt.FieldDateUpdated, attempt.FieldDateCreated, attempt.FieldDateExpired, attempt.FieldDateFinished:
+		case entattempt.FieldDateUpdated, entattempt.FieldDateCreated, entattempt.FieldDateExpired, entattempt.FieldDateFinished:
 			values[i] = new(sql.NullTime)
-		case attempt.FieldSiteId:
+		case entattempt.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case attempt.FieldId, attempt.FieldTenantId, attempt.FieldLaminaId, attempt.FieldSinkId, attempt.FieldNodeId:
+		case entattempt.FieldId, entattempt.FieldTenantId, entattempt.FieldLaminaId, entattempt.FieldSinkId, entattempt.FieldNodeId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -155,80 +155,80 @@ func (_m *Attempt) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case attempt.FieldId:
+		case entattempt.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case attempt.FieldState:
+		case entattempt.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case attempt.FieldFailureReason:
+		case entattempt.FieldFailureReason:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field failure_reason", values[i])
 			} else if value.Valid {
 				_m.FailureReason = value.String
 			}
-		case attempt.FieldDateUpdated:
+		case entattempt.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case attempt.FieldDateCreated:
+		case entattempt.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case attempt.FieldDateExpired:
+		case entattempt.FieldDateExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_expired", values[i])
 			} else if value.Valid {
 				_m.DateExpired = value.Time
 			}
-		case attempt.FieldDateFinished:
+		case entattempt.FieldDateFinished:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_finished", values[i])
 			} else if value.Valid {
 				_m.DateFinished = new(time.Time)
 				*_m.DateFinished = value.Time
 			}
-		case attempt.FieldRank:
+		case entattempt.FieldRank:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field rank", values[i])
 			} else if value.Valid {
 				_m.Rank = int32(value.Int64)
 			}
-		case attempt.FieldTenantId:
+		case entattempt.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case attempt.FieldSiteId:
+		case entattempt.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {
 				_m.SiteId = value.V
 			}
-		case attempt.FieldLaminaId:
+		case entattempt.FieldLaminaId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field lamina_id", values[i])
 			} else if value != nil {
 				_m.LaminaId = *value
 			}
-		case attempt.FieldSinkId:
+		case entattempt.FieldSinkId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field sink_id", values[i])
 			} else if value != nil {
 				_m.SinkId = *value
 			}
-		case attempt.FieldNodeId:
+		case entattempt.FieldNodeId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field node_id", values[i])
 			} else if value != nil {

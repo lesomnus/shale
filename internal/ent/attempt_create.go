@@ -9,12 +9,12 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/attempt"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -269,11 +269,11 @@ func (_c *AttemptCreate) sqlSave(ctx context.Context) (*Attempt, error) {
 func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Attempt{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(attempt.Table, sqlgraph.NewFieldSpec(attempt.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entattempt.Table, sqlgraph.NewFieldSpec(entattempt.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Attempt{config: _c.config}
-		_spec.Returning = attempt.Columns
+		_spec.Returning = entattempt.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -288,42 +288,42 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(attempt.FieldState, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.FailureReason(); ok {
-		_spec.SetField(attempt.FieldFailureReason, field.TypeString, value)
+		_spec.SetField(entattempt.FieldFailureReason, field.TypeString, value)
 		_node.FailureReason = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(attempt.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(attempt.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateExpired(); ok {
-		_spec.SetField(attempt.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateExpired, field.TypeTime, value)
 		_node.DateExpired = value
 	}
 	if value, ok := _c.mutation.DateFinished(); ok {
-		_spec.SetField(attempt.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entattempt.FieldDateFinished, field.TypeTime, value)
 		_node.DateFinished = &value
 	}
 	if value, ok := _c.mutation.Rank(); ok {
-		_spec.SetField(attempt.FieldRank, field.TypeInt32, value)
+		_spec.SetField(entattempt.FieldRank, field.TypeInt32, value)
 		_node.Rank = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   attempt.TenantTable,
-			Columns: []string{attempt.TenantColumn},
+			Table:   entattempt.TenantTable,
+			Columns: []string{entattempt.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -336,11 +336,11 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   attempt.SiteTable,
-			Columns: []string{attempt.SiteColumn},
+			Table:   entattempt.SiteTable,
+			Columns: []string{entattempt.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -353,11 +353,11 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   attempt.LaminaTable,
-			Columns: []string{attempt.LaminaColumn},
+			Table:   entattempt.LaminaTable,
+			Columns: []string{entattempt.LaminaColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(lamina.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entlamina.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -370,11 +370,11 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   attempt.SinkTable,
-			Columns: []string{attempt.SinkColumn},
+			Table:   entattempt.SinkTable,
+			Columns: []string{entattempt.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -387,11 +387,11 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   attempt.NodeTable,
-			Columns: []string{attempt.NodeColumn},
+			Table:   entattempt.NodeTable,
+			Columns: []string{entattempt.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

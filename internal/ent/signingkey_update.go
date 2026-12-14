@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/signingkey"
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -241,7 +241,7 @@ func (_u *SigningKeyUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Sig
 }
 
 func (_u *SigningKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(signingkey.Table, signingkey.Columns, sqlgraph.NewFieldSpec(signingkey.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsigningkey.Table, entsigningkey.Columns, sqlgraph.NewFieldSpec(entsigningkey.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -250,99 +250,99 @@ func (_u *SigningKeyUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(signingkey.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldAlias); ok {
-		_spec.SetField(signingkey.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldAlias); ok {
+		_spec.SetField(entsigningkey.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(signingkey.FieldName, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldName); ok {
-		_spec.SetField(signingkey.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldName); ok {
+		_spec.SetField(entsigningkey.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(signingkey.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDesc); ok {
-		_spec.SetField(signingkey.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDesc); ok {
+		_spec.SetField(entsigningkey.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(signingkey.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsigningkey.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldLabels); ok {
-		_spec.SetField(signingkey.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldLabels); ok {
+		_spec.SetField(entsigningkey.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(signingkey.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsigningkey.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.PublicKey(); ok {
-		_spec.SetField(signingkey.FieldPublicKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPublicKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldPublicKey); ok {
-		_spec.SetField(signingkey.FieldPublicKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldPublicKey); ok {
+		_spec.SetField(entsigningkey.FieldPublicKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PublicKeyCleared() {
-		_spec.ClearField(signingkey.FieldPublicKey, field.TypeBytes)
+		_spec.ClearField(entsigningkey.FieldPublicKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PrivateKey(); ok {
-		_spec.SetField(signingkey.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPrivateKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldPrivateKey); ok {
-		_spec.SetField(signingkey.FieldPrivateKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldPrivateKey); ok {
+		_spec.SetField(entsigningkey.FieldPrivateKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PrivateKeyCleared() {
-		_spec.ClearField(signingkey.FieldPrivateKey, field.TypeBytes)
+		_spec.ClearField(entsigningkey.FieldPrivateKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(signingkey.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsigningkey.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldState); ok {
-		_spec.SetField(signingkey.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldState); ok {
+		_spec.SetField(entsigningkey.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(signingkey.FieldState, field.TypeInt32, value)
+		_spec.AddField(entsigningkey.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(signingkey.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateUpdated); ok {
-		_spec.SetField(signingkey.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateUpdated); ok {
+		_spec.SetField(entsigningkey.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(signingkey.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateErased); ok {
-		_spec.SetField(signingkey.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateErased); ok {
+		_spec.SetField(entsigningkey.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(signingkey.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(signingkey.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSigning(); ok {
-		_spec.SetField(signingkey.FieldDateSigning, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateSigning, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateSigning); ok {
-		_spec.SetField(signingkey.FieldDateSigning, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateSigning); ok {
+		_spec.SetField(entsigningkey.FieldDateSigning, field.TypeTime, e)
 	}
 	if _u.mutation.DateSigningCleared() {
-		_spec.ClearField(signingkey.FieldDateSigning, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateSigning, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRetired(); ok {
-		_spec.SetField(signingkey.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateRetired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateRetired); ok {
-		_spec.SetField(signingkey.FieldDateRetired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateRetired); ok {
+		_spec.SetField(entsigningkey.FieldDateRetired, field.TypeTime, e)
 	}
 	if _u.mutation.DateRetiredCleared() {
-		_spec.ClearField(signingkey.FieldDateRetired, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateRetired, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{signingkey.Label}
+			err = &NotFoundError{entsigningkey.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -586,7 +586,7 @@ func (_u *SigningKeyUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *
 }
 
 func (_u *SigningKeyUpdateOne) sqlSave(ctx context.Context) (_node *SigningKey, err error) {
-	_spec := sqlgraph.NewUpdateSpec(signingkey.Table, signingkey.Columns, sqlgraph.NewFieldSpec(signingkey.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsigningkey.Table, entsigningkey.Columns, sqlgraph.NewFieldSpec(entsigningkey.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "SigningKey.id" for update`)}
@@ -594,12 +594,12 @@ func (_u *SigningKeyUpdateOne) sqlSave(ctx context.Context) (_node *SigningKey, 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, signingkey.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsigningkey.FieldId)
 		for _, f := range fields {
-			if !signingkey.ValidColumn(f) {
+			if !entsigningkey.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != signingkey.FieldId {
+			if f != entsigningkey.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -612,94 +612,94 @@ func (_u *SigningKeyUpdateOne) sqlSave(ctx context.Context) (_node *SigningKey, 
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(signingkey.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldAlias); ok {
-		_spec.SetField(signingkey.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldAlias); ok {
+		_spec.SetField(entsigningkey.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(signingkey.FieldName, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldName); ok {
-		_spec.SetField(signingkey.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldName); ok {
+		_spec.SetField(entsigningkey.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(signingkey.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDesc); ok {
-		_spec.SetField(signingkey.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDesc); ok {
+		_spec.SetField(entsigningkey.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(signingkey.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsigningkey.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldLabels); ok {
-		_spec.SetField(signingkey.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldLabels); ok {
+		_spec.SetField(entsigningkey.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(signingkey.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsigningkey.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.PublicKey(); ok {
-		_spec.SetField(signingkey.FieldPublicKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPublicKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldPublicKey); ok {
-		_spec.SetField(signingkey.FieldPublicKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldPublicKey); ok {
+		_spec.SetField(entsigningkey.FieldPublicKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PublicKeyCleared() {
-		_spec.ClearField(signingkey.FieldPublicKey, field.TypeBytes)
+		_spec.ClearField(entsigningkey.FieldPublicKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PrivateKey(); ok {
-		_spec.SetField(signingkey.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPrivateKey, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldPrivateKey); ok {
-		_spec.SetField(signingkey.FieldPrivateKey, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldPrivateKey); ok {
+		_spec.SetField(entsigningkey.FieldPrivateKey, field.TypeBytes, e)
 	}
 	if _u.mutation.PrivateKeyCleared() {
-		_spec.ClearField(signingkey.FieldPrivateKey, field.TypeBytes)
+		_spec.ClearField(entsigningkey.FieldPrivateKey, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(signingkey.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsigningkey.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldState); ok {
-		_spec.SetField(signingkey.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldState); ok {
+		_spec.SetField(entsigningkey.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(signingkey.FieldState, field.TypeInt32, value)
+		_spec.AddField(entsigningkey.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(signingkey.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateUpdated); ok {
-		_spec.SetField(signingkey.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateUpdated); ok {
+		_spec.SetField(entsigningkey.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(signingkey.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateErased); ok {
-		_spec.SetField(signingkey.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateErased); ok {
+		_spec.SetField(entsigningkey.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(signingkey.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(signingkey.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSigning(); ok {
-		_spec.SetField(signingkey.FieldDateSigning, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateSigning, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateSigning); ok {
-		_spec.SetField(signingkey.FieldDateSigning, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateSigning); ok {
+		_spec.SetField(entsigningkey.FieldDateSigning, field.TypeTime, e)
 	}
 	if _u.mutation.DateSigningCleared() {
-		_spec.ClearField(signingkey.FieldDateSigning, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateSigning, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRetired(); ok {
-		_spec.SetField(signingkey.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateRetired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(signingkey.FieldDateRetired); ok {
-		_spec.SetField(signingkey.FieldDateRetired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsigningkey.FieldDateRetired); ok {
+		_spec.SetField(entsigningkey.FieldDateRetired, field.TypeTime, e)
 	}
 	if _u.mutation.DateRetiredCleared() {
-		_spec.ClearField(signingkey.FieldDateRetired, field.TypeTime)
+		_spec.ClearField(entsigningkey.FieldDateRetired, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &SigningKey{config: _u.config}
@@ -707,7 +707,7 @@ func (_u *SigningKeyUpdateOne) sqlSave(ctx context.Context) (_node *SigningKey, 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{signingkey.Label}
+			err = &NotFoundError{entsigningkey.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

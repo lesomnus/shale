@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/sink"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -91,7 +91,7 @@ func (e SinkEdges) NodeOrErr() (*Node, error) {
 	if e.Node != nil {
 		return e.Node, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: entnode.Label}
 	}
 	return nil, &NotLoadedError{edge: "node"}
 }
@@ -102,7 +102,7 @@ func (e SinkEdges) DeviceOrErr() (*Device, error) {
 	if e.Device != nil {
 		return e.Device, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: device.Label}
+		return nil, &NotFoundError{label: entdevice.Label}
 	}
 	return nil, &NotLoadedError{edge: "device"}
 }
@@ -112,22 +112,22 @@ func (*Sink) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case sink.FieldLabels, sink.FieldWarnings:
+		case entsink.FieldLabels, entsink.FieldWarnings:
 			values[i] = new([]byte)
-		case sink.FieldAcceptWrites, sink.FieldCapacityClamped:
+		case entsink.FieldAcceptWrites, entsink.FieldCapacityClamped:
 			values[i] = new(sql.NullBool)
-		case sink.FieldCapacity, sink.FieldFree, sink.FieldPressure, sink.FieldAttachment, sink.FieldUploadsInFlight, sink.FieldLaminae:
+		case entsink.FieldCapacity, entsink.FieldFree, entsink.FieldPressure, entsink.FieldAttachment, entsink.FieldUploadsInFlight, entsink.FieldLaminae:
 			values[i] = new(sql.NullInt64)
-		case sink.FieldAlias, sink.FieldName, sink.FieldDesc, sink.FieldPath:
+		case entsink.FieldAlias, entsink.FieldName, entsink.FieldDesc, entsink.FieldPath:
 			values[i] = new(sql.NullString)
-		case sink.FieldDateUpdated, sink.FieldDateErased, sink.FieldDateCreated, sink.FieldDateSeen, sink.FieldDateReconciled:
+		case entsink.FieldDateUpdated, entsink.FieldDateErased, entsink.FieldDateCreated, entsink.FieldDateSeen, entsink.FieldDateReconciled:
 			values[i] = new(sql.NullTime)
-		case sink.FieldReportedBy, sink.FieldNodeId:
+		case entsink.FieldReportedBy, entsink.FieldNodeId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case sink.FieldId, sink.FieldDeviceId:
+		case entsink.FieldId, entsink.FieldDeviceId:
 			values[i] = new(uuid.UUID)
-		case sink.FieldCapabilities:
-			values[i] = sink.ValueScanner.Capabilities.ScanValue()
+		case entsink.FieldCapabilities:
+			values[i] = entsink.ValueScanner.Capabilities.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -143,31 +143,31 @@ func (_m *Sink) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case sink.FieldId:
+		case entsink.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case sink.FieldAlias:
+		case entsink.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case sink.FieldName:
+		case entsink.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case sink.FieldDesc:
+		case entsink.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case sink.FieldLabels:
+		case entsink.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -175,95 +175,95 @@ func (_m *Sink) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case sink.FieldPath:
+		case entsink.FieldPath:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field path", values[i])
 			} else if value.Valid {
 				_m.Path = value.String
 			}
-		case sink.FieldCapacity:
+		case entsink.FieldCapacity:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field capacity", values[i])
 			} else if value.Valid {
 				_m.Capacity = value.Int64
 			}
-		case sink.FieldFree:
+		case entsink.FieldFree:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field free", values[i])
 			} else if value.Valid {
 				_m.Free = value.Int64
 			}
-		case sink.FieldDateUpdated:
+		case entsink.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case sink.FieldDateErased:
+		case entsink.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case sink.FieldDateCreated:
+		case entsink.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case sink.FieldPressure:
+		case entsink.FieldPressure:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field pressure", values[i])
 			} else if value.Valid {
 				_m.Pressure = int32(value.Int64)
 			}
-		case sink.FieldCapabilities:
-			if value, err := sink.ValueScanner.Capabilities.FromValue(values[i]); err != nil {
+		case entsink.FieldCapabilities:
+			if value, err := entsink.ValueScanner.Capabilities.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Capabilities = value
 			}
-		case sink.FieldAttachment:
+		case entsink.FieldAttachment:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field attachment", values[i])
 			} else if value.Valid {
 				_m.Attachment = int32(value.Int64)
 			}
-		case sink.FieldAcceptWrites:
+		case entsink.FieldAcceptWrites:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field accept_writes", values[i])
 			} else if value.Valid {
 				_m.AcceptWrites = value.Bool
 			}
-		case sink.FieldDateSeen:
+		case entsink.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case sink.FieldUploadsInFlight:
+		case entsink.FieldUploadsInFlight:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field uploads_in_flight", values[i])
 			} else if value.Valid {
 				_m.UploadsInFlight = value.Int64
 			}
-		case sink.FieldDateReconciled:
+		case entsink.FieldDateReconciled:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_reconciled", values[i])
 			} else if value.Valid {
 				_m.DateReconciled = new(time.Time)
 				*_m.DateReconciled = value.Time
 			}
-		case sink.FieldReportedBy:
+		case entsink.FieldReportedBy:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field reported_by", values[i])
 			} else if value.Valid {
 				_m.ReportedBy = new(uuid.UUID)
 				*_m.ReportedBy = value.V
 			}
-		case sink.FieldWarnings:
+		case entsink.FieldWarnings:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field warnings", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -271,25 +271,25 @@ func (_m *Sink) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field warnings: %w", err)
 				}
 			}
-		case sink.FieldCapacityClamped:
+		case entsink.FieldCapacityClamped:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field capacity_clamped", values[i])
 			} else if value.Valid {
 				_m.CapacityClamped = value.Bool
 			}
-		case sink.FieldLaminae:
+		case entsink.FieldLaminae:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field laminae", values[i])
 			} else if value.Valid {
 				_m.Laminae = value.Int64
 			}
-		case sink.FieldNodeId:
+		case entsink.FieldNodeId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field node_id", values[i])
 			} else if value.Valid {
 				_m.NodeId = value.V
 			}
-		case sink.FieldDeviceId:
+		case entsink.FieldDeviceId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field device_id", values[i])
 			} else if value != nil {

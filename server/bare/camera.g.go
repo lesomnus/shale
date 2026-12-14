@@ -9,11 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	cameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
-	camerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
-	cameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
-	camerajob "github.com/lesomnus/shale/internal/ent/camerajob"
-	cameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -26,7 +21,16 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entCameraAssignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entCameraBinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entCameraDevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entCameraJob "github.com/lesomnus/shale/internal/ent/camerajob"
+	entCameraNetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
 )
 
 type CameraNetworkServiceServer struct {
@@ -62,7 +66,7 @@ func CameraNetworkNarrow(ctx context.Context, scope Scope, p predicate.CameraNet
 	ps := make([]predicate.CameraNetwork, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameranetwork.DateErasedIsNil())
+	ps = append(ps, entCameraNetwork.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -82,7 +86,7 @@ func CameraNetworkNarrow(ctx context.Context, scope Scope, p predicate.CameraNet
 	case 1:
 		return ps[0], nil
 	default:
-		return cameranetwork.And(ps...), nil
+		return entCameraNetwork.And(ps...), nil
 	}
 }
 
@@ -135,6 +139,26 @@ func (s CameraNetworkServiceServer) image(v *api.CameraNetwork) *api.CameraNetwo
 		}
 	}
 	return out
+}
+func (s CameraNetworkServiceServer) stamp(ctx context.Context, p predicate.CameraNetwork) (time.Time, error) {
+	q := s.Db.CameraNetwork.Query().Where(p).Select(entCameraNetwork.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -298,11 +322,7 @@ func (s cameraNetworkAddRuled) Add(ctx context.Context, req *api.CameraNetworkAd
 }
 
 func (s CameraNetworkServiceServer) Get(ctx context.Context, req *api.CameraNetworkGetRequest) (*api.CameraNetwork, error) {
-	p, err := CameraNetworkPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraNetworkPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -323,56 +343,56 @@ func (s CameraNetworkServiceServer) Get(ctx context.Context, req *api.CameraNetw
 }
 
 func selectCameraNetworkKey(q *ent.CameraNetworkQuery) {
-	q.Select(cameranetwork.FieldId)
+	q.Select(entCameraNetwork.FieldId)
 }
 
 func CameraNetworkSelectedFields(m *api.CameraNetworkSelect) []string {
 	if m.GetAll() {
-		return cameranetwork.Columns
+		return entCameraNetwork.Columns
 	}
 
-	vs := make([]string, 0, len(cameranetwork.Columns))
+	vs := make([]string, 0, len(entCameraNetwork.Columns))
 	{
-		vs = append(vs, cameranetwork.FieldId)
+		vs = append(vs, entCameraNetwork.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, cameranetwork.FieldAlias)
+		vs = append(vs, entCameraNetwork.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, cameranetwork.FieldName)
+		vs = append(vs, entCameraNetwork.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, cameranetwork.FieldDesc)
+		vs = append(vs, entCameraNetwork.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, cameranetwork.FieldLabels)
+		vs = append(vs, entCameraNetwork.FieldLabels)
 	}
 	if m.GetCidrs() {
-		vs = append(vs, cameranetwork.FieldCidrs)
+		vs = append(vs, entCameraNetwork.FieldCidrs)
 	}
 	if m.GetMulticast() {
-		vs = append(vs, cameranetwork.FieldMulticast)
+		vs = append(vs, entCameraNetwork.FieldMulticast)
 	}
 	if m.GetSeeds() {
-		vs = append(vs, cameranetwork.FieldSeeds)
+		vs = append(vs, entCameraNetwork.FieldSeeds)
 	}
 	if m.GetInterfaceHint() {
-		vs = append(vs, cameranetwork.FieldInterfaceHint)
+		vs = append(vs, entCameraNetwork.FieldInterfaceHint)
 	}
 	if m.GetRevision() {
-		vs = append(vs, cameranetwork.FieldRevision)
+		vs = append(vs, entCameraNetwork.FieldRevision)
 	}
 	if m.GetActivePolicyId() {
-		vs = append(vs, cameranetwork.FieldActivePolicyId)
+		vs = append(vs, entCameraNetwork.FieldActivePolicyId)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameranetwork.FieldDateUpdated)
+		vs = append(vs, entCameraNetwork.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameranetwork.FieldDateErased)
+		vs = append(vs, entCameraNetwork.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameranetwork.FieldDateCreated)
+		vs = append(vs, entCameraNetwork.FieldDateCreated)
 	}
 
 	return vs
@@ -479,7 +499,26 @@ func CameraNetworkGetKey(ctx context.Context, db *ent.Client, ref *api.CameraNet
 var cameraNetworkOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraNetwork")
 
 var cameraNetworkPatchColumns = entpatch.Columns{
-	1: cameranetwork.FieldId, 2: cameranetwork.TenantColumn, 3: cameranetwork.SiteColumn, 4: cameranetwork.FieldAlias, 5: cameranetwork.FieldName, 6: cameranetwork.FieldDesc, 7: cameranetwork.FieldLabels, 8: cameranetwork.FieldCidrs, 9: cameranetwork.FieldMulticast, 10: cameranetwork.FieldSeeds, 11: cameranetwork.FieldInterfaceHint, 12: cameranetwork.FieldRevision, 16: cameranetwork.FieldActivePolicyId, 13: cameranetwork.FieldDateUpdated, 14: cameranetwork.FieldDateErased, 15: cameranetwork.FieldDateCreated}
+	1: entCameraNetwork.FieldId, 2: entCameraNetwork.TenantColumn, 3: entCameraNetwork.SiteColumn, 4: entCameraNetwork.FieldAlias, 5: entCameraNetwork.FieldName, 6: entCameraNetwork.FieldDesc, 7: entCameraNetwork.FieldLabels, 8: entCameraNetwork.FieldCidrs, 9: entCameraNetwork.FieldMulticast, 10: entCameraNetwork.FieldSeeds, 11: entCameraNetwork.FieldInterfaceHint, 12: entCameraNetwork.FieldRevision, 16: entCameraNetwork.FieldActivePolicyId, 13: entCameraNetwork.FieldDateUpdated, 14: entCameraNetwork.FieldDateErased, 15: entCameraNetwork.FieldDateCreated}
+
+func (s CameraNetworkServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraNetworkRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraNetworkGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraNetworkPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraNetwork.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraNetwork not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraNetworkServiceServer) apply(ctx context.Context, ref *api.CameraNetworkRef, doc *patchpb.Patch, by string) (*api.CameraNetwork, error) {
 	plan := &ormpatch.Plan{Entity: cameraNetworkOrmEntity}
@@ -519,13 +558,13 @@ func (s CameraNetworkServiceServer) apply(ctx context.Context, ref *api.CameraNe
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraNetworkGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraNetworkRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameranetwork.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraNetwork.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -566,7 +605,11 @@ func (s CameraNetworkServiceServer) apply(ctx context.Context, ref *api.CameraNe
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -632,7 +675,7 @@ func CameraNetworkPick(req *api.CameraNetworkRef) (predicate.CameraNetwork, erro
 		return nil, err
 	}
 
-	return cameranetwork.And(cameranetwork.DateErasedIsNil(), p), nil
+	return entCameraNetwork.And(entCameraNetwork.DateErasedIsNil(), p), nil
 }
 
 func pickCameraNetwork(req *api.CameraNetworkRef) (predicate.CameraNetwork, error) {
@@ -641,13 +684,25 @@ func pickCameraNetwork(req *api.CameraNetworkRef) (predicate.CameraNetwork, erro
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameranetwork.IdEQ(v), nil
+			return entCameraNetwork.IdEQ(v), nil
 		}
 	case api.CameraNetworkRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraNetwork")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraNetworkPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraNetwork is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraNetworkPickWithin(ctx context.Context, scope Scope, req *api.CameraNetworkRef) (predicate.CameraNetwork, error) {
+	p, err := CameraNetworkPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return CameraNetworkNarrow(ctx, scope, p)
 }
 
 type CameraDeviceServiceServer struct {
@@ -683,7 +738,7 @@ func CameraDeviceNarrow(ctx context.Context, scope Scope, p predicate.CameraDevi
 	ps := make([]predicate.CameraDevice, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameradevice.DateErasedIsNil())
+	ps = append(ps, entCameraDevice.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -703,7 +758,7 @@ func CameraDeviceNarrow(ctx context.Context, scope Scope, p predicate.CameraDevi
 	case 1:
 		return ps[0], nil
 	default:
-		return cameradevice.And(ps...), nil
+		return entCameraDevice.And(ps...), nil
 	}
 }
 
@@ -770,6 +825,26 @@ func (s CameraDeviceServiceServer) image(v *api.CameraDevice) *api.CameraDevice 
 		}
 	}
 	return out
+}
+func (s CameraDeviceServiceServer) stamp(ctx context.Context, p predicate.CameraDevice) (time.Time, error) {
+	q := s.Db.CameraDevice.Query().Where(p).Select(entCameraDevice.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -956,11 +1031,7 @@ func (s cameraDeviceAddRuled) Add(ctx context.Context, req *api.CameraDeviceAddR
 }
 
 func (s CameraDeviceServiceServer) Get(ctx context.Context, req *api.CameraDeviceGetRequest) (*api.CameraDevice, error) {
-	p, err := CameraDevicePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraDevicePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -981,71 +1052,71 @@ func (s CameraDeviceServiceServer) Get(ctx context.Context, req *api.CameraDevic
 }
 
 func selectCameraDeviceKey(q *ent.CameraDeviceQuery) {
-	q.Select(cameradevice.FieldId)
+	q.Select(entCameraDevice.FieldId)
 }
 
 func CameraDeviceSelectedFields(m *api.CameraDeviceSelect) []string {
 	if m.GetAll() {
-		return cameradevice.Columns
+		return entCameraDevice.Columns
 	}
 
-	vs := make([]string, 0, len(cameradevice.Columns))
+	vs := make([]string, 0, len(entCameraDevice.Columns))
 	{
-		vs = append(vs, cameradevice.FieldId)
+		vs = append(vs, entCameraDevice.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, cameradevice.FieldAlias)
+		vs = append(vs, entCameraDevice.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, cameradevice.FieldName)
+		vs = append(vs, entCameraDevice.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, cameradevice.FieldDesc)
+		vs = append(vs, entCameraDevice.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, cameradevice.FieldLabels)
+		vs = append(vs, entCameraDevice.FieldLabels)
 	}
 	if m.GetDeviceKey() {
-		vs = append(vs, cameradevice.FieldDeviceKey)
+		vs = append(vs, entCameraDevice.FieldDeviceKey)
 	}
 	if m.GetIdentity() {
-		vs = append(vs, cameradevice.FieldIdentity)
+		vs = append(vs, entCameraDevice.FieldIdentity)
 	}
 	if m.GetEndpoints() {
-		vs = append(vs, cameradevice.FieldEndpoints)
+		vs = append(vs, entCameraDevice.FieldEndpoints)
 	}
 	if m.GetObservationRevision() {
-		vs = append(vs, cameradevice.FieldObservationRevision)
+		vs = append(vs, entCameraDevice.FieldObservationRevision)
 	}
 	if m.GetActiveJobId() {
-		vs = append(vs, cameradevice.FieldActiveJobId)
+		vs = append(vs, entCameraDevice.FieldActiveJobId)
 	}
 	if m.GetClaimGeneration() {
-		vs = append(vs, cameradevice.FieldClaimGeneration)
+		vs = append(vs, entCameraDevice.FieldClaimGeneration)
 	}
 	if m.GetEnrollment() {
-		vs = append(vs, cameradevice.FieldEnrollment)
+		vs = append(vs, entCameraDevice.FieldEnrollment)
 	}
 	if m.GetFactoryTls() {
-		vs = append(vs, cameradevice.FieldFactoryTls)
+		vs = append(vs, entCameraDevice.FieldFactoryTls)
 	}
 	if m.GetFirmwareTls() {
-		vs = append(vs, cameradevice.FieldFirmwareTls)
+		vs = append(vs, entCameraDevice.FieldFirmwareTls)
 	}
 	if m.GetTransport() {
-		vs = append(vs, cameradevice.FieldTransport)
+		vs = append(vs, entCameraDevice.FieldTransport)
 	}
 	if m.GetClock() {
-		vs = append(vs, cameradevice.FieldClock)
+		vs = append(vs, entCameraDevice.FieldClock)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameradevice.FieldDateUpdated)
+		vs = append(vs, entCameraDevice.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameradevice.FieldDateErased)
+		vs = append(vs, entCameraDevice.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameradevice.FieldDateCreated)
+		vs = append(vs, entCameraDevice.FieldDateCreated)
 	}
 
 	return vs
@@ -1167,7 +1238,26 @@ func CameraDeviceGetKey(ctx context.Context, db *ent.Client, ref *api.CameraDevi
 var cameraDeviceOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraDevice")
 
 var cameraDevicePatchColumns = entpatch.Columns{
-	1: cameradevice.FieldId, 2: cameradevice.TenantColumn, 3: cameradevice.SiteColumn, 4: cameradevice.FieldAlias, 5: cameradevice.FieldName, 6: cameradevice.FieldDesc, 7: cameradevice.FieldLabels, 8: cameradevice.NetworkColumn, 9: cameradevice.FieldDeviceKey, 10: cameradevice.FieldIdentity, 11: cameradevice.FieldEndpoints, 12: cameradevice.FieldObservationRevision, 16: cameradevice.FieldActiveJobId, 17: cameradevice.FieldClaimGeneration, 18: cameradevice.FieldEnrollment, 19: cameradevice.FieldFactoryTls, 20: cameradevice.FieldFirmwareTls, 21: cameradevice.FieldTransport, 22: cameradevice.FieldClock, 13: cameradevice.FieldDateUpdated, 14: cameradevice.FieldDateErased, 15: cameradevice.FieldDateCreated}
+	1: entCameraDevice.FieldId, 2: entCameraDevice.TenantColumn, 3: entCameraDevice.SiteColumn, 4: entCameraDevice.FieldAlias, 5: entCameraDevice.FieldName, 6: entCameraDevice.FieldDesc, 7: entCameraDevice.FieldLabels, 8: entCameraDevice.NetworkColumn, 9: entCameraDevice.FieldDeviceKey, 10: entCameraDevice.FieldIdentity, 11: entCameraDevice.FieldEndpoints, 12: entCameraDevice.FieldObservationRevision, 16: entCameraDevice.FieldActiveJobId, 17: entCameraDevice.FieldClaimGeneration, 18: entCameraDevice.FieldEnrollment, 19: entCameraDevice.FieldFactoryTls, 20: entCameraDevice.FieldFirmwareTls, 21: entCameraDevice.FieldTransport, 22: entCameraDevice.FieldClock, 13: entCameraDevice.FieldDateUpdated, 14: entCameraDevice.FieldDateErased, 15: entCameraDevice.FieldDateCreated}
+
+func (s CameraDeviceServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraDeviceRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraDeviceGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraDevicePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraDevice.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraDevice not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraDeviceServiceServer) apply(ctx context.Context, ref *api.CameraDeviceRef, doc *patchpb.Patch, by string) (*api.CameraDevice, error) {
 	plan := &ormpatch.Plan{Entity: cameraDeviceOrmEntity}
@@ -1207,13 +1297,13 @@ func (s CameraDeviceServiceServer) apply(ctx context.Context, ref *api.CameraDev
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraDeviceGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraDeviceRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameradevice.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraDevice.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1254,7 +1344,11 @@ func (s CameraDeviceServiceServer) apply(ctx context.Context, ref *api.CameraDev
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1320,7 +1414,7 @@ func CameraDevicePick(req *api.CameraDeviceRef) (predicate.CameraDevice, error) 
 		return nil, err
 	}
 
-	return cameradevice.And(cameradevice.DateErasedIsNil(), p), nil
+	return entCameraDevice.And(entCameraDevice.DateErasedIsNil(), p), nil
 }
 
 func pickCameraDevice(req *api.CameraDeviceRef) (predicate.CameraDevice, error) {
@@ -1329,7 +1423,7 @@ func pickCameraDevice(req *api.CameraDeviceRef) (predicate.CameraDevice, error) 
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameradevice.IdEQ(v), nil
+			return entCameraDevice.IdEQ(v), nil
 		}
 	case api.CameraDeviceRef_Identity_case:
 		k := req.GetIdentity()
@@ -1337,15 +1431,39 @@ func pickCameraDevice(req *api.CameraDeviceRef) (predicate.CameraDevice, error) 
 		if p, err := CameraNetworkPick(k.GetNetwork()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "identity.network: %s", err)
 		} else {
-			ps = append(ps, cameradevice.HasNetworkWith(p))
+			ps = append(ps, entCameraDevice.HasNetworkWith(p))
 		}
-		ps = append(ps, cameradevice.DeviceKeyEQ(k.GetDeviceKey()))
-		return cameradevice.And(ps...), nil
+		ps = append(ps, entCameraDevice.DeviceKeyEQ(k.GetDeviceKey()))
+		return entCameraDevice.And(ps...), nil
 	case api.CameraDeviceRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraDevice")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraDevicePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraDevice is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraDevicePickWithin(ctx context.Context, scope Scope, req *api.CameraDeviceRef) (predicate.CameraDevice, error) {
+	p, err := CameraDevicePick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraDeviceRef_Identity_case:
+		k := req.GetIdentity()
+		ps := []predicate.CameraDevice{}
+		if p, err := CameraNetworkPickWithin(ctx, scope, k.GetNetwork()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraDevice.HasNetworkWith(p))
+		}
+		ps = append(ps, entCameraDevice.DeviceKeyEQ(k.GetDeviceKey()))
+		p = entCameraDevice.And(ps...)
+	}
+	return CameraDeviceNarrow(ctx, scope, p)
 }
 
 type CameraAssignmentServiceServer struct {
@@ -1381,7 +1499,7 @@ func CameraAssignmentNarrow(ctx context.Context, scope Scope, p predicate.Camera
 	ps := make([]predicate.CameraAssignment, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameraassignment.DateErasedIsNil())
+	ps = append(ps, entCameraAssignment.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -1401,7 +1519,7 @@ func CameraAssignmentNarrow(ctx context.Context, scope Scope, p predicate.Camera
 	case 1:
 		return ps[0], nil
 	default:
-		return cameraassignment.And(ps...), nil
+		return entCameraAssignment.And(ps...), nil
 	}
 }
 
@@ -1496,6 +1614,26 @@ func (s CameraAssignmentServiceServer) image(v *api.CameraAssignment) *api.Camer
 		}
 	}
 	return out
+}
+func (s CameraAssignmentServiceServer) stamp(ctx context.Context, p predicate.CameraAssignment) (time.Time, error) {
+	q := s.Db.CameraAssignment.Query().Where(p).Select(entCameraAssignment.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1677,11 +1815,7 @@ func (s cameraAssignmentAddRuled) Add(ctx context.Context, req *api.CameraAssign
 }
 
 func (s CameraAssignmentServiceServer) Get(ctx context.Context, req *api.CameraAssignmentGetRequest) (*api.CameraAssignment, error) {
-	p, err := CameraAssignmentPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraAssignmentPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1702,50 +1836,50 @@ func (s CameraAssignmentServiceServer) Get(ctx context.Context, req *api.CameraA
 }
 
 func selectCameraAssignmentKey(q *ent.CameraAssignmentQuery) {
-	q.Select(cameraassignment.FieldId)
+	q.Select(entCameraAssignment.FieldId)
 }
 
 func CameraAssignmentSelectedFields(m *api.CameraAssignmentSelect) []string {
 	if m.GetAll() {
-		return cameraassignment.Columns
+		return entCameraAssignment.Columns
 	}
 
-	vs := make([]string, 0, len(cameraassignment.Columns))
+	vs := make([]string, 0, len(entCameraAssignment.Columns))
 	{
-		vs = append(vs, cameraassignment.FieldId)
+		vs = append(vs, entCameraAssignment.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, cameraassignment.FieldAlias)
+		vs = append(vs, entCameraAssignment.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, cameraassignment.FieldName)
+		vs = append(vs, entCameraAssignment.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, cameraassignment.FieldDesc)
+		vs = append(vs, entCameraAssignment.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, cameraassignment.FieldLabels)
+		vs = append(vs, entCameraAssignment.FieldLabels)
 	}
 	if m.GetWorkerSlot() {
-		vs = append(vs, cameraassignment.FieldWorkerSlot)
+		vs = append(vs, entCameraAssignment.FieldWorkerSlot)
 	}
 	if m.GetWorkerId() {
-		vs = append(vs, cameraassignment.FieldWorkerId)
+		vs = append(vs, entCameraAssignment.FieldWorkerId)
 	}
 	if m.GetGeneration() {
-		vs = append(vs, cameraassignment.FieldGeneration)
+		vs = append(vs, entCameraAssignment.FieldGeneration)
 	}
 	if m.GetCatalogRevision() {
-		vs = append(vs, cameraassignment.FieldCatalogRevision)
+		vs = append(vs, entCameraAssignment.FieldCatalogRevision)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameraassignment.FieldDateUpdated)
+		vs = append(vs, entCameraAssignment.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameraassignment.FieldDateErased)
+		vs = append(vs, entCameraAssignment.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameraassignment.FieldDateCreated)
+		vs = append(vs, entCameraAssignment.FieldDateCreated)
 	}
 
 	return vs
@@ -1907,7 +2041,26 @@ func CameraAssignmentGetKey(ctx context.Context, db *ent.Client, ref *api.Camera
 var cameraAssignmentOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraAssignment")
 
 var cameraAssignmentPatchColumns = entpatch.Columns{
-	1: cameraassignment.FieldId, 2: cameraassignment.TenantColumn, 3: cameraassignment.SiteColumn, 4: cameraassignment.FieldAlias, 5: cameraassignment.FieldName, 6: cameraassignment.FieldDesc, 7: cameraassignment.FieldLabels, 8: cameraassignment.NetworkColumn, 9: cameraassignment.SetColumn, 10: cameraassignment.ProducerColumn, 11: cameraassignment.FieldWorkerSlot, 12: cameraassignment.FieldWorkerId, 16: cameraassignment.FieldGeneration, 17: cameraassignment.FieldCatalogRevision, 13: cameraassignment.FieldDateUpdated, 14: cameraassignment.FieldDateErased, 15: cameraassignment.FieldDateCreated}
+	1: entCameraAssignment.FieldId, 2: entCameraAssignment.TenantColumn, 3: entCameraAssignment.SiteColumn, 4: entCameraAssignment.FieldAlias, 5: entCameraAssignment.FieldName, 6: entCameraAssignment.FieldDesc, 7: entCameraAssignment.FieldLabels, 8: entCameraAssignment.NetworkColumn, 9: entCameraAssignment.SetColumn, 10: entCameraAssignment.ProducerColumn, 11: entCameraAssignment.FieldWorkerSlot, 12: entCameraAssignment.FieldWorkerId, 16: entCameraAssignment.FieldGeneration, 17: entCameraAssignment.FieldCatalogRevision, 13: entCameraAssignment.FieldDateUpdated, 14: entCameraAssignment.FieldDateErased, 15: entCameraAssignment.FieldDateCreated}
+
+func (s CameraAssignmentServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraAssignmentRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraAssignmentGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraAssignmentPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraAssignment.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraAssignment not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraAssignmentServiceServer) apply(ctx context.Context, ref *api.CameraAssignmentRef, doc *patchpb.Patch, by string) (*api.CameraAssignment, error) {
 	plan := &ormpatch.Plan{Entity: cameraAssignmentOrmEntity}
@@ -1947,13 +2100,13 @@ func (s CameraAssignmentServiceServer) apply(ctx context.Context, ref *api.Camer
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraAssignmentGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraAssignmentRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameraassignment.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraAssignment.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1994,7 +2147,11 @@ func (s CameraAssignmentServiceServer) apply(ctx context.Context, ref *api.Camer
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -2060,7 +2217,7 @@ func CameraAssignmentPick(req *api.CameraAssignmentRef) (predicate.CameraAssignm
 		return nil, err
 	}
 
-	return cameraassignment.And(cameraassignment.DateErasedIsNil(), p), nil
+	return entCameraAssignment.And(entCameraAssignment.DateErasedIsNil(), p), nil
 }
 
 func pickCameraAssignment(req *api.CameraAssignmentRef) (predicate.CameraAssignment, error) {
@@ -2069,7 +2226,7 @@ func pickCameraAssignment(req *api.CameraAssignmentRef) (predicate.CameraAssignm
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameraassignment.IdEQ(v), nil
+			return entCameraAssignment.IdEQ(v), nil
 		}
 	case api.CameraAssignmentRef_Set_case:
 		k := req.GetSet()
@@ -2077,14 +2234,37 @@ func pickCameraAssignment(req *api.CameraAssignmentRef) (predicate.CameraAssignm
 		if p, err := SetPick(k.GetSet()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "set.set: %s", err)
 		} else {
-			ps = append(ps, cameraassignment.HasSetWith(p))
+			ps = append(ps, entCameraAssignment.HasSetWith(p))
 		}
-		return cameraassignment.And(ps...), nil
+		return entCameraAssignment.And(ps...), nil
 	case api.CameraAssignmentRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraAssignment")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraAssignmentPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraAssignment is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraAssignmentPickWithin(ctx context.Context, scope Scope, req *api.CameraAssignmentRef) (predicate.CameraAssignment, error) {
+	p, err := CameraAssignmentPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraAssignmentRef_Set_case:
+		k := req.GetSet()
+		ps := []predicate.CameraAssignment{}
+		if p, err := SetPickWithin(ctx, scope, k.GetSet()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraAssignment.HasSetWith(p))
+		}
+		p = entCameraAssignment.And(ps...)
+	}
+	return CameraAssignmentNarrow(ctx, scope, p)
 }
 
 type CameraBindingServiceServer struct {
@@ -2120,7 +2300,7 @@ func CameraBindingNarrow(ctx context.Context, scope Scope, p predicate.CameraBin
 	ps := make([]predicate.CameraBinding, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, camerabinding.DateErasedIsNil())
+	ps = append(ps, entCameraBinding.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -2140,7 +2320,7 @@ func CameraBindingNarrow(ctx context.Context, scope Scope, p predicate.CameraBin
 	case 1:
 		return ps[0], nil
 	default:
-		return camerabinding.And(ps...), nil
+		return entCameraBinding.And(ps...), nil
 	}
 }
 
@@ -2235,6 +2415,26 @@ func (s CameraBindingServiceServer) image(v *api.CameraBinding) *api.CameraBindi
 		}
 	}
 	return out
+}
+func (s CameraBindingServiceServer) stamp(ctx context.Context, p predicate.CameraBinding) (time.Time, error) {
+	q := s.Db.CameraBinding.Query().Where(p).Select(entCameraBinding.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -2427,11 +2627,7 @@ func (s cameraBindingAddRuled) Add(ctx context.Context, req *api.CameraBindingAd
 }
 
 func (s CameraBindingServiceServer) Get(ctx context.Context, req *api.CameraBindingGetRequest) (*api.CameraBinding, error) {
-	p, err := CameraBindingPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraBindingPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -2452,71 +2648,71 @@ func (s CameraBindingServiceServer) Get(ctx context.Context, req *api.CameraBind
 }
 
 func selectCameraBindingKey(q *ent.CameraBindingQuery) {
-	q.Select(camerabinding.FieldId)
+	q.Select(entCameraBinding.FieldId)
 }
 
 func CameraBindingSelectedFields(m *api.CameraBindingSelect) []string {
 	if m.GetAll() {
-		return camerabinding.Columns
+		return entCameraBinding.Columns
 	}
 
-	vs := make([]string, 0, len(camerabinding.Columns))
+	vs := make([]string, 0, len(entCameraBinding.Columns))
 	{
-		vs = append(vs, camerabinding.FieldId)
+		vs = append(vs, entCameraBinding.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, camerabinding.FieldAlias)
+		vs = append(vs, entCameraBinding.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, camerabinding.FieldName)
+		vs = append(vs, entCameraBinding.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, camerabinding.FieldDesc)
+		vs = append(vs, entCameraBinding.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, camerabinding.FieldLabels)
+		vs = append(vs, entCameraBinding.FieldLabels)
 	}
 	if m.GetLogicalKey() {
-		vs = append(vs, camerabinding.FieldLogicalKey)
+		vs = append(vs, entCameraBinding.FieldLogicalKey)
 	}
 	if m.GetSourceAlias() {
-		vs = append(vs, camerabinding.FieldSourceAlias)
+		vs = append(vs, entCameraBinding.FieldSourceAlias)
 	}
 	if m.GetDesired() {
-		vs = append(vs, camerabinding.FieldDesired)
+		vs = append(vs, entCameraBinding.FieldDesired)
 	}
 	if m.GetObserved() {
-		vs = append(vs, camerabinding.FieldObserved)
+		vs = append(vs, entCameraBinding.FieldObserved)
 	}
 	if m.GetAppliedRevision() {
-		vs = append(vs, camerabinding.FieldAppliedRevision)
+		vs = append(vs, entCameraBinding.FieldAppliedRevision)
 	}
 	if m.GetCollect() {
-		vs = append(vs, camerabinding.FieldCollect)
+		vs = append(vs, entCameraBinding.FieldCollect)
 	}
 	if m.GetStartingApplication() {
-		vs = append(vs, camerabinding.FieldStartingApplication)
+		vs = append(vs, entCameraBinding.FieldStartingApplication)
 	}
 	if m.GetAppliedApplication() {
-		vs = append(vs, camerabinding.FieldAppliedApplication)
+		vs = append(vs, entCameraBinding.FieldAppliedApplication)
 	}
 	if m.GetPreviousApplications() {
-		vs = append(vs, camerabinding.FieldPreviousApplications)
+		vs = append(vs, entCameraBinding.FieldPreviousApplications)
 	}
 	if m.GetAdmittedSpecRevision() {
-		vs = append(vs, camerabinding.FieldAdmittedSpecRevision)
+		vs = append(vs, entCameraBinding.FieldAdmittedSpecRevision)
 	}
 	if m.GetAdmittedAssignmentGeneration() {
-		vs = append(vs, camerabinding.FieldAdmittedAssignmentGeneration)
+		vs = append(vs, entCameraBinding.FieldAdmittedAssignmentGeneration)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, camerabinding.FieldDateUpdated)
+		vs = append(vs, entCameraBinding.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, camerabinding.FieldDateErased)
+		vs = append(vs, entCameraBinding.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, camerabinding.FieldDateCreated)
+		vs = append(vs, entCameraBinding.FieldDateCreated)
 	}
 
 	return vs
@@ -2668,7 +2864,26 @@ func CameraBindingGetKey(ctx context.Context, db *ent.Client, ref *api.CameraBin
 var cameraBindingOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraBinding")
 
 var cameraBindingPatchColumns = entpatch.Columns{
-	1: camerabinding.FieldId, 2: camerabinding.TenantColumn, 3: camerabinding.SiteColumn, 4: camerabinding.FieldAlias, 5: camerabinding.FieldName, 6: camerabinding.FieldDesc, 7: camerabinding.FieldLabels, 8: camerabinding.AssignmentColumn, 9: camerabinding.DeviceColumn, 10: camerabinding.SourceColumn, 11: camerabinding.FieldLogicalKey, 12: camerabinding.FieldSourceAlias, 16: camerabinding.FieldDesired, 17: camerabinding.FieldObserved, 18: camerabinding.FieldAppliedRevision, 19: camerabinding.FieldCollect, 20: camerabinding.FieldStartingApplication, 21: camerabinding.FieldAppliedApplication, 22: camerabinding.FieldPreviousApplications, 23: camerabinding.FieldAdmittedSpecRevision, 24: camerabinding.FieldAdmittedAssignmentGeneration, 13: camerabinding.FieldDateUpdated, 14: camerabinding.FieldDateErased, 15: camerabinding.FieldDateCreated}
+	1: entCameraBinding.FieldId, 2: entCameraBinding.TenantColumn, 3: entCameraBinding.SiteColumn, 4: entCameraBinding.FieldAlias, 5: entCameraBinding.FieldName, 6: entCameraBinding.FieldDesc, 7: entCameraBinding.FieldLabels, 8: entCameraBinding.AssignmentColumn, 9: entCameraBinding.DeviceColumn, 10: entCameraBinding.SourceColumn, 11: entCameraBinding.FieldLogicalKey, 12: entCameraBinding.FieldSourceAlias, 16: entCameraBinding.FieldDesired, 17: entCameraBinding.FieldObserved, 18: entCameraBinding.FieldAppliedRevision, 19: entCameraBinding.FieldCollect, 20: entCameraBinding.FieldStartingApplication, 21: entCameraBinding.FieldAppliedApplication, 22: entCameraBinding.FieldPreviousApplications, 23: entCameraBinding.FieldAdmittedSpecRevision, 24: entCameraBinding.FieldAdmittedAssignmentGeneration, 13: entCameraBinding.FieldDateUpdated, 14: entCameraBinding.FieldDateErased, 15: entCameraBinding.FieldDateCreated}
+
+func (s CameraBindingServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraBindingRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraBindingGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraBindingPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraBinding.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraBinding not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraBindingServiceServer) apply(ctx context.Context, ref *api.CameraBindingRef, doc *patchpb.Patch, by string) (*api.CameraBinding, error) {
 	plan := &ormpatch.Plan{Entity: cameraBindingOrmEntity}
@@ -2708,13 +2923,13 @@ func (s CameraBindingServiceServer) apply(ctx context.Context, ref *api.CameraBi
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraBindingGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraBindingRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, camerabinding.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraBinding.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -2755,7 +2970,11 @@ func (s CameraBindingServiceServer) apply(ctx context.Context, ref *api.CameraBi
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -2821,7 +3040,7 @@ func CameraBindingPick(req *api.CameraBindingRef) (predicate.CameraBinding, erro
 		return nil, err
 	}
 
-	return camerabinding.And(camerabinding.DateErasedIsNil(), p), nil
+	return entCameraBinding.And(entCameraBinding.DateErasedIsNil(), p), nil
 }
 
 func pickCameraBinding(req *api.CameraBindingRef) (predicate.CameraBinding, error) {
@@ -2830,7 +3049,7 @@ func pickCameraBinding(req *api.CameraBindingRef) (predicate.CameraBinding, erro
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return camerabinding.IdEQ(v), nil
+			return entCameraBinding.IdEQ(v), nil
 		}
 	case api.CameraBindingRef_Source_case:
 		k := req.GetSource()
@@ -2838,24 +3057,57 @@ func pickCameraBinding(req *api.CameraBindingRef) (predicate.CameraBinding, erro
 		if p, err := SourcePick(k.GetSource()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "source.source: %s", err)
 		} else {
-			ps = append(ps, camerabinding.HasSourceWith(p))
+			ps = append(ps, entCameraBinding.HasSourceWith(p))
 		}
-		return camerabinding.And(ps...), nil
+		return entCameraBinding.And(ps...), nil
 	case api.CameraBindingRef_Logical_case:
 		k := req.GetLogical()
 		ps := make([]predicate.CameraBinding, 0, 2)
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "logical.tenant: %s", err)
 		} else {
-			ps = append(ps, camerabinding.HasTenantWith(p))
+			ps = append(ps, entCameraBinding.HasTenantWith(p))
 		}
-		ps = append(ps, camerabinding.LogicalKeyEQ(k.GetLogicalKey()))
-		return camerabinding.And(ps...), nil
+		ps = append(ps, entCameraBinding.LogicalKeyEQ(k.GetLogicalKey()))
+		return entCameraBinding.And(ps...), nil
 	case api.CameraBindingRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraBinding")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraBindingPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraBinding is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraBindingPickWithin(ctx context.Context, scope Scope, req *api.CameraBindingRef) (predicate.CameraBinding, error) {
+	p, err := CameraBindingPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraBindingRef_Source_case:
+		k := req.GetSource()
+		ps := []predicate.CameraBinding{}
+		if p, err := SourcePickWithin(ctx, scope, k.GetSource()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraBinding.HasSourceWith(p))
+		}
+		p = entCameraBinding.And(ps...)
+	case api.CameraBindingRef_Logical_case:
+		k := req.GetLogical()
+		ps := []predicate.CameraBinding{}
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraBinding.HasTenantWith(p))
+		}
+		ps = append(ps, entCameraBinding.LogicalKeyEQ(k.GetLogicalKey()))
+		p = entCameraBinding.And(ps...)
+	}
+	return CameraBindingNarrow(ctx, scope, p)
 }
 
 type CameraJobServiceServer struct {
@@ -2891,7 +3143,7 @@ func CameraJobNarrow(ctx context.Context, scope Scope, p predicate.CameraJob) (p
 	ps := make([]predicate.CameraJob, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, camerajob.DateErasedIsNil())
+	ps = append(ps, entCameraJob.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -2911,7 +3163,7 @@ func CameraJobNarrow(ctx context.Context, scope Scope, p predicate.CameraJob) (p
 	case 1:
 		return ps[0], nil
 	default:
-		return camerajob.And(ps...), nil
+		return entCameraJob.And(ps...), nil
 	}
 }
 
@@ -2992,6 +3244,26 @@ func (s CameraJobServiceServer) image(v *api.CameraJob) *api.CameraJob {
 		}
 	}
 	return out
+}
+func (s CameraJobServiceServer) stamp(ctx context.Context, p predicate.CameraJob) (time.Time, error) {
+	q := s.Db.CameraJob.Query().Where(p).Select(entCameraJob.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -3187,11 +3459,7 @@ func (s cameraJobAddRuled) Add(ctx context.Context, req *api.CameraJobAddRequest
 }
 
 func (s CameraJobServiceServer) Get(ctx context.Context, req *api.CameraJobGetRequest) (*api.CameraJob, error) {
-	p, err := CameraJobPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraJobPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -3212,80 +3480,80 @@ func (s CameraJobServiceServer) Get(ctx context.Context, req *api.CameraJobGetRe
 }
 
 func selectCameraJobKey(q *ent.CameraJobQuery) {
-	q.Select(camerajob.FieldId)
+	q.Select(entCameraJob.FieldId)
 }
 
 func CameraJobSelectedFields(m *api.CameraJobSelect) []string {
 	if m.GetAll() {
-		return camerajob.Columns
+		return entCameraJob.Columns
 	}
 
-	vs := make([]string, 0, len(camerajob.Columns))
+	vs := make([]string, 0, len(entCameraJob.Columns))
 	{
-		vs = append(vs, camerajob.FieldId)
+		vs = append(vs, entCameraJob.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, camerajob.FieldAlias)
+		vs = append(vs, entCameraJob.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, camerajob.FieldName)
+		vs = append(vs, entCameraJob.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, camerajob.FieldDesc)
+		vs = append(vs, entCameraJob.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, camerajob.FieldLabels)
+		vs = append(vs, entCameraJob.FieldLabels)
 	}
 	if m.GetRequestKey() {
-		vs = append(vs, camerajob.FieldRequestKey)
+		vs = append(vs, entCameraJob.FieldRequestKey)
 	}
 	if m.GetRequestHash() {
-		vs = append(vs, camerajob.FieldRequestHash)
+		vs = append(vs, entCameraJob.FieldRequestHash)
 	}
 	if m.GetStage() {
-		vs = append(vs, camerajob.FieldStage)
+		vs = append(vs, entCameraJob.FieldStage)
 	}
 	if m.GetLeaseGeneration() {
-		vs = append(vs, camerajob.FieldLeaseGeneration)
+		vs = append(vs, entCameraJob.FieldLeaseGeneration)
 	}
 	if m.GetAssignmentGeneration() {
-		vs = append(vs, camerajob.FieldAssignmentGeneration)
+		vs = append(vs, entCameraJob.FieldAssignmentGeneration)
 	}
 	if m.GetLeaseOwner() {
-		vs = append(vs, camerajob.FieldLeaseOwner)
+		vs = append(vs, entCameraJob.FieldLeaseOwner)
 	}
 	if m.GetDateLeaseExpired() {
-		vs = append(vs, camerajob.FieldDateLeaseExpired)
+		vs = append(vs, entCameraJob.FieldDateLeaseExpired)
 	}
 	if m.GetInputs() {
-		vs = append(vs, camerajob.FieldInputs)
+		vs = append(vs, entCameraJob.FieldInputs)
 	}
 	if m.GetObserved() {
-		vs = append(vs, camerajob.FieldObserved)
+		vs = append(vs, entCameraJob.FieldObserved)
 	}
 	if m.GetPublishedRevision() {
-		vs = append(vs, camerajob.FieldPublishedRevision)
+		vs = append(vs, entCameraJob.FieldPublishedRevision)
 	}
 	if m.GetDatePublished() {
-		vs = append(vs, camerajob.FieldDatePublished)
+		vs = append(vs, entCameraJob.FieldDatePublished)
 	}
 	if m.GetLastOperationKey() {
-		vs = append(vs, camerajob.FieldLastOperationKey)
+		vs = append(vs, entCameraJob.FieldLastOperationKey)
 	}
 	if m.GetLastOperationHash() {
-		vs = append(vs, camerajob.FieldLastOperationHash)
+		vs = append(vs, entCameraJob.FieldLastOperationHash)
 	}
 	if m.GetPinnedPreset() {
-		vs = append(vs, camerajob.FieldPinnedPreset)
+		vs = append(vs, entCameraJob.FieldPinnedPreset)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, camerajob.FieldDateUpdated)
+		vs = append(vs, entCameraJob.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, camerajob.FieldDateErased)
+		vs = append(vs, entCameraJob.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, camerajob.FieldDateCreated)
+		vs = append(vs, entCameraJob.FieldDateCreated)
 	}
 
 	return vs
@@ -3422,7 +3690,26 @@ func CameraJobGetKey(ctx context.Context, db *ent.Client, ref *api.CameraJobRef)
 var cameraJobOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraJob")
 
 var cameraJobPatchColumns = entpatch.Columns{
-	1: camerajob.FieldId, 2: camerajob.TenantColumn, 3: camerajob.SiteColumn, 4: camerajob.FieldAlias, 5: camerajob.FieldName, 6: camerajob.FieldDesc, 7: camerajob.FieldLabels, 8: camerajob.BindingColumn, 9: camerajob.AssignmentColumn, 10: camerajob.FieldRequestKey, 11: camerajob.FieldRequestHash, 12: camerajob.FieldStage, 16: camerajob.FieldLeaseGeneration, 17: camerajob.FieldAssignmentGeneration, 18: camerajob.FieldLeaseOwner, 19: camerajob.FieldDateLeaseExpired, 20: camerajob.FieldInputs, 21: camerajob.FieldObserved, 22: camerajob.FieldPublishedRevision, 23: camerajob.FieldDatePublished, 24: camerajob.FieldLastOperationKey, 25: camerajob.FieldLastOperationHash, 26: camerajob.FieldPinnedPreset, 13: camerajob.FieldDateUpdated, 14: camerajob.FieldDateErased, 15: camerajob.FieldDateCreated}
+	1: entCameraJob.FieldId, 2: entCameraJob.TenantColumn, 3: entCameraJob.SiteColumn, 4: entCameraJob.FieldAlias, 5: entCameraJob.FieldName, 6: entCameraJob.FieldDesc, 7: entCameraJob.FieldLabels, 8: entCameraJob.BindingColumn, 9: entCameraJob.AssignmentColumn, 10: entCameraJob.FieldRequestKey, 11: entCameraJob.FieldRequestHash, 12: entCameraJob.FieldStage, 16: entCameraJob.FieldLeaseGeneration, 17: entCameraJob.FieldAssignmentGeneration, 18: entCameraJob.FieldLeaseOwner, 19: entCameraJob.FieldDateLeaseExpired, 20: entCameraJob.FieldInputs, 21: entCameraJob.FieldObserved, 22: entCameraJob.FieldPublishedRevision, 23: entCameraJob.FieldDatePublished, 24: entCameraJob.FieldLastOperationKey, 25: entCameraJob.FieldLastOperationHash, 26: entCameraJob.FieldPinnedPreset, 13: entCameraJob.FieldDateUpdated, 14: entCameraJob.FieldDateErased, 15: entCameraJob.FieldDateCreated}
+
+func (s CameraJobServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraJobRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraJobGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraJobPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraJob.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraJob not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraJobServiceServer) apply(ctx context.Context, ref *api.CameraJobRef, doc *patchpb.Patch, by string) (*api.CameraJob, error) {
 	plan := &ormpatch.Plan{Entity: cameraJobOrmEntity}
@@ -3462,13 +3749,13 @@ func (s CameraJobServiceServer) apply(ctx context.Context, ref *api.CameraJobRef
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraJobGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraJobRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, camerajob.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraJob.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -3509,7 +3796,11 @@ func (s CameraJobServiceServer) apply(ctx context.Context, ref *api.CameraJobRef
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -3575,7 +3866,7 @@ func CameraJobPick(req *api.CameraJobRef) (predicate.CameraJob, error) {
 		return nil, err
 	}
 
-	return camerajob.And(camerajob.DateErasedIsNil(), p), nil
+	return entCameraJob.And(entCameraJob.DateErasedIsNil(), p), nil
 }
 
 func pickCameraJob(req *api.CameraJobRef) (predicate.CameraJob, error) {
@@ -3584,7 +3875,7 @@ func pickCameraJob(req *api.CameraJobRef) (predicate.CameraJob, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return camerajob.IdEQ(v), nil
+			return entCameraJob.IdEQ(v), nil
 		}
 	case api.CameraJobRef_Intent_case:
 		k := req.GetIntent()
@@ -3592,13 +3883,37 @@ func pickCameraJob(req *api.CameraJobRef) (predicate.CameraJob, error) {
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "intent.tenant: %s", err)
 		} else {
-			ps = append(ps, camerajob.HasTenantWith(p))
+			ps = append(ps, entCameraJob.HasTenantWith(p))
 		}
-		ps = append(ps, camerajob.RequestKeyEQ(k.GetRequestKey()))
-		return camerajob.And(ps...), nil
+		ps = append(ps, entCameraJob.RequestKeyEQ(k.GetRequestKey()))
+		return entCameraJob.And(ps...), nil
 	case api.CameraJobRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraJob")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraJobPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraJob is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraJobPickWithin(ctx context.Context, scope Scope, req *api.CameraJobRef) (predicate.CameraJob, error) {
+	p, err := CameraJobPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraJobRef_Intent_case:
+		k := req.GetIntent()
+		ps := []predicate.CameraJob{}
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraJob.HasTenantWith(p))
+		}
+		ps = append(ps, entCameraJob.RequestKeyEQ(k.GetRequestKey()))
+		p = entCameraJob.And(ps...)
+	}
+	return CameraJobNarrow(ctx, scope, p)
 }

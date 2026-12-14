@@ -8,12 +8,12 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/camerapolicy"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entcamerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -24,7 +24,7 @@ import (
 type CameraPolicyQuery struct {
 	config
 	ctx         *QueryContext
-	order       []camerapolicy.OrderOption
+	order       []entcamerapolicy.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.CameraPolicy
 	withTenant  *TenantQuery
@@ -63,7 +63,7 @@ func (_q *CameraPolicyQuery) Unique(unique bool) *CameraPolicyQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *CameraPolicyQuery) Order(o ...camerapolicy.OrderOption) *CameraPolicyQuery {
+func (_q *CameraPolicyQuery) Order(o ...entcamerapolicy.OrderOption) *CameraPolicyQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -80,9 +80,9 @@ func (_q *CameraPolicyQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(camerapolicy.Table, camerapolicy.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, camerapolicy.TenantTable, camerapolicy.TenantColumn),
+			sqlgraph.From(entcamerapolicy.Table, entcamerapolicy.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcamerapolicy.TenantTable, entcamerapolicy.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -102,9 +102,9 @@ func (_q *CameraPolicyQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(camerapolicy.Table, camerapolicy.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, camerapolicy.SiteTable, camerapolicy.SiteColumn),
+			sqlgraph.From(entcamerapolicy.Table, entcamerapolicy.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcamerapolicy.SiteTable, entcamerapolicy.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -124,9 +124,9 @@ func (_q *CameraPolicyQuery) QueryNetwork() *CameraNetworkQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(camerapolicy.Table, camerapolicy.FieldId, selector),
-			sqlgraph.To(cameranetwork.Table, cameranetwork.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, camerapolicy.NetworkTable, camerapolicy.NetworkColumn),
+			sqlgraph.From(entcamerapolicy.Table, entcamerapolicy.FieldId, selector),
+			sqlgraph.To(entcameranetwork.Table, entcameranetwork.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcamerapolicy.NetworkTable, entcamerapolicy.NetworkColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -146,9 +146,9 @@ func (_q *CameraPolicyQuery) QueryPreset() *CameraPresetQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(camerapolicy.Table, camerapolicy.FieldId, selector),
-			sqlgraph.To(camerapreset.Table, camerapreset.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, camerapolicy.PresetTable, camerapolicy.PresetColumn),
+			sqlgraph.From(entcamerapolicy.Table, entcamerapolicy.FieldId, selector),
+			sqlgraph.To(entcamerapreset.Table, entcamerapreset.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcamerapolicy.PresetTable, entcamerapolicy.PresetColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -164,7 +164,7 @@ func (_q *CameraPolicyQuery) First(ctx context.Context) (*CameraPolicy, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{camerapolicy.Label}
+		return nil, &NotFoundError{entcamerapolicy.Label}
 	}
 	return nodes[0], nil
 }
@@ -186,7 +186,7 @@ func (_q *CameraPolicyQuery) FirstId(ctx context.Context) (id uuid.UUID, err err
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{camerapolicy.Label}
+		err = &NotFoundError{entcamerapolicy.Label}
 		return
 	}
 	return ids[0], nil
@@ -213,9 +213,9 @@ func (_q *CameraPolicyQuery) Only(ctx context.Context) (*CameraPolicy, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{camerapolicy.Label}
+		return nil, &NotFoundError{entcamerapolicy.Label}
 	default:
-		return nil, &NotSingularError{camerapolicy.Label}
+		return nil, &NotSingularError{entcamerapolicy.Label}
 	}
 }
 
@@ -240,9 +240,9 @@ func (_q *CameraPolicyQuery) OnlyId(ctx context.Context) (id uuid.UUID, err erro
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{camerapolicy.Label}
+		err = &NotFoundError{entcamerapolicy.Label}
 	default:
-		err = &NotSingularError{camerapolicy.Label}
+		err = &NotSingularError{entcamerapolicy.Label}
 	}
 	return
 }
@@ -281,7 +281,7 @@ func (_q *CameraPolicyQuery) Ids(ctx context.Context) (ids []uuid.UUID, err erro
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(camerapolicy.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entcamerapolicy.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -345,7 +345,7 @@ func (_q *CameraPolicyQuery) Clone() *CameraPolicyQuery {
 	return &CameraPolicyQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]camerapolicy.OrderOption{}, _q.order...),
+		order:       append([]entcamerapolicy.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.CameraPolicy{}, _q.predicates...),
 		withTenant:  _q.withTenant.Clone(),
@@ -414,14 +414,14 @@ func (_q *CameraPolicyQuery) WithPreset(opts ...func(*CameraPresetQuery)) *Camer
 //	}
 //
 //	client.CameraPolicy.Query().
-//		GroupBy(camerapolicy.FieldAlias).
+//		GroupBy(entcamerapolicy.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *CameraPolicyQuery) GroupBy(field string, fields ...string) *CameraPolicyGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &CameraPolicyGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = camerapolicy.Label
+	grbuild.label = entcamerapolicy.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -436,12 +436,12 @@ func (_q *CameraPolicyQuery) GroupBy(field string, fields ...string) *CameraPoli
 //	}
 //
 //	client.CameraPolicy.Query().
-//		Select(camerapolicy.FieldAlias).
+//		Select(entcamerapolicy.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *CameraPolicyQuery) Select(fields ...string) *CameraPolicySelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &CameraPolicySelect{CameraPolicyQuery: _q}
-	sbuild.label = camerapolicy.Label
+	sbuild.label = entcamerapolicy.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -463,7 +463,7 @@ func (_q *CameraPolicyQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !camerapolicy.ValidColumn(f) {
+		if !entcamerapolicy.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -549,7 +549,7 @@ func (_q *CameraPolicyQuery) loadTenant(ctx context.Context, query *TenantQuery,
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -578,7 +578,7 @@ func (_q *CameraPolicyQuery) loadSite(ctx context.Context, query *SiteQuery, nod
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -607,7 +607,7 @@ func (_q *CameraPolicyQuery) loadNetwork(ctx context.Context, query *CameraNetwo
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(cameranetwork.IdIn(ids...))
+	query.Where(entcameranetwork.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -636,7 +636,7 @@ func (_q *CameraPolicyQuery) loadPreset(ctx context.Context, query *CameraPreset
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(camerapreset.IdIn(ids...))
+	query.Where(entcamerapreset.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -666,7 +666,7 @@ func (_q *CameraPolicyQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *CameraPolicyQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(camerapolicy.Table, camerapolicy.Columns, sqlgraph.NewFieldSpec(camerapolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entcamerapolicy.Table, entcamerapolicy.Columns, sqlgraph.NewFieldSpec(entcamerapolicy.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -675,23 +675,23 @@ func (_q *CameraPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, camerapolicy.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcamerapolicy.FieldId)
 		for i := range fields {
-			if fields[i] != camerapolicy.FieldId {
+			if fields[i] != entcamerapolicy.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(camerapolicy.FieldTenantId)
+			_spec.Node.AddColumnOnce(entcamerapolicy.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(camerapolicy.FieldSiteId)
+			_spec.Node.AddColumnOnce(entcamerapolicy.FieldSiteId)
 		}
 		if _q.withNetwork != nil {
-			_spec.Node.AddColumnOnce(camerapolicy.FieldNetworkId)
+			_spec.Node.AddColumnOnce(entcamerapolicy.FieldNetworkId)
 		}
 		if _q.withPreset != nil {
-			_spec.Node.AddColumnOnce(camerapolicy.FieldPresetId)
+			_spec.Node.AddColumnOnce(entcamerapolicy.FieldPresetId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -719,10 +719,10 @@ func (_q *CameraPolicyQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *CameraPolicyQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(camerapolicy.Table)
+	t1 := builder.Table(entcamerapolicy.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = camerapolicy.Columns
+		columns = entcamerapolicy.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

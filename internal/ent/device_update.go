@@ -10,8 +10,8 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -371,7 +371,7 @@ func (_u *DeviceUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *DeviceU
 }
 
 func (_u *DeviceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(device.Table, device.Columns, sqlgraph.NewFieldSpec(device.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entdevice.Table, entdevice.Columns, sqlgraph.NewFieldSpec(entdevice.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -380,170 +380,170 @@ func (_u *DeviceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(device.FieldAlias, field.TypeString, value)
+		_spec.SetField(entdevice.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldAlias); ok {
-		_spec.SetField(device.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldAlias); ok {
+		_spec.SetField(entdevice.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(device.FieldName, field.TypeString, value)
+		_spec.SetField(entdevice.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldName); ok {
-		_spec.SetField(device.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldName); ok {
+		_spec.SetField(entdevice.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(device.FieldDesc, field.TypeString, value)
+		_spec.SetField(entdevice.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDesc); ok {
-		_spec.SetField(device.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDesc); ok {
+		_spec.SetField(entdevice.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(device.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entdevice.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldLabels); ok {
-		_spec.SetField(device.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldLabels); ok {
+		_spec.SetField(entdevice.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(device.FieldLabels, field.TypeJson)
+		_spec.ClearField(entdevice.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(device.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entdevice.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldHardwareId); ok {
-		_spec.SetField(device.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldHardwareId); ok {
+		_spec.SetField(entdevice.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Slot(); ok {
-		_spec.SetField(device.FieldSlot, field.TypeString, value)
+		_spec.SetField(entdevice.FieldSlot, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldSlot); ok {
-		_spec.SetField(device.FieldSlot, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldSlot); ok {
+		_spec.SetField(entdevice.FieldSlot, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Health(); ok {
-		_spec.SetField(device.FieldHealth, field.TypeInt32, value)
+		_spec.SetField(entdevice.FieldHealth, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldHealth); ok {
-		_spec.SetField(device.FieldHealth, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldHealth); ok {
+		_spec.SetField(entdevice.FieldHealth, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedHealth(); ok {
-		_spec.AddField(device.FieldHealth, field.TypeInt32, value)
+		_spec.AddField(entdevice.FieldHealth, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.FailureScore(); ok {
-		_spec.SetField(device.FieldFailureScore, field.TypeFloat64, value)
+		_spec.SetField(entdevice.FieldFailureScore, field.TypeFloat64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldFailureScore); ok {
-		_spec.SetField(device.FieldFailureScore, field.TypeFloat64, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldFailureScore); ok {
+		_spec.SetField(entdevice.FieldFailureScore, field.TypeFloat64, e)
 	}
 	if value, ok := _u.mutation.AddedFailureScore(); ok {
-		_spec.AddField(device.FieldFailureScore, field.TypeFloat64, value)
+		_spec.AddField(entdevice.FieldFailureScore, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(device.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateUpdated); ok {
-		_spec.SetField(device.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateUpdated); ok {
+		_spec.SetField(entdevice.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(device.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateErased); ok {
-		_spec.SetField(device.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateErased); ok {
+		_spec.SetField(entdevice.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(device.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(device.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateScored(); ok {
-		_spec.SetField(device.FieldDateScored, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateScored, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateScored); ok {
-		_spec.SetField(device.FieldDateScored, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateScored); ok {
+		_spec.SetField(entdevice.FieldDateScored, field.TypeTime, e)
 	}
 	if _u.mutation.DateScoredCleared() {
-		_spec.ClearField(device.FieldDateScored, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateScored, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Quarantine(); ok {
-		vv, err := device.ValueScanner.Quarantine.Value(value)
+		vv, err := entdevice.ValueScanner.Quarantine.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(device.FieldQuarantine, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldQuarantine, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldQuarantine); ok {
-		_spec.SetField(device.FieldQuarantine, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldQuarantine); ok {
+		_spec.SetField(entdevice.FieldQuarantine, field.TypeJson, e)
 	}
 	if _u.mutation.QuarantineCleared() {
-		_spec.ClearField(device.FieldQuarantine, field.TypeJson)
+		_spec.ClearField(entdevice.FieldQuarantine, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Smart(); ok {
-		vv, err := device.ValueScanner.Smart.Value(value)
+		vv, err := entdevice.ValueScanner.Smart.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(device.FieldSmart, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldSmart, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldSmart); ok {
-		_spec.SetField(device.FieldSmart, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldSmart); ok {
+		_spec.SetField(entdevice.FieldSmart, field.TypeJson, e)
 	}
 	if _u.mutation.SmartCleared() {
-		_spec.ClearField(device.FieldSmart, field.TypeJson)
+		_spec.ClearField(entdevice.FieldSmart, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Capacity(); ok {
-		_spec.SetField(device.FieldCapacity, field.TypeInt64, value)
+		_spec.SetField(entdevice.FieldCapacity, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldCapacity); ok {
-		_spec.SetField(device.FieldCapacity, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldCapacity); ok {
+		_spec.SetField(entdevice.FieldCapacity, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCapacity(); ok {
-		_spec.AddField(device.FieldCapacity, field.TypeInt64, value)
+		_spec.AddField(entdevice.FieldCapacity, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Model(); ok {
-		_spec.SetField(device.FieldModel, field.TypeString, value)
+		_spec.SetField(entdevice.FieldModel, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldModel); ok {
-		_spec.SetField(device.FieldModel, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldModel); ok {
+		_spec.SetField(entdevice.FieldModel, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Report(); ok {
-		vv, err := device.ValueScanner.Report.Value(value)
+		vv, err := entdevice.ValueScanner.Report.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(device.FieldReport, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldReport, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldReport); ok {
-		_spec.SetField(device.FieldReport, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldReport); ok {
+		_spec.SetField(entdevice.FieldReport, field.TypeJson, e)
 	}
 	if _u.mutation.ReportCleared() {
-		_spec.ClearField(device.FieldReport, field.TypeJson)
+		_spec.ClearField(entdevice.FieldReport, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(device.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateSeen); ok {
-		_spec.SetField(device.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateSeen); ok {
+		_spec.SetField(entdevice.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(device.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateSeen, field.TypeTime)
 	}
 	if _u.mutation.NodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   device.NodeTable,
-			Columns: []string{device.NodeColumn},
+			Table:   entdevice.NodeTable,
+			Columns: []string{entdevice.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -552,11 +552,11 @@ func (_u *DeviceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   device.NodeTable,
-			Columns: []string{device.NodeColumn},
+			Table:   entdevice.NodeTable,
+			Columns: []string{entdevice.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -567,7 +567,7 @@ func (_u *DeviceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{device.Label}
+			err = &NotFoundError{entdevice.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -938,7 +938,7 @@ func (_u *DeviceUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Devi
 }
 
 func (_u *DeviceUpdateOne) sqlSave(ctx context.Context) (_node *Device, err error) {
-	_spec := sqlgraph.NewUpdateSpec(device.Table, device.Columns, sqlgraph.NewFieldSpec(device.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entdevice.Table, entdevice.Columns, sqlgraph.NewFieldSpec(entdevice.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Device.id" for update`)}
@@ -946,12 +946,12 @@ func (_u *DeviceUpdateOne) sqlSave(ctx context.Context) (_node *Device, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, device.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entdevice.FieldId)
 		for _, f := range fields {
-			if !device.ValidColumn(f) {
+			if !entdevice.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != device.FieldId {
+			if f != entdevice.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -964,170 +964,170 @@ func (_u *DeviceUpdateOne) sqlSave(ctx context.Context) (_node *Device, err erro
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(device.FieldAlias, field.TypeString, value)
+		_spec.SetField(entdevice.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldAlias); ok {
-		_spec.SetField(device.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldAlias); ok {
+		_spec.SetField(entdevice.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(device.FieldName, field.TypeString, value)
+		_spec.SetField(entdevice.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldName); ok {
-		_spec.SetField(device.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldName); ok {
+		_spec.SetField(entdevice.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(device.FieldDesc, field.TypeString, value)
+		_spec.SetField(entdevice.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDesc); ok {
-		_spec.SetField(device.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDesc); ok {
+		_spec.SetField(entdevice.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(device.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entdevice.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldLabels); ok {
-		_spec.SetField(device.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldLabels); ok {
+		_spec.SetField(entdevice.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(device.FieldLabels, field.TypeJson)
+		_spec.ClearField(entdevice.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(device.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entdevice.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldHardwareId); ok {
-		_spec.SetField(device.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldHardwareId); ok {
+		_spec.SetField(entdevice.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Slot(); ok {
-		_spec.SetField(device.FieldSlot, field.TypeString, value)
+		_spec.SetField(entdevice.FieldSlot, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldSlot); ok {
-		_spec.SetField(device.FieldSlot, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldSlot); ok {
+		_spec.SetField(entdevice.FieldSlot, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Health(); ok {
-		_spec.SetField(device.FieldHealth, field.TypeInt32, value)
+		_spec.SetField(entdevice.FieldHealth, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldHealth); ok {
-		_spec.SetField(device.FieldHealth, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldHealth); ok {
+		_spec.SetField(entdevice.FieldHealth, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedHealth(); ok {
-		_spec.AddField(device.FieldHealth, field.TypeInt32, value)
+		_spec.AddField(entdevice.FieldHealth, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.FailureScore(); ok {
-		_spec.SetField(device.FieldFailureScore, field.TypeFloat64, value)
+		_spec.SetField(entdevice.FieldFailureScore, field.TypeFloat64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldFailureScore); ok {
-		_spec.SetField(device.FieldFailureScore, field.TypeFloat64, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldFailureScore); ok {
+		_spec.SetField(entdevice.FieldFailureScore, field.TypeFloat64, e)
 	}
 	if value, ok := _u.mutation.AddedFailureScore(); ok {
-		_spec.AddField(device.FieldFailureScore, field.TypeFloat64, value)
+		_spec.AddField(entdevice.FieldFailureScore, field.TypeFloat64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(device.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateUpdated); ok {
-		_spec.SetField(device.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateUpdated); ok {
+		_spec.SetField(entdevice.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(device.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateErased); ok {
-		_spec.SetField(device.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateErased); ok {
+		_spec.SetField(entdevice.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(device.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(device.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateScored(); ok {
-		_spec.SetField(device.FieldDateScored, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateScored, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateScored); ok {
-		_spec.SetField(device.FieldDateScored, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateScored); ok {
+		_spec.SetField(entdevice.FieldDateScored, field.TypeTime, e)
 	}
 	if _u.mutation.DateScoredCleared() {
-		_spec.ClearField(device.FieldDateScored, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateScored, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Quarantine(); ok {
-		vv, err := device.ValueScanner.Quarantine.Value(value)
+		vv, err := entdevice.ValueScanner.Quarantine.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(device.FieldQuarantine, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldQuarantine, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldQuarantine); ok {
-		_spec.SetField(device.FieldQuarantine, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldQuarantine); ok {
+		_spec.SetField(entdevice.FieldQuarantine, field.TypeJson, e)
 	}
 	if _u.mutation.QuarantineCleared() {
-		_spec.ClearField(device.FieldQuarantine, field.TypeJson)
+		_spec.ClearField(entdevice.FieldQuarantine, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Smart(); ok {
-		vv, err := device.ValueScanner.Smart.Value(value)
+		vv, err := entdevice.ValueScanner.Smart.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(device.FieldSmart, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldSmart, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldSmart); ok {
-		_spec.SetField(device.FieldSmart, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldSmart); ok {
+		_spec.SetField(entdevice.FieldSmart, field.TypeJson, e)
 	}
 	if _u.mutation.SmartCleared() {
-		_spec.ClearField(device.FieldSmart, field.TypeJson)
+		_spec.ClearField(entdevice.FieldSmart, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Capacity(); ok {
-		_spec.SetField(device.FieldCapacity, field.TypeInt64, value)
+		_spec.SetField(entdevice.FieldCapacity, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldCapacity); ok {
-		_spec.SetField(device.FieldCapacity, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldCapacity); ok {
+		_spec.SetField(entdevice.FieldCapacity, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCapacity(); ok {
-		_spec.AddField(device.FieldCapacity, field.TypeInt64, value)
+		_spec.AddField(entdevice.FieldCapacity, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Model(); ok {
-		_spec.SetField(device.FieldModel, field.TypeString, value)
+		_spec.SetField(entdevice.FieldModel, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldModel); ok {
-		_spec.SetField(device.FieldModel, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldModel); ok {
+		_spec.SetField(entdevice.FieldModel, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Report(); ok {
-		vv, err := device.ValueScanner.Report.Value(value)
+		vv, err := entdevice.ValueScanner.Report.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(device.FieldReport, field.TypeJson, vv)
+		_spec.SetField(entdevice.FieldReport, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldReport); ok {
-		_spec.SetField(device.FieldReport, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldReport); ok {
+		_spec.SetField(entdevice.FieldReport, field.TypeJson, e)
 	}
 	if _u.mutation.ReportCleared() {
-		_spec.ClearField(device.FieldReport, field.TypeJson)
+		_spec.ClearField(entdevice.FieldReport, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(device.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entdevice.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(device.FieldDateSeen); ok {
-		_spec.SetField(device.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdevice.FieldDateSeen); ok {
+		_spec.SetField(entdevice.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(device.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entdevice.FieldDateSeen, field.TypeTime)
 	}
 	if _u.mutation.NodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   device.NodeTable,
-			Columns: []string{device.NodeColumn},
+			Table:   entdevice.NodeTable,
+			Columns: []string{entdevice.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1136,11 +1136,11 @@ func (_u *DeviceUpdateOne) sqlSave(ctx context.Context) (_node *Device, err erro
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   device.NodeTable,
-			Columns: []string{device.NodeColumn},
+			Table:   entdevice.NodeTable,
+			Columns: []string{entdevice.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1154,7 +1154,7 @@ func (_u *DeviceUpdateOne) sqlSave(ctx context.Context) (_node *Device, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{device.Label}
+			err = &NotFoundError{entdevice.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

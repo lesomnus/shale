@@ -8,12 +8,12 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameracredential"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entcameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -24,7 +24,7 @@ import (
 type CameraCredentialQuery struct {
 	config
 	ctx         *QueryContext
-	order       []cameracredential.OrderOption
+	order       []entcameracredential.OrderOption
 	inters      []Interceptor
 	predicates  []predicate.CameraCredential
 	withTenant  *TenantQuery
@@ -63,7 +63,7 @@ func (_q *CameraCredentialQuery) Unique(unique bool) *CameraCredentialQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *CameraCredentialQuery) Order(o ...cameracredential.OrderOption) *CameraCredentialQuery {
+func (_q *CameraCredentialQuery) Order(o ...entcameracredential.OrderOption) *CameraCredentialQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -80,9 +80,9 @@ func (_q *CameraCredentialQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameracredential.Table, cameracredential.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameracredential.TenantTable, cameracredential.TenantColumn),
+			sqlgraph.From(entcameracredential.Table, entcameracredential.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameracredential.TenantTable, entcameracredential.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -102,9 +102,9 @@ func (_q *CameraCredentialQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameracredential.Table, cameracredential.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameracredential.SiteTable, cameracredential.SiteColumn),
+			sqlgraph.From(entcameracredential.Table, entcameracredential.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameracredential.SiteTable, entcameracredential.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -124,9 +124,9 @@ func (_q *CameraCredentialQuery) QueryDevice() *CameraDeviceQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameracredential.Table, cameracredential.FieldId, selector),
-			sqlgraph.To(cameradevice.Table, cameradevice.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameracredential.DeviceTable, cameracredential.DeviceColumn),
+			sqlgraph.From(entcameracredential.Table, entcameracredential.FieldId, selector),
+			sqlgraph.To(entcameradevice.Table, entcameradevice.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameracredential.DeviceTable, entcameracredential.DeviceColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -146,9 +146,9 @@ func (_q *CameraCredentialQuery) QueryBinding() *CameraBindingQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameracredential.Table, cameracredential.FieldId, selector),
-			sqlgraph.To(camerabinding.Table, camerabinding.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameracredential.BindingTable, cameracredential.BindingColumn),
+			sqlgraph.From(entcameracredential.Table, entcameracredential.FieldId, selector),
+			sqlgraph.To(entcamerabinding.Table, entcamerabinding.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameracredential.BindingTable, entcameracredential.BindingColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -164,7 +164,7 @@ func (_q *CameraCredentialQuery) First(ctx context.Context) (*CameraCredential, 
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{cameracredential.Label}
+		return nil, &NotFoundError{entcameracredential.Label}
 	}
 	return nodes[0], nil
 }
@@ -186,7 +186,7 @@ func (_q *CameraCredentialQuery) FirstId(ctx context.Context) (id uuid.UUID, err
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{cameracredential.Label}
+		err = &NotFoundError{entcameracredential.Label}
 		return
 	}
 	return ids[0], nil
@@ -213,9 +213,9 @@ func (_q *CameraCredentialQuery) Only(ctx context.Context) (*CameraCredential, e
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{cameracredential.Label}
+		return nil, &NotFoundError{entcameracredential.Label}
 	default:
-		return nil, &NotSingularError{cameracredential.Label}
+		return nil, &NotSingularError{entcameracredential.Label}
 	}
 }
 
@@ -240,9 +240,9 @@ func (_q *CameraCredentialQuery) OnlyId(ctx context.Context) (id uuid.UUID, err 
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{cameracredential.Label}
+		err = &NotFoundError{entcameracredential.Label}
 	default:
-		err = &NotSingularError{cameracredential.Label}
+		err = &NotSingularError{entcameracredential.Label}
 	}
 	return
 }
@@ -281,7 +281,7 @@ func (_q *CameraCredentialQuery) Ids(ctx context.Context) (ids []uuid.UUID, err 
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(cameracredential.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entcameracredential.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -345,7 +345,7 @@ func (_q *CameraCredentialQuery) Clone() *CameraCredentialQuery {
 	return &CameraCredentialQuery{
 		config:      _q.config,
 		ctx:         _q.ctx.Clone(),
-		order:       append([]cameracredential.OrderOption{}, _q.order...),
+		order:       append([]entcameracredential.OrderOption{}, _q.order...),
 		inters:      append([]Interceptor{}, _q.inters...),
 		predicates:  append([]predicate.CameraCredential{}, _q.predicates...),
 		withTenant:  _q.withTenant.Clone(),
@@ -414,14 +414,14 @@ func (_q *CameraCredentialQuery) WithBinding(opts ...func(*CameraBindingQuery)) 
 //	}
 //
 //	client.CameraCredential.Query().
-//		GroupBy(cameracredential.FieldBindingKey).
+//		GroupBy(entcameracredential.FieldBindingKey).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *CameraCredentialQuery) GroupBy(field string, fields ...string) *CameraCredentialGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &CameraCredentialGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = cameracredential.Label
+	grbuild.label = entcameracredential.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -436,12 +436,12 @@ func (_q *CameraCredentialQuery) GroupBy(field string, fields ...string) *Camera
 //	}
 //
 //	client.CameraCredential.Query().
-//		Select(cameracredential.FieldBindingKey).
+//		Select(entcameracredential.FieldBindingKey).
 //		Scan(ctx, &v)
 func (_q *CameraCredentialQuery) Select(fields ...string) *CameraCredentialSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &CameraCredentialSelect{CameraCredentialQuery: _q}
-	sbuild.label = cameracredential.Label
+	sbuild.label = entcameracredential.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -463,7 +463,7 @@ func (_q *CameraCredentialQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !cameracredential.ValidColumn(f) {
+		if !entcameracredential.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -549,7 +549,7 @@ func (_q *CameraCredentialQuery) loadTenant(ctx context.Context, query *TenantQu
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -578,7 +578,7 @@ func (_q *CameraCredentialQuery) loadSite(ctx context.Context, query *SiteQuery,
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -607,7 +607,7 @@ func (_q *CameraCredentialQuery) loadDevice(ctx context.Context, query *CameraDe
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(cameradevice.IdIn(ids...))
+	query.Where(entcameradevice.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -636,7 +636,7 @@ func (_q *CameraCredentialQuery) loadBinding(ctx context.Context, query *CameraB
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(camerabinding.IdIn(ids...))
+	query.Where(entcamerabinding.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -666,7 +666,7 @@ func (_q *CameraCredentialQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *CameraCredentialQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(cameracredential.Table, cameracredential.Columns, sqlgraph.NewFieldSpec(cameracredential.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entcameracredential.Table, entcameracredential.Columns, sqlgraph.NewFieldSpec(entcameracredential.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -675,23 +675,23 @@ func (_q *CameraCredentialQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, cameracredential.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcameracredential.FieldId)
 		for i := range fields {
-			if fields[i] != cameracredential.FieldId {
+			if fields[i] != entcameracredential.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(cameracredential.FieldTenantId)
+			_spec.Node.AddColumnOnce(entcameracredential.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(cameracredential.FieldSiteId)
+			_spec.Node.AddColumnOnce(entcameracredential.FieldSiteId)
 		}
 		if _q.withDevice != nil {
-			_spec.Node.AddColumnOnce(cameracredential.FieldDeviceId)
+			_spec.Node.AddColumnOnce(entcameracredential.FieldDeviceId)
 		}
 		if _q.withBinding != nil {
-			_spec.Node.AddColumnOnce(cameracredential.FieldBindingId)
+			_spec.Node.AddColumnOnce(entcameracredential.FieldBindingId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -719,10 +719,10 @@ func (_q *CameraCredentialQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *CameraCredentialQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(cameracredential.Table)
+	t1 := builder.Table(entcameracredential.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = cameracredential.Columns
+		columns = entcameracredential.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

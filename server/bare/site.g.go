@@ -10,7 +10,6 @@ import (
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	site "github.com/lesomnus/shale/internal/ent/site"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -21,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entSite "github.com/lesomnus/shale/internal/ent/site"
 )
 
 type SiteServiceServer struct {
@@ -57,7 +61,7 @@ func SiteNarrow(ctx context.Context, scope Scope, p predicate.Site) (predicate.S
 	ps := make([]predicate.Site, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, site.DateErasedIsNil())
+	ps = append(ps, entSite.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -77,7 +81,7 @@ func SiteNarrow(ctx context.Context, scope Scope, p predicate.Site) (predicate.S
 	case 1:
 		return ps[0], nil
 	default:
-		return site.And(ps...), nil
+		return entSite.And(ps...), nil
 	}
 }
 
@@ -116,6 +120,26 @@ func (s SiteServiceServer) image(v *api.Site) *api.Site {
 		}
 	}
 	return out
+}
+func (s SiteServiceServer) stamp(ctx context.Context, p predicate.Site) (time.Time, error) {
+	q := s.Db.Site.Query().Where(p).Select(entSite.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -264,11 +288,7 @@ func (s siteAddRuled) Add(ctx context.Context, req *api.SiteAddRequest) (*api.Si
 }
 
 func (s SiteServiceServer) Get(ctx context.Context, req *api.SiteGetRequest) (*api.Site, error) {
-	p, err := SitePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SitePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -289,47 +309,47 @@ func (s SiteServiceServer) Get(ctx context.Context, req *api.SiteGetRequest) (*a
 }
 
 func selectSiteKey(q *ent.SiteQuery) {
-	q.Select(site.FieldId)
+	q.Select(entSite.FieldId)
 }
 
 func SiteSelectedFields(m *api.SiteSelect) []string {
 	if m.GetAll() {
-		return site.Columns
+		return entSite.Columns
 	}
 
-	vs := make([]string, 0, len(site.Columns))
+	vs := make([]string, 0, len(entSite.Columns))
 	{
-		vs = append(vs, site.FieldId)
+		vs = append(vs, entSite.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, site.FieldAlias)
+		vs = append(vs, entSite.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, site.FieldName)
+		vs = append(vs, entSite.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, site.FieldDesc)
+		vs = append(vs, entSite.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, site.FieldLabels)
+		vs = append(vs, entSite.FieldLabels)
 	}
 	if m.GetRelaySelector() {
-		vs = append(vs, site.FieldRelaySelector)
+		vs = append(vs, entSite.FieldRelaySelector)
 	}
 	if m.GetSatelliteSelector() {
-		vs = append(vs, site.FieldSatelliteSelector)
+		vs = append(vs, entSite.FieldSatelliteSelector)
 	}
 	if m.GetVisibility() {
-		vs = append(vs, site.FieldVisibility)
+		vs = append(vs, entSite.FieldVisibility)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, site.FieldDateUpdated)
+		vs = append(vs, entSite.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, site.FieldDateErased)
+		vs = append(vs, entSite.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, site.FieldDateCreated)
+		vs = append(vs, entSite.FieldDateCreated)
 	}
 
 	return vs
@@ -421,7 +441,26 @@ func SiteGetKey(ctx context.Context, db *ent.Client, ref *api.SiteRef) (uuid.UUI
 var siteOrmEntity = ormpatch.MustEntityOf(api.File_shale_site_proto, "Site")
 
 var sitePatchColumns = entpatch.Columns{
-	1: site.FieldId, 2: site.TenantColumn, 4: site.FieldAlias, 5: site.FieldName, 6: site.FieldDesc, 7: site.FieldLabels, 8: site.FieldRelaySelector, 9: site.FieldSatelliteSelector, 10: site.FieldVisibility, 13: site.FieldDateUpdated, 14: site.FieldDateErased, 15: site.FieldDateCreated}
+	1: entSite.FieldId, 2: entSite.TenantColumn, 4: entSite.FieldAlias, 5: entSite.FieldName, 6: entSite.FieldDesc, 7: entSite.FieldLabels, 8: entSite.FieldRelaySelector, 9: entSite.FieldSatelliteSelector, 10: entSite.FieldVisibility, 13: entSite.FieldDateUpdated, 14: entSite.FieldDateErased, 15: entSite.FieldDateCreated}
+
+func (s SiteServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SiteRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SiteGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SitePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Site.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Site not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SiteServiceServer) apply(ctx context.Context, ref *api.SiteRef, doc *patchpb.Patch, by string) (*api.Site, error) {
 	plan := &ormpatch.Plan{Entity: siteOrmEntity}
@@ -461,13 +500,13 @@ func (s SiteServiceServer) apply(ctx context.Context, ref *api.SiteRef, doc *pat
 	st := s
 	st.Db = tx.Db
 
-	k, err := SiteGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SiteRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, site.IdEQ(k))
+	p, err := s.narrow(ctx, entSite.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -508,7 +547,11 @@ func (s SiteServiceServer) apply(ctx context.Context, ref *api.SiteRef, doc *pat
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -563,16 +606,12 @@ func (s SiteServiceServer) Erase(ctx context.Context, req *api.SiteRef) (*api.Si
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SitePick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SitePickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -590,7 +629,7 @@ func (s SiteServiceServer) Erase(ctx context.Context, req *api.SiteRef) (*api.Si
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Site.Query().Where(p).Select(site.FieldId).Only(ctx)
+			v, err = st.Db.Site.Query().Where(p).Select(entSite.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -603,13 +642,17 @@ func (s SiteServiceServer) Erase(ctx context.Context, req *api.SiteRef) (*api.Si
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = site.And(p, site.IdEQ(v.Id))
+		p = entSite.And(p, entSite.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.Site.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -648,7 +691,7 @@ func SitePick(req *api.SiteRef) (predicate.Site, error) {
 		return nil, err
 	}
 
-	return site.And(site.DateErasedIsNil(), p), nil
+	return entSite.And(entSite.DateErasedIsNil(), p), nil
 }
 
 func pickSite(req *api.SiteRef) (predicate.Site, error) {
@@ -657,21 +700,45 @@ func pickSite(req *api.SiteRef) (predicate.Site, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return site.IdEQ(v), nil
+			return entSite.IdEQ(v), nil
 		}
 	case api.SiteRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.Site, 0, 2)
-		ps = append(ps, site.AliasEQ(k.GetAlias()))
+		ps = append(ps, entSite.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, site.HasTenantWith(p))
+			ps = append(ps, entSite.HasTenantWith(p))
 		}
-		return site.And(ps...), nil
+		return entSite.And(ps...), nil
 	case api.SiteRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Site")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SitePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Site is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SitePickWithin(ctx context.Context, scope Scope, req *api.SiteRef) (predicate.Site, error) {
+	p, err := SitePick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.SiteRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.Site{}
+		ps = append(ps, entSite.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entSite.HasTenantWith(p))
+		}
+		p = entSite.And(ps...)
+	}
+	return SiteNarrow(ctx, scope, p)
 }

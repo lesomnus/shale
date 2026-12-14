@@ -8,7 +8,7 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/lesomnus/shale/internal/ent/delegation"
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -156,7 +156,7 @@ func (_u *DelegationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(delegation.Table, delegation.Columns, sqlgraph.NewFieldSpec(delegation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entdelegation.Table, entdelegation.Columns, sqlgraph.NewFieldSpec(entdelegation.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -165,60 +165,60 @@ func (_u *DelegationUpdate) sqlSave(ctx context.Context) (_node int, err error) 
 		}
 	}
 	if _u.mutation.SetsCleared() {
-		_spec.ClearField(delegation.FieldSets, field.TypeJson)
+		_spec.ClearField(entdelegation.FieldSets, field.TypeJson)
 	}
 	if _u.mutation.SourcesCleared() {
-		_spec.ClearField(delegation.FieldSources, field.TypeJson)
+		_spec.ClearField(entdelegation.FieldSources, field.TypeJson)
 	}
 	if _u.mutation.DateRecordingsFromCleared() {
-		_spec.ClearField(delegation.FieldDateRecordingsFrom, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRecordingsFrom, field.TypeTime)
 	}
 	if _u.mutation.DateRecordingsToCleared() {
-		_spec.ClearField(delegation.FieldDateRecordingsTo, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRecordingsTo, field.TypeTime)
 	}
 	if _u.mutation.DateEndedCleared() {
-		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
-		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateRevoked, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateRevoked); ok {
-		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateRevoked); ok {
+		_spec.SetField(entdelegation.FieldDateRevoked, field.TypeTime, e)
 	}
 	if _u.mutation.DateRevokedCleared() {
-		_spec.ClearField(delegation.FieldDateRevoked, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRevoked, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUsed(); ok {
-		_spec.SetField(delegation.FieldDateUsed, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUsed, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateUsed); ok {
-		_spec.SetField(delegation.FieldDateUsed, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateUsed); ok {
+		_spec.SetField(entdelegation.FieldDateUsed, field.TypeTime, e)
 	}
 	if _u.mutation.DateUsedCleared() {
-		_spec.ClearField(delegation.FieldDateUsed, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateUsed, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(delegation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateUpdated); ok {
-		_spec.SetField(delegation.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateUpdated); ok {
+		_spec.SetField(entdelegation.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(delegation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateErased); ok {
-		_spec.SetField(delegation.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateErased); ok {
+		_spec.SetField(entdelegation.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(delegation.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(delegation.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{delegation.Label}
+			err = &NotFoundError{entdelegation.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -377,7 +377,7 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(delegation.Table, delegation.Columns, sqlgraph.NewFieldSpec(delegation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entdelegation.Table, entdelegation.Columns, sqlgraph.NewFieldSpec(entdelegation.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Delegation.id" for update`)}
@@ -385,12 +385,12 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, delegation.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entdelegation.FieldId)
 		for _, f := range fields {
-			if !delegation.ValidColumn(f) {
+			if !entdelegation.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != delegation.FieldId {
+			if f != entdelegation.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -403,55 +403,55 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 		}
 	}
 	if _u.mutation.SetsCleared() {
-		_spec.ClearField(delegation.FieldSets, field.TypeJson)
+		_spec.ClearField(entdelegation.FieldSets, field.TypeJson)
 	}
 	if _u.mutation.SourcesCleared() {
-		_spec.ClearField(delegation.FieldSources, field.TypeJson)
+		_spec.ClearField(entdelegation.FieldSources, field.TypeJson)
 	}
 	if _u.mutation.DateRecordingsFromCleared() {
-		_spec.ClearField(delegation.FieldDateRecordingsFrom, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRecordingsFrom, field.TypeTime)
 	}
 	if _u.mutation.DateRecordingsToCleared() {
-		_spec.ClearField(delegation.FieldDateRecordingsTo, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRecordingsTo, field.TypeTime)
 	}
 	if _u.mutation.DateEndedCleared() {
-		_spec.ClearField(delegation.FieldDateEnded, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateEnded, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateRevoked(); ok {
-		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateRevoked, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateRevoked); ok {
-		_spec.SetField(delegation.FieldDateRevoked, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateRevoked); ok {
+		_spec.SetField(entdelegation.FieldDateRevoked, field.TypeTime, e)
 	}
 	if _u.mutation.DateRevokedCleared() {
-		_spec.ClearField(delegation.FieldDateRevoked, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateRevoked, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUsed(); ok {
-		_spec.SetField(delegation.FieldDateUsed, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUsed, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateUsed); ok {
-		_spec.SetField(delegation.FieldDateUsed, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateUsed); ok {
+		_spec.SetField(entdelegation.FieldDateUsed, field.TypeTime, e)
 	}
 	if _u.mutation.DateUsedCleared() {
-		_spec.ClearField(delegation.FieldDateUsed, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateUsed, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(delegation.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateUpdated); ok {
-		_spec.SetField(delegation.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateUpdated); ok {
+		_spec.SetField(entdelegation.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(delegation.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entdelegation.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(delegation.FieldDateErased); ok {
-		_spec.SetField(delegation.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entdelegation.FieldDateErased); ok {
+		_spec.SetField(entdelegation.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(delegation.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(delegation.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entdelegation.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Delegation{config: _u.config}
@@ -459,7 +459,7 @@ func (_u *DelegationUpdateOne) sqlSave(ctx context.Context) (_node *Delegation, 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{delegation.Label}
+			err = &NotFoundError{entdelegation.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

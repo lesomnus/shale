@@ -8,13 +8,13 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/attempt"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -25,7 +25,7 @@ import (
 type AttemptQuery struct {
 	config
 	ctx        *QueryContext
-	order      []attempt.OrderOption
+	order      []entattempt.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Attempt
 	withTenant *TenantQuery
@@ -65,7 +65,7 @@ func (_q *AttemptQuery) Unique(unique bool) *AttemptQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *AttemptQuery) Order(o ...attempt.OrderOption) *AttemptQuery {
+func (_q *AttemptQuery) Order(o ...entattempt.OrderOption) *AttemptQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -82,9 +82,9 @@ func (_q *AttemptQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(attempt.Table, attempt.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, attempt.TenantTable, attempt.TenantColumn),
+			sqlgraph.From(entattempt.Table, entattempt.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entattempt.TenantTable, entattempt.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -104,9 +104,9 @@ func (_q *AttemptQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(attempt.Table, attempt.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, attempt.SiteTable, attempt.SiteColumn),
+			sqlgraph.From(entattempt.Table, entattempt.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entattempt.SiteTable, entattempt.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -126,9 +126,9 @@ func (_q *AttemptQuery) QueryLamina() *LaminaQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(attempt.Table, attempt.FieldId, selector),
-			sqlgraph.To(lamina.Table, lamina.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, attempt.LaminaTable, attempt.LaminaColumn),
+			sqlgraph.From(entattempt.Table, entattempt.FieldId, selector),
+			sqlgraph.To(entlamina.Table, entlamina.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entattempt.LaminaTable, entattempt.LaminaColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -148,9 +148,9 @@ func (_q *AttemptQuery) QuerySink() *SinkQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(attempt.Table, attempt.FieldId, selector),
-			sqlgraph.To(sink.Table, sink.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, attempt.SinkTable, attempt.SinkColumn),
+			sqlgraph.From(entattempt.Table, entattempt.FieldId, selector),
+			sqlgraph.To(entsink.Table, entsink.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entattempt.SinkTable, entattempt.SinkColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -170,9 +170,9 @@ func (_q *AttemptQuery) QueryNode() *NodeQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(attempt.Table, attempt.FieldId, selector),
-			sqlgraph.To(node.Table, node.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, attempt.NodeTable, attempt.NodeColumn),
+			sqlgraph.From(entattempt.Table, entattempt.FieldId, selector),
+			sqlgraph.To(entnode.Table, entnode.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entattempt.NodeTable, entattempt.NodeColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -188,7 +188,7 @@ func (_q *AttemptQuery) First(ctx context.Context) (*Attempt, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{attempt.Label}
+		return nil, &NotFoundError{entattempt.Label}
 	}
 	return nodes[0], nil
 }
@@ -210,7 +210,7 @@ func (_q *AttemptQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{attempt.Label}
+		err = &NotFoundError{entattempt.Label}
 		return
 	}
 	return ids[0], nil
@@ -237,9 +237,9 @@ func (_q *AttemptQuery) Only(ctx context.Context) (*Attempt, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{attempt.Label}
+		return nil, &NotFoundError{entattempt.Label}
 	default:
-		return nil, &NotSingularError{attempt.Label}
+		return nil, &NotSingularError{entattempt.Label}
 	}
 }
 
@@ -264,9 +264,9 @@ func (_q *AttemptQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{attempt.Label}
+		err = &NotFoundError{entattempt.Label}
 	default:
-		err = &NotSingularError{attempt.Label}
+		err = &NotSingularError{entattempt.Label}
 	}
 	return
 }
@@ -305,7 +305,7 @@ func (_q *AttemptQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(attempt.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entattempt.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -369,7 +369,7 @@ func (_q *AttemptQuery) Clone() *AttemptQuery {
 	return &AttemptQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]attempt.OrderOption{}, _q.order...),
+		order:      append([]entattempt.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Attempt{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -450,14 +450,14 @@ func (_q *AttemptQuery) WithNode(opts ...func(*NodeQuery)) *AttemptQuery {
 //	}
 //
 //	client.Attempt.Query().
-//		GroupBy(attempt.FieldState).
+//		GroupBy(entattempt.FieldState).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *AttemptQuery) GroupBy(field string, fields ...string) *AttemptGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &AttemptGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = attempt.Label
+	grbuild.label = entattempt.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -472,12 +472,12 @@ func (_q *AttemptQuery) GroupBy(field string, fields ...string) *AttemptGroupBy 
 //	}
 //
 //	client.Attempt.Query().
-//		Select(attempt.FieldState).
+//		Select(entattempt.FieldState).
 //		Scan(ctx, &v)
 func (_q *AttemptQuery) Select(fields ...string) *AttemptSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &AttemptSelect{AttemptQuery: _q}
-	sbuild.label = attempt.Label
+	sbuild.label = entattempt.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -499,7 +499,7 @@ func (_q *AttemptQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !attempt.ValidColumn(f) {
+		if !entattempt.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -592,7 +592,7 @@ func (_q *AttemptQuery) loadTenant(ctx context.Context, query *TenantQuery, node
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -621,7 +621,7 @@ func (_q *AttemptQuery) loadSite(ctx context.Context, query *SiteQuery, nodes []
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -650,7 +650,7 @@ func (_q *AttemptQuery) loadLamina(ctx context.Context, query *LaminaQuery, node
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(lamina.IdIn(ids...))
+	query.Where(entlamina.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -679,7 +679,7 @@ func (_q *AttemptQuery) loadSink(ctx context.Context, query *SinkQuery, nodes []
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(sink.IdIn(ids...))
+	query.Where(entsink.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -708,7 +708,7 @@ func (_q *AttemptQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IdIn(ids...))
+	query.Where(entnode.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -738,7 +738,7 @@ func (_q *AttemptQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *AttemptQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(attempt.Table, attempt.Columns, sqlgraph.NewFieldSpec(attempt.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entattempt.Table, entattempt.Columns, sqlgraph.NewFieldSpec(entattempt.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -747,26 +747,26 @@ func (_q *AttemptQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, attempt.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entattempt.FieldId)
 		for i := range fields {
-			if fields[i] != attempt.FieldId {
+			if fields[i] != entattempt.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(attempt.FieldTenantId)
+			_spec.Node.AddColumnOnce(entattempt.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(attempt.FieldSiteId)
+			_spec.Node.AddColumnOnce(entattempt.FieldSiteId)
 		}
 		if _q.withLamina != nil {
-			_spec.Node.AddColumnOnce(attempt.FieldLaminaId)
+			_spec.Node.AddColumnOnce(entattempt.FieldLaminaId)
 		}
 		if _q.withSink != nil {
-			_spec.Node.AddColumnOnce(attempt.FieldSinkId)
+			_spec.Node.AddColumnOnce(entattempt.FieldSinkId)
 		}
 		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(attempt.FieldNodeId)
+			_spec.Node.AddColumnOnce(entattempt.FieldNodeId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -794,10 +794,10 @@ func (_q *AttemptQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *AttemptQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(attempt.Table)
+	t1 := builder.Table(entattempt.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = attempt.Columns
+		columns = entattempt.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

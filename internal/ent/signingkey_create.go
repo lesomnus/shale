@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/signingkey"
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -218,11 +218,11 @@ func (_c *SigningKeyCreate) sqlSave(ctx context.Context) (*SigningKey, error) {
 func (_c *SigningKeyCreate) createSpec() (*SigningKey, *sqlgraph.CreateSpec) {
 	var (
 		_node = &SigningKey{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(signingkey.Table, sqlgraph.NewFieldSpec(signingkey.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsigningkey.Table, sqlgraph.NewFieldSpec(entsigningkey.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &SigningKey{config: _c.config}
-		_spec.Returning = signingkey.Columns
+		_spec.Returning = entsigningkey.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -237,51 +237,51 @@ func (_c *SigningKeyCreate) createSpec() (*SigningKey, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(signingkey.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(signingkey.FieldName, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(signingkey.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsigningkey.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(signingkey.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsigningkey.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.PublicKey(); ok {
-		_spec.SetField(signingkey.FieldPublicKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPublicKey, field.TypeBytes, value)
 		_node.PublicKey = value
 	}
 	if value, ok := _c.mutation.PrivateKey(); ok {
-		_spec.SetField(signingkey.FieldPrivateKey, field.TypeBytes, value)
+		_spec.SetField(entsigningkey.FieldPrivateKey, field.TypeBytes, value)
 		_node.PrivateKey = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(signingkey.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsigningkey.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(signingkey.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(signingkey.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(signingkey.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateSigning(); ok {
-		_spec.SetField(signingkey.FieldDateSigning, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateSigning, field.TypeTime, value)
 		_node.DateSigning = &value
 	}
 	if value, ok := _c.mutation.DateRetired(); ok {
-		_spec.SetField(signingkey.FieldDateRetired, field.TypeTime, value)
+		_spec.SetField(entsigningkey.FieldDateRetired, field.TypeTime, value)
 		_node.DateRetired = &value
 	}
 	return _node, _spec

@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -334,11 +334,11 @@ func (_c *NodeCreate) sqlSave(ctx context.Context) (*Node, error) {
 func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Node{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(node.Table, sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entnode.Table, sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Node{config: _c.config}
-		_spec.Returning = node.Columns
+		_spec.Returning = entnode.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -353,120 +353,120 @@ func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(node.FieldAlias, field.TypeString, value)
+		_spec.SetField(entnode.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(node.FieldName, field.TypeString, value)
+		_spec.SetField(entnode.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(node.FieldDesc, field.TypeString, value)
+		_spec.SetField(entnode.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(node.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entnode.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.HardwareId(); ok {
-		_spec.SetField(node.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entnode.FieldHardwareId, field.TypeString, value)
 		_node.HardwareId = value
 	}
 	if value, ok := _c.mutation.Hostname(); ok {
-		_spec.SetField(node.FieldHostname, field.TypeString, value)
+		_spec.SetField(entnode.FieldHostname, field.TypeString, value)
 		_node.Hostname = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(node.FieldState, field.TypeInt32, value)
+		_spec.SetField(entnode.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.CertSerial(); ok {
-		_spec.SetField(node.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entnode.FieldCertSerial, field.TypeString, value)
 		_node.CertSerial = value
 	}
 	if value, ok := _c.mutation.Join(); ok {
-		vv, err := node.ValueScanner.Join.Value(value)
+		vv, err := entnode.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(node.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entnode.FieldJoin, field.TypeJson, vv)
 		_node.Join = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(node.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(node.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(node.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateAdopted(); ok {
-		_spec.SetField(node.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateAdopted, field.TypeTime, value)
 		_node.DateAdopted = &value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(node.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.DateCertExpired(); ok {
-		_spec.SetField(node.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateCertExpired, field.TypeTime, value)
 		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Interfaces(); ok {
-		vv, err := node.ValueScanner.Interfaces.Value(value)
+		vv, err := entnode.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(node.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entnode.FieldInterfaces, field.TypeJson, vv)
 		_node.Interfaces = value
 	}
 	if value, ok := _c.mutation.KeyIds(); ok {
-		_spec.SetField(node.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entnode.FieldKeyIds, field.TypeJson, value)
 		_node.KeyIds = value
 	}
 	if value, ok := _c.mutation.CaHash(); ok {
-		_spec.SetField(node.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entnode.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(node.FieldVersion, field.TypeString, value)
+		_spec.SetField(entnode.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.ControlAddress(); ok {
-		_spec.SetField(node.FieldControlAddress, field.TypeString, value)
+		_spec.SetField(entnode.FieldControlAddress, field.TypeString, value)
 		_node.ControlAddress = value
 	}
 	if value, ok := _c.mutation.DataAddress(); ok {
-		_spec.SetField(node.FieldDataAddress, field.TypeString, value)
+		_spec.SetField(entnode.FieldDataAddress, field.TypeString, value)
 		_node.DataAddress = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		vv, err := node.ValueScanner.Status.Value(value)
+		vv, err := entnode.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(node.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entnode.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
 	}
 	if value, ok := _c.mutation.FailureScore(); ok {
-		_spec.SetField(node.FieldFailureScore, field.TypeFloat64, value)
+		_spec.SetField(entnode.FieldFailureScore, field.TypeFloat64, value)
 		_node.FailureScore = value
 	}
 	if value, ok := _c.mutation.DateScored(); ok {
-		_spec.SetField(node.FieldDateScored, field.TypeTime, value)
+		_spec.SetField(entnode.FieldDateScored, field.TypeTime, value)
 		_node.DateScored = &value
 	}
 	return _node, _spec, nil

@@ -10,7 +10,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/satellite"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
@@ -383,7 +383,7 @@ func (_u *SatelliteUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *Sate
 }
 
 func (_u *SatelliteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(satellite.Table, satellite.Columns, sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsatellite.Table, entsatellite.Columns, sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -392,193 +392,193 @@ func (_u *SatelliteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(satellite.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldAlias); ok {
-		_spec.SetField(satellite.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldAlias); ok {
+		_spec.SetField(entsatellite.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(satellite.FieldName, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldName); ok {
-		_spec.SetField(satellite.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldName); ok {
+		_spec.SetField(entsatellite.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(satellite.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDesc); ok {
-		_spec.SetField(satellite.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDesc); ok {
+		_spec.SetField(entsatellite.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(satellite.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldLabels); ok {
-		_spec.SetField(satellite.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldLabels); ok {
+		_spec.SetField(entsatellite.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(satellite.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(satellite.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldHardwareId); ok {
-		_spec.SetField(satellite.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldHardwareId); ok {
+		_spec.SetField(entsatellite.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(satellite.FieldHostname, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldHostname); ok {
-		_spec.SetField(satellite.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldHostname); ok {
+		_spec.SetField(entsatellite.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(satellite.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsatellite.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldState); ok {
-		_spec.SetField(satellite.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldState); ok {
+		_spec.SetField(entsatellite.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(satellite.FieldState, field.TypeInt32, value)
+		_spec.AddField(entsatellite.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(satellite.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldCertSerial); ok {
-		_spec.SetField(satellite.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldCertSerial); ok {
+		_spec.SetField(entsatellite.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := satellite.ValueScanner.Join.Value(value)
+		vv, err := entsatellite.ValueScanner.Join.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(satellite.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldJoin); ok {
-		_spec.SetField(satellite.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldJoin); ok {
+		_spec.SetField(entsatellite.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(satellite.FieldJoin, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(satellite.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateUpdated); ok {
-		_spec.SetField(satellite.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateUpdated); ok {
+		_spec.SetField(entsatellite.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(satellite.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateErased); ok {
-		_spec.SetField(satellite.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateErased); ok {
+		_spec.SetField(entsatellite.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(satellite.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(satellite.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(satellite.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateAdopted); ok {
-		_spec.SetField(satellite.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateAdopted); ok {
+		_spec.SetField(entsatellite.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(satellite.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateSeen); ok {
-		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateSeen); ok {
+		_spec.SetField(entsatellite.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(satellite.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpired); ok {
-		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateCertExpired); ok {
+		_spec.SetField(entsatellite.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(satellite.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
-		vv, err := satellite.ValueScanner.Interfaces.Value(value)
+		vv, err := entsatellite.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(satellite.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldInterfaces, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldInterfaces); ok {
-		_spec.SetField(satellite.FieldInterfaces, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldInterfaces); ok {
+		_spec.SetField(entsatellite.FieldInterfaces, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedInterfaces(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, satellite.FieldInterfaces, value)
+			sqljson.Append(u, entsatellite.FieldInterfaces, value)
 		})
 	}
 	if _u.mutation.InterfacesCleared() {
-		_spec.ClearField(satellite.FieldInterfaces, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldInterfaces, field.TypeJson)
 	}
 	if value, ok := _u.mutation.KeyIds(); ok {
-		_spec.SetField(satellite.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldKeyIds, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldKeyIds); ok {
-		_spec.SetField(satellite.FieldKeyIds, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldKeyIds); ok {
+		_spec.SetField(entsatellite.FieldKeyIds, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedKeyIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, satellite.FieldKeyIds, value)
+			sqljson.Append(u, entsatellite.FieldKeyIds, value)
 		})
 	}
 	if _u.mutation.KeyIdsCleared() {
-		_spec.ClearField(satellite.FieldKeyIds, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldKeyIds, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(satellite.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldCaHash); ok {
-		_spec.SetField(satellite.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldCaHash); ok {
+		_spec.SetField(entsatellite.FieldCaHash, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(satellite.FieldVersion, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldVersion); ok {
-		_spec.SetField(satellite.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldVersion); ok {
+		_spec.SetField(entsatellite.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.UploadAddress(); ok {
-		_spec.SetField(satellite.FieldUploadAddress, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldUploadAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldUploadAddress); ok {
-		_spec.SetField(satellite.FieldUploadAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldUploadAddress); ok {
+		_spec.SetField(entsatellite.FieldUploadAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := satellite.ValueScanner.Status.Value(value)
+		vv, err := entsatellite.ValueScanner.Status.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(satellite.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldStatus); ok {
-		_spec.SetField(satellite.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldStatus); ok {
+		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(satellite.FieldStatus, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{satellite.Label}
+			err = &NotFoundError{entsatellite.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -962,7 +962,7 @@ func (_u *SatelliteUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)) *S
 }
 
 func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, err error) {
-	_spec := sqlgraph.NewUpdateSpec(satellite.Table, satellite.Columns, sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsatellite.Table, entsatellite.Columns, sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Satellite.id" for update`)}
@@ -970,12 +970,12 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, satellite.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsatellite.FieldId)
 		for _, f := range fields {
-			if !satellite.ValidColumn(f) {
+			if !entsatellite.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != satellite.FieldId {
+			if f != entsatellite.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -988,188 +988,188 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(satellite.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldAlias); ok {
-		_spec.SetField(satellite.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldAlias); ok {
+		_spec.SetField(entsatellite.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(satellite.FieldName, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldName); ok {
-		_spec.SetField(satellite.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldName); ok {
+		_spec.SetField(entsatellite.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(satellite.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDesc); ok {
-		_spec.SetField(satellite.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDesc); ok {
+		_spec.SetField(entsatellite.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(satellite.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldLabels); ok {
-		_spec.SetField(satellite.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldLabels); ok {
+		_spec.SetField(entsatellite.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(satellite.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(satellite.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldHardwareId); ok {
-		_spec.SetField(satellite.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldHardwareId); ok {
+		_spec.SetField(entsatellite.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(satellite.FieldHostname, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldHostname); ok {
-		_spec.SetField(satellite.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldHostname); ok {
+		_spec.SetField(entsatellite.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(satellite.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsatellite.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldState); ok {
-		_spec.SetField(satellite.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldState); ok {
+		_spec.SetField(entsatellite.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(satellite.FieldState, field.TypeInt32, value)
+		_spec.AddField(entsatellite.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(satellite.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldCertSerial); ok {
-		_spec.SetField(satellite.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldCertSerial); ok {
+		_spec.SetField(entsatellite.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := satellite.ValueScanner.Join.Value(value)
+		vv, err := entsatellite.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(satellite.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldJoin); ok {
-		_spec.SetField(satellite.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldJoin); ok {
+		_spec.SetField(entsatellite.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(satellite.FieldJoin, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(satellite.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateUpdated); ok {
-		_spec.SetField(satellite.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateUpdated); ok {
+		_spec.SetField(entsatellite.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(satellite.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateErased); ok {
-		_spec.SetField(satellite.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateErased); ok {
+		_spec.SetField(entsatellite.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(satellite.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(satellite.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(satellite.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateAdopted); ok {
-		_spec.SetField(satellite.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateAdopted); ok {
+		_spec.SetField(entsatellite.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(satellite.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateSeen); ok {
-		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateSeen); ok {
+		_spec.SetField(entsatellite.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(satellite.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldDateCertExpired); ok {
-		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldDateCertExpired); ok {
+		_spec.SetField(entsatellite.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(satellite.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entsatellite.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Interfaces(); ok {
-		vv, err := satellite.ValueScanner.Interfaces.Value(value)
+		vv, err := entsatellite.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(satellite.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldInterfaces, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldInterfaces); ok {
-		_spec.SetField(satellite.FieldInterfaces, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldInterfaces); ok {
+		_spec.SetField(entsatellite.FieldInterfaces, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedInterfaces(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, satellite.FieldInterfaces, value)
+			sqljson.Append(u, entsatellite.FieldInterfaces, value)
 		})
 	}
 	if _u.mutation.InterfacesCleared() {
-		_spec.ClearField(satellite.FieldInterfaces, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldInterfaces, field.TypeJson)
 	}
 	if value, ok := _u.mutation.KeyIds(); ok {
-		_spec.SetField(satellite.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldKeyIds, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldKeyIds); ok {
-		_spec.SetField(satellite.FieldKeyIds, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldKeyIds); ok {
+		_spec.SetField(entsatellite.FieldKeyIds, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedKeyIds(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, satellite.FieldKeyIds, value)
+			sqljson.Append(u, entsatellite.FieldKeyIds, value)
 		})
 	}
 	if _u.mutation.KeyIdsCleared() {
-		_spec.ClearField(satellite.FieldKeyIds, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldKeyIds, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(satellite.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldCaHash); ok {
-		_spec.SetField(satellite.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldCaHash); ok {
+		_spec.SetField(entsatellite.FieldCaHash, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(satellite.FieldVersion, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldVersion); ok {
-		_spec.SetField(satellite.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldVersion); ok {
+		_spec.SetField(entsatellite.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.UploadAddress(); ok {
-		_spec.SetField(satellite.FieldUploadAddress, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldUploadAddress, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldUploadAddress); ok {
-		_spec.SetField(satellite.FieldUploadAddress, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldUploadAddress); ok {
+		_spec.SetField(entsatellite.FieldUploadAddress, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := satellite.ValueScanner.Status.Value(value)
+		vv, err := entsatellite.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(satellite.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(satellite.FieldStatus); ok {
-		_spec.SetField(satellite.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldStatus); ok {
+		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(satellite.FieldStatus, field.TypeJson)
+		_spec.ClearField(entsatellite.FieldStatus, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Satellite{config: _u.config}
@@ -1177,7 +1177,7 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{satellite.Label}
+			err = &NotFoundError{entsatellite.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

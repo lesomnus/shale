@@ -9,47 +9,85 @@ import (
 	"reflect"
 	"sync"
 
-	"github.com/lesomnus/shale/internal/ent/access"
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
-	"github.com/lesomnus/shale/internal/ent/archived"
-	"github.com/lesomnus/shale/internal/ent/attempt"
-	"github.com/lesomnus/shale/internal/ent/audit"
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameracredential"
-	"github.com/lesomnus/shale/internal/ent/cameracredentialversion"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/camerajob"
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/camerapolicy"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
-	"github.com/lesomnus/shale/internal/ent/certificateauthority"
-	"github.com/lesomnus/shale/internal/ent/delegation"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/outbox"
-	"github.com/lesomnus/shale/internal/ent/owed"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/rowseal"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/signingkey"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/sitemember"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
-	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+
+	entaccess "github.com/lesomnus/shale/internal/ent/access"
+
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+
+	entarchived "github.com/lesomnus/shale/internal/ent/archived"
+
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
+
+	entaudit "github.com/lesomnus/shale/internal/ent/audit"
+
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+
+	entcameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+
+	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
+
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+
+	entcamerajob "github.com/lesomnus/shale/internal/ent/camerajob"
+
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+
+	entcamerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
+
+	entcertificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
+
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
+
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+
+	entoutbox "github.com/lesomnus/shale/internal/ent/outbox"
+
+	entowed "github.com/lesomnus/shale/internal/ent/owed"
+
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
+
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+
+	entrowseal "github.com/lesomnus/shale/internal/ent/rowseal"
+
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+
+	entset "github.com/lesomnus/shale/internal/ent/set"
+
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
+
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+
+	entsitemember "github.com/lesomnus/shale/internal/ent/sitemember"
+
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
+
+	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 )
 
 // ent aliases to avoid import conflicts in user's code.
@@ -110,44 +148,44 @@ var (
 func checkColumn(t, c string) error {
 	initCheck.Do(func() {
 		columnCheck = sql.NewColumnCheck(map[string]func(string) bool{
-			access.Table:                  access.ValidColumn,
-			addresspolicy.Table:           addresspolicy.ValidColumn,
-			archived.Table:                archived.ValidColumn,
-			attempt.Table:                 attempt.ValidColumn,
-			audit.Table:                   audit.ValidColumn,
-			cameraassignment.Table:        cameraassignment.ValidColumn,
-			camerabinding.Table:           camerabinding.ValidColumn,
-			cameracredential.Table:        cameracredential.ValidColumn,
-			cameracredentialversion.Table: cameracredentialversion.ValidColumn,
-			cameradevice.Table:            cameradevice.ValidColumn,
-			camerajob.Table:               camerajob.ValidColumn,
-			cameranetwork.Table:           cameranetwork.ValidColumn,
-			camerapolicy.Table:            camerapolicy.ValidColumn,
-			camerapreset.Table:            camerapreset.ValidColumn,
-			cameraworker.Table:            cameraworker.ValidColumn,
-			certificateauthority.Table:    certificateauthority.ValidColumn,
-			delegation.Table:              delegation.ValidColumn,
-			device.Table:                  device.ValidColumn,
-			holder.Table:                  holder.ValidColumn,
-			lamina.Table:                  lamina.ValidColumn,
-			node.Table:                    node.ValidColumn,
-			outbox.Table:                  outbox.ValidColumn,
-			owed.Table:                    owed.ValidColumn,
-			placementpolicy.Table:         placementpolicy.ValidColumn,
-			producer.Table:                producer.ValidColumn,
-			reach.Table:                   reach.ValidColumn,
-			reader.Table:                  reader.ValidColumn,
-			relay.Table:                   relay.ValidColumn,
-			rowseal.Table:                 rowseal.ValidColumn,
-			satellite.Table:               satellite.ValidColumn,
-			set.Table:                     set.ValidColumn,
-			signingkey.Table:              signingkey.ValidColumn,
-			sink.Table:                    sink.ValidColumn,
-			site.Table:                    site.ValidColumn,
-			sitemember.Table:              sitemember.ValidColumn,
-			source.Table:                  source.ValidColumn,
-			tenant.Table:                  tenant.ValidColumn,
-			uploadpolicy.Table:            uploadpolicy.ValidColumn,
+			entaccess.Table:                  entaccess.ValidColumn,
+			entaddresspolicy.Table:           entaddresspolicy.ValidColumn,
+			entarchived.Table:                entarchived.ValidColumn,
+			entattempt.Table:                 entattempt.ValidColumn,
+			entaudit.Table:                   entaudit.ValidColumn,
+			entcameraassignment.Table:        entcameraassignment.ValidColumn,
+			entcamerabinding.Table:           entcamerabinding.ValidColumn,
+			entcameracredential.Table:        entcameracredential.ValidColumn,
+			entcameracredentialversion.Table: entcameracredentialversion.ValidColumn,
+			entcameradevice.Table:            entcameradevice.ValidColumn,
+			entcamerajob.Table:               entcamerajob.ValidColumn,
+			entcameranetwork.Table:           entcameranetwork.ValidColumn,
+			entcamerapolicy.Table:            entcamerapolicy.ValidColumn,
+			entcamerapreset.Table:            entcamerapreset.ValidColumn,
+			entcameraworker.Table:            entcameraworker.ValidColumn,
+			entcertificateauthority.Table:    entcertificateauthority.ValidColumn,
+			entdelegation.Table:              entdelegation.ValidColumn,
+			entdevice.Table:                  entdevice.ValidColumn,
+			entholder.Table:                  entholder.ValidColumn,
+			entlamina.Table:                  entlamina.ValidColumn,
+			entnode.Table:                    entnode.ValidColumn,
+			entoutbox.Table:                  entoutbox.ValidColumn,
+			entowed.Table:                    entowed.ValidColumn,
+			entplacementpolicy.Table:         entplacementpolicy.ValidColumn,
+			entproducer.Table:                entproducer.ValidColumn,
+			entreach.Table:                   entreach.ValidColumn,
+			entreader.Table:                  entreader.ValidColumn,
+			entrelay.Table:                   entrelay.ValidColumn,
+			entrowseal.Table:                 entrowseal.ValidColumn,
+			entsatellite.Table:               entsatellite.ValidColumn,
+			entset.Table:                     entset.ValidColumn,
+			entsigningkey.Table:              entsigningkey.ValidColumn,
+			entsink.Table:                    entsink.ValidColumn,
+			entsite.Table:                    entsite.ValidColumn,
+			entsitemember.Table:              entsitemember.ValidColumn,
+			entsource.Table:                  entsource.ValidColumn,
+			enttenant.Table:                  enttenant.ValidColumn,
+			entuploadpolicy.Table:            entuploadpolicy.ValidColumn,
 		})
 	})
 	return columnCheck(t, c)

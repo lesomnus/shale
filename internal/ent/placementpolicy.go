@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -50,20 +50,20 @@ func (*PlacementPolicy) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case placementpolicy.FieldLabels:
+		case entplacementpolicy.FieldLabels:
 			values[i] = new([]byte)
-		case placementpolicy.FieldActive:
+		case entplacementpolicy.FieldActive:
 			values[i] = new(sql.NullBool)
-		case placementpolicy.FieldVersion:
+		case entplacementpolicy.FieldVersion:
 			values[i] = new(sql.NullInt64)
-		case placementpolicy.FieldAlias, placementpolicy.FieldName, placementpolicy.FieldDesc:
+		case entplacementpolicy.FieldAlias, entplacementpolicy.FieldName, entplacementpolicy.FieldDesc:
 			values[i] = new(sql.NullString)
-		case placementpolicy.FieldDateUpdated, placementpolicy.FieldDateErased, placementpolicy.FieldDateCreated, placementpolicy.FieldDateActivated:
+		case entplacementpolicy.FieldDateUpdated, entplacementpolicy.FieldDateErased, entplacementpolicy.FieldDateCreated, entplacementpolicy.FieldDateActivated:
 			values[i] = new(sql.NullTime)
-		case placementpolicy.FieldId:
+		case entplacementpolicy.FieldId:
 			values[i] = new(uuid.UUID)
-		case placementpolicy.FieldParams:
-			values[i] = placementpolicy.ValueScanner.Params.ScanValue()
+		case entplacementpolicy.FieldParams:
+			values[i] = entplacementpolicy.ValueScanner.Params.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -79,31 +79,31 @@ func (_m *PlacementPolicy) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case placementpolicy.FieldId:
+		case entplacementpolicy.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case placementpolicy.FieldAlias:
+		case entplacementpolicy.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case placementpolicy.FieldName:
+		case entplacementpolicy.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case placementpolicy.FieldDesc:
+		case entplacementpolicy.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case placementpolicy.FieldLabels:
+		case entplacementpolicy.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -111,44 +111,44 @@ func (_m *PlacementPolicy) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case placementpolicy.FieldVersion:
+		case entplacementpolicy.FieldVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.Int64
 			}
-		case placementpolicy.FieldParams:
-			if value, err := placementpolicy.ValueScanner.Params.FromValue(values[i]); err != nil {
+		case entplacementpolicy.FieldParams:
+			if value, err := entplacementpolicy.ValueScanner.Params.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Params = value
 			}
-		case placementpolicy.FieldActive:
+		case entplacementpolicy.FieldActive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field active", values[i])
 			} else if value.Valid {
 				_m.Active = value.Bool
 			}
-		case placementpolicy.FieldDateUpdated:
+		case entplacementpolicy.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case placementpolicy.FieldDateErased:
+		case entplacementpolicy.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case placementpolicy.FieldDateCreated:
+		case entplacementpolicy.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case placementpolicy.FieldDateActivated:
+		case entplacementpolicy.FieldDateActivated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_activated", values[i])
 			} else if value.Valid {

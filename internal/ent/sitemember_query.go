@@ -8,12 +8,12 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/holder"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/sitemember"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsitemember "github.com/lesomnus/shale/internal/ent/sitemember"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -24,7 +24,7 @@ import (
 type SiteMemberQuery struct {
 	config
 	ctx        *QueryContext
-	order      []sitemember.OrderOption
+	order      []entsitemember.OrderOption
 	inters     []Interceptor
 	predicates []predicate.SiteMember
 	withTenant *TenantQuery
@@ -63,7 +63,7 @@ func (_q *SiteMemberQuery) Unique(unique bool) *SiteMemberQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SiteMemberQuery) Order(o ...sitemember.OrderOption) *SiteMemberQuery {
+func (_q *SiteMemberQuery) Order(o ...entsitemember.OrderOption) *SiteMemberQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -80,9 +80,9 @@ func (_q *SiteMemberQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sitemember.Table, sitemember.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sitemember.TenantTable, sitemember.TenantColumn),
+			sqlgraph.From(entsitemember.Table, entsitemember.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsitemember.TenantTable, entsitemember.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -102,9 +102,9 @@ func (_q *SiteMemberQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sitemember.Table, sitemember.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sitemember.SiteTable, sitemember.SiteColumn),
+			sqlgraph.From(entsitemember.Table, entsitemember.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsitemember.SiteTable, entsitemember.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -124,9 +124,9 @@ func (_q *SiteMemberQuery) QueryHolder() *HolderQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sitemember.Table, sitemember.FieldId, selector),
-			sqlgraph.To(holder.Table, holder.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sitemember.HolderTable, sitemember.HolderColumn),
+			sqlgraph.From(entsitemember.Table, entsitemember.FieldId, selector),
+			sqlgraph.To(entholder.Table, entholder.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsitemember.HolderTable, entsitemember.HolderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -146,9 +146,9 @@ func (_q *SiteMemberQuery) QueryReader() *ReaderQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sitemember.Table, sitemember.FieldId, selector),
-			sqlgraph.To(reader.Table, reader.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sitemember.ReaderTable, sitemember.ReaderColumn),
+			sqlgraph.From(entsitemember.Table, entsitemember.FieldId, selector),
+			sqlgraph.To(entreader.Table, entreader.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsitemember.ReaderTable, entsitemember.ReaderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -164,7 +164,7 @@ func (_q *SiteMemberQuery) First(ctx context.Context) (*SiteMember, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{sitemember.Label}
+		return nil, &NotFoundError{entsitemember.Label}
 	}
 	return nodes[0], nil
 }
@@ -186,7 +186,7 @@ func (_q *SiteMemberQuery) FirstId(ctx context.Context) (id uuid.UUID, err error
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{sitemember.Label}
+		err = &NotFoundError{entsitemember.Label}
 		return
 	}
 	return ids[0], nil
@@ -213,9 +213,9 @@ func (_q *SiteMemberQuery) Only(ctx context.Context) (*SiteMember, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{sitemember.Label}
+		return nil, &NotFoundError{entsitemember.Label}
 	default:
-		return nil, &NotSingularError{sitemember.Label}
+		return nil, &NotSingularError{entsitemember.Label}
 	}
 }
 
@@ -240,9 +240,9 @@ func (_q *SiteMemberQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error)
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{sitemember.Label}
+		err = &NotFoundError{entsitemember.Label}
 	default:
-		err = &NotSingularError{sitemember.Label}
+		err = &NotSingularError{entsitemember.Label}
 	}
 	return
 }
@@ -281,7 +281,7 @@ func (_q *SiteMemberQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error)
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(sitemember.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entsitemember.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -345,7 +345,7 @@ func (_q *SiteMemberQuery) Clone() *SiteMemberQuery {
 	return &SiteMemberQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]sitemember.OrderOption{}, _q.order...),
+		order:      append([]entsitemember.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.SiteMember{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -414,14 +414,14 @@ func (_q *SiteMemberQuery) WithReader(opts ...func(*ReaderQuery)) *SiteMemberQue
 //	}
 //
 //	client.SiteMember.Query().
-//		GroupBy(sitemember.FieldDateUpdated).
+//		GroupBy(entsitemember.FieldDateUpdated).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SiteMemberQuery) GroupBy(field string, fields ...string) *SiteMemberGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SiteMemberGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = sitemember.Label
+	grbuild.label = entsitemember.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -436,12 +436,12 @@ func (_q *SiteMemberQuery) GroupBy(field string, fields ...string) *SiteMemberGr
 //	}
 //
 //	client.SiteMember.Query().
-//		Select(sitemember.FieldDateUpdated).
+//		Select(entsitemember.FieldDateUpdated).
 //		Scan(ctx, &v)
 func (_q *SiteMemberQuery) Select(fields ...string) *SiteMemberSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SiteMemberSelect{SiteMemberQuery: _q}
-	sbuild.label = sitemember.Label
+	sbuild.label = entsitemember.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -463,7 +463,7 @@ func (_q *SiteMemberQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !sitemember.ValidColumn(f) {
+		if !entsitemember.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -549,7 +549,7 @@ func (_q *SiteMemberQuery) loadTenant(ctx context.Context, query *TenantQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -578,7 +578,7 @@ func (_q *SiteMemberQuery) loadSite(ctx context.Context, query *SiteQuery, nodes
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -607,7 +607,7 @@ func (_q *SiteMemberQuery) loadHolder(ctx context.Context, query *HolderQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(holder.IdIn(ids...))
+	query.Where(entholder.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -636,7 +636,7 @@ func (_q *SiteMemberQuery) loadReader(ctx context.Context, query *ReaderQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(reader.IdIn(ids...))
+	query.Where(entreader.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -666,7 +666,7 @@ func (_q *SiteMemberQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SiteMemberQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(sitemember.Table, sitemember.Columns, sqlgraph.NewFieldSpec(sitemember.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entsitemember.Table, entsitemember.Columns, sqlgraph.NewFieldSpec(entsitemember.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -675,23 +675,23 @@ func (_q *SiteMemberQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, sitemember.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsitemember.FieldId)
 		for i := range fields {
-			if fields[i] != sitemember.FieldId {
+			if fields[i] != entsitemember.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(sitemember.FieldTenantId)
+			_spec.Node.AddColumnOnce(entsitemember.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(sitemember.FieldSiteId)
+			_spec.Node.AddColumnOnce(entsitemember.FieldSiteId)
 		}
 		if _q.withHolder != nil {
-			_spec.Node.AddColumnOnce(sitemember.FieldHolderId)
+			_spec.Node.AddColumnOnce(entsitemember.FieldHolderId)
 		}
 		if _q.withReader != nil {
-			_spec.Node.AddColumnOnce(sitemember.FieldReaderId)
+			_spec.Node.AddColumnOnce(entsitemember.FieldReaderId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -719,10 +719,10 @@ func (_q *SiteMemberQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SiteMemberQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(sitemember.Table)
+	t1 := builder.Table(entsitemember.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = sitemember.Columns
+		columns = entsitemember.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

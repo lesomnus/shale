@@ -9,11 +9,11 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameracredential"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entcameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -253,11 +253,11 @@ func (_c *CameraCredentialCreate) sqlSave(ctx context.Context) (*CameraCredentia
 func (_c *CameraCredentialCreate) createSpec() (*CameraCredential, *sqlgraph.CreateSpec) {
 	var (
 		_node = &CameraCredential{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(cameracredential.Table, sqlgraph.NewFieldSpec(cameracredential.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcameracredential.Table, sqlgraph.NewFieldSpec(entcameracredential.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraCredential{config: _c.config}
-		_spec.Returning = cameracredential.Columns
+		_spec.Returning = entcameracredential.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -272,42 +272,42 @@ func (_c *CameraCredentialCreate) createSpec() (*CameraCredential, *sqlgraph.Cre
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.BindingKey(); ok {
-		_spec.SetField(cameracredential.FieldBindingKey, field.TypeString, value)
+		_spec.SetField(entcameracredential.FieldBindingKey, field.TypeString, value)
 		_node.BindingKey = value
 	}
 	if value, ok := _c.mutation.Purpose(); ok {
-		_spec.SetField(cameracredential.FieldPurpose, field.TypeString, value)
+		_spec.SetField(entcameracredential.FieldPurpose, field.TypeString, value)
 		_node.Purpose = value
 	}
 	if value, ok := _c.mutation.CurrentVersion(); ok {
-		_spec.SetField(cameracredential.FieldCurrentVersion, field.TypeString, value)
+		_spec.SetField(entcameracredential.FieldCurrentVersion, field.TypeString, value)
 		_node.CurrentVersion = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(cameracredential.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameracredential.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(cameracredential.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameracredential.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(cameracredential.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcameracredential.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateRevoked(); ok {
-		_spec.SetField(cameracredential.FieldDateRevoked, field.TypeTime, value)
+		_spec.SetField(entcameracredential.FieldDateRevoked, field.TypeTime, value)
 		_node.DateRevoked = &value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredential.TenantTable,
-			Columns: []string{cameracredential.TenantColumn},
+			Table:   entcameracredential.TenantTable,
+			Columns: []string{entcameracredential.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -320,11 +320,11 @@ func (_c *CameraCredentialCreate) createSpec() (*CameraCredential, *sqlgraph.Cre
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredential.SiteTable,
-			Columns: []string{cameracredential.SiteColumn},
+			Table:   entcameracredential.SiteTable,
+			Columns: []string{entcameracredential.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -337,11 +337,11 @@ func (_c *CameraCredentialCreate) createSpec() (*CameraCredential, *sqlgraph.Cre
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredential.DeviceTable,
-			Columns: []string{cameracredential.DeviceColumn},
+			Table:   entcameracredential.DeviceTable,
+			Columns: []string{entcameracredential.DeviceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameradevice.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameradevice.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -354,11 +354,11 @@ func (_c *CameraCredentialCreate) createSpec() (*CameraCredential, *sqlgraph.Cre
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredential.BindingTable,
-			Columns: []string{cameracredential.BindingColumn},
+			Table:   entcameracredential.BindingTable,
+			Columns: []string{entcameracredential.BindingColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(camerabinding.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcamerabinding.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

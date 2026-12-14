@@ -9,9 +9,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -56,7 +56,7 @@ func (e ReachEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -67,7 +67,7 @@ func (e ReachEdges) HolderOrErr() (*Holder, error) {
 	if e.Holder != nil {
 		return e.Holder, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: holder.Label}
+		return nil, &NotFoundError{label: entholder.Label}
 	}
 	return nil, &NotLoadedError{edge: "holder"}
 }
@@ -77,14 +77,14 @@ func (*Reach) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case reach.FieldName:
+		case entreach.FieldName:
 			values[i] = new(sql.NullString)
-		case reach.FieldDateUpdated, reach.FieldDateCreated:
+		case entreach.FieldDateUpdated, entreach.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case reach.FieldId, reach.FieldTenantId, reach.FieldHolderId:
+		case entreach.FieldId, entreach.FieldTenantId, entreach.FieldHolderId:
 			values[i] = new(uuid.UUID)
-		case reach.FieldCameras:
-			values[i] = reach.ValueScanner.Cameras.ScanValue()
+		case entreach.FieldCameras:
+			values[i] = entreach.ValueScanner.Cameras.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -100,43 +100,43 @@ func (_m *Reach) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case reach.FieldId:
+		case entreach.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case reach.FieldName:
+		case entreach.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case reach.FieldCameras:
-			if value, err := reach.ValueScanner.Cameras.FromValue(values[i]); err != nil {
+		case entreach.FieldCameras:
+			if value, err := entreach.ValueScanner.Cameras.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Cameras = value
 			}
-		case reach.FieldDateUpdated:
+		case entreach.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case reach.FieldDateCreated:
+		case entreach.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case reach.FieldTenantId:
+		case entreach.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case reach.FieldHolderId:
+		case entreach.FieldHolderId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field holder_id", values[i])
 			} else if value != nil {

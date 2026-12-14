@@ -89,7 +89,7 @@ func (x *Source) Ref() *SourceRef {
 	{
 		v1 := x.GetSet()
 		v2 := x.GetOrdinal()
-		if v1 != nil && v2 != 0 {
+		if v1 != nil {
 			return SourceByMember(v1.Ref(), v2)
 		}
 	}

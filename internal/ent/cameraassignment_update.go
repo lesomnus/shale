@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/producer"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -279,7 +279,7 @@ func (_u *CameraAssignmentUpdate) sqlSave(ctx context.Context) (_node int, err e
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(cameraassignment.Table, cameraassignment.Columns, sqlgraph.NewFieldSpec(cameraassignment.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcameraassignment.Table, entcameraassignment.Columns, sqlgraph.NewFieldSpec(entcameraassignment.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -288,92 +288,92 @@ func (_u *CameraAssignmentUpdate) sqlSave(ctx context.Context) (_node int, err e
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(cameraassignment.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldAlias); ok {
-		_spec.SetField(cameraassignment.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldAlias); ok {
+		_spec.SetField(entcameraassignment.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(cameraassignment.FieldName, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldName); ok {
-		_spec.SetField(cameraassignment.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldName); ok {
+		_spec.SetField(entcameraassignment.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(cameraassignment.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDesc); ok {
-		_spec.SetField(cameraassignment.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDesc); ok {
+		_spec.SetField(entcameraassignment.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(cameraassignment.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcameraassignment.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldLabels); ok {
-		_spec.SetField(cameraassignment.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldLabels); ok {
+		_spec.SetField(entcameraassignment.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(cameraassignment.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcameraassignment.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.WorkerSlot(); ok {
-		_spec.SetField(cameraassignment.FieldWorkerSlot, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldWorkerSlot, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldWorkerSlot); ok {
-		_spec.SetField(cameraassignment.FieldWorkerSlot, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldWorkerSlot); ok {
+		_spec.SetField(entcameraassignment.FieldWorkerSlot, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.WorkerId(); ok {
-		_spec.SetField(cameraassignment.FieldWorkerId, field.TypeUuid, value)
+		_spec.SetField(entcameraassignment.FieldWorkerId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldWorkerId); ok {
-		_spec.SetField(cameraassignment.FieldWorkerId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldWorkerId); ok {
+		_spec.SetField(entcameraassignment.FieldWorkerId, field.TypeUuid, e)
 	}
 	if _u.mutation.WorkerIdCleared() {
-		_spec.ClearField(cameraassignment.FieldWorkerId, field.TypeUuid)
+		_spec.ClearField(entcameraassignment.FieldWorkerId, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Generation(); ok {
-		_spec.SetField(cameraassignment.FieldGeneration, field.TypeInt64, value)
+		_spec.SetField(entcameraassignment.FieldGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldGeneration); ok {
-		_spec.SetField(cameraassignment.FieldGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldGeneration); ok {
+		_spec.SetField(entcameraassignment.FieldGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedGeneration(); ok {
-		_spec.AddField(cameraassignment.FieldGeneration, field.TypeInt64, value)
+		_spec.AddField(entcameraassignment.FieldGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.CatalogRevision(); ok {
-		_spec.SetField(cameraassignment.FieldCatalogRevision, field.TypeInt64, value)
+		_spec.SetField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldCatalogRevision); ok {
-		_spec.SetField(cameraassignment.FieldCatalogRevision, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldCatalogRevision); ok {
+		_spec.SetField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
-		_spec.AddField(cameraassignment.FieldCatalogRevision, field.TypeInt64, value)
+		_spec.AddField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(cameraassignment.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameraassignment.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDateUpdated); ok {
-		_spec.SetField(cameraassignment.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDateUpdated); ok {
+		_spec.SetField(entcameraassignment.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(cameraassignment.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameraassignment.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDateErased); ok {
-		_spec.SetField(cameraassignment.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDateErased); ok {
+		_spec.SetField(entcameraassignment.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(cameraassignment.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcameraassignment.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(cameraassignment.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcameraassignment.FieldDateCreated, field.TypeTime)
 	}
 	if _u.mutation.ProducerCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraassignment.ProducerTable,
-			Columns: []string{cameraassignment.ProducerColumn},
+			Table:   entcameraassignment.ProducerTable,
+			Columns: []string{entcameraassignment.ProducerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -382,11 +382,11 @@ func (_u *CameraAssignmentUpdate) sqlSave(ctx context.Context) (_node int, err e
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraassignment.ProducerTable,
-			Columns: []string{cameraassignment.ProducerColumn},
+			Table:   entcameraassignment.ProducerTable,
+			Columns: []string{entcameraassignment.ProducerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -397,7 +397,7 @@ func (_u *CameraAssignmentUpdate) sqlSave(ctx context.Context) (_node int, err e
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{cameraassignment.Label}
+			err = &NotFoundError{entcameraassignment.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -677,7 +677,7 @@ func (_u *CameraAssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Camera
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(cameraassignment.Table, cameraassignment.Columns, sqlgraph.NewFieldSpec(cameraassignment.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcameraassignment.Table, entcameraassignment.Columns, sqlgraph.NewFieldSpec(entcameraassignment.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "CameraAssignment.id" for update`)}
@@ -685,12 +685,12 @@ func (_u *CameraAssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Camera
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, cameraassignment.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcameraassignment.FieldId)
 		for _, f := range fields {
-			if !cameraassignment.ValidColumn(f) {
+			if !entcameraassignment.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != cameraassignment.FieldId {
+			if f != entcameraassignment.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -703,92 +703,92 @@ func (_u *CameraAssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Camera
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(cameraassignment.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldAlias); ok {
-		_spec.SetField(cameraassignment.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldAlias); ok {
+		_spec.SetField(entcameraassignment.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(cameraassignment.FieldName, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldName); ok {
-		_spec.SetField(cameraassignment.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldName); ok {
+		_spec.SetField(entcameraassignment.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(cameraassignment.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDesc); ok {
-		_spec.SetField(cameraassignment.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDesc); ok {
+		_spec.SetField(entcameraassignment.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(cameraassignment.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcameraassignment.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldLabels); ok {
-		_spec.SetField(cameraassignment.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldLabels); ok {
+		_spec.SetField(entcameraassignment.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(cameraassignment.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcameraassignment.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.WorkerSlot(); ok {
-		_spec.SetField(cameraassignment.FieldWorkerSlot, field.TypeString, value)
+		_spec.SetField(entcameraassignment.FieldWorkerSlot, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldWorkerSlot); ok {
-		_spec.SetField(cameraassignment.FieldWorkerSlot, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldWorkerSlot); ok {
+		_spec.SetField(entcameraassignment.FieldWorkerSlot, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.WorkerId(); ok {
-		_spec.SetField(cameraassignment.FieldWorkerId, field.TypeUuid, value)
+		_spec.SetField(entcameraassignment.FieldWorkerId, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldWorkerId); ok {
-		_spec.SetField(cameraassignment.FieldWorkerId, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldWorkerId); ok {
+		_spec.SetField(entcameraassignment.FieldWorkerId, field.TypeUuid, e)
 	}
 	if _u.mutation.WorkerIdCleared() {
-		_spec.ClearField(cameraassignment.FieldWorkerId, field.TypeUuid)
+		_spec.ClearField(entcameraassignment.FieldWorkerId, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Generation(); ok {
-		_spec.SetField(cameraassignment.FieldGeneration, field.TypeInt64, value)
+		_spec.SetField(entcameraassignment.FieldGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldGeneration); ok {
-		_spec.SetField(cameraassignment.FieldGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldGeneration); ok {
+		_spec.SetField(entcameraassignment.FieldGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedGeneration(); ok {
-		_spec.AddField(cameraassignment.FieldGeneration, field.TypeInt64, value)
+		_spec.AddField(entcameraassignment.FieldGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.CatalogRevision(); ok {
-		_spec.SetField(cameraassignment.FieldCatalogRevision, field.TypeInt64, value)
+		_spec.SetField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldCatalogRevision); ok {
-		_spec.SetField(cameraassignment.FieldCatalogRevision, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldCatalogRevision); ok {
+		_spec.SetField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCatalogRevision(); ok {
-		_spec.AddField(cameraassignment.FieldCatalogRevision, field.TypeInt64, value)
+		_spec.AddField(entcameraassignment.FieldCatalogRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(cameraassignment.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameraassignment.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDateUpdated); ok {
-		_spec.SetField(cameraassignment.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDateUpdated); ok {
+		_spec.SetField(entcameraassignment.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(cameraassignment.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameraassignment.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(cameraassignment.FieldDateErased); ok {
-		_spec.SetField(cameraassignment.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcameraassignment.FieldDateErased); ok {
+		_spec.SetField(entcameraassignment.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(cameraassignment.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcameraassignment.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(cameraassignment.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcameraassignment.FieldDateCreated, field.TypeTime)
 	}
 	if _u.mutation.ProducerCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraassignment.ProducerTable,
-			Columns: []string{cameraassignment.ProducerColumn},
+			Table:   entcameraassignment.ProducerTable,
+			Columns: []string{entcameraassignment.ProducerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -797,11 +797,11 @@ func (_u *CameraAssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Camera
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraassignment.ProducerTable,
-			Columns: []string{cameraassignment.ProducerColumn},
+			Table:   entcameraassignment.ProducerTable,
+			Columns: []string{entcameraassignment.ProducerColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -815,7 +815,7 @@ func (_u *CameraAssignmentUpdateOne) sqlSave(ctx context.Context) (_node *Camera
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{cameraassignment.Label}
+			err = &NotFoundError{entcameraassignment.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

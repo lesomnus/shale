@@ -9,9 +9,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +22,7 @@ import (
 type SetQuery struct {
 	config
 	ctx        *QueryContext
-	order      []set.OrderOption
+	order      []entset.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Set
 	withTenant *TenantQuery
@@ -59,7 +59,7 @@ func (_q *SetQuery) Unique(unique bool) *SetQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SetQuery) Order(o ...set.OrderOption) *SetQuery {
+func (_q *SetQuery) Order(o ...entset.OrderOption) *SetQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -76,9 +76,9 @@ func (_q *SetQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(set.Table, set.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, set.TenantTable, set.TenantColumn),
+			sqlgraph.From(entset.Table, entset.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entset.TenantTable, entset.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -98,9 +98,9 @@ func (_q *SetQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(set.Table, set.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, set.SiteTable, set.SiteColumn),
+			sqlgraph.From(entset.Table, entset.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entset.SiteTable, entset.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -116,7 +116,7 @@ func (_q *SetQuery) First(ctx context.Context) (*Set, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{set.Label}
+		return nil, &NotFoundError{entset.Label}
 	}
 	return nodes[0], nil
 }
@@ -138,7 +138,7 @@ func (_q *SetQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{set.Label}
+		err = &NotFoundError{entset.Label}
 		return
 	}
 	return ids[0], nil
@@ -165,9 +165,9 @@ func (_q *SetQuery) Only(ctx context.Context) (*Set, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{set.Label}
+		return nil, &NotFoundError{entset.Label}
 	default:
-		return nil, &NotSingularError{set.Label}
+		return nil, &NotSingularError{entset.Label}
 	}
 }
 
@@ -192,9 +192,9 @@ func (_q *SetQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{set.Label}
+		err = &NotFoundError{entset.Label}
 	default:
-		err = &NotSingularError{set.Label}
+		err = &NotSingularError{entset.Label}
 	}
 	return
 }
@@ -233,7 +233,7 @@ func (_q *SetQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(set.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entset.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -297,7 +297,7 @@ func (_q *SetQuery) Clone() *SetQuery {
 	return &SetQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]set.OrderOption{}, _q.order...),
+		order:      append([]entset.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Set{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -342,14 +342,14 @@ func (_q *SetQuery) WithSite(opts ...func(*SiteQuery)) *SetQuery {
 //	}
 //
 //	client.Set.Query().
-//		GroupBy(set.FieldAlias).
+//		GroupBy(entset.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SetQuery) GroupBy(field string, fields ...string) *SetGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SetGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = set.Label
+	grbuild.label = entset.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -364,12 +364,12 @@ func (_q *SetQuery) GroupBy(field string, fields ...string) *SetGroupBy {
 //	}
 //
 //	client.Set.Query().
-//		Select(set.FieldAlias).
+//		Select(entset.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *SetQuery) Select(fields ...string) *SetSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SetSelect{SetQuery: _q}
-	sbuild.label = set.Label
+	sbuild.label = entset.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -391,7 +391,7 @@ func (_q *SetQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !set.ValidColumn(f) {
+		if !entset.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -463,7 +463,7 @@ func (_q *SetQuery) loadTenant(ctx context.Context, query *TenantQuery, nodes []
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -492,7 +492,7 @@ func (_q *SetQuery) loadSite(ctx context.Context, query *SiteQuery, nodes []*Set
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -522,7 +522,7 @@ func (_q *SetQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SetQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(set.Table, set.Columns, sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entset.Table, entset.Columns, sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -531,17 +531,17 @@ func (_q *SetQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, set.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entset.FieldId)
 		for i := range fields {
-			if fields[i] != set.FieldId {
+			if fields[i] != entset.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(set.FieldTenantId)
+			_spec.Node.AddColumnOnce(entset.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(set.FieldSiteId)
+			_spec.Node.AddColumnOnce(entset.FieldSiteId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -569,10 +569,10 @@ func (_q *SetQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SetQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(set.Table)
+	t1 := builder.Table(entset.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = set.Columns
+		columns = entset.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

@@ -9,7 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	certificateauthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -20,7 +19,12 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entCertificateAuthority "github.com/lesomnus/shale/internal/ent/certificateauthority"
 )
 
 type CertificateAuthorityServiceServer struct {
@@ -56,7 +60,7 @@ func CertificateAuthorityNarrow(ctx context.Context, scope Scope, p predicate.Ce
 	ps := make([]predicate.CertificateAuthority, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, certificateauthority.DateErasedIsNil())
+	ps = append(ps, entCertificateAuthority.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -76,7 +80,7 @@ func CertificateAuthorityNarrow(ctx context.Context, scope Scope, p predicate.Ce
 	case 1:
 		return ps[0], nil
 	default:
-		return certificateauthority.And(ps...), nil
+		return entCertificateAuthority.And(ps...), nil
 	}
 }
 
@@ -100,6 +104,26 @@ func (s CertificateAuthorityServiceServer) image(v *api.CertificateAuthority) *a
 	}
 	out := proto.Clone(v).(*api.CertificateAuthority)
 	return out
+}
+func (s CertificateAuthorityServiceServer) stamp(ctx context.Context, p predicate.CertificateAuthority) (time.Time, error) {
+	q := s.Db.CertificateAuthority.Query().Where(p).Select(entCertificateAuthority.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		switch s.Db.Dialect() {
+		case dialect.SQLite:
+		case dialect.Postgres:
+			q.For(sql.LockNoKeyUpdate)
+		default:
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -250,11 +274,7 @@ func (s certificateAuthorityAddRuled) Add(ctx context.Context, req *api.Certific
 }
 
 func (s CertificateAuthorityServiceServer) Get(ctx context.Context, req *api.CertificateAuthorityGetRequest) (*api.CertificateAuthority, error) {
-	p, err := CertificateAuthorityPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CertificateAuthorityPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -275,59 +295,59 @@ func (s CertificateAuthorityServiceServer) Get(ctx context.Context, req *api.Cer
 }
 
 func selectCertificateAuthorityKey(q *ent.CertificateAuthorityQuery) {
-	q.Select(certificateauthority.FieldId)
+	q.Select(entCertificateAuthority.FieldId)
 }
 
 func CertificateAuthoritySelectedFields(m *api.CertificateAuthoritySelect) []string {
 	if m.GetAll() {
-		return certificateauthority.Columns
+		return entCertificateAuthority.Columns
 	}
 
-	vs := make([]string, 0, len(certificateauthority.Columns))
+	vs := make([]string, 0, len(entCertificateAuthority.Columns))
 	{
-		vs = append(vs, certificateauthority.FieldId)
+		vs = append(vs, entCertificateAuthority.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, certificateauthority.FieldAlias)
+		vs = append(vs, entCertificateAuthority.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, certificateauthority.FieldName)
+		vs = append(vs, entCertificateAuthority.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, certificateauthority.FieldDesc)
+		vs = append(vs, entCertificateAuthority.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, certificateauthority.FieldLabels)
+		vs = append(vs, entCertificateAuthority.FieldLabels)
 	}
 	if m.GetCertificate() {
-		vs = append(vs, certificateauthority.FieldCertificate)
+		vs = append(vs, entCertificateAuthority.FieldCertificate)
 	}
 	if m.GetPrivateKey() {
-		vs = append(vs, certificateauthority.FieldPrivateKey)
+		vs = append(vs, entCertificateAuthority.FieldPrivateKey)
 	}
 	if m.GetState() {
-		vs = append(vs, certificateauthority.FieldState)
+		vs = append(vs, entCertificateAuthority.FieldState)
 	}
 	if m.GetFingerprint() {
-		vs = append(vs, certificateauthority.FieldFingerprint)
+		vs = append(vs, entCertificateAuthority.FieldFingerprint)
 	}
 	if m.GetDateExpired() {
-		vs = append(vs, certificateauthority.FieldDateExpired)
+		vs = append(vs, entCertificateAuthority.FieldDateExpired)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, certificateauthority.FieldDateUpdated)
+		vs = append(vs, entCertificateAuthority.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, certificateauthority.FieldDateErased)
+		vs = append(vs, entCertificateAuthority.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, certificateauthority.FieldDateCreated)
+		vs = append(vs, entCertificateAuthority.FieldDateCreated)
 	}
 	if m.GetDateActive() {
-		vs = append(vs, certificateauthority.FieldDateActive)
+		vs = append(vs, entCertificateAuthority.FieldDateActive)
 	}
 	if m.GetDateRetired() {
-		vs = append(vs, certificateauthority.FieldDateRetired)
+		vs = append(vs, entCertificateAuthority.FieldDateRetired)
 	}
 
 	return vs
@@ -404,7 +424,26 @@ func CertificateAuthorityGetKey(ctx context.Context, db *ent.Client, ref *api.Ce
 var certificateAuthorityOrmEntity = ormpatch.MustEntityOf(api.File_shale_certificate_authority_proto, "CertificateAuthority")
 
 var certificateAuthorityPatchColumns = entpatch.Columns{
-	1: certificateauthority.FieldId, 4: certificateauthority.FieldAlias, 5: certificateauthority.FieldName, 6: certificateauthority.FieldDesc, 7: certificateauthority.FieldLabels, 8: certificateauthority.FieldCertificate, 9: certificateauthority.FieldPrivateKey, 10: certificateauthority.FieldState, 11: certificateauthority.FieldFingerprint, 12: certificateauthority.FieldDateExpired, 13: certificateauthority.FieldDateUpdated, 14: certificateauthority.FieldDateErased, 15: certificateauthority.FieldDateCreated, 16: certificateauthority.FieldDateActive, 17: certificateauthority.FieldDateRetired}
+	1: entCertificateAuthority.FieldId, 4: entCertificateAuthority.FieldAlias, 5: entCertificateAuthority.FieldName, 6: entCertificateAuthority.FieldDesc, 7: entCertificateAuthority.FieldLabels, 8: entCertificateAuthority.FieldCertificate, 9: entCertificateAuthority.FieldPrivateKey, 10: entCertificateAuthority.FieldState, 11: entCertificateAuthority.FieldFingerprint, 12: entCertificateAuthority.FieldDateExpired, 13: entCertificateAuthority.FieldDateUpdated, 14: entCertificateAuthority.FieldDateErased, 15: entCertificateAuthority.FieldDateCreated, 16: entCertificateAuthority.FieldDateActive, 17: entCertificateAuthority.FieldDateRetired}
+
+func (s CertificateAuthorityServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CertificateAuthorityRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CertificateAuthorityGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CertificateAuthorityPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CertificateAuthority.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CertificateAuthority not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CertificateAuthorityServiceServer) apply(ctx context.Context, ref *api.CertificateAuthorityRef, doc *patchpb.Patch, by string) (*api.CertificateAuthority, error) {
 	plan := &ormpatch.Plan{Entity: certificateAuthorityOrmEntity}
@@ -444,13 +483,13 @@ func (s CertificateAuthorityServiceServer) apply(ctx context.Context, ref *api.C
 	st := s
 	st.Db = tx.Db
 
-	k, err := CertificateAuthorityGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CertificateAuthorityRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, certificateauthority.IdEQ(k))
+	p, err := s.narrow(ctx, entCertificateAuthority.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -491,7 +530,11 @@ func (s CertificateAuthorityServiceServer) apply(ctx context.Context, ref *api.C
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -546,16 +589,12 @@ func (s CertificateAuthorityServiceServer) Erase(ctx context.Context, req *api.C
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := CertificateAuthorityPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CertificateAuthorityPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -573,7 +612,7 @@ func (s CertificateAuthorityServiceServer) Erase(ctx context.Context, req *api.C
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.CertificateAuthority.Query().Where(p).Select(certificateauthority.FieldId).Only(ctx)
+			v, err = st.Db.CertificateAuthority.Query().Where(p).Select(entCertificateAuthority.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -586,13 +625,17 @@ func (s CertificateAuthorityServiceServer) Erase(ctx context.Context, req *api.C
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = certificateauthority.And(p, certificateauthority.IdEQ(v.Id))
+		p = entCertificateAuthority.And(p, entCertificateAuthority.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.CertificateAuthority.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -631,7 +674,7 @@ func CertificateAuthorityPick(req *api.CertificateAuthorityRef) (predicate.Certi
 		return nil, err
 	}
 
-	return certificateauthority.And(certificateauthority.DateErasedIsNil(), p), nil
+	return entCertificateAuthority.And(entCertificateAuthority.DateErasedIsNil(), p), nil
 }
 
 func pickCertificateAuthority(req *api.CertificateAuthorityRef) (predicate.CertificateAuthority, error) {
@@ -640,13 +683,25 @@ func pickCertificateAuthority(req *api.CertificateAuthorityRef) (predicate.Certi
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return certificateauthority.IdEQ(v), nil
+			return entCertificateAuthority.IdEQ(v), nil
 		}
 	case api.CertificateAuthorityRef_Alias_case:
-		return certificateauthority.AliasEQ(req.GetAlias()), nil
+		return entCertificateAuthority.AliasEQ(req.GetAlias()), nil
 	case api.CertificateAuthorityRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CertificateAuthority")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CertificateAuthorityPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CertificateAuthority is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CertificateAuthorityPickWithin(ctx context.Context, scope Scope, req *api.CertificateAuthorityRef) (predicate.CertificateAuthority, error) {
+	p, err := CertificateAuthorityPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return CertificateAuthorityNarrow(ctx, scope, p)
 }

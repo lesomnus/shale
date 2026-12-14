@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/signingkey"
+	entsigningkey "github.com/lesomnus/shale/internal/ent/signingkey"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -51,15 +51,15 @@ func (*SigningKey) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case signingkey.FieldLabels, signingkey.FieldPublicKey, signingkey.FieldPrivateKey:
+		case entsigningkey.FieldLabels, entsigningkey.FieldPublicKey, entsigningkey.FieldPrivateKey:
 			values[i] = new([]byte)
-		case signingkey.FieldState:
+		case entsigningkey.FieldState:
 			values[i] = new(sql.NullInt64)
-		case signingkey.FieldAlias, signingkey.FieldName, signingkey.FieldDesc:
+		case entsigningkey.FieldAlias, entsigningkey.FieldName, entsigningkey.FieldDesc:
 			values[i] = new(sql.NullString)
-		case signingkey.FieldDateUpdated, signingkey.FieldDateErased, signingkey.FieldDateCreated, signingkey.FieldDateSigning, signingkey.FieldDateRetired:
+		case entsigningkey.FieldDateUpdated, entsigningkey.FieldDateErased, entsigningkey.FieldDateCreated, entsigningkey.FieldDateSigning, entsigningkey.FieldDateRetired:
 			values[i] = new(sql.NullTime)
-		case signingkey.FieldId:
+		case entsigningkey.FieldId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -76,31 +76,31 @@ func (_m *SigningKey) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case signingkey.FieldId:
+		case entsigningkey.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case signingkey.FieldAlias:
+		case entsigningkey.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case signingkey.FieldName:
+		case entsigningkey.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case signingkey.FieldDesc:
+		case entsigningkey.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case signingkey.FieldLabels:
+		case entsigningkey.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -108,51 +108,51 @@ func (_m *SigningKey) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case signingkey.FieldPublicKey:
+		case entsigningkey.FieldPublicKey:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field public_key", values[i])
 			} else if value != nil {
 				_m.PublicKey = *value
 			}
-		case signingkey.FieldPrivateKey:
+		case entsigningkey.FieldPrivateKey:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field private_key", values[i])
 			} else if value != nil {
 				_m.PrivateKey = *value
 			}
-		case signingkey.FieldState:
+		case entsigningkey.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case signingkey.FieldDateUpdated:
+		case entsigningkey.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case signingkey.FieldDateErased:
+		case entsigningkey.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case signingkey.FieldDateCreated:
+		case entsigningkey.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case signingkey.FieldDateSigning:
+		case entsigningkey.FieldDateSigning:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_signing", values[i])
 			} else if value.Valid {
 				_m.DateSigning = new(time.Time)
 				*_m.DateSigning = value.Time
 			}
-		case signingkey.FieldDateRetired:
+		case entsigningkey.FieldDateRetired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_retired", values[i])
 			} else if value.Valid {

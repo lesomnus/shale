@@ -10,7 +10,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/source"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -255,7 +255,7 @@ func (_u *SourceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(source.Table, source.Columns, sqlgraph.NewFieldSpec(source.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsource.Table, entsource.Columns, sqlgraph.NewFieldSpec(entsource.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -264,123 +264,123 @@ func (_u *SourceUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(source.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsource.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldAlias); ok {
-		_spec.SetField(source.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldAlias); ok {
+		_spec.SetField(entsource.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(source.FieldName, field.TypeString, value)
+		_spec.SetField(entsource.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldName); ok {
-		_spec.SetField(source.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldName); ok {
+		_spec.SetField(entsource.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(source.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsource.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDesc); ok {
-		_spec.SetField(source.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDesc); ok {
+		_spec.SetField(entsource.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(source.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsource.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldLabels); ok {
-		_spec.SetField(source.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldLabels); ok {
+		_spec.SetField(entsource.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(source.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsource.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Zone(); ok {
-		_spec.SetField(source.FieldZone, field.TypeString, value)
+		_spec.SetField(entsource.FieldZone, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldZone); ok {
-		_spec.SetField(source.FieldZone, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldZone); ok {
+		_spec.SetField(entsource.FieldZone, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Profile(); ok {
-		vv, err := source.ValueScanner.Profile.Value(value)
+		vv, err := entsource.ValueScanner.Profile.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(source.FieldProfile, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldProfile, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldProfile); ok {
-		_spec.SetField(source.FieldProfile, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldProfile); ok {
+		_spec.SetField(entsource.FieldProfile, field.TypeJson, e)
 	}
 	if _u.mutation.ProfileCleared() {
-		_spec.ClearField(source.FieldProfile, field.TypeJson)
+		_spec.ClearField(entsource.FieldProfile, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Observed(); ok {
-		vv, err := source.ValueScanner.Observed.Value(value)
+		vv, err := entsource.ValueScanner.Observed.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(source.FieldObserved, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldObserved, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldObserved); ok {
-		_spec.SetField(source.FieldObserved, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldObserved); ok {
+		_spec.SetField(entsource.FieldObserved, field.TypeJson, e)
 	}
 	if _u.mutation.ObservedCleared() {
-		_spec.ClearField(source.FieldObserved, field.TypeJson)
+		_spec.ClearField(entsource.FieldObserved, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(source.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsource.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDateUpdated); ok {
-		_spec.SetField(source.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDateUpdated); ok {
+		_spec.SetField(entsource.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(source.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsource.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDateErased); ok {
-		_spec.SetField(source.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDateErased); ok {
+		_spec.SetField(entsource.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(source.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsource.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(source.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsource.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Starvation(); ok {
-		vv, err := source.ValueScanner.Starvation.Value(value)
+		vv, err := entsource.ValueScanner.Starvation.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(source.FieldStarvation, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldStarvation, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldStarvation); ok {
-		_spec.SetField(source.FieldStarvation, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldStarvation); ok {
+		_spec.SetField(entsource.FieldStarvation, field.TypeJson, e)
 	}
 	if _u.mutation.StarvationCleared() {
-		_spec.ClearField(source.FieldStarvation, field.TypeJson)
+		_spec.ClearField(entsource.FieldStarvation, field.TypeJson)
 	}
 	if value, ok := _u.mutation.ContentType(); ok {
-		_spec.SetField(source.FieldContentType, field.TypeString, value)
+		_spec.SetField(entsource.FieldContentType, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldContentType); ok {
-		_spec.SetField(source.FieldContentType, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldContentType); ok {
+		_spec.SetField(entsource.FieldContentType, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LiveCapable(); ok {
-		_spec.SetField(source.FieldLiveCapable, field.TypeBool, value)
+		_spec.SetField(entsource.FieldLiveCapable, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldLiveCapable); ok {
-		_spec.SetField(source.FieldLiveCapable, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldLiveCapable); ok {
+		_spec.SetField(entsource.FieldLiveCapable, field.TypeBool, e)
 	}
 	if _u.mutation.LiveCapableCleared() {
-		_spec.ClearField(source.FieldLiveCapable, field.TypeBool)
+		_spec.ClearField(entsource.FieldLiveCapable, field.TypeBool)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{source.Label}
+			err = &NotFoundError{entsource.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -637,7 +637,7 @@ func (_u *SourceUpdateOne) sqlSave(ctx context.Context) (_node *Source, err erro
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(source.Table, source.Columns, sqlgraph.NewFieldSpec(source.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsource.Table, entsource.Columns, sqlgraph.NewFieldSpec(entsource.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Source.id" for update`)}
@@ -645,12 +645,12 @@ func (_u *SourceUpdateOne) sqlSave(ctx context.Context) (_node *Source, err erro
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, source.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsource.FieldId)
 		for _, f := range fields {
-			if !source.ValidColumn(f) {
+			if !entsource.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != source.FieldId {
+			if f != entsource.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -663,118 +663,118 @@ func (_u *SourceUpdateOne) sqlSave(ctx context.Context) (_node *Source, err erro
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(source.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsource.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldAlias); ok {
-		_spec.SetField(source.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldAlias); ok {
+		_spec.SetField(entsource.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(source.FieldName, field.TypeString, value)
+		_spec.SetField(entsource.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldName); ok {
-		_spec.SetField(source.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldName); ok {
+		_spec.SetField(entsource.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(source.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsource.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDesc); ok {
-		_spec.SetField(source.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDesc); ok {
+		_spec.SetField(entsource.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(source.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsource.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldLabels); ok {
-		_spec.SetField(source.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldLabels); ok {
+		_spec.SetField(entsource.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(source.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsource.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Zone(); ok {
-		_spec.SetField(source.FieldZone, field.TypeString, value)
+		_spec.SetField(entsource.FieldZone, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldZone); ok {
-		_spec.SetField(source.FieldZone, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldZone); ok {
+		_spec.SetField(entsource.FieldZone, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Profile(); ok {
-		vv, err := source.ValueScanner.Profile.Value(value)
+		vv, err := entsource.ValueScanner.Profile.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(source.FieldProfile, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldProfile, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldProfile); ok {
-		_spec.SetField(source.FieldProfile, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldProfile); ok {
+		_spec.SetField(entsource.FieldProfile, field.TypeJson, e)
 	}
 	if _u.mutation.ProfileCleared() {
-		_spec.ClearField(source.FieldProfile, field.TypeJson)
+		_spec.ClearField(entsource.FieldProfile, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Observed(); ok {
-		vv, err := source.ValueScanner.Observed.Value(value)
+		vv, err := entsource.ValueScanner.Observed.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(source.FieldObserved, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldObserved, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldObserved); ok {
-		_spec.SetField(source.FieldObserved, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldObserved); ok {
+		_spec.SetField(entsource.FieldObserved, field.TypeJson, e)
 	}
 	if _u.mutation.ObservedCleared() {
-		_spec.ClearField(source.FieldObserved, field.TypeJson)
+		_spec.ClearField(entsource.FieldObserved, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(source.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsource.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDateUpdated); ok {
-		_spec.SetField(source.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDateUpdated); ok {
+		_spec.SetField(entsource.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(source.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsource.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldDateErased); ok {
-		_spec.SetField(source.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldDateErased); ok {
+		_spec.SetField(entsource.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(source.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsource.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(source.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsource.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Starvation(); ok {
-		vv, err := source.ValueScanner.Starvation.Value(value)
+		vv, err := entsource.ValueScanner.Starvation.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(source.FieldStarvation, field.TypeJson, vv)
+		_spec.SetField(entsource.FieldStarvation, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldStarvation); ok {
-		_spec.SetField(source.FieldStarvation, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldStarvation); ok {
+		_spec.SetField(entsource.FieldStarvation, field.TypeJson, e)
 	}
 	if _u.mutation.StarvationCleared() {
-		_spec.ClearField(source.FieldStarvation, field.TypeJson)
+		_spec.ClearField(entsource.FieldStarvation, field.TypeJson)
 	}
 	if value, ok := _u.mutation.ContentType(); ok {
-		_spec.SetField(source.FieldContentType, field.TypeString, value)
+		_spec.SetField(entsource.FieldContentType, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldContentType); ok {
-		_spec.SetField(source.FieldContentType, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldContentType); ok {
+		_spec.SetField(entsource.FieldContentType, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LiveCapable(); ok {
-		_spec.SetField(source.FieldLiveCapable, field.TypeBool, value)
+		_spec.SetField(entsource.FieldLiveCapable, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(source.FieldLiveCapable); ok {
-		_spec.SetField(source.FieldLiveCapable, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsource.FieldLiveCapable); ok {
+		_spec.SetField(entsource.FieldLiveCapable, field.TypeBool, e)
 	}
 	if _u.mutation.LiveCapableCleared() {
-		_spec.ClearField(source.FieldLiveCapable, field.TypeBool)
+		_spec.ClearField(entsource.FieldLiveCapable, field.TypeBool)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Source{config: _u.config}
@@ -782,7 +782,7 @@ func (_u *SourceUpdateOne) sqlSave(ctx context.Context) (_node *Source, err erro
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{source.Label}
+			err = &NotFoundError{entsource.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

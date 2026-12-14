@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
 )
 
 // CameraBindingDelete is the builder for deleting a CameraBinding entity.
@@ -40,7 +41,7 @@ func (_d *CameraBindingDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *CameraBindingDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(camerabinding.Table, sqlgraph.NewFieldSpec(camerabinding.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entcamerabinding.Table, sqlgraph.NewFieldSpec(entcamerabinding.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *CameraBindingDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{camerabinding.Label}
+		return &NotFoundError{entcamerabinding.Label}
 	default:
 		return nil
 	}

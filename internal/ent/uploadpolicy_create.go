@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
+	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -211,11 +211,11 @@ func (_c *UploadPolicyCreate) sqlSave(ctx context.Context) (*UploadPolicy, error
 func (_c *UploadPolicyCreate) createSpec() (*UploadPolicy, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &UploadPolicy{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(uploadpolicy.Table, sqlgraph.NewFieldSpec(uploadpolicy.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entuploadpolicy.Table, sqlgraph.NewFieldSpec(entuploadpolicy.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &UploadPolicy{config: _c.config}
-		_spec.Returning = uploadpolicy.Columns
+		_spec.Returning = entuploadpolicy.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -230,54 +230,54 @@ func (_c *UploadPolicyCreate) createSpec() (*UploadPolicy, *sqlgraph.CreateSpec,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(uploadpolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entuploadpolicy.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(uploadpolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entuploadpolicy.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(uploadpolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entuploadpolicy.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(uploadpolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entuploadpolicy.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(uploadpolicy.FieldVersion, field.TypeInt64, value)
+		_spec.SetField(entuploadpolicy.FieldVersion, field.TypeInt64, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.Bounds(); ok {
-		vv, err := uploadpolicy.ValueScanner.Bounds.Value(value)
+		vv, err := entuploadpolicy.ValueScanner.Bounds.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(uploadpolicy.FieldBounds, field.TypeJson, vv)
+		_spec.SetField(entuploadpolicy.FieldBounds, field.TypeJson, vv)
 		_node.Bounds = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
-		_spec.SetField(uploadpolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entuploadpolicy.FieldActive, field.TypeBool, value)
 		_node.Active = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(uploadpolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entuploadpolicy.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(uploadpolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entuploadpolicy.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(uploadpolicy.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entuploadpolicy.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateActivated(); ok {
-		_spec.SetField(uploadpolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entuploadpolicy.FieldDateActivated, field.TypeTime, value)
 		_node.DateActivated = &value
 	}
 	return _node, _spec, nil

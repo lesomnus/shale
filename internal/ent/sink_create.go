@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/sink"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -346,11 +346,11 @@ func (_c *SinkCreate) sqlSave(ctx context.Context) (*Sink, error) {
 func (_c *SinkCreate) createSpec() (*Sink, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Sink{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(sink.Table, sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsink.Table, sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Sink{config: _c.config}
-		_spec.Returning = sink.Columns
+		_spec.Returning = entsink.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -365,105 +365,105 @@ func (_c *SinkCreate) createSpec() (*Sink, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(sink.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsink.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(sink.FieldName, field.TypeString, value)
+		_spec.SetField(entsink.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(sink.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsink.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(sink.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsink.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Path(); ok {
-		_spec.SetField(sink.FieldPath, field.TypeString, value)
+		_spec.SetField(entsink.FieldPath, field.TypeString, value)
 		_node.Path = value
 	}
 	if value, ok := _c.mutation.Capacity(); ok {
-		_spec.SetField(sink.FieldCapacity, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldCapacity, field.TypeInt64, value)
 		_node.Capacity = value
 	}
 	if value, ok := _c.mutation.Free(); ok {
-		_spec.SetField(sink.FieldFree, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldFree, field.TypeInt64, value)
 		_node.Free = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(sink.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(sink.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(sink.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.Pressure(); ok {
-		_spec.SetField(sink.FieldPressure, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldPressure, field.TypeInt32, value)
 		_node.Pressure = value
 	}
 	if value, ok := _c.mutation.Capabilities(); ok {
-		vv, err := sink.ValueScanner.Capabilities.Value(value)
+		vv, err := entsink.ValueScanner.Capabilities.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(sink.FieldCapabilities, field.TypeJson, vv)
+		_spec.SetField(entsink.FieldCapabilities, field.TypeJson, vv)
 		_node.Capabilities = value
 	}
 	if value, ok := _c.mutation.Attachment(); ok {
-		_spec.SetField(sink.FieldAttachment, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldAttachment, field.TypeInt32, value)
 		_node.Attachment = value
 	}
 	if value, ok := _c.mutation.AcceptWrites(); ok {
-		_spec.SetField(sink.FieldAcceptWrites, field.TypeBool, value)
+		_spec.SetField(entsink.FieldAcceptWrites, field.TypeBool, value)
 		_node.AcceptWrites = value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(sink.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.UploadsInFlight(); ok {
-		_spec.SetField(sink.FieldUploadsInFlight, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldUploadsInFlight, field.TypeInt64, value)
 		_node.UploadsInFlight = value
 	}
 	if value, ok := _c.mutation.DateReconciled(); ok {
-		_spec.SetField(sink.FieldDateReconciled, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateReconciled, field.TypeTime, value)
 		_node.DateReconciled = &value
 	}
 	if value, ok := _c.mutation.ReportedBy(); ok {
-		_spec.SetField(sink.FieldReportedBy, field.TypeUuid, value)
+		_spec.SetField(entsink.FieldReportedBy, field.TypeUuid, value)
 		_node.ReportedBy = &value
 	}
 	if value, ok := _c.mutation.Warnings(); ok {
-		_spec.SetField(sink.FieldWarnings, field.TypeJson, value)
+		_spec.SetField(entsink.FieldWarnings, field.TypeJson, value)
 		_node.Warnings = value
 	}
 	if value, ok := _c.mutation.CapacityClamped(); ok {
-		_spec.SetField(sink.FieldCapacityClamped, field.TypeBool, value)
+		_spec.SetField(entsink.FieldCapacityClamped, field.TypeBool, value)
 		_node.CapacityClamped = value
 	}
 	if value, ok := _c.mutation.Laminae(); ok {
-		_spec.SetField(sink.FieldLaminae, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldLaminae, field.TypeInt64, value)
 		_node.Laminae = value
 	}
 	if nodes := _c.mutation.NodeIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.NodeTable,
-			Columns: []string{sink.NodeColumn},
+			Table:   entsink.NodeTable,
+			Columns: []string{entsink.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -476,11 +476,11 @@ func (_c *SinkCreate) createSpec() (*Sink, *sqlgraph.CreateSpec, error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.DeviceTable,
-			Columns: []string{sink.DeviceColumn},
+			Table:   entsink.DeviceTable,
+			Columns: []string{entsink.DeviceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(device.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entdevice.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
