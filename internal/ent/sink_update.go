@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/sink"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
@@ -460,7 +460,7 @@ func (_u *SinkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(sink.Table, sink.Columns, sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsink.Table, entsink.Columns, sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -469,188 +469,188 @@ func (_u *SinkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(sink.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsink.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAlias); ok {
-		_spec.SetField(sink.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAlias); ok {
+		_spec.SetField(entsink.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(sink.FieldName, field.TypeString, value)
+		_spec.SetField(entsink.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldName); ok {
-		_spec.SetField(sink.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldName); ok {
+		_spec.SetField(entsink.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(sink.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsink.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDesc); ok {
-		_spec.SetField(sink.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDesc); ok {
+		_spec.SetField(entsink.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(sink.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsink.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldLabels); ok {
-		_spec.SetField(sink.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldLabels); ok {
+		_spec.SetField(entsink.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(sink.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsink.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Path(); ok {
-		_spec.SetField(sink.FieldPath, field.TypeString, value)
+		_spec.SetField(entsink.FieldPath, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldPath); ok {
-		_spec.SetField(sink.FieldPath, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldPath); ok {
+		_spec.SetField(entsink.FieldPath, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Capacity(); ok {
-		_spec.SetField(sink.FieldCapacity, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldCapacity, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapacity); ok {
-		_spec.SetField(sink.FieldCapacity, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapacity); ok {
+		_spec.SetField(entsink.FieldCapacity, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCapacity(); ok {
-		_spec.AddField(sink.FieldCapacity, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldCapacity, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Free(); ok {
-		_spec.SetField(sink.FieldFree, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldFree, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldFree); ok {
-		_spec.SetField(sink.FieldFree, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldFree); ok {
+		_spec.SetField(entsink.FieldFree, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedFree(); ok {
-		_spec.AddField(sink.FieldFree, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldFree, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(sink.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateUpdated); ok {
-		_spec.SetField(sink.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateUpdated); ok {
+		_spec.SetField(entsink.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(sink.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateErased); ok {
-		_spec.SetField(sink.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateErased); ok {
+		_spec.SetField(entsink.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(sink.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(sink.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Pressure(); ok {
-		_spec.SetField(sink.FieldPressure, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldPressure, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldPressure); ok {
-		_spec.SetField(sink.FieldPressure, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldPressure); ok {
+		_spec.SetField(entsink.FieldPressure, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedPressure(); ok {
-		_spec.AddField(sink.FieldPressure, field.TypeInt32, value)
+		_spec.AddField(entsink.FieldPressure, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Capabilities(); ok {
-		vv, err := sink.ValueScanner.Capabilities.Value(value)
+		vv, err := entsink.ValueScanner.Capabilities.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(sink.FieldCapabilities, field.TypeJson, vv)
+		_spec.SetField(entsink.FieldCapabilities, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapabilities); ok {
-		_spec.SetField(sink.FieldCapabilities, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapabilities); ok {
+		_spec.SetField(entsink.FieldCapabilities, field.TypeJson, e)
 	}
 	if _u.mutation.CapabilitiesCleared() {
-		_spec.ClearField(sink.FieldCapabilities, field.TypeJson)
+		_spec.ClearField(entsink.FieldCapabilities, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Attachment(); ok {
-		_spec.SetField(sink.FieldAttachment, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldAttachment, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAttachment); ok {
-		_spec.SetField(sink.FieldAttachment, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAttachment); ok {
+		_spec.SetField(entsink.FieldAttachment, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedAttachment(); ok {
-		_spec.AddField(sink.FieldAttachment, field.TypeInt32, value)
+		_spec.AddField(entsink.FieldAttachment, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.AcceptWrites(); ok {
-		_spec.SetField(sink.FieldAcceptWrites, field.TypeBool, value)
+		_spec.SetField(entsink.FieldAcceptWrites, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAcceptWrites); ok {
-		_spec.SetField(sink.FieldAcceptWrites, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAcceptWrites); ok {
+		_spec.SetField(entsink.FieldAcceptWrites, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(sink.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateSeen); ok {
-		_spec.SetField(sink.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateSeen); ok {
+		_spec.SetField(entsink.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(sink.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UploadsInFlight(); ok {
-		_spec.SetField(sink.FieldUploadsInFlight, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldUploadsInFlight, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldUploadsInFlight); ok {
-		_spec.SetField(sink.FieldUploadsInFlight, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldUploadsInFlight); ok {
+		_spec.SetField(entsink.FieldUploadsInFlight, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedUploadsInFlight(); ok {
-		_spec.AddField(sink.FieldUploadsInFlight, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldUploadsInFlight, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateReconciled(); ok {
-		_spec.SetField(sink.FieldDateReconciled, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateReconciled, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateReconciled); ok {
-		_spec.SetField(sink.FieldDateReconciled, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateReconciled); ok {
+		_spec.SetField(entsink.FieldDateReconciled, field.TypeTime, e)
 	}
 	if _u.mutation.DateReconciledCleared() {
-		_spec.ClearField(sink.FieldDateReconciled, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateReconciled, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ReportedBy(); ok {
-		_spec.SetField(sink.FieldReportedBy, field.TypeUuid, value)
+		_spec.SetField(entsink.FieldReportedBy, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldReportedBy); ok {
-		_spec.SetField(sink.FieldReportedBy, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldReportedBy); ok {
+		_spec.SetField(entsink.FieldReportedBy, field.TypeUuid, e)
 	}
 	if _u.mutation.ReportedByCleared() {
-		_spec.ClearField(sink.FieldReportedBy, field.TypeUuid)
+		_spec.ClearField(entsink.FieldReportedBy, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Warnings(); ok {
-		_spec.SetField(sink.FieldWarnings, field.TypeJson, value)
+		_spec.SetField(entsink.FieldWarnings, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldWarnings); ok {
-		_spec.SetField(sink.FieldWarnings, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldWarnings); ok {
+		_spec.SetField(entsink.FieldWarnings, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedWarnings(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, sink.FieldWarnings, value)
+			sqljson.Append(u, entsink.FieldWarnings, value)
 		})
 	}
 	if _u.mutation.WarningsCleared() {
-		_spec.ClearField(sink.FieldWarnings, field.TypeJson)
+		_spec.ClearField(entsink.FieldWarnings, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CapacityClamped(); ok {
-		_spec.SetField(sink.FieldCapacityClamped, field.TypeBool, value)
+		_spec.SetField(entsink.FieldCapacityClamped, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapacityClamped); ok {
-		_spec.SetField(sink.FieldCapacityClamped, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapacityClamped); ok {
+		_spec.SetField(entsink.FieldCapacityClamped, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.Laminae(); ok {
-		_spec.SetField(sink.FieldLaminae, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldLaminae, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldLaminae); ok {
-		_spec.SetField(sink.FieldLaminae, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldLaminae); ok {
+		_spec.SetField(entsink.FieldLaminae, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedLaminae(); ok {
-		_spec.AddField(sink.FieldLaminae, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldLaminae, field.TypeInt64, value)
 	}
 	if _u.mutation.NodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.NodeTable,
-			Columns: []string{sink.NodeColumn},
+			Table:   entsink.NodeTable,
+			Columns: []string{entsink.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -659,11 +659,11 @@ func (_u *SinkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.NodeTable,
-			Columns: []string{sink.NodeColumn},
+			Table:   entsink.NodeTable,
+			Columns: []string{entsink.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -674,7 +674,7 @@ func (_u *SinkUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{sink.Label}
+			err = &NotFoundError{entsink.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -1133,7 +1133,7 @@ func (_u *SinkUpdateOne) sqlSave(ctx context.Context) (_node *Sink, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(sink.Table, sink.Columns, sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsink.Table, entsink.Columns, sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Sink.id" for update`)}
@@ -1141,12 +1141,12 @@ func (_u *SinkUpdateOne) sqlSave(ctx context.Context) (_node *Sink, err error) {
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, sink.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsink.FieldId)
 		for _, f := range fields {
-			if !sink.ValidColumn(f) {
+			if !entsink.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != sink.FieldId {
+			if f != entsink.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -1159,188 +1159,188 @@ func (_u *SinkUpdateOne) sqlSave(ctx context.Context) (_node *Sink, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(sink.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsink.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAlias); ok {
-		_spec.SetField(sink.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAlias); ok {
+		_spec.SetField(entsink.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(sink.FieldName, field.TypeString, value)
+		_spec.SetField(entsink.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldName); ok {
-		_spec.SetField(sink.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldName); ok {
+		_spec.SetField(entsink.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(sink.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsink.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDesc); ok {
-		_spec.SetField(sink.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDesc); ok {
+		_spec.SetField(entsink.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(sink.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsink.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldLabels); ok {
-		_spec.SetField(sink.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldLabels); ok {
+		_spec.SetField(entsink.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(sink.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsink.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Path(); ok {
-		_spec.SetField(sink.FieldPath, field.TypeString, value)
+		_spec.SetField(entsink.FieldPath, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldPath); ok {
-		_spec.SetField(sink.FieldPath, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldPath); ok {
+		_spec.SetField(entsink.FieldPath, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Capacity(); ok {
-		_spec.SetField(sink.FieldCapacity, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldCapacity, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapacity); ok {
-		_spec.SetField(sink.FieldCapacity, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapacity); ok {
+		_spec.SetField(entsink.FieldCapacity, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedCapacity(); ok {
-		_spec.AddField(sink.FieldCapacity, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldCapacity, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.Free(); ok {
-		_spec.SetField(sink.FieldFree, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldFree, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldFree); ok {
-		_spec.SetField(sink.FieldFree, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldFree); ok {
+		_spec.SetField(entsink.FieldFree, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedFree(); ok {
-		_spec.AddField(sink.FieldFree, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldFree, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(sink.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateUpdated); ok {
-		_spec.SetField(sink.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateUpdated); ok {
+		_spec.SetField(entsink.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(sink.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateErased); ok {
-		_spec.SetField(sink.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateErased); ok {
+		_spec.SetField(entsink.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(sink.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(sink.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Pressure(); ok {
-		_spec.SetField(sink.FieldPressure, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldPressure, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldPressure); ok {
-		_spec.SetField(sink.FieldPressure, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldPressure); ok {
+		_spec.SetField(entsink.FieldPressure, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedPressure(); ok {
-		_spec.AddField(sink.FieldPressure, field.TypeInt32, value)
+		_spec.AddField(entsink.FieldPressure, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.Capabilities(); ok {
-		vv, err := sink.ValueScanner.Capabilities.Value(value)
+		vv, err := entsink.ValueScanner.Capabilities.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(sink.FieldCapabilities, field.TypeJson, vv)
+		_spec.SetField(entsink.FieldCapabilities, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapabilities); ok {
-		_spec.SetField(sink.FieldCapabilities, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapabilities); ok {
+		_spec.SetField(entsink.FieldCapabilities, field.TypeJson, e)
 	}
 	if _u.mutation.CapabilitiesCleared() {
-		_spec.ClearField(sink.FieldCapabilities, field.TypeJson)
+		_spec.ClearField(entsink.FieldCapabilities, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Attachment(); ok {
-		_spec.SetField(sink.FieldAttachment, field.TypeInt32, value)
+		_spec.SetField(entsink.FieldAttachment, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAttachment); ok {
-		_spec.SetField(sink.FieldAttachment, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAttachment); ok {
+		_spec.SetField(entsink.FieldAttachment, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedAttachment(); ok {
-		_spec.AddField(sink.FieldAttachment, field.TypeInt32, value)
+		_spec.AddField(entsink.FieldAttachment, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.AcceptWrites(); ok {
-		_spec.SetField(sink.FieldAcceptWrites, field.TypeBool, value)
+		_spec.SetField(entsink.FieldAcceptWrites, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldAcceptWrites); ok {
-		_spec.SetField(sink.FieldAcceptWrites, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldAcceptWrites); ok {
+		_spec.SetField(entsink.FieldAcceptWrites, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(sink.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateSeen); ok {
-		_spec.SetField(sink.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateSeen); ok {
+		_spec.SetField(entsink.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(sink.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.UploadsInFlight(); ok {
-		_spec.SetField(sink.FieldUploadsInFlight, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldUploadsInFlight, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldUploadsInFlight); ok {
-		_spec.SetField(sink.FieldUploadsInFlight, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldUploadsInFlight); ok {
+		_spec.SetField(entsink.FieldUploadsInFlight, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedUploadsInFlight(); ok {
-		_spec.AddField(sink.FieldUploadsInFlight, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldUploadsInFlight, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DateReconciled(); ok {
-		_spec.SetField(sink.FieldDateReconciled, field.TypeTime, value)
+		_spec.SetField(entsink.FieldDateReconciled, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldDateReconciled); ok {
-		_spec.SetField(sink.FieldDateReconciled, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldDateReconciled); ok {
+		_spec.SetField(entsink.FieldDateReconciled, field.TypeTime, e)
 	}
 	if _u.mutation.DateReconciledCleared() {
-		_spec.ClearField(sink.FieldDateReconciled, field.TypeTime)
+		_spec.ClearField(entsink.FieldDateReconciled, field.TypeTime)
 	}
 	if value, ok := _u.mutation.ReportedBy(); ok {
-		_spec.SetField(sink.FieldReportedBy, field.TypeUuid, value)
+		_spec.SetField(entsink.FieldReportedBy, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldReportedBy); ok {
-		_spec.SetField(sink.FieldReportedBy, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldReportedBy); ok {
+		_spec.SetField(entsink.FieldReportedBy, field.TypeUuid, e)
 	}
 	if _u.mutation.ReportedByCleared() {
-		_spec.ClearField(sink.FieldReportedBy, field.TypeUuid)
+		_spec.ClearField(entsink.FieldReportedBy, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.Warnings(); ok {
-		_spec.SetField(sink.FieldWarnings, field.TypeJson, value)
+		_spec.SetField(entsink.FieldWarnings, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldWarnings); ok {
-		_spec.SetField(sink.FieldWarnings, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldWarnings); ok {
+		_spec.SetField(entsink.FieldWarnings, field.TypeJson, e)
 	}
 	if value, ok := _u.mutation.AppendedWarnings(); ok {
 		_spec.AddModifier(func(u *sql.UpdateBuilder) {
-			sqljson.Append(u, sink.FieldWarnings, value)
+			sqljson.Append(u, entsink.FieldWarnings, value)
 		})
 	}
 	if _u.mutation.WarningsCleared() {
-		_spec.ClearField(sink.FieldWarnings, field.TypeJson)
+		_spec.ClearField(entsink.FieldWarnings, field.TypeJson)
 	}
 	if value, ok := _u.mutation.CapacityClamped(); ok {
-		_spec.SetField(sink.FieldCapacityClamped, field.TypeBool, value)
+		_spec.SetField(entsink.FieldCapacityClamped, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldCapacityClamped); ok {
-		_spec.SetField(sink.FieldCapacityClamped, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldCapacityClamped); ok {
+		_spec.SetField(entsink.FieldCapacityClamped, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.Laminae(); ok {
-		_spec.SetField(sink.FieldLaminae, field.TypeInt64, value)
+		_spec.SetField(entsink.FieldLaminae, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(sink.FieldLaminae); ok {
-		_spec.SetField(sink.FieldLaminae, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entsink.FieldLaminae); ok {
+		_spec.SetField(entsink.FieldLaminae, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedLaminae(); ok {
-		_spec.AddField(sink.FieldLaminae, field.TypeInt64, value)
+		_spec.AddField(entsink.FieldLaminae, field.TypeInt64, value)
 	}
 	if _u.mutation.NodeCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.NodeTable,
-			Columns: []string{sink.NodeColumn},
+			Table:   entsink.NodeTable,
+			Columns: []string{entsink.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1349,11 +1349,11 @@ func (_u *SinkUpdateOne) sqlSave(ctx context.Context) (_node *Sink, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sink.NodeTable,
-			Columns: []string{sink.NodeColumn},
+			Table:   entsink.NodeTable,
+			Columns: []string{entsink.NodeColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(node.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entnode.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1367,7 +1367,7 @@ func (_u *SinkUpdateOne) sqlSave(ctx context.Context) (_node *Sink, err error) {
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{sink.Label}
+			err = &NotFoundError{entsink.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

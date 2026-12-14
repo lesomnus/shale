@@ -8,13 +8,13 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -25,7 +25,7 @@ import (
 type CameraAssignmentQuery struct {
 	config
 	ctx          *QueryContext
-	order        []cameraassignment.OrderOption
+	order        []entcameraassignment.OrderOption
 	inters       []Interceptor
 	predicates   []predicate.CameraAssignment
 	withTenant   *TenantQuery
@@ -65,7 +65,7 @@ func (_q *CameraAssignmentQuery) Unique(unique bool) *CameraAssignmentQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *CameraAssignmentQuery) Order(o ...cameraassignment.OrderOption) *CameraAssignmentQuery {
+func (_q *CameraAssignmentQuery) Order(o ...entcameraassignment.OrderOption) *CameraAssignmentQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -82,9 +82,9 @@ func (_q *CameraAssignmentQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameraassignment.Table, cameraassignment.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameraassignment.TenantTable, cameraassignment.TenantColumn),
+			sqlgraph.From(entcameraassignment.Table, entcameraassignment.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameraassignment.TenantTable, entcameraassignment.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -104,9 +104,9 @@ func (_q *CameraAssignmentQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameraassignment.Table, cameraassignment.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameraassignment.SiteTable, cameraassignment.SiteColumn),
+			sqlgraph.From(entcameraassignment.Table, entcameraassignment.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameraassignment.SiteTable, entcameraassignment.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -126,9 +126,9 @@ func (_q *CameraAssignmentQuery) QueryNetwork() *CameraNetworkQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameraassignment.Table, cameraassignment.FieldId, selector),
-			sqlgraph.To(cameranetwork.Table, cameranetwork.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameraassignment.NetworkTable, cameraassignment.NetworkColumn),
+			sqlgraph.From(entcameraassignment.Table, entcameraassignment.FieldId, selector),
+			sqlgraph.To(entcameranetwork.Table, entcameranetwork.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameraassignment.NetworkTable, entcameraassignment.NetworkColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -148,9 +148,9 @@ func (_q *CameraAssignmentQuery) QuerySet() *SetQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameraassignment.Table, cameraassignment.FieldId, selector),
-			sqlgraph.To(set.Table, set.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameraassignment.SetTable, cameraassignment.SetColumn),
+			sqlgraph.From(entcameraassignment.Table, entcameraassignment.FieldId, selector),
+			sqlgraph.To(entset.Table, entset.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameraassignment.SetTable, entcameraassignment.SetColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -170,9 +170,9 @@ func (_q *CameraAssignmentQuery) QueryProducer() *ProducerQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(cameraassignment.Table, cameraassignment.FieldId, selector),
-			sqlgraph.To(producer.Table, producer.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, cameraassignment.ProducerTable, cameraassignment.ProducerColumn),
+			sqlgraph.From(entcameraassignment.Table, entcameraassignment.FieldId, selector),
+			sqlgraph.To(entproducer.Table, entproducer.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entcameraassignment.ProducerTable, entcameraassignment.ProducerColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -188,7 +188,7 @@ func (_q *CameraAssignmentQuery) First(ctx context.Context) (*CameraAssignment, 
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{cameraassignment.Label}
+		return nil, &NotFoundError{entcameraassignment.Label}
 	}
 	return nodes[0], nil
 }
@@ -210,7 +210,7 @@ func (_q *CameraAssignmentQuery) FirstId(ctx context.Context) (id uuid.UUID, err
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{cameraassignment.Label}
+		err = &NotFoundError{entcameraassignment.Label}
 		return
 	}
 	return ids[0], nil
@@ -237,9 +237,9 @@ func (_q *CameraAssignmentQuery) Only(ctx context.Context) (*CameraAssignment, e
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{cameraassignment.Label}
+		return nil, &NotFoundError{entcameraassignment.Label}
 	default:
-		return nil, &NotSingularError{cameraassignment.Label}
+		return nil, &NotSingularError{entcameraassignment.Label}
 	}
 }
 
@@ -264,9 +264,9 @@ func (_q *CameraAssignmentQuery) OnlyId(ctx context.Context) (id uuid.UUID, err 
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{cameraassignment.Label}
+		err = &NotFoundError{entcameraassignment.Label}
 	default:
-		err = &NotSingularError{cameraassignment.Label}
+		err = &NotSingularError{entcameraassignment.Label}
 	}
 	return
 }
@@ -305,7 +305,7 @@ func (_q *CameraAssignmentQuery) Ids(ctx context.Context) (ids []uuid.UUID, err 
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(cameraassignment.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entcameraassignment.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -369,7 +369,7 @@ func (_q *CameraAssignmentQuery) Clone() *CameraAssignmentQuery {
 	return &CameraAssignmentQuery{
 		config:       _q.config,
 		ctx:          _q.ctx.Clone(),
-		order:        append([]cameraassignment.OrderOption{}, _q.order...),
+		order:        append([]entcameraassignment.OrderOption{}, _q.order...),
 		inters:       append([]Interceptor{}, _q.inters...),
 		predicates:   append([]predicate.CameraAssignment{}, _q.predicates...),
 		withTenant:   _q.withTenant.Clone(),
@@ -450,14 +450,14 @@ func (_q *CameraAssignmentQuery) WithProducer(opts ...func(*ProducerQuery)) *Cam
 //	}
 //
 //	client.CameraAssignment.Query().
-//		GroupBy(cameraassignment.FieldAlias).
+//		GroupBy(entcameraassignment.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *CameraAssignmentQuery) GroupBy(field string, fields ...string) *CameraAssignmentGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &CameraAssignmentGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = cameraassignment.Label
+	grbuild.label = entcameraassignment.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -472,12 +472,12 @@ func (_q *CameraAssignmentQuery) GroupBy(field string, fields ...string) *Camera
 //	}
 //
 //	client.CameraAssignment.Query().
-//		Select(cameraassignment.FieldAlias).
+//		Select(entcameraassignment.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *CameraAssignmentQuery) Select(fields ...string) *CameraAssignmentSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &CameraAssignmentSelect{CameraAssignmentQuery: _q}
-	sbuild.label = cameraassignment.Label
+	sbuild.label = entcameraassignment.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -499,7 +499,7 @@ func (_q *CameraAssignmentQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !cameraassignment.ValidColumn(f) {
+		if !entcameraassignment.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -592,7 +592,7 @@ func (_q *CameraAssignmentQuery) loadTenant(ctx context.Context, query *TenantQu
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -621,7 +621,7 @@ func (_q *CameraAssignmentQuery) loadSite(ctx context.Context, query *SiteQuery,
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -650,7 +650,7 @@ func (_q *CameraAssignmentQuery) loadNetwork(ctx context.Context, query *CameraN
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(cameranetwork.IdIn(ids...))
+	query.Where(entcameranetwork.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -679,7 +679,7 @@ func (_q *CameraAssignmentQuery) loadSet(ctx context.Context, query *SetQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(set.IdIn(ids...))
+	query.Where(entset.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -708,7 +708,7 @@ func (_q *CameraAssignmentQuery) loadProducer(ctx context.Context, query *Produc
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(producer.IdIn(ids...))
+	query.Where(entproducer.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -738,7 +738,7 @@ func (_q *CameraAssignmentQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *CameraAssignmentQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(cameraassignment.Table, cameraassignment.Columns, sqlgraph.NewFieldSpec(cameraassignment.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entcameraassignment.Table, entcameraassignment.Columns, sqlgraph.NewFieldSpec(entcameraassignment.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -747,26 +747,26 @@ func (_q *CameraAssignmentQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, cameraassignment.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcameraassignment.FieldId)
 		for i := range fields {
-			if fields[i] != cameraassignment.FieldId {
+			if fields[i] != entcameraassignment.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(cameraassignment.FieldTenantId)
+			_spec.Node.AddColumnOnce(entcameraassignment.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(cameraassignment.FieldSiteId)
+			_spec.Node.AddColumnOnce(entcameraassignment.FieldSiteId)
 		}
 		if _q.withNetwork != nil {
-			_spec.Node.AddColumnOnce(cameraassignment.FieldNetworkId)
+			_spec.Node.AddColumnOnce(entcameraassignment.FieldNetworkId)
 		}
 		if _q.withSet != nil {
-			_spec.Node.AddColumnOnce(cameraassignment.FieldSetId)
+			_spec.Node.AddColumnOnce(entcameraassignment.FieldSetId)
 		}
 		if _q.withProducer != nil {
-			_spec.Node.AddColumnOnce(cameraassignment.FieldProducerId)
+			_spec.Node.AddColumnOnce(entcameraassignment.FieldProducerId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -794,10 +794,10 @@ func (_q *CameraAssignmentQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *CameraAssignmentQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(cameraassignment.Table)
+	t1 := builder.Table(entcameraassignment.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = cameraassignment.Columns
+		columns = entcameraassignment.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

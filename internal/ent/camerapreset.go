@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -69,7 +69,7 @@ func (e CameraPresetEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -80,7 +80,7 @@ func (e CameraPresetEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -90,18 +90,18 @@ func (*CameraPreset) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case camerapreset.FieldLabels:
+		case entcamerapreset.FieldLabels:
 			values[i] = new([]byte)
-		case camerapreset.FieldAlias, camerapreset.FieldName, camerapreset.FieldDesc, camerapreset.FieldPresetKey, camerapreset.FieldRevision:
+		case entcamerapreset.FieldAlias, entcamerapreset.FieldName, entcamerapreset.FieldDesc, entcamerapreset.FieldPresetKey, entcamerapreset.FieldRevision:
 			values[i] = new(sql.NullString)
-		case camerapreset.FieldDateUpdated, camerapreset.FieldDateErased, camerapreset.FieldDateCreated:
+		case entcamerapreset.FieldDateUpdated, entcamerapreset.FieldDateErased, entcamerapreset.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case camerapreset.FieldSiteId:
+		case entcamerapreset.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case camerapreset.FieldId, camerapreset.FieldTenantId:
+		case entcamerapreset.FieldId, entcamerapreset.FieldTenantId:
 			values[i] = new(uuid.UUID)
-		case camerapreset.FieldRules:
-			values[i] = camerapreset.ValueScanner.Rules.ScanValue()
+		case entcamerapreset.FieldRules:
+			values[i] = entcamerapreset.ValueScanner.Rules.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -117,31 +117,31 @@ func (_m *CameraPreset) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case camerapreset.FieldId:
+		case entcamerapreset.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case camerapreset.FieldAlias:
+		case entcamerapreset.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case camerapreset.FieldName:
+		case entcamerapreset.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case camerapreset.FieldDesc:
+		case entcamerapreset.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case camerapreset.FieldLabels:
+		case entcamerapreset.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -149,50 +149,50 @@ func (_m *CameraPreset) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case camerapreset.FieldPresetKey:
+		case entcamerapreset.FieldPresetKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field preset_key", values[i])
 			} else if value.Valid {
 				_m.PresetKey = value.String
 			}
-		case camerapreset.FieldRevision:
+		case entcamerapreset.FieldRevision:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field revision", values[i])
 			} else if value.Valid {
 				_m.Revision = value.String
 			}
-		case camerapreset.FieldRules:
-			if value, err := camerapreset.ValueScanner.Rules.FromValue(values[i]); err != nil {
+		case entcamerapreset.FieldRules:
+			if value, err := entcamerapreset.ValueScanner.Rules.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Rules = value
 			}
-		case camerapreset.FieldDateUpdated:
+		case entcamerapreset.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case camerapreset.FieldDateErased:
+		case entcamerapreset.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case camerapreset.FieldDateCreated:
+		case entcamerapreset.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case camerapreset.FieldTenantId:
+		case entcamerapreset.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case camerapreset.FieldSiteId:
+		case entcamerapreset.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {

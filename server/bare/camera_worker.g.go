@@ -9,7 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	cameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -22,7 +21,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entCameraWorker "github.com/lesomnus/shale/internal/ent/cameraworker"
 )
 
 type CameraWorkerServiceServer struct {
@@ -58,7 +62,7 @@ func CameraWorkerNarrow(ctx context.Context, scope Scope, p predicate.CameraWork
 	ps := make([]predicate.CameraWorker, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameraworker.DateErasedIsNil())
+	ps = append(ps, entCameraWorker.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -78,7 +82,7 @@ func CameraWorkerNarrow(ctx context.Context, scope Scope, p predicate.CameraWork
 	case 1:
 		return ps[0], nil
 	default:
-		return cameraworker.And(ps...), nil
+		return entCameraWorker.And(ps...), nil
 	}
 }
 
@@ -131,6 +135,22 @@ func (s CameraWorkerServiceServer) image(v *api.CameraWorker) *api.CameraWorker 
 		}
 	}
 	return out
+}
+func (s CameraWorkerServiceServer) stamp(ctx context.Context, p predicate.CameraWorker) (time.Time, error) {
+	q := s.Db.CameraWorker.Query().Where(p).Select(entCameraWorker.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -307,11 +327,7 @@ func (s cameraWorkerAddRuled) Add(ctx context.Context, req *api.CameraWorkerAddR
 }
 
 func (s CameraWorkerServiceServer) Get(ctx context.Context, req *api.CameraWorkerGetRequest) (*api.CameraWorker, error) {
-	p, err := CameraWorkerPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraWorkerPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -332,77 +348,77 @@ func (s CameraWorkerServiceServer) Get(ctx context.Context, req *api.CameraWorke
 }
 
 func selectCameraWorkerKey(q *ent.CameraWorkerQuery) {
-	q.Select(cameraworker.FieldId)
+	q.Select(entCameraWorker.FieldId)
 }
 
 func CameraWorkerSelectedFields(m *api.CameraWorkerSelect) []string {
 	if m.GetAll() {
-		return cameraworker.Columns
+		return entCameraWorker.Columns
 	}
 
-	vs := make([]string, 0, len(cameraworker.Columns))
+	vs := make([]string, 0, len(entCameraWorker.Columns))
 	{
-		vs = append(vs, cameraworker.FieldId)
+		vs = append(vs, entCameraWorker.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, cameraworker.FieldAlias)
+		vs = append(vs, entCameraWorker.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, cameraworker.FieldName)
+		vs = append(vs, entCameraWorker.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, cameraworker.FieldDesc)
+		vs = append(vs, entCameraWorker.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, cameraworker.FieldLabels)
+		vs = append(vs, entCameraWorker.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, cameraworker.FieldHardwareId)
+		vs = append(vs, entCameraWorker.FieldHardwareId)
 	}
 	if m.GetHostname() {
-		vs = append(vs, cameraworker.FieldHostname)
+		vs = append(vs, entCameraWorker.FieldHostname)
 	}
 	if m.GetState() {
-		vs = append(vs, cameraworker.FieldState)
+		vs = append(vs, entCameraWorker.FieldState)
 	}
 	if m.GetCertSerial() {
-		vs = append(vs, cameraworker.FieldCertSerial)
+		vs = append(vs, entCameraWorker.FieldCertSerial)
 	}
 	if m.GetJoin() {
-		vs = append(vs, cameraworker.FieldJoin)
+		vs = append(vs, entCameraWorker.FieldJoin)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameraworker.FieldDateUpdated)
+		vs = append(vs, entCameraWorker.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameraworker.FieldDateErased)
+		vs = append(vs, entCameraWorker.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameraworker.FieldDateCreated)
+		vs = append(vs, entCameraWorker.FieldDateCreated)
 	}
 	if m.GetDateAdopted() {
-		vs = append(vs, cameraworker.FieldDateAdopted)
+		vs = append(vs, entCameraWorker.FieldDateAdopted)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, cameraworker.FieldDateSeen)
+		vs = append(vs, entCameraWorker.FieldDateSeen)
 	}
 	if m.GetDateCertExpired() {
-		vs = append(vs, cameraworker.FieldDateCertExpired)
+		vs = append(vs, entCameraWorker.FieldDateCertExpired)
 	}
 	if m.GetVersion() {
-		vs = append(vs, cameraworker.FieldVersion)
+		vs = append(vs, entCameraWorker.FieldVersion)
 	}
 	if m.GetApprovedKeyFingerprint() {
-		vs = append(vs, cameraworker.FieldApprovedKeyFingerprint)
+		vs = append(vs, entCameraWorker.FieldApprovedKeyFingerprint)
 	}
 	if m.GetDateCertIssued() {
-		vs = append(vs, cameraworker.FieldDateCertIssued)
+		vs = append(vs, entCameraWorker.FieldDateCertIssued)
 	}
 	if m.GetCertificate() {
-		vs = append(vs, cameraworker.FieldCertificate)
+		vs = append(vs, entCameraWorker.FieldCertificate)
 	}
 	if m.GetCaHash() {
-		vs = append(vs, cameraworker.FieldCaHash)
+		vs = append(vs, entCameraWorker.FieldCaHash)
 	}
 
 	return vs
@@ -519,7 +535,26 @@ func CameraWorkerGetKey(ctx context.Context, db *ent.Client, ref *api.CameraWork
 var cameraWorkerOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_worker_proto, "CameraWorker")
 
 var cameraWorkerPatchColumns = entpatch.Columns{
-	1: cameraworker.FieldId, 2: cameraworker.TenantColumn, 3: cameraworker.SiteColumn, 4: cameraworker.FieldAlias, 5: cameraworker.FieldName, 6: cameraworker.FieldDesc, 7: cameraworker.FieldLabels, 8: cameraworker.FieldHardwareId, 9: cameraworker.FieldHostname, 10: cameraworker.FieldState, 11: cameraworker.FieldCertSerial, 12: cameraworker.FieldJoin, 13: cameraworker.FieldDateUpdated, 14: cameraworker.FieldDateErased, 15: cameraworker.FieldDateCreated, 16: cameraworker.FieldDateAdopted, 17: cameraworker.FieldDateSeen, 18: cameraworker.FieldDateCertExpired, 19: cameraworker.FieldVersion, 20: cameraworker.FieldApprovedKeyFingerprint, 21: cameraworker.FieldDateCertIssued, 22: cameraworker.FieldCertificate, 23: cameraworker.FieldCaHash}
+	1: entCameraWorker.FieldId, 2: entCameraWorker.TenantColumn, 3: entCameraWorker.SiteColumn, 4: entCameraWorker.FieldAlias, 5: entCameraWorker.FieldName, 6: entCameraWorker.FieldDesc, 7: entCameraWorker.FieldLabels, 8: entCameraWorker.FieldHardwareId, 9: entCameraWorker.FieldHostname, 10: entCameraWorker.FieldState, 11: entCameraWorker.FieldCertSerial, 12: entCameraWorker.FieldJoin, 13: entCameraWorker.FieldDateUpdated, 14: entCameraWorker.FieldDateErased, 15: entCameraWorker.FieldDateCreated, 16: entCameraWorker.FieldDateAdopted, 17: entCameraWorker.FieldDateSeen, 18: entCameraWorker.FieldDateCertExpired, 19: entCameraWorker.FieldVersion, 20: entCameraWorker.FieldApprovedKeyFingerprint, 21: entCameraWorker.FieldDateCertIssued, 22: entCameraWorker.FieldCertificate, 23: entCameraWorker.FieldCaHash}
+
+func (s CameraWorkerServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraWorkerRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraWorkerGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraWorkerPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraWorker.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraWorker not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraWorkerServiceServer) apply(ctx context.Context, ref *api.CameraWorkerRef, doc *patchpb.Patch, by string) (*api.CameraWorker, error) {
 	plan := &ormpatch.Plan{Entity: cameraWorkerOrmEntity}
@@ -559,13 +594,13 @@ func (s CameraWorkerServiceServer) apply(ctx context.Context, ref *api.CameraWor
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraWorkerGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraWorkerRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameraworker.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraWorker.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -606,7 +641,11 @@ func (s CameraWorkerServiceServer) apply(ctx context.Context, ref *api.CameraWor
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -661,16 +700,12 @@ func (s CameraWorkerServiceServer) Erase(ctx context.Context, req *api.CameraWor
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := CameraWorkerPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraWorkerPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
 
-	tx, err := join(ctx, s.Db, s.Rec != nil || s.admission != nil, s.admission != nil)
+	tx, err := join(ctx, s.Db, true, s.admission != nil)
 	if err != nil {
 		return nil, err
 	}
@@ -688,7 +723,7 @@ func (s CameraWorkerServiceServer) Erase(ctx context.Context, req *api.CameraWor
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.CameraWorker.Query().Where(p).Select(cameraworker.FieldId).Only(ctx)
+			v, err = st.Db.CameraWorker.Query().Where(p).Select(entCameraWorker.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -701,13 +736,17 @@ func (s CameraWorkerServiceServer) Erase(ctx context.Context, req *api.CameraWor
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = cameraworker.And(p, cameraworker.IdEQ(v.Id))
+		p = entCameraWorker.And(p, entCameraWorker.IdEQ(v.Id))
 	}
 
+	at, err := st.stamp(ctx, p)
+	if err != nil {
+		return nil, err
+	}
 	tx.Writing()
 	u := st.Db.CameraWorker.Update().Where(p)
-	u.SetDateErased(st.now())
-	u.SetDateUpdated(st.now())
+	u.SetDateErased(at)
+	u.SetDateUpdated(at)
 	n, err := u.Save(ctx)
 	if err != nil {
 		return nil, err
@@ -746,7 +785,7 @@ func CameraWorkerPick(req *api.CameraWorkerRef) (predicate.CameraWorker, error) 
 		return nil, err
 	}
 
-	return cameraworker.And(cameraworker.DateErasedIsNil(), p), nil
+	return entCameraWorker.And(entCameraWorker.DateErasedIsNil(), p), nil
 }
 
 func pickCameraWorker(req *api.CameraWorkerRef) (predicate.CameraWorker, error) {
@@ -755,21 +794,45 @@ func pickCameraWorker(req *api.CameraWorkerRef) (predicate.CameraWorker, error) 
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameraworker.IdEQ(v), nil
+			return entCameraWorker.IdEQ(v), nil
 		}
 	case api.CameraWorkerRef_Slug_case:
 		k := req.GetSlug()
 		ps := make([]predicate.CameraWorker, 0, 2)
-		ps = append(ps, cameraworker.AliasEQ(k.GetAlias()))
+		ps = append(ps, entCameraWorker.AliasEQ(k.GetAlias()))
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "slug.tenant: %s", err)
 		} else {
-			ps = append(ps, cameraworker.HasTenantWith(p))
+			ps = append(ps, entCameraWorker.HasTenantWith(p))
 		}
-		return cameraworker.And(ps...), nil
+		return entCameraWorker.And(ps...), nil
 	case api.CameraWorkerRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraWorker")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraWorkerPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraWorker is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraWorkerPickWithin(ctx context.Context, scope Scope, req *api.CameraWorkerRef) (predicate.CameraWorker, error) {
+	p, err := CameraWorkerPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraWorkerRef_Slug_case:
+		k := req.GetSlug()
+		ps := []predicate.CameraWorker{}
+		ps = append(ps, entCameraWorker.AliasEQ(k.GetAlias()))
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraWorker.HasTenantWith(p))
+		}
+		p = entCameraWorker.And(ps...)
+	}
+	return CameraWorkerNarrow(ctx, scope, p)
 }

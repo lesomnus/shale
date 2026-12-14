@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -211,11 +211,11 @@ func (_c *PlacementPolicyCreate) sqlSave(ctx context.Context) (*PlacementPolicy,
 func (_c *PlacementPolicyCreate) createSpec() (*PlacementPolicy, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &PlacementPolicy{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(placementpolicy.Table, sqlgraph.NewFieldSpec(placementpolicy.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entplacementpolicy.Table, sqlgraph.NewFieldSpec(entplacementpolicy.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &PlacementPolicy{config: _c.config}
-		_spec.Returning = placementpolicy.Columns
+		_spec.Returning = entplacementpolicy.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -230,54 +230,54 @@ func (_c *PlacementPolicyCreate) createSpec() (*PlacementPolicy, *sqlgraph.Creat
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(placementpolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(placementpolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(placementpolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entplacementpolicy.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(placementpolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entplacementpolicy.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(placementpolicy.FieldVersion, field.TypeInt64, value)
+		_spec.SetField(entplacementpolicy.FieldVersion, field.TypeInt64, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.Params(); ok {
-		vv, err := placementpolicy.ValueScanner.Params.Value(value)
+		vv, err := entplacementpolicy.ValueScanner.Params.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(placementpolicy.FieldParams, field.TypeJson, vv)
+		_spec.SetField(entplacementpolicy.FieldParams, field.TypeJson, vv)
 		_node.Params = value
 	}
 	if value, ok := _c.mutation.Active(); ok {
-		_spec.SetField(placementpolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entplacementpolicy.FieldActive, field.TypeBool, value)
 		_node.Active = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(placementpolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(placementpolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(placementpolicy.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateActivated(); ok {
-		_spec.SetField(placementpolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entplacementpolicy.FieldDateActivated, field.TypeTime, value)
 		_node.DateActivated = &value
 	}
 	return _node, _spec, nil

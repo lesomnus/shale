@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/cameranetwork"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameranetwork "github.com/lesomnus/shale/internal/ent/cameranetwork"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -260,11 +260,11 @@ func (_c *CameraNetworkCreate) sqlSave(ctx context.Context) (*CameraNetwork, err
 func (_c *CameraNetworkCreate) createSpec() (*CameraNetwork, *sqlgraph.CreateSpec) {
 	var (
 		_node = &CameraNetwork{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(cameranetwork.Table, sqlgraph.NewFieldSpec(cameranetwork.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcameranetwork.Table, sqlgraph.NewFieldSpec(entcameranetwork.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraNetwork{config: _c.config}
-		_spec.Returning = cameranetwork.Columns
+		_spec.Returning = entcameranetwork.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -279,66 +279,66 @@ func (_c *CameraNetworkCreate) createSpec() (*CameraNetwork, *sqlgraph.CreateSpe
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(cameranetwork.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcameranetwork.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(cameranetwork.FieldName, field.TypeString, value)
+		_spec.SetField(entcameranetwork.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(cameranetwork.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcameranetwork.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(cameranetwork.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcameranetwork.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.Cidrs(); ok {
-		_spec.SetField(cameranetwork.FieldCidrs, field.TypeJson, value)
+		_spec.SetField(entcameranetwork.FieldCidrs, field.TypeJson, value)
 		_node.Cidrs = value
 	}
 	if value, ok := _c.mutation.Multicast(); ok {
-		_spec.SetField(cameranetwork.FieldMulticast, field.TypeBool, value)
+		_spec.SetField(entcameranetwork.FieldMulticast, field.TypeBool, value)
 		_node.Multicast = value
 	}
 	if value, ok := _c.mutation.Seeds(); ok {
-		_spec.SetField(cameranetwork.FieldSeeds, field.TypeJson, value)
+		_spec.SetField(entcameranetwork.FieldSeeds, field.TypeJson, value)
 		_node.Seeds = value
 	}
 	if value, ok := _c.mutation.InterfaceHint(); ok {
-		_spec.SetField(cameranetwork.FieldInterfaceHint, field.TypeString, value)
+		_spec.SetField(entcameranetwork.FieldInterfaceHint, field.TypeString, value)
 		_node.InterfaceHint = value
 	}
 	if value, ok := _c.mutation.Revision(); ok {
-		_spec.SetField(cameranetwork.FieldRevision, field.TypeInt64, value)
+		_spec.SetField(entcameranetwork.FieldRevision, field.TypeInt64, value)
 		_node.Revision = value
 	}
 	if value, ok := _c.mutation.ActivePolicyId(); ok {
-		_spec.SetField(cameranetwork.FieldActivePolicyId, field.TypeUuid, value)
+		_spec.SetField(entcameranetwork.FieldActivePolicyId, field.TypeUuid, value)
 		_node.ActivePolicyId = &value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(cameranetwork.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameranetwork.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(cameranetwork.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameranetwork.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(cameranetwork.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcameranetwork.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameranetwork.TenantTable,
-			Columns: []string{cameranetwork.TenantColumn},
+			Table:   entcameranetwork.TenantTable,
+			Columns: []string{entcameranetwork.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -351,11 +351,11 @@ func (_c *CameraNetworkCreate) createSpec() (*CameraNetwork, *sqlgraph.CreateSpe
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameranetwork.SiteTable,
-			Columns: []string{cameranetwork.SiteColumn},
+			Table:   entcameranetwork.SiteTable,
+			Columns: []string{entcameranetwork.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

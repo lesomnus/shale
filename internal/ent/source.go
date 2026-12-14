@@ -10,10 +10,10 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -82,7 +82,7 @@ func (e SourceEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -93,7 +93,7 @@ func (e SourceEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -104,7 +104,7 @@ func (e SourceEdges) SetOrErr() (*Set, error) {
 	if e.Set != nil {
 		return e.Set, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: set.Label}
+		return nil, &NotFoundError{label: entset.Label}
 	}
 	return nil, &NotLoadedError{edge: "set"}
 }
@@ -114,26 +114,26 @@ func (*Source) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case source.FieldLabels:
+		case entsource.FieldLabels:
 			values[i] = new([]byte)
-		case source.FieldLiveCapable:
+		case entsource.FieldLiveCapable:
 			values[i] = new(sql.NullBool)
-		case source.FieldOrdinal:
+		case entsource.FieldOrdinal:
 			values[i] = new(sql.NullInt64)
-		case source.FieldAlias, source.FieldName, source.FieldDesc, source.FieldZone, source.FieldContentType:
+		case entsource.FieldAlias, entsource.FieldName, entsource.FieldDesc, entsource.FieldZone, entsource.FieldContentType:
 			values[i] = new(sql.NullString)
-		case source.FieldDateUpdated, source.FieldDateErased, source.FieldDateCreated:
+		case entsource.FieldDateUpdated, entsource.FieldDateErased, entsource.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case source.FieldSiteId:
+		case entsource.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case source.FieldId, source.FieldTenantId, source.FieldSetId:
+		case entsource.FieldId, entsource.FieldTenantId, entsource.FieldSetId:
 			values[i] = new(uuid.UUID)
-		case source.FieldProfile:
-			values[i] = source.ValueScanner.Profile.ScanValue()
-		case source.FieldObserved:
-			values[i] = source.ValueScanner.Observed.ScanValue()
-		case source.FieldStarvation:
-			values[i] = source.ValueScanner.Starvation.ScanValue()
+		case entsource.FieldProfile:
+			values[i] = entsource.ValueScanner.Profile.ScanValue()
+		case entsource.FieldObserved:
+			values[i] = entsource.ValueScanner.Observed.ScanValue()
+		case entsource.FieldStarvation:
+			values[i] = entsource.ValueScanner.Starvation.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -149,31 +149,31 @@ func (_m *Source) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case source.FieldId:
+		case entsource.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case source.FieldAlias:
+		case entsource.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case source.FieldName:
+		case entsource.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case source.FieldDesc:
+		case entsource.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case source.FieldLabels:
+		case entsource.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -181,80 +181,80 @@ func (_m *Source) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case source.FieldOrdinal:
+		case entsource.FieldOrdinal:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field ordinal", values[i])
 			} else if value.Valid {
 				_m.Ordinal = int32(value.Int64)
 			}
-		case source.FieldZone:
+		case entsource.FieldZone:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field zone", values[i])
 			} else if value.Valid {
 				_m.Zone = value.String
 			}
-		case source.FieldProfile:
-			if value, err := source.ValueScanner.Profile.FromValue(values[i]); err != nil {
+		case entsource.FieldProfile:
+			if value, err := entsource.ValueScanner.Profile.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Profile = value
 			}
-		case source.FieldObserved:
-			if value, err := source.ValueScanner.Observed.FromValue(values[i]); err != nil {
+		case entsource.FieldObserved:
+			if value, err := entsource.ValueScanner.Observed.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Observed = value
 			}
-		case source.FieldDateUpdated:
+		case entsource.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case source.FieldDateErased:
+		case entsource.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case source.FieldDateCreated:
+		case entsource.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case source.FieldStarvation:
-			if value, err := source.ValueScanner.Starvation.FromValue(values[i]); err != nil {
+		case entsource.FieldStarvation:
+			if value, err := entsource.ValueScanner.Starvation.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Starvation = value
 			}
-		case source.FieldContentType:
+		case entsource.FieldContentType:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field content_type", values[i])
 			} else if value.Valid {
 				_m.ContentType = value.String
 			}
-		case source.FieldLiveCapable:
+		case entsource.FieldLiveCapable:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field live_capable", values[i])
 			} else if value.Valid {
 				_m.LiveCapable = value.Bool
 			}
-		case source.FieldTenantId:
+		case entsource.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case source.FieldSiteId:
+		case entsource.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {
 				_m.SiteId = value.V
 			}
-		case source.FieldSetId:
+		case entsource.FieldSetId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field set_id", values[i])
 			} else if value != nil {

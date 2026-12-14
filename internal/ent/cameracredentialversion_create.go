@@ -10,10 +10,10 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameracredential"
-	"github.com/lesomnus/shale/internal/ent/cameracredentialversion"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
+	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -311,11 +311,11 @@ func (_c *CameraCredentialVersionCreate) sqlSave(ctx context.Context) (*CameraCr
 func (_c *CameraCredentialVersionCreate) createSpec() (*CameraCredentialVersion, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraCredentialVersion{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(cameracredentialversion.Table, sqlgraph.NewFieldSpec(cameracredentialversion.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcameracredentialversion.Table, sqlgraph.NewFieldSpec(entcameracredentialversion.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraCredentialVersion{config: _c.config}
-		_spec.Returning = cameracredentialversion.Columns
+		_spec.Returning = entcameracredentialversion.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -330,92 +330,92 @@ func (_c *CameraCredentialVersionCreate) createSpec() (*CameraCredentialVersion,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(cameracredentialversion.FieldVersion, field.TypeString, value)
+		_spec.SetField(entcameracredentialversion.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.IntentKey(); ok {
-		_spec.SetField(cameracredentialversion.FieldIntentKey, field.TypeString, value)
+		_spec.SetField(entcameracredentialversion.FieldIntentKey, field.TypeString, value)
 		_node.IntentKey = value
 	}
 	if value, ok := _c.mutation.Access(); ok {
-		_spec.SetField(cameracredentialversion.FieldAccess, field.TypeString, value)
+		_spec.SetField(entcameracredentialversion.FieldAccess, field.TypeString, value)
 		_node.Access = value
 	}
 	if value, ok := _c.mutation.Backend(); ok {
-		_spec.SetField(cameracredentialversion.FieldBackend, field.TypeString, value)
+		_spec.SetField(entcameracredentialversion.FieldBackend, field.TypeString, value)
 		_node.Backend = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(cameracredentialversion.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameracredentialversion.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(cameracredentialversion.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameracredentialversion.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(cameracredentialversion.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcameracredentialversion.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.SealedEnvelope(); ok {
-		_spec.SetField(cameracredentialversion.FieldSealedEnvelope, field.TypeBytes, value)
+		_spec.SetField(entcameracredentialversion.FieldSealedEnvelope, field.TypeBytes, value)
 		_node.SealedEnvelope = value
 	}
 	if value, ok := _c.mutation.ImportTag(); ok {
-		_spec.SetField(cameracredentialversion.FieldImportTag, field.TypeBytes, value)
+		_spec.SetField(entcameracredentialversion.FieldImportTag, field.TypeBytes, value)
 		_node.ImportTag = &value
 	}
 	if value, ok := _c.mutation.Origin(); ok {
-		_spec.SetField(cameracredentialversion.FieldOrigin, field.TypeInt32, value)
+		_spec.SetField(entcameracredentialversion.FieldOrigin, field.TypeInt32, value)
 		_node.Origin = value
 	}
 	if value, ok := _c.mutation.DateRevoked(); ok {
-		_spec.SetField(cameracredentialversion.FieldDateRevoked, field.TypeTime, value)
+		_spec.SetField(entcameracredentialversion.FieldDateRevoked, field.TypeTime, value)
 		_node.DateRevoked = &value
 	}
 	if value, ok := _c.mutation.Legacy(); ok {
-		vv, err := cameracredentialversion.ValueScanner.Legacy.Value(value)
+		vv, err := entcameracredentialversion.ValueScanner.Legacy.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameracredentialversion.FieldLegacy, field.TypeJson, vv)
+		_spec.SetField(entcameracredentialversion.FieldLegacy, field.TypeJson, vv)
 		_node.Legacy = value
 	}
 	if value, ok := _c.mutation.LegacyKey(); ok {
-		_spec.SetField(cameracredentialversion.FieldLegacyKey, field.TypeString, value)
+		_spec.SetField(entcameracredentialversion.FieldLegacyKey, field.TypeString, value)
 		_node.LegacyKey = &value
 	}
 	if value, ok := _c.mutation.ReusedFrom(); ok {
-		vv, err := cameracredentialversion.ValueScanner.ReusedFrom.Value(value)
+		vv, err := entcameracredentialversion.ValueScanner.ReusedFrom.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameracredentialversion.FieldReusedFrom, field.TypeJson, vv)
+		_spec.SetField(entcameracredentialversion.FieldReusedFrom, field.TypeJson, vv)
 		_node.ReusedFrom = value
 	}
 	if value, ok := _c.mutation.RequestHash(); ok {
-		_spec.SetField(cameracredentialversion.FieldRequestHash, field.TypeBytes, value)
+		_spec.SetField(entcameracredentialversion.FieldRequestHash, field.TypeBytes, value)
 		_node.RequestHash = value
 	}
 	if value, ok := _c.mutation.PrepareTag(); ok {
-		_spec.SetField(cameracredentialversion.FieldPrepareTag, field.TypeBytes, value)
+		_spec.SetField(entcameracredentialversion.FieldPrepareTag, field.TypeBytes, value)
 		_node.PrepareTag = &value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredentialversion.TenantTable,
-			Columns: []string{cameracredentialversion.TenantColumn},
+			Table:   entcameracredentialversion.TenantTable,
+			Columns: []string{entcameracredentialversion.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -428,11 +428,11 @@ func (_c *CameraCredentialVersionCreate) createSpec() (*CameraCredentialVersion,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredentialversion.SiteTable,
-			Columns: []string{cameracredentialversion.SiteColumn},
+			Table:   entcameracredentialversion.SiteTable,
+			Columns: []string{entcameracredentialversion.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -445,11 +445,11 @@ func (_c *CameraCredentialVersionCreate) createSpec() (*CameraCredentialVersion,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameracredentialversion.CredentialTable,
-			Columns: []string{cameracredentialversion.CredentialColumn},
+			Table:   entcameracredentialversion.CredentialTable,
+			Columns: []string{entcameracredentialversion.CredentialColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameracredential.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameracredential.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

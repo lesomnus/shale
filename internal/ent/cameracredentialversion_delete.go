@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/cameracredentialversion"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
 )
 
 // CameraCredentialVersionDelete is the builder for deleting a CameraCredentialVersion entity.
@@ -40,7 +41,7 @@ func (_d *CameraCredentialVersionDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *CameraCredentialVersionDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(cameracredentialversion.Table, sqlgraph.NewFieldSpec(cameracredentialversion.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entcameracredentialversion.Table, sqlgraph.NewFieldSpec(entcameracredentialversion.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *CameraCredentialVersionDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{cameracredentialversion.Label}
+		return &NotFoundError{entcameracredentialversion.Label}
 	default:
 		return nil
 	}

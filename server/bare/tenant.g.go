@@ -10,7 +10,6 @@ import (
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	tenant "github.com/lesomnus/shale/internal/ent/tenant"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -20,7 +19,12 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entTenant "github.com/lesomnus/shale/internal/ent/tenant"
 )
 
 type TenantServiceServer struct {
@@ -72,7 +76,7 @@ func TenantNarrow(ctx context.Context, scope Scope, p predicate.Tenant) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return tenant.And(ps...), nil
+		return entTenant.And(ps...), nil
 	}
 }
 
@@ -96,6 +100,22 @@ func (s TenantServiceServer) image(v *api.Tenant) *api.Tenant {
 	}
 	out := proto.Clone(v).(*api.Tenant)
 	return out
+}
+func (s TenantServiceServer) stamp(ctx context.Context, p predicate.Tenant) (time.Time, error) {
+	q := s.Db.Tenant.Query().Where(p).Select(entTenant.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -227,11 +247,7 @@ func (s tenantAddRuled) Add(ctx context.Context, req *api.TenantAddRequest) (*ap
 }
 
 func (s TenantServiceServer) Get(ctx context.Context, req *api.TenantGetRequest) (*api.Tenant, error) {
-	p, err := TenantPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -252,41 +268,41 @@ func (s TenantServiceServer) Get(ctx context.Context, req *api.TenantGetRequest)
 }
 
 func selectTenantKey(q *ent.TenantQuery) {
-	q.Select(tenant.FieldId)
+	q.Select(entTenant.FieldId)
 }
 
 func TenantSelectedFields(m *api.TenantSelect) []string {
 	if m.GetAll() {
-		return tenant.Columns
+		return entTenant.Columns
 	}
 
-	vs := make([]string, 0, len(tenant.Columns))
+	vs := make([]string, 0, len(entTenant.Columns))
 	{
-		vs = append(vs, tenant.FieldId)
+		vs = append(vs, entTenant.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, tenant.FieldAlias)
+		vs = append(vs, entTenant.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, tenant.FieldName)
+		vs = append(vs, entTenant.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, tenant.FieldDesc)
+		vs = append(vs, entTenant.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, tenant.FieldLabels)
+		vs = append(vs, entTenant.FieldLabels)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, tenant.FieldDateUpdated)
+		vs = append(vs, entTenant.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, tenant.FieldDateCreated)
+		vs = append(vs, entTenant.FieldDateCreated)
 	}
 	if m.GetCapacityShare() {
-		vs = append(vs, tenant.FieldCapacityShare)
+		vs = append(vs, entTenant.FieldCapacityShare)
 	}
 	if m.GetStoredBytes() {
-		vs = append(vs, tenant.FieldStoredBytes)
+		vs = append(vs, entTenant.FieldStoredBytes)
 	}
 
 	return vs
@@ -363,7 +379,26 @@ func TenantGetKey(ctx context.Context, db *ent.Client, ref *api.TenantRef) (uuid
 var tenantOrmEntity = ormpatch.MustEntityOf(api.File_shale_payday_tenant_proto, "Tenant")
 
 var tenantPatchColumns = entpatch.Columns{
-	1: tenant.FieldId, 4: tenant.FieldAlias, 5: tenant.FieldName, 6: tenant.FieldDesc, 7: tenant.FieldLabels, 13: tenant.FieldDateUpdated, 15: tenant.FieldDateCreated, 8: tenant.FieldCapacityShare, 9: tenant.FieldStoredBytes}
+	1: entTenant.FieldId, 4: entTenant.FieldAlias, 5: entTenant.FieldName, 6: entTenant.FieldDesc, 7: entTenant.FieldLabels, 13: entTenant.FieldDateUpdated, 15: entTenant.FieldDateCreated, 8: entTenant.FieldCapacityShare, 9: entTenant.FieldStoredBytes}
+
+func (s TenantServiceServer) key(ctx context.Context, db *ent.Client, ref *api.TenantRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return TenantGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := TenantPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Tenant.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Tenant not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s TenantServiceServer) apply(ctx context.Context, ref *api.TenantRef, doc *patchpb.Patch, by string) (*api.Tenant, error) {
 	plan := &ormpatch.Plan{Entity: tenantOrmEntity}
@@ -403,13 +438,13 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *api.TenantRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := TenantGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.TenantRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, tenant.IdEQ(k))
+	p, err := s.narrow(ctx, entTenant.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -450,7 +485,11 @@ func (s TenantServiceServer) apply(ctx context.Context, ref *api.TenantRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -505,11 +544,7 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *api.TenantRef) (*ap
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := TenantPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := TenantPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -532,7 +567,7 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *api.TenantRef) (*ap
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.Tenant.Query().Where(p).Select(tenant.FieldId).Only(ctx)
+			v, err = st.Db.Tenant.Query().Where(p).Select(entTenant.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -545,7 +580,7 @@ func (s TenantServiceServer) Erase(ctx context.Context, req *api.TenantRef) (*ap
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = tenant.And(p, tenant.IdEQ(v.Id))
+		p = entTenant.And(p, entTenant.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -581,13 +616,25 @@ func TenantPick(req *api.TenantRef) (predicate.Tenant, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return tenant.IdEQ(v), nil
+			return entTenant.IdEQ(v), nil
 		}
 	case api.TenantRef_Alias_case:
-		return tenant.AliasEQ(req.GetAlias()), nil
+		return entTenant.AliasEQ(req.GetAlias()), nil
 	case api.TenantRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Tenant")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// TenantPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Tenant is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func TenantPickWithin(ctx context.Context, scope Scope, req *api.TenantRef) (predicate.Tenant, error) {
+	p, err := TenantPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return TenantNarrow(ctx, scope, p)
 }

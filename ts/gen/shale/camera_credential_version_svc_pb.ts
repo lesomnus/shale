@@ -23,7 +23,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/camera_credential_version_svc.g.proto.
  */
 export const file_shale_camera_credential_version_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("CitzaGFsZS9jYW1lcmFfY3JlZGVudGlhbF92ZXJzaW9uX3N2Yy5nLnByb3RvEgVzaGFsZSKMBQohQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25BZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEi4KCmNyZWRlbnRpYWwYCCABKAsyGi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmEhYKB3ZlcnNpb24YCSABKAlCBaoBAggCEhkKCmludGVudF9rZXkYCiABKAlCBaoBAggCEhUKBmFjY2VzcxgLIAEoCUIFqgECCAISFgoHYmFja2VuZBgMIAEoCUIFqgECCAISMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIeCg9zZWFsZWRfZW52ZWxvcGUYECABKAxCBaoBAggCEhIKCmltcG9ydF90YWcYESABKAwSNAoGb3JpZ2luGBIgASgOMh0uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbE9yaWdpbkIFqgECCAISMAoMZGF0ZV9yZXZva2VkGBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI2CgZsZWdhY3kYFCABKAsyJi5zaGFsZS5DYW1lcmFMZWdhY3lDcmVkZW50aWFsUmVmZXJlbmNlEhIKCmxlZ2FjeV9rZXkYFSABKAkSNQoLcmV1c2VkX2Zyb20YFiABKAsyIC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmZXJlbmNlEhsKDHJlcXVlc3RfaGFzaBgXIAEoDEIFqgECCAISEwoLcHJlcGFyZV90YWcYGCABKAwiiQEKIUNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uR2V0UmVxdWVzdBIuCgNyZWYYASABKAsyIS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZhI0CgZzZWxlY3QYAiABKAsyJC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblNlbGVjdCLyAQoaQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25SZWYSFAoCaWQYASABKAxCBuqCFgIQQEgAEj0KB3ZlcnNpb24YCSABKAsyKi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZkJ5VmVyc2lvbkgAEjsKBmludGVudBgKIAEoCzIpLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uUmVmQnlJbnRlbnRIABI7CgZsZWdhY3kYFSABKAsyKS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZkJ5TGVnYWN5SABCBQoDa2V5ImYKI0NhbWVyYUNyZWRlbnRpYWxWZXJzaW9uUmVmQnlWZXJzaW9uEg8KB3ZlcnNpb24YCSABKAkSLgoKY3JlZGVudGlhbBgIIAEoCzIaLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxSZWYiaAoiQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25SZWZCeUludGVudBISCgppbnRlbnRfa2V5GAogASgJEi4KCmNyZWRlbnRpYWwYCCABKAsyGi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmIjgKIkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uUmVmQnlMZWdhY3kSEgoKbGVnYWN5X2tleRgVIAEoCSLjAwodQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25TZWxlY3QSCwoDYWxsGAEgASgIEiMKBnRlbmFudBgCIAEoCzITLnNoYWxlLlRlbmFudFNlbGVjdBIfCgRzaXRlGAMgASgLMhEuc2hhbGUuU2l0ZVNlbGVjdBIxCgpjcmVkZW50aWFsGAggASgLMh0uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFNlbGVjdBIPCgd2ZXJzaW9uGAkgASgIEhIKCmludGVudF9rZXkYCiABKAgSDgoGYWNjZXNzGAsgASgIEg8KB2JhY2tlbmQYDCABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIXCg9zZWFsZWRfZW52ZWxvcGUYECABKAgSEgoKaW1wb3J0X3RhZxgRIAEoCBIOCgZvcmlnaW4YEiABKAgSFAoMZGF0ZV9yZXZva2VkGBMgASgIEg4KBmxlZ2FjeRgUIAEoCBISCgpsZWdhY3lfa2V5GBUgASgIEhMKC3JldXNlZF9mcm9tGBYgASgIEhQKDHJlcXVlc3RfaGFzaBgXIAEoCBITCgtwcmVwYXJlX3RhZxgYIAEoCCLwAQojQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25QYXRjaFJlcXVlc3QSLgoDcmVmGAEgASgLMiEuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25SZWYSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSMAoMZGF0ZV9yZXZva2VkGCYgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIZChFkYXRlX3Jldm9rZWRfbnVsbBgnIAEoCCLUAQoiQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25MaXN0UmVxdWVzdBI1CgdmaWx0ZXJzGAEgAygLMiQuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25GaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEjQKBnNlbGVjdBgGIAEoCzIkLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uU2VsZWN0ImkKI0NhbWVyYUNyZWRlbnRpYWxWZXJzaW9uTGlzdFJlc3BvbnNlEi0KBWl0ZW1zGAEgAygLMh4uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb24SEwoEbmV4dBgCIAEoCUIFqgECCAIivwEKHUNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uRmlsdGVyEi4KA3JlZhgBIAEoCzIhLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uUmVmEiAKBnRlbmFudBgCIAEoCzIQLnNoYWxlLlRlbmFudFJlZhIcCgRzaXRlGAMgASgLMg4uc2hhbGUuU2l0ZVJlZhIuCgpjcmVkZW50aWFsGAQgASgLMhouc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFJlZiJ6CiNDYW1lcmFDcmVkZW50aWFsVmVyc2lvbldhdGNoUmVxdWVzdBI1CgdmaWx0ZXJzGAEgAygLMiQuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25GaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiXgokQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25XYXRjaFJlc3BvbnNlEjYKBWl0ZW1zGAEgAygLMicuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25XYXRjaEl0ZW0idAogQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25XYXRjaEl0ZW0SCgoCaWQYASABKAwSLQoFdmFsdWUYAiABKAsyHi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbhIVCgZhY3Rpb24YAyABKAlCBaoBAggCMtoDCh5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblNlcnZpY2USTwoDQWRkEiguc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25BZGRSZXF1ZXN0Gh4uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb24STwoDR2V0Eiguc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25HZXRSZXF1ZXN0Gh4uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb24SUwoFUGF0Y2gSKi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblBhdGNoUmVxdWVzdBoeLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uEl0KBExpc3QSKS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkxpc3RSZXF1ZXN0Giouc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25MaXN0UmVzcG9uc2USYgoFV2F0Y2gSKi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbldhdGNoUmVxdWVzdBorLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uV2F0Y2hSZXNwb25zZTABQh9aHWdpdGh1Yi5jb20vbGVzb21udXMvc2hhbGUvYXBpYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_shale_camera, file_shale_camera_credential_svc_g, file_shale_camera_credential_version, file_shale_payday_tenant_svc_g, file_shale_site_svc_g]);
+  fileDesc("CitzaGFsZS9jYW1lcmFfY3JlZGVudGlhbF92ZXJzaW9uX3N2Yy5nLnByb3RvEgVzaGFsZSKMBQohQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25BZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEi4KCmNyZWRlbnRpYWwYCCABKAsyGi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmEhYKB3ZlcnNpb24YCSABKAlCBaoBAggCEhkKCmludGVudF9rZXkYCiABKAlCBaoBAggCEhUKBmFjY2VzcxgLIAEoCUIFqgECCAISFgoHYmFja2VuZBgMIAEoCUIFqgECCAISMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIeCg9zZWFsZWRfZW52ZWxvcGUYECABKAxCBaoBAggCEhIKCmltcG9ydF90YWcYESABKAwSNAoGb3JpZ2luGBIgASgOMh0uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbE9yaWdpbkIFqgECCAISMAoMZGF0ZV9yZXZva2VkGBMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBI2CgZsZWdhY3kYFCABKAsyJi5zaGFsZS5DYW1lcmFMZWdhY3lDcmVkZW50aWFsUmVmZXJlbmNlEhIKCmxlZ2FjeV9rZXkYFSABKAkSNQoLcmV1c2VkX2Zyb20YFiABKAsyIC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmZXJlbmNlEhsKDHJlcXVlc3RfaGFzaBgXIAEoDEIFqgECCAISEwoLcHJlcGFyZV90YWcYGCABKAwiiQEKIUNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uR2V0UmVxdWVzdBIuCgNyZWYYASABKAsyIS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZhI0CgZzZWxlY3QYAiABKAsyJC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblNlbGVjdCI5ChpDYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASABCBQoDa2V5IuMDCh1DYW1lcmFDcmVkZW50aWFsVmVyc2lvblNlbGVjdBILCgNhbGwYASABKAgSIwoGdGVuYW50GAIgASgLMhMuc2hhbGUuVGVuYW50U2VsZWN0Eh8KBHNpdGUYAyABKAsyES5zaGFsZS5TaXRlU2VsZWN0EjEKCmNyZWRlbnRpYWwYCCABKAsyHS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsU2VsZWN0Eg8KB3ZlcnNpb24YCSABKAgSEgoKaW50ZW50X2tleRgKIAEoCBIOCgZhY2Nlc3MYCyABKAgSDwoHYmFja2VuZBgMIAEoCBIUCgxkYXRlX3VwZGF0ZWQYDSABKAgSEwoLZGF0ZV9lcmFzZWQYDiABKAgSFAoMZGF0ZV9jcmVhdGVkGA8gASgIEhcKD3NlYWxlZF9lbnZlbG9wZRgQIAEoCBISCgppbXBvcnRfdGFnGBEgASgIEg4KBm9yaWdpbhgSIAEoCBIUCgxkYXRlX3Jldm9rZWQYEyABKAgSDgoGbGVnYWN5GBQgASgIEhIKCmxlZ2FjeV9rZXkYFSABKAgSEwoLcmV1c2VkX2Zyb20YFiABKAgSFAoMcmVxdWVzdF9oYXNoGBcgASgIEhMKC3ByZXBhcmVfdGFnGBggASgIIvABCiNDYW1lcmFDcmVkZW50aWFsVmVyc2lvblBhdGNoUmVxdWVzdBIuCgNyZWYYASABKAsyIS5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvblJlZhIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBIwCgxkYXRlX3Jldm9rZWQYJiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKEWRhdGVfcmV2b2tlZF9udWxsGCcgASgIItQBCiJDYW1lcmFDcmVkZW50aWFsVmVyc2lvbkxpc3RSZXF1ZXN0EjUKB2ZpbHRlcnMYASADKAsyJC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISNAoGc2VsZWN0GAYgASgLMiQuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25TZWxlY3QiaQojQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25MaXN0UmVzcG9uc2USLQoFaXRlbXMYASADKAsyHi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbhITCgRuZXh0GAIgASgJQgWqAQIIAiK/AQodQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25GaWx0ZXISLgoDcmVmGAEgASgLMiEuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25SZWYSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEi4KCmNyZWRlbnRpYWwYBCABKAsyGi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsUmVmInoKI0NhbWVyYUNyZWRlbnRpYWxWZXJzaW9uV2F0Y2hSZXF1ZXN0EjUKB2ZpbHRlcnMYASADKAsyJC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkZpbHRlchIcCg1za2lwX3NuYXBzaG90GAIgASgIQgWqAQIIAiJeCiRDYW1lcmFDcmVkZW50aWFsVmVyc2lvbldhdGNoUmVzcG9uc2USNgoFaXRlbXMYASADKAsyJy5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbldhdGNoSXRlbSJ0CiBDYW1lcmFDcmVkZW50aWFsVmVyc2lvbldhdGNoSXRlbRIKCgJpZBgBIAEoDBItCgV2YWx1ZRgCIAEoCzIeLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uEhUKBmFjdGlvbhgDIAEoCUIFqgECCAIy2gMKHkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uU2VydmljZRJPCgNBZGQSKC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkFkZFJlcXVlc3QaHi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbhJPCgNHZXQSKC5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkdldFJlcXVlc3QaHi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbhJTCgVQYXRjaBIqLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uUGF0Y2hSZXF1ZXN0Gh4uc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb24SXQoETGlzdBIpLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uTGlzdFJlcXVlc3QaKi5zaGFsZS5DYW1lcmFDcmVkZW50aWFsVmVyc2lvbkxpc3RSZXNwb25zZRJiCgVXYXRjaBIqLnNoYWxlLkNhbWVyYUNyZWRlbnRpYWxWZXJzaW9uV2F0Y2hSZXF1ZXN0Gisuc2hhbGUuQ2FtZXJhQ3JlZGVudGlhbFZlcnNpb25XYXRjaFJlc3BvbnNlMAFCH1odZ2l0aHViLmNvbS9sZXNvbW51cy9zaGFsZS9hcGliCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_shale_camera, file_shale_camera_credential_svc_g, file_shale_camera_credential_version, file_shale_payday_tenant_svc_g, file_shale_site_svc_g]);
 
 /**
  * @generated from message shale.CameraCredentialVersionAddRequest
@@ -162,24 +162,6 @@ export type CameraCredentialVersionRef = Message<"shale.CameraCredentialVersionR
      */
     value: Uint8Array;
     case: "id";
-  } | {
-    /**
-     * @generated from field: shale.CameraCredentialVersionRefByVersion version = 9;
-     */
-    value: CameraCredentialVersionRefByVersion;
-    case: "version";
-  } | {
-    /**
-     * @generated from field: shale.CameraCredentialVersionRefByIntent intent = 10;
-     */
-    value: CameraCredentialVersionRefByIntent;
-    case: "intent";
-  } | {
-    /**
-     * @generated from field: shale.CameraCredentialVersionRefByLegacy legacy = 21;
-     */
-    value: CameraCredentialVersionRefByLegacy;
-    case: "legacy";
   } | { case: undefined; value?: undefined };
 };
 
@@ -189,67 +171,6 @@ export type CameraCredentialVersionRef = Message<"shale.CameraCredentialVersionR
  */
 export const CameraCredentialVersionRefSchema: GenMessage<CameraCredentialVersionRef> = /*@__PURE__*/
   messageDesc(file_shale_camera_credential_version_svc_g, 2);
-
-/**
- * @generated from message shale.CameraCredentialVersionRefByVersion
- */
-export type CameraCredentialVersionRefByVersion = Message<"shale.CameraCredentialVersionRefByVersion"> & {
-  /**
-   * @generated from field: string version = 9;
-   */
-  version: string;
-
-  /**
-   * @generated from field: shale.CameraCredentialRef credential = 8;
-   */
-  credential?: CameraCredentialRef | undefined;
-};
-
-/**
- * Describes the message shale.CameraCredentialVersionRefByVersion.
- * Use `create(CameraCredentialVersionRefByVersionSchema)` to create a new message.
- */
-export const CameraCredentialVersionRefByVersionSchema: GenMessage<CameraCredentialVersionRefByVersion> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 3);
-
-/**
- * @generated from message shale.CameraCredentialVersionRefByIntent
- */
-export type CameraCredentialVersionRefByIntent = Message<"shale.CameraCredentialVersionRefByIntent"> & {
-  /**
-   * @generated from field: string intent_key = 10;
-   */
-  intentKey: string;
-
-  /**
-   * @generated from field: shale.CameraCredentialRef credential = 8;
-   */
-  credential?: CameraCredentialRef | undefined;
-};
-
-/**
- * Describes the message shale.CameraCredentialVersionRefByIntent.
- * Use `create(CameraCredentialVersionRefByIntentSchema)` to create a new message.
- */
-export const CameraCredentialVersionRefByIntentSchema: GenMessage<CameraCredentialVersionRefByIntent> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 4);
-
-/**
- * @generated from message shale.CameraCredentialVersionRefByLegacy
- */
-export type CameraCredentialVersionRefByLegacy = Message<"shale.CameraCredentialVersionRefByLegacy"> & {
-  /**
-   * @generated from field: string legacy_key = 21;
-   */
-  legacyKey: string;
-};
-
-/**
- * Describes the message shale.CameraCredentialVersionRefByLegacy.
- * Use `create(CameraCredentialVersionRefByLegacySchema)` to create a new message.
- */
-export const CameraCredentialVersionRefByLegacySchema: GenMessage<CameraCredentialVersionRefByLegacy> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 5);
 
 /**
  * @generated from message shale.CameraCredentialVersionSelect
@@ -361,7 +282,7 @@ export type CameraCredentialVersionSelect = Message<"shale.CameraCredentialVersi
  * Use `create(CameraCredentialVersionSelectSchema)` to create a new message.
  */
 export const CameraCredentialVersionSelectSchema: GenMessage<CameraCredentialVersionSelect> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 6);
+  messageDesc(file_shale_camera_credential_version_svc_g, 3);
 
 /**
  * @generated from message shale.CameraCredentialVersionPatchRequest
@@ -417,7 +338,7 @@ export type CameraCredentialVersionPatchRequest = Message<"shale.CameraCredentia
  * Use `create(CameraCredentialVersionPatchRequestSchema)` to create a new message.
  */
 export const CameraCredentialVersionPatchRequestSchema: GenMessage<CameraCredentialVersionPatchRequest> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 7);
+  messageDesc(file_shale_camera_credential_version_svc_g, 4);
 
 /**
  * @generated from message shale.CameraCredentialVersionListRequest
@@ -480,7 +401,7 @@ export type CameraCredentialVersionListRequest = Message<"shale.CameraCredential
  * Use `create(CameraCredentialVersionListRequestSchema)` to create a new message.
  */
 export const CameraCredentialVersionListRequestSchema: GenMessage<CameraCredentialVersionListRequest> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 8);
+  messageDesc(file_shale_camera_credential_version_svc_g, 5);
 
 /**
  * @generated from message shale.CameraCredentialVersionListResponse
@@ -510,7 +431,7 @@ export type CameraCredentialVersionListResponse = Message<"shale.CameraCredentia
  * Use `create(CameraCredentialVersionListResponseSchema)` to create a new message.
  */
 export const CameraCredentialVersionListResponseSchema: GenMessage<CameraCredentialVersionListResponse> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 9);
+  messageDesc(file_shale_camera_credential_version_svc_g, 6);
 
 /**
  * @generated from message shale.CameraCredentialVersionFilter
@@ -542,7 +463,7 @@ export type CameraCredentialVersionFilter = Message<"shale.CameraCredentialVersi
  * Use `create(CameraCredentialVersionFilterSchema)` to create a new message.
  */
 export const CameraCredentialVersionFilterSchema: GenMessage<CameraCredentialVersionFilter> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 10);
+  messageDesc(file_shale_camera_credential_version_svc_g, 7);
 
 /**
  * @generated from message shale.CameraCredentialVersionWatchRequest
@@ -580,7 +501,7 @@ export type CameraCredentialVersionWatchRequest = Message<"shale.CameraCredentia
  * Use `create(CameraCredentialVersionWatchRequestSchema)` to create a new message.
  */
 export const CameraCredentialVersionWatchRequestSchema: GenMessage<CameraCredentialVersionWatchRequest> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 11);
+  messageDesc(file_shale_camera_credential_version_svc_g, 8);
 
 /**
  * @generated from message shale.CameraCredentialVersionWatchResponse
@@ -599,7 +520,7 @@ export type CameraCredentialVersionWatchResponse = Message<"shale.CameraCredenti
  * Use `create(CameraCredentialVersionWatchResponseSchema)` to create a new message.
  */
 export const CameraCredentialVersionWatchResponseSchema: GenMessage<CameraCredentialVersionWatchResponse> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 12);
+  messageDesc(file_shale_camera_credential_version_svc_g, 9);
 
 /**
  * @generated from message shale.CameraCredentialVersionWatchItem
@@ -647,7 +568,7 @@ export type CameraCredentialVersionWatchItem = Message<"shale.CameraCredentialVe
  * Use `create(CameraCredentialVersionWatchItemSchema)` to create a new message.
  */
 export const CameraCredentialVersionWatchItemSchema: GenMessage<CameraCredentialVersionWatchItem> = /*@__PURE__*/
-  messageDesc(file_shale_camera_credential_version_svc_g, 13);
+  messageDesc(file_shale_camera_credential_version_svc_g, 10);
 
 /**
  * @generated from service shale.CameraCredentialVersionService

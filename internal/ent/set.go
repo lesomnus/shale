@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -77,7 +77,7 @@ func (e SetEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -88,7 +88,7 @@ func (e SetEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -98,26 +98,26 @@ func (*Set) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case set.FieldLabels:
+		case entset.FieldLabels:
 			values[i] = new([]byte)
-		case set.FieldAutoRaise, set.FieldChecksum:
+		case entset.FieldAutoRaise, entset.FieldChecksum:
 			values[i] = new(sql.NullBool)
-		case set.FieldMaxBitrateTotal, set.FieldProfileVersion:
+		case entset.FieldMaxBitrateTotal, entset.FieldProfileVersion:
 			values[i] = new(sql.NullInt64)
-		case set.FieldAlias, set.FieldName, set.FieldDesc:
+		case entset.FieldAlias, entset.FieldName, entset.FieldDesc:
 			values[i] = new(sql.NullString)
-		case set.FieldDateUpdated, set.FieldDateErased, set.FieldDateCreated:
+		case entset.FieldDateUpdated, entset.FieldDateErased, entset.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case set.FieldSiteId:
+		case entset.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case set.FieldId, set.FieldTenantId:
+		case entset.FieldId, entset.FieldTenantId:
 			values[i] = new(uuid.UUID)
-		case set.FieldPlacement:
-			values[i] = set.ValueScanner.Placement.ScanValue()
-		case set.FieldRetention:
-			values[i] = set.ValueScanner.Retention.ScanValue()
-		case set.FieldLink:
-			values[i] = set.ValueScanner.Link.ScanValue()
+		case entset.FieldPlacement:
+			values[i] = entset.ValueScanner.Placement.ScanValue()
+		case entset.FieldRetention:
+			values[i] = entset.ValueScanner.Retention.ScanValue()
+		case entset.FieldLink:
+			values[i] = entset.ValueScanner.Link.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -133,31 +133,31 @@ func (_m *Set) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case set.FieldId:
+		case entset.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case set.FieldAlias:
+		case entset.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case set.FieldName:
+		case entset.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case set.FieldDesc:
+		case entset.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case set.FieldLabels:
+		case entset.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -165,74 +165,74 @@ func (_m *Set) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case set.FieldPlacement:
-			if value, err := set.ValueScanner.Placement.FromValue(values[i]); err != nil {
+		case entset.FieldPlacement:
+			if value, err := entset.ValueScanner.Placement.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Placement = value
 			}
-		case set.FieldRetention:
-			if value, err := set.ValueScanner.Retention.FromValue(values[i]); err != nil {
+		case entset.FieldRetention:
+			if value, err := entset.ValueScanner.Retention.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Retention = value
 			}
-		case set.FieldLink:
-			if value, err := set.ValueScanner.Link.FromValue(values[i]); err != nil {
+		case entset.FieldLink:
+			if value, err := entset.ValueScanner.Link.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Link = value
 			}
-		case set.FieldMaxBitrateTotal:
+		case entset.FieldMaxBitrateTotal:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field max_bitrate_total", values[i])
 			} else if value.Valid {
 				_m.MaxBitrateTotal = value.Int64
 			}
-		case set.FieldAutoRaise:
+		case entset.FieldAutoRaise:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field auto_raise", values[i])
 			} else if value.Valid {
 				_m.AutoRaise = value.Bool
 			}
-		case set.FieldDateUpdated:
+		case entset.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case set.FieldDateErased:
+		case entset.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case set.FieldDateCreated:
+		case entset.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case set.FieldChecksum:
+		case entset.FieldChecksum:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field checksum", values[i])
 			} else if value.Valid {
 				_m.Checksum = value.Bool
 			}
-		case set.FieldProfileVersion:
+		case entset.FieldProfileVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field profile_version", values[i])
 			} else if value.Valid {
 				_m.ProfileVersion = value.Int64
 			}
-		case set.FieldTenantId:
+		case entset.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case set.FieldSiteId:
+		case entset.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {

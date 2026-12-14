@@ -9,13 +9,13 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -347,13 +347,13 @@ func (_c *LaminaCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *LaminaCreate) defaults() {
 	if _, ok := _c.mutation.SkipReason(); !ok {
-		if _, ok := _c.mutation.FieldExpr(lamina.FieldSkipReason); !ok {
-			v := lamina.DefaultSkipReason
+		if _, ok := _c.mutation.FieldExpr(entlamina.FieldSkipReason); !ok {
+			v := entlamina.DefaultSkipReason
 			_c.mutation.SetSkipReason(v)
 		}
 	}
 	if _, ok := _c.mutation.CaptureEpoch(); !ok {
-		v := lamina.DefaultCaptureEpoch
+		v := entlamina.DefaultCaptureEpoch
 		_c.mutation.SetCaptureEpoch(v)
 	}
 }
@@ -441,11 +441,11 @@ func (_c *LaminaCreate) sqlSave(ctx context.Context) (*Lamina, error) {
 func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Lamina{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(lamina.Table, sqlgraph.NewFieldSpec(lamina.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entlamina.Table, sqlgraph.NewFieldSpec(entlamina.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Lamina{config: _c.config}
-		_spec.Returning = lamina.Columns
+		_spec.Returning = entlamina.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -460,90 +460,90 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.LaminaKey(); ok {
-		_spec.SetField(lamina.FieldLaminaKey, field.TypeString, value)
+		_spec.SetField(entlamina.FieldLaminaKey, field.TypeString, value)
 		_node.LaminaKey = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(lamina.FieldState, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(lamina.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(lamina.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateStarted(); ok {
-		_spec.SetField(lamina.FieldDateStarted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateStarted, field.TypeTime, value)
 		_node.DateStarted = value
 	}
 	if value, ok := _c.mutation.DateEnded(); ok {
-		_spec.SetField(lamina.FieldDateEnded, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateEnded, field.TypeTime, value)
 		_node.DateEnded = &value
 	}
 	if value, ok := _c.mutation.EndedEstimated(); ok {
-		_spec.SetField(lamina.FieldEndedEstimated, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldEndedEstimated, field.TypeBool, value)
 		_node.EndedEstimated = value
 	}
 	if value, ok := _c.mutation.Size(); ok {
-		_spec.SetField(lamina.FieldSize, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldSize, field.TypeInt64, value)
 		_node.Size = value
 	}
 	if value, ok := _c.mutation.Incomplete(); ok {
-		_spec.SetField(lamina.FieldIncomplete, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldIncomplete, field.TypeBool, value)
 		_node.Incomplete = value
 	}
 	if value, ok := _c.mutation.DateExpired(); ok {
-		_spec.SetField(lamina.FieldDateExpired, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateExpired, field.TypeTime, value)
 		_node.DateExpired = value
 	}
 	if value, ok := _c.mutation.DateDeleted(); ok {
-		_spec.SetField(lamina.FieldDateDeleted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateDeleted, field.TypeTime, value)
 		_node.DateDeleted = &value
 	}
 	if value, ok := _c.mutation.DatesSynced(); ok {
-		_spec.SetField(lamina.FieldDatesSynced, field.TypeBool, value)
+		_spec.SetField(entlamina.FieldDatesSynced, field.TypeBool, value)
 		_node.DatesSynced = value
 	}
 	if value, ok := _c.mutation.PlacementVersion(); ok {
-		_spec.SetField(lamina.FieldPlacementVersion, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldPlacementVersion, field.TypeInt64, value)
 		_node.PlacementVersion = value
 	}
 	if value, ok := _c.mutation.DateCommitted(); ok {
-		_spec.SetField(lamina.FieldDateCommitted, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateCommitted, field.TypeTime, value)
 		_node.DateCommitted = &value
 	}
 	if value, ok := _c.mutation.DateFinished(); ok {
-		_spec.SetField(lamina.FieldDateFinished, field.TypeTime, value)
+		_spec.SetField(entlamina.FieldDateFinished, field.TypeTime, value)
 		_node.DateFinished = &value
 	}
 	if value, ok := _c.mutation.Checksum(); ok {
-		_spec.SetField(lamina.FieldChecksum, field.TypeBytes, value)
+		_spec.SetField(entlamina.FieldChecksum, field.TypeBytes, value)
 		_node.Checksum = value
 	}
 	if value, ok := _c.mutation.Epoch(); ok {
-		_spec.SetField(lamina.FieldEpoch, field.TypeInt64, value)
+		_spec.SetField(entlamina.FieldEpoch, field.TypeInt64, value)
 		_node.Epoch = value
 	}
 	if value, ok := _c.mutation.SkipReason(); ok {
-		_spec.SetField(lamina.FieldSkipReason, field.TypeInt32, value)
+		_spec.SetField(entlamina.FieldSkipReason, field.TypeInt32, value)
 		_node.SkipReason = value
 	}
 	if value, ok := _c.mutation.CaptureEpoch(); ok {
-		_spec.SetField(lamina.FieldCaptureEpoch, field.TypeString, value)
+		_spec.SetField(entlamina.FieldCaptureEpoch, field.TypeString, value)
 		_node.CaptureEpoch = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.TenantTable,
-			Columns: []string{lamina.TenantColumn},
+			Table:   entlamina.TenantTable,
+			Columns: []string{entlamina.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -556,11 +556,11 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SiteTable,
-			Columns: []string{lamina.SiteColumn},
+			Table:   entlamina.SiteTable,
+			Columns: []string{entlamina.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -573,11 +573,11 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SetTable,
-			Columns: []string{lamina.SetColumn},
+			Table:   entlamina.SetTable,
+			Columns: []string{entlamina.SetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -590,11 +590,11 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SourceTable,
-			Columns: []string{lamina.SourceColumn},
+			Table:   entlamina.SourceTable,
+			Columns: []string{entlamina.SourceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(source.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsource.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -607,11 +607,11 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SinkTable,
-			Columns: []string{lamina.SinkColumn},
+			Table:   entlamina.SinkTable,
+			Columns: []string{entlamina.SinkColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -624,11 +624,11 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   lamina.SatelliteTable,
-			Columns: []string{lamina.SatelliteColumn},
+			Table:   entlamina.SatelliteTable,
+			Columns: []string{entlamina.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

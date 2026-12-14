@@ -368,14 +368,15 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	// and beside them a key's list of cameras (§33.1: a call made with a
 	// key that carries one sees what its person sees and, of that, what
 	// the list names; a person's lists are their own); then Shale's own
-	// layer, the trail, secrets cleared on the way out, and the gate
-	// outermost so nothing behind it asks again.
+	// layer, the trail, and the gate outermost so nothing behind it asks
+	// again. The gate stacks the layer that clears secrets on the way out
+	// directly beneath itself.
 	walled, err := pd.NewSink(client, append(opts, bare.WithScope(bare.Scopes{pd.Wall(), pd.Grouped(s.Sites.Of), deps.Reaches.Scope()}))...)
 	if err != nil {
 		db.Close()
 		return nil, err
 	}
-	stacked, err := api.Build(walled.WithWatch(w), core.Build(deps), pd.AuditBuild(), pd.SecretBuild(), pd.GateBuild())
+	stacked, err := api.Build(walled.WithWatch(w), core.Build(deps), pd.AuditBuild(), pd.GateBuild())
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -953,7 +954,7 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 		sc.Http.Addr = defaultHttpAddr(s.cfg.ListenAddr(surface, true))
 	}
 
-	h, err := web.New(sc.Http, g)
+	h, err := web.New(sc, g)
 	if err != nil {
 		return nil, err
 	}

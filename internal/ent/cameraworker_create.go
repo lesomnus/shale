@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -274,8 +274,8 @@ func (_c *CameraWorkerCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *CameraWorkerCreate) defaults() {
 	if _, ok := _c.mutation.CaHash(); !ok {
-		if _, ok := _c.mutation.FieldExpr(cameraworker.FieldCaHash); !ok {
-			v := cameraworker.DefaultCaHash
+		if _, ok := _c.mutation.FieldExpr(entcameraworker.FieldCaHash); !ok {
+			v := entcameraworker.DefaultCaHash
 			_c.mutation.SetCaHash(v)
 		}
 	}
@@ -358,11 +358,11 @@ func (_c *CameraWorkerCreate) sqlSave(ctx context.Context) (*CameraWorker, error
 func (_c *CameraWorkerCreate) createSpec() (*CameraWorker, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraWorker{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(cameraworker.Table, sqlgraph.NewFieldSpec(cameraworker.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcameraworker.Table, sqlgraph.NewFieldSpec(entcameraworker.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraWorker{config: _c.config}
-		_spec.Returning = cameraworker.Columns
+		_spec.Returning = entcameraworker.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -377,101 +377,101 @@ func (_c *CameraWorkerCreate) createSpec() (*CameraWorker, *sqlgraph.CreateSpec,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(cameraworker.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(cameraworker.FieldName, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(cameraworker.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(cameraworker.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcameraworker.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.HardwareId(); ok {
-		_spec.SetField(cameraworker.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldHardwareId, field.TypeString, value)
 		_node.HardwareId = value
 	}
 	if value, ok := _c.mutation.Hostname(); ok {
-		_spec.SetField(cameraworker.FieldHostname, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldHostname, field.TypeString, value)
 		_node.Hostname = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(cameraworker.FieldState, field.TypeInt32, value)
+		_spec.SetField(entcameraworker.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.CertSerial(); ok {
-		_spec.SetField(cameraworker.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldCertSerial, field.TypeString, value)
 		_node.CertSerial = value
 	}
 	if value, ok := _c.mutation.Join(); ok {
-		vv, err := cameraworker.ValueScanner.Join.Value(value)
+		vv, err := entcameraworker.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(cameraworker.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entcameraworker.FieldJoin, field.TypeJson, vv)
 		_node.Join = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(cameraworker.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(cameraworker.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(cameraworker.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateAdopted(); ok {
-		_spec.SetField(cameraworker.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateAdopted, field.TypeTime, value)
 		_node.DateAdopted = &value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(cameraworker.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.DateCertExpired(); ok {
-		_spec.SetField(cameraworker.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateCertExpired, field.TypeTime, value)
 		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(cameraworker.FieldVersion, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.ApprovedKeyFingerprint(); ok {
-		_spec.SetField(cameraworker.FieldApprovedKeyFingerprint, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldApprovedKeyFingerprint, field.TypeString, value)
 		_node.ApprovedKeyFingerprint = value
 	}
 	if value, ok := _c.mutation.DateCertIssued(); ok {
-		_spec.SetField(cameraworker.FieldDateCertIssued, field.TypeTime, value)
+		_spec.SetField(entcameraworker.FieldDateCertIssued, field.TypeTime, value)
 		_node.DateCertIssued = &value
 	}
 	if value, ok := _c.mutation.Certificate(); ok {
-		_spec.SetField(cameraworker.FieldCertificate, field.TypeBytes, value)
+		_spec.SetField(entcameraworker.FieldCertificate, field.TypeBytes, value)
 		_node.Certificate = &value
 	}
 	if value, ok := _c.mutation.CaHash(); ok {
-		_spec.SetField(cameraworker.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entcameraworker.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraworker.TenantTable,
-			Columns: []string{cameraworker.TenantColumn},
+			Table:   entcameraworker.TenantTable,
+			Columns: []string{entcameraworker.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -484,11 +484,11 @@ func (_c *CameraWorkerCreate) createSpec() (*CameraWorker, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   cameraworker.SiteTable,
-			Columns: []string{cameraworker.SiteColumn},
+			Table:   entcameraworker.SiteTable,
+			Columns: []string{entcameraworker.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

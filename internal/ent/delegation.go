@@ -9,9 +9,9 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/delegation"
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -78,7 +78,7 @@ func (e DelegationEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -89,7 +89,7 @@ func (e DelegationEdges) HolderOrErr() (*Holder, error) {
 	if e.Holder != nil {
 		return e.Holder, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: holder.Label}
+		return nil, &NotFoundError{label: entholder.Label}
 	}
 	return nil, &NotLoadedError{edge: "holder"}
 }
@@ -99,15 +99,15 @@ func (*Delegation) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case delegation.FieldApp, delegation.FieldSecretHash, delegation.FieldSets, delegation.FieldSources:
+		case entdelegation.FieldApp, entdelegation.FieldSecretHash, entdelegation.FieldSets, entdelegation.FieldSources:
 			values[i] = new([]byte)
-		case delegation.FieldLive, delegation.FieldRecordings:
+		case entdelegation.FieldLive, entdelegation.FieldRecordings:
 			values[i] = new(sql.NullBool)
-		case delegation.FieldClientId:
+		case entdelegation.FieldClientId:
 			values[i] = new(sql.NullString)
-		case delegation.FieldDateRecordingsFrom, delegation.FieldDateRecordingsTo, delegation.FieldDateEnded, delegation.FieldDateRevoked, delegation.FieldDateUsed, delegation.FieldDateUpdated, delegation.FieldDateErased, delegation.FieldDateCreated:
+		case entdelegation.FieldDateRecordingsFrom, entdelegation.FieldDateRecordingsTo, entdelegation.FieldDateEnded, entdelegation.FieldDateRevoked, entdelegation.FieldDateUsed, entdelegation.FieldDateUpdated, entdelegation.FieldDateErased, entdelegation.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case delegation.FieldId, delegation.FieldTenantId, delegation.FieldHolderId:
+		case entdelegation.FieldId, entdelegation.FieldTenantId, entdelegation.FieldHolderId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -124,13 +124,13 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case delegation.FieldId:
+		case entdelegation.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case delegation.FieldApp:
+		case entdelegation.FieldApp:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field app", values[i])
 			} else if value != nil {
@@ -139,13 +139,13 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 					_m.App = []byte{}
 				}
 			}
-		case delegation.FieldClientId:
+		case entdelegation.FieldClientId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field client_id", values[i])
 			} else if value.Valid {
 				_m.ClientId = value.String
 			}
-		case delegation.FieldSecretHash:
+		case entdelegation.FieldSecretHash:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field secret_hash", values[i])
 			} else if value != nil {
@@ -154,19 +154,19 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 					_m.SecretHash = []byte{}
 				}
 			}
-		case delegation.FieldLive:
+		case entdelegation.FieldLive:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field live", values[i])
 			} else if value.Valid {
 				_m.Live = value.Bool
 			}
-		case delegation.FieldRecordings:
+		case entdelegation.FieldRecordings:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field recordings", values[i])
 			} else if value.Valid {
 				_m.Recordings = value.Bool
 			}
-		case delegation.FieldSets:
+		case entdelegation.FieldSets:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field sets", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -174,7 +174,7 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field sets: %w", err)
 				}
 			}
-		case delegation.FieldSources:
+		case entdelegation.FieldSources:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field sources", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -182,66 +182,66 @@ func (_m *Delegation) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field sources: %w", err)
 				}
 			}
-		case delegation.FieldDateRecordingsFrom:
+		case entdelegation.FieldDateRecordingsFrom:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_recordings_from", values[i])
 			} else if value.Valid {
 				_m.DateRecordingsFrom = new(time.Time)
 				*_m.DateRecordingsFrom = value.Time
 			}
-		case delegation.FieldDateRecordingsTo:
+		case entdelegation.FieldDateRecordingsTo:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_recordings_to", values[i])
 			} else if value.Valid {
 				_m.DateRecordingsTo = new(time.Time)
 				*_m.DateRecordingsTo = value.Time
 			}
-		case delegation.FieldDateEnded:
+		case entdelegation.FieldDateEnded:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_ended", values[i])
 			} else if value.Valid {
 				_m.DateEnded = value.Time
 			}
-		case delegation.FieldDateRevoked:
+		case entdelegation.FieldDateRevoked:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_revoked", values[i])
 			} else if value.Valid {
 				_m.DateRevoked = new(time.Time)
 				*_m.DateRevoked = value.Time
 			}
-		case delegation.FieldDateUsed:
+		case entdelegation.FieldDateUsed:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_used", values[i])
 			} else if value.Valid {
 				_m.DateUsed = new(time.Time)
 				*_m.DateUsed = value.Time
 			}
-		case delegation.FieldDateUpdated:
+		case entdelegation.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case delegation.FieldDateErased:
+		case entdelegation.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case delegation.FieldDateCreated:
+		case entdelegation.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case delegation.FieldTenantId:
+		case entdelegation.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case delegation.FieldHolderId:
+		case entdelegation.FieldHolderId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field holder_id", values[i])
 			} else if value != nil {

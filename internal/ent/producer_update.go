@@ -11,11 +11,11 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -505,7 +505,7 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(producer.Table, producer.Columns, sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entproducer.Table, entproducer.Columns, sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -514,172 +514,172 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(producer.FieldAlias, field.TypeString, value)
+		_spec.SetField(entproducer.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldAlias); ok {
-		_spec.SetField(producer.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldAlias); ok {
+		_spec.SetField(entproducer.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(producer.FieldName, field.TypeString, value)
+		_spec.SetField(entproducer.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldName); ok {
-		_spec.SetField(producer.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldName); ok {
+		_spec.SetField(entproducer.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(producer.FieldDesc, field.TypeString, value)
+		_spec.SetField(entproducer.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDesc); ok {
-		_spec.SetField(producer.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDesc); ok {
+		_spec.SetField(entproducer.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(producer.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entproducer.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldLabels); ok {
-		_spec.SetField(producer.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldLabels); ok {
+		_spec.SetField(entproducer.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(producer.FieldLabels, field.TypeJson)
+		_spec.ClearField(entproducer.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(producer.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entproducer.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldHardwareId); ok {
-		_spec.SetField(producer.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldHardwareId); ok {
+		_spec.SetField(entproducer.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(producer.FieldHostname, field.TypeString, value)
+		_spec.SetField(entproducer.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldHostname); ok {
-		_spec.SetField(producer.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldHostname); ok {
+		_spec.SetField(entproducer.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(producer.FieldState, field.TypeInt32, value)
+		_spec.SetField(entproducer.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldState); ok {
-		_spec.SetField(producer.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldState); ok {
+		_spec.SetField(entproducer.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(producer.FieldState, field.TypeInt32, value)
+		_spec.AddField(entproducer.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(producer.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entproducer.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldCertSerial); ok {
-		_spec.SetField(producer.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldCertSerial); ok {
+		_spec.SetField(entproducer.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(producer.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateUpdated); ok {
-		_spec.SetField(producer.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateUpdated); ok {
+		_spec.SetField(entproducer.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(producer.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateErased); ok {
-		_spec.SetField(producer.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateErased); ok {
+		_spec.SetField(entproducer.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(producer.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(producer.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := producer.ValueScanner.Join.Value(value)
+		vv, err := entproducer.ValueScanner.Join.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(producer.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entproducer.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldJoin); ok {
-		_spec.SetField(producer.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldJoin); ok {
+		_spec.SetField(entproducer.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(producer.FieldJoin, field.TypeJson)
+		_spec.ClearField(entproducer.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(producer.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateAdopted); ok {
-		_spec.SetField(producer.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateAdopted); ok {
+		_spec.SetField(entproducer.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(producer.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(producer.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateSeen); ok {
-		_spec.SetField(producer.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateSeen); ok {
+		_spec.SetField(entproducer.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(producer.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(producer.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateCertExpired); ok {
-		_spec.SetField(producer.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateCertExpired); ok {
+		_spec.SetField(entproducer.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(producer.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := producer.ValueScanner.Status.Value(value)
+		vv, err := entproducer.ValueScanner.Status.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(producer.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entproducer.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldStatus); ok {
-		_spec.SetField(producer.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldStatus); ok {
+		_spec.SetField(entproducer.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(producer.FieldStatus, field.TypeJson)
+		_spec.ClearField(entproducer.FieldStatus, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(producer.FieldVersion, field.TypeString, value)
+		_spec.SetField(entproducer.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldVersion); ok {
-		_spec.SetField(producer.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldVersion); ok {
+		_spec.SetField(entproducer.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Live(); ok {
-		_spec.SetField(producer.FieldLive, field.TypeInt32, value)
+		_spec.SetField(entproducer.FieldLive, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldLive); ok {
-		_spec.SetField(producer.FieldLive, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldLive); ok {
+		_spec.SetField(entproducer.FieldLive, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedLive(); ok {
-		_spec.AddField(producer.FieldLive, field.TypeInt32, value)
+		_spec.AddField(entproducer.FieldLive, field.TypeInt32, value)
 	}
 	if _u.mutation.LiveCleared() {
-		_spec.ClearField(producer.FieldLive, field.TypeInt32)
+		_spec.ClearField(entproducer.FieldLive, field.TypeInt32)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(producer.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entproducer.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldCaHash); ok {
-		_spec.SetField(producer.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldCaHash); ok {
+		_spec.SetField(entproducer.FieldCaHash, field.TypeString, e)
 	}
 	if _u.mutation.CaHashCleared() {
-		_spec.ClearField(producer.FieldCaHash, field.TypeString)
+		_spec.ClearField(entproducer.FieldCaHash, field.TypeString)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SiteTable,
-			Columns: []string{producer.SiteColumn},
+			Table:   entproducer.SiteTable,
+			Columns: []string{entproducer.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -688,11 +688,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SiteTable,
-			Columns: []string{producer.SiteColumn},
+			Table:   entproducer.SiteTable,
+			Columns: []string{entproducer.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -704,11 +704,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SetTable,
-			Columns: []string{producer.SetColumn},
+			Table:   entproducer.SetTable,
+			Columns: []string{entproducer.SetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -717,11 +717,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SetTable,
-			Columns: []string{producer.SetColumn},
+			Table:   entproducer.SetTable,
+			Columns: []string{entproducer.SetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -733,11 +733,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.RelayTable,
-			Columns: []string{producer.RelayColumn},
+			Table:   entproducer.RelayTable,
+			Columns: []string{entproducer.RelayColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -746,11 +746,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.RelayTable,
-			Columns: []string{producer.RelayColumn},
+			Table:   entproducer.RelayTable,
+			Columns: []string{entproducer.RelayColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -762,11 +762,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SatelliteTable,
-			Columns: []string{producer.SatelliteColumn},
+			Table:   entproducer.SatelliteTable,
+			Columns: []string{entproducer.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -775,11 +775,11 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SatelliteTable,
-			Columns: []string{producer.SatelliteColumn},
+			Table:   entproducer.SatelliteTable,
+			Columns: []string{entproducer.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -790,7 +790,7 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{producer.Label}
+			err = &NotFoundError{entproducer.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -1292,7 +1292,7 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(producer.Table, producer.Columns, sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entproducer.Table, entproducer.Columns, sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Producer.id" for update`)}
@@ -1300,12 +1300,12 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, producer.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entproducer.FieldId)
 		for _, f := range fields {
-			if !producer.ValidColumn(f) {
+			if !entproducer.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != producer.FieldId {
+			if f != entproducer.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -1318,172 +1318,172 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(producer.FieldAlias, field.TypeString, value)
+		_spec.SetField(entproducer.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldAlias); ok {
-		_spec.SetField(producer.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldAlias); ok {
+		_spec.SetField(entproducer.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(producer.FieldName, field.TypeString, value)
+		_spec.SetField(entproducer.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldName); ok {
-		_spec.SetField(producer.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldName); ok {
+		_spec.SetField(entproducer.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(producer.FieldDesc, field.TypeString, value)
+		_spec.SetField(entproducer.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDesc); ok {
-		_spec.SetField(producer.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDesc); ok {
+		_spec.SetField(entproducer.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(producer.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entproducer.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldLabels); ok {
-		_spec.SetField(producer.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldLabels); ok {
+		_spec.SetField(entproducer.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(producer.FieldLabels, field.TypeJson)
+		_spec.ClearField(entproducer.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.HardwareId(); ok {
-		_spec.SetField(producer.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entproducer.FieldHardwareId, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldHardwareId); ok {
-		_spec.SetField(producer.FieldHardwareId, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldHardwareId); ok {
+		_spec.SetField(entproducer.FieldHardwareId, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Hostname(); ok {
-		_spec.SetField(producer.FieldHostname, field.TypeString, value)
+		_spec.SetField(entproducer.FieldHostname, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldHostname); ok {
-		_spec.SetField(producer.FieldHostname, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldHostname); ok {
+		_spec.SetField(entproducer.FieldHostname, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.State(); ok {
-		_spec.SetField(producer.FieldState, field.TypeInt32, value)
+		_spec.SetField(entproducer.FieldState, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldState); ok {
-		_spec.SetField(producer.FieldState, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldState); ok {
+		_spec.SetField(entproducer.FieldState, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedState(); ok {
-		_spec.AddField(producer.FieldState, field.TypeInt32, value)
+		_spec.AddField(entproducer.FieldState, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.CertSerial(); ok {
-		_spec.SetField(producer.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entproducer.FieldCertSerial, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldCertSerial); ok {
-		_spec.SetField(producer.FieldCertSerial, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldCertSerial); ok {
+		_spec.SetField(entproducer.FieldCertSerial, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(producer.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateUpdated); ok {
-		_spec.SetField(producer.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateUpdated); ok {
+		_spec.SetField(entproducer.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(producer.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateErased); ok {
-		_spec.SetField(producer.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateErased); ok {
+		_spec.SetField(entproducer.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(producer.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(producer.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Join(); ok {
-		vv, err := producer.ValueScanner.Join.Value(value)
+		vv, err := entproducer.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(producer.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entproducer.FieldJoin, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldJoin); ok {
-		_spec.SetField(producer.FieldJoin, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldJoin); ok {
+		_spec.SetField(entproducer.FieldJoin, field.TypeJson, e)
 	}
 	if _u.mutation.JoinCleared() {
-		_spec.ClearField(producer.FieldJoin, field.TypeJson)
+		_spec.ClearField(entproducer.FieldJoin, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateAdopted(); ok {
-		_spec.SetField(producer.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateAdopted, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateAdopted); ok {
-		_spec.SetField(producer.FieldDateAdopted, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateAdopted); ok {
+		_spec.SetField(entproducer.FieldDateAdopted, field.TypeTime, e)
 	}
 	if _u.mutation.DateAdoptedCleared() {
-		_spec.ClearField(producer.FieldDateAdopted, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateAdopted, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateSeen(); ok {
-		_spec.SetField(producer.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateSeen, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateSeen); ok {
-		_spec.SetField(producer.FieldDateSeen, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateSeen); ok {
+		_spec.SetField(entproducer.FieldDateSeen, field.TypeTime, e)
 	}
 	if _u.mutation.DateSeenCleared() {
-		_spec.ClearField(producer.FieldDateSeen, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateSeen, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateCertExpired(); ok {
-		_spec.SetField(producer.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entproducer.FieldDateCertExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldDateCertExpired); ok {
-		_spec.SetField(producer.FieldDateCertExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldDateCertExpired); ok {
+		_spec.SetField(entproducer.FieldDateCertExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateCertExpiredCleared() {
-		_spec.ClearField(producer.FieldDateCertExpired, field.TypeTime)
+		_spec.ClearField(entproducer.FieldDateCertExpired, field.TypeTime)
 	}
 	if value, ok := _u.mutation.Status(); ok {
-		vv, err := producer.ValueScanner.Status.Value(value)
+		vv, err := entproducer.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(producer.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entproducer.FieldStatus, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldStatus); ok {
-		_spec.SetField(producer.FieldStatus, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldStatus); ok {
+		_spec.SetField(entproducer.FieldStatus, field.TypeJson, e)
 	}
 	if _u.mutation.StatusCleared() {
-		_spec.ClearField(producer.FieldStatus, field.TypeJson)
+		_spec.ClearField(entproducer.FieldStatus, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Version(); ok {
-		_spec.SetField(producer.FieldVersion, field.TypeString, value)
+		_spec.SetField(entproducer.FieldVersion, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldVersion); ok {
-		_spec.SetField(producer.FieldVersion, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldVersion); ok {
+		_spec.SetField(entproducer.FieldVersion, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Live(); ok {
-		_spec.SetField(producer.FieldLive, field.TypeInt32, value)
+		_spec.SetField(entproducer.FieldLive, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldLive); ok {
-		_spec.SetField(producer.FieldLive, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldLive); ok {
+		_spec.SetField(entproducer.FieldLive, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedLive(); ok {
-		_spec.AddField(producer.FieldLive, field.TypeInt32, value)
+		_spec.AddField(entproducer.FieldLive, field.TypeInt32, value)
 	}
 	if _u.mutation.LiveCleared() {
-		_spec.ClearField(producer.FieldLive, field.TypeInt32)
+		_spec.ClearField(entproducer.FieldLive, field.TypeInt32)
 	}
 	if value, ok := _u.mutation.CaHash(); ok {
-		_spec.SetField(producer.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entproducer.FieldCaHash, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(producer.FieldCaHash); ok {
-		_spec.SetField(producer.FieldCaHash, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldCaHash); ok {
+		_spec.SetField(entproducer.FieldCaHash, field.TypeString, e)
 	}
 	if _u.mutation.CaHashCleared() {
-		_spec.ClearField(producer.FieldCaHash, field.TypeString)
+		_spec.ClearField(entproducer.FieldCaHash, field.TypeString)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SiteTable,
-			Columns: []string{producer.SiteColumn},
+			Table:   entproducer.SiteTable,
+			Columns: []string{entproducer.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1492,11 +1492,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SiteTable,
-			Columns: []string{producer.SiteColumn},
+			Table:   entproducer.SiteTable,
+			Columns: []string{entproducer.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1508,11 +1508,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SetTable,
-			Columns: []string{producer.SetColumn},
+			Table:   entproducer.SetTable,
+			Columns: []string{entproducer.SetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1521,11 +1521,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SetTable,
-			Columns: []string{producer.SetColumn},
+			Table:   entproducer.SetTable,
+			Columns: []string{entproducer.SetColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(set.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entset.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1537,11 +1537,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.RelayTable,
-			Columns: []string{producer.RelayColumn},
+			Table:   entproducer.RelayTable,
+			Columns: []string{entproducer.RelayColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1550,11 +1550,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.RelayTable,
-			Columns: []string{producer.RelayColumn},
+			Table:   entproducer.RelayTable,
+			Columns: []string{entproducer.RelayColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1566,11 +1566,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SatelliteTable,
-			Columns: []string{producer.SatelliteColumn},
+			Table:   entproducer.SatelliteTable,
+			Columns: []string{entproducer.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		_spec.Edges.Clear = append(_spec.Edges.Clear, edge)
@@ -1579,11 +1579,11 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   producer.SatelliteTable,
-			Columns: []string{producer.SatelliteColumn},
+			Table:   entproducer.SatelliteTable,
+			Columns: []string{entproducer.SatelliteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -1597,7 +1597,7 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{producer.Label}
+			err = &NotFoundError{entproducer.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

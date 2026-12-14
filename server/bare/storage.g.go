@@ -9,9 +9,7 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	device "github.com/lesomnus/shale/internal/ent/device"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	sink "github.com/lesomnus/shale/internal/ent/sink"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -23,7 +21,13 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entDevice "github.com/lesomnus/shale/internal/ent/device"
+	entSink "github.com/lesomnus/shale/internal/ent/sink"
 )
 
 type DeviceServiceServer struct {
@@ -59,7 +63,7 @@ func DeviceNarrow(ctx context.Context, scope Scope, p predicate.Device) (predica
 	ps := make([]predicate.Device, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, device.DateErasedIsNil())
+	ps = append(ps, entDevice.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -79,7 +83,7 @@ func DeviceNarrow(ctx context.Context, scope Scope, p predicate.Device) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return device.And(ps...), nil
+		return entDevice.And(ps...), nil
 	}
 }
 
@@ -118,6 +122,22 @@ func (s DeviceServiceServer) image(v *api.Device) *api.Device {
 		}
 	}
 	return out
+}
+func (s DeviceServiceServer) stamp(ctx context.Context, p predicate.Device) (time.Time, error) {
+	q := s.Db.Device.Query().Where(p).Select(entDevice.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -278,11 +298,7 @@ func (s deviceAddRuled) Add(ctx context.Context, req *api.DeviceAddRequest) (*ap
 }
 
 func (s DeviceServiceServer) Get(ctx context.Context, req *api.DeviceGetRequest) (*api.Device, error) {
-	p, err := DevicePick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := DevicePickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -303,71 +319,71 @@ func (s DeviceServiceServer) Get(ctx context.Context, req *api.DeviceGetRequest)
 }
 
 func selectDeviceKey(q *ent.DeviceQuery) {
-	q.Select(device.FieldId)
+	q.Select(entDevice.FieldId)
 }
 
 func DeviceSelectedFields(m *api.DeviceSelect) []string {
 	if m.GetAll() {
-		return device.Columns
+		return entDevice.Columns
 	}
 
-	vs := make([]string, 0, len(device.Columns))
+	vs := make([]string, 0, len(entDevice.Columns))
 	{
-		vs = append(vs, device.FieldId)
+		vs = append(vs, entDevice.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, device.FieldAlias)
+		vs = append(vs, entDevice.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, device.FieldName)
+		vs = append(vs, entDevice.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, device.FieldDesc)
+		vs = append(vs, entDevice.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, device.FieldLabels)
+		vs = append(vs, entDevice.FieldLabels)
 	}
 	if m.GetHardwareId() {
-		vs = append(vs, device.FieldHardwareId)
+		vs = append(vs, entDevice.FieldHardwareId)
 	}
 	if m.GetSlot() {
-		vs = append(vs, device.FieldSlot)
+		vs = append(vs, entDevice.FieldSlot)
 	}
 	if m.GetHealth() {
-		vs = append(vs, device.FieldHealth)
+		vs = append(vs, entDevice.FieldHealth)
 	}
 	if m.GetFailureScore() {
-		vs = append(vs, device.FieldFailureScore)
+		vs = append(vs, entDevice.FieldFailureScore)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, device.FieldDateUpdated)
+		vs = append(vs, entDevice.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, device.FieldDateErased)
+		vs = append(vs, entDevice.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, device.FieldDateCreated)
+		vs = append(vs, entDevice.FieldDateCreated)
 	}
 	if m.GetDateScored() {
-		vs = append(vs, device.FieldDateScored)
+		vs = append(vs, entDevice.FieldDateScored)
 	}
 	if m.GetQuarantine() {
-		vs = append(vs, device.FieldQuarantine)
+		vs = append(vs, entDevice.FieldQuarantine)
 	}
 	if m.GetSmart() {
-		vs = append(vs, device.FieldSmart)
+		vs = append(vs, entDevice.FieldSmart)
 	}
 	if m.GetCapacity() {
-		vs = append(vs, device.FieldCapacity)
+		vs = append(vs, entDevice.FieldCapacity)
 	}
 	if m.GetModel() {
-		vs = append(vs, device.FieldModel)
+		vs = append(vs, entDevice.FieldModel)
 	}
 	if m.GetReport() {
-		vs = append(vs, device.FieldReport)
+		vs = append(vs, entDevice.FieldReport)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, device.FieldDateSeen)
+		vs = append(vs, entDevice.FieldDateSeen)
 	}
 
 	return vs
@@ -469,7 +485,26 @@ func DeviceGetKey(ctx context.Context, db *ent.Client, ref *api.DeviceRef) (uuid
 var deviceOrmEntity = ormpatch.MustEntityOf(api.File_shale_storage_proto, "Device")
 
 var devicePatchColumns = entpatch.Columns{
-	1: device.FieldId, 4: device.FieldAlias, 5: device.FieldName, 6: device.FieldDesc, 7: device.FieldLabels, 8: device.NodeColumn, 9: device.FieldHardwareId, 10: device.FieldSlot, 11: device.FieldHealth, 12: device.FieldFailureScore, 13: device.FieldDateUpdated, 14: device.FieldDateErased, 15: device.FieldDateCreated, 16: device.FieldDateScored, 17: device.FieldQuarantine, 18: device.FieldSmart, 19: device.FieldCapacity, 20: device.FieldModel, 21: device.FieldReport, 22: device.FieldDateSeen}
+	1: entDevice.FieldId, 4: entDevice.FieldAlias, 5: entDevice.FieldName, 6: entDevice.FieldDesc, 7: entDevice.FieldLabels, 8: entDevice.NodeColumn, 9: entDevice.FieldHardwareId, 10: entDevice.FieldSlot, 11: entDevice.FieldHealth, 12: entDevice.FieldFailureScore, 13: entDevice.FieldDateUpdated, 14: entDevice.FieldDateErased, 15: entDevice.FieldDateCreated, 16: entDevice.FieldDateScored, 17: entDevice.FieldQuarantine, 18: entDevice.FieldSmart, 19: entDevice.FieldCapacity, 20: entDevice.FieldModel, 21: entDevice.FieldReport, 22: entDevice.FieldDateSeen}
+
+func (s DeviceServiceServer) key(ctx context.Context, db *ent.Client, ref *api.DeviceRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return DeviceGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := DevicePickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Device.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Device not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s DeviceServiceServer) apply(ctx context.Context, ref *api.DeviceRef, doc *patchpb.Patch, by string) (*api.Device, error) {
 	plan := &ormpatch.Plan{Entity: deviceOrmEntity}
@@ -509,13 +544,13 @@ func (s DeviceServiceServer) apply(ctx context.Context, ref *api.DeviceRef, doc 
 	st := s
 	st.Db = tx.Db
 
-	k, err := DeviceGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.DeviceRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, device.IdEQ(k))
+	p, err := s.narrow(ctx, entDevice.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -556,7 +591,11 @@ func (s DeviceServiceServer) apply(ctx context.Context, ref *api.DeviceRef, doc 
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -622,7 +661,7 @@ func DevicePick(req *api.DeviceRef) (predicate.Device, error) {
 		return nil, err
 	}
 
-	return device.And(device.DateErasedIsNil(), p), nil
+	return entDevice.And(entDevice.DateErasedIsNil(), p), nil
 }
 
 func pickDevice(req *api.DeviceRef) (predicate.Device, error) {
@@ -631,17 +670,29 @@ func pickDevice(req *api.DeviceRef) (predicate.Device, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return device.IdEQ(v), nil
+			return entDevice.IdEQ(v), nil
 		}
 	case api.DeviceRef_Alias_case:
-		return device.AliasEQ(req.GetAlias()), nil
+		return entDevice.AliasEQ(req.GetAlias()), nil
 	case api.DeviceRef_HardwareId_case:
-		return device.HardwareIdEQ(req.GetHardwareId()), nil
+		return entDevice.HardwareIdEQ(req.GetHardwareId()), nil
 	case api.DeviceRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Device")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// DevicePickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Device is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func DevicePickWithin(ctx context.Context, scope Scope, req *api.DeviceRef) (predicate.Device, error) {
+	p, err := DevicePick(req)
+	if err != nil {
+		return nil, err
+	}
+	return DeviceNarrow(ctx, scope, p)
 }
 
 type SinkServiceServer struct {
@@ -677,7 +728,7 @@ func SinkNarrow(ctx context.Context, scope Scope, p predicate.Sink) (predicate.S
 	ps := make([]predicate.Sink, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, sink.DateErasedIsNil())
+	ps = append(ps, entSink.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -697,7 +748,7 @@ func SinkNarrow(ctx context.Context, scope Scope, p predicate.Sink) (predicate.S
 	case 1:
 		return ps[0], nil
 	default:
-		return sink.And(ps...), nil
+		return entSink.And(ps...), nil
 	}
 }
 
@@ -750,6 +801,22 @@ func (s SinkServiceServer) image(v *api.Sink) *api.Sink {
 		}
 	}
 	return out
+}
+func (s SinkServiceServer) stamp(ctx context.Context, p predicate.Sink) (time.Time, error) {
+	q := s.Db.Sink.Query().Where(p).Select(entSink.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -925,11 +992,7 @@ func (s sinkAddRuled) Add(ctx context.Context, req *api.SinkAddRequest) (*api.Si
 }
 
 func (s SinkServiceServer) Get(ctx context.Context, req *api.SinkGetRequest) (*api.Sink, error) {
-	p, err := SinkPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SinkPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -950,80 +1013,80 @@ func (s SinkServiceServer) Get(ctx context.Context, req *api.SinkGetRequest) (*a
 }
 
 func selectSinkKey(q *ent.SinkQuery) {
-	q.Select(sink.FieldId)
+	q.Select(entSink.FieldId)
 }
 
 func SinkSelectedFields(m *api.SinkSelect) []string {
 	if m.GetAll() {
-		return sink.Columns
+		return entSink.Columns
 	}
 
-	vs := make([]string, 0, len(sink.Columns))
+	vs := make([]string, 0, len(entSink.Columns))
 	{
-		vs = append(vs, sink.FieldId)
+		vs = append(vs, entSink.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, sink.FieldAlias)
+		vs = append(vs, entSink.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, sink.FieldName)
+		vs = append(vs, entSink.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, sink.FieldDesc)
+		vs = append(vs, entSink.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, sink.FieldLabels)
+		vs = append(vs, entSink.FieldLabels)
 	}
 	if m.GetPath() {
-		vs = append(vs, sink.FieldPath)
+		vs = append(vs, entSink.FieldPath)
 	}
 	if m.GetCapacity() {
-		vs = append(vs, sink.FieldCapacity)
+		vs = append(vs, entSink.FieldCapacity)
 	}
 	if m.GetFree() {
-		vs = append(vs, sink.FieldFree)
+		vs = append(vs, entSink.FieldFree)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, sink.FieldDateUpdated)
+		vs = append(vs, entSink.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, sink.FieldDateErased)
+		vs = append(vs, entSink.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, sink.FieldDateCreated)
+		vs = append(vs, entSink.FieldDateCreated)
 	}
 	if m.GetPressure() {
-		vs = append(vs, sink.FieldPressure)
+		vs = append(vs, entSink.FieldPressure)
 	}
 	if m.GetCapabilities() {
-		vs = append(vs, sink.FieldCapabilities)
+		vs = append(vs, entSink.FieldCapabilities)
 	}
 	if m.GetAttachment() {
-		vs = append(vs, sink.FieldAttachment)
+		vs = append(vs, entSink.FieldAttachment)
 	}
 	if m.GetAcceptWrites() {
-		vs = append(vs, sink.FieldAcceptWrites)
+		vs = append(vs, entSink.FieldAcceptWrites)
 	}
 	if m.GetDateSeen() {
-		vs = append(vs, sink.FieldDateSeen)
+		vs = append(vs, entSink.FieldDateSeen)
 	}
 	if m.GetUploadsInFlight() {
-		vs = append(vs, sink.FieldUploadsInFlight)
+		vs = append(vs, entSink.FieldUploadsInFlight)
 	}
 	if m.GetDateReconciled() {
-		vs = append(vs, sink.FieldDateReconciled)
+		vs = append(vs, entSink.FieldDateReconciled)
 	}
 	if m.GetReportedBy() {
-		vs = append(vs, sink.FieldReportedBy)
+		vs = append(vs, entSink.FieldReportedBy)
 	}
 	if m.GetWarnings() {
-		vs = append(vs, sink.FieldWarnings)
+		vs = append(vs, entSink.FieldWarnings)
 	}
 	if m.GetCapacityClamped() {
-		vs = append(vs, sink.FieldCapacityClamped)
+		vs = append(vs, entSink.FieldCapacityClamped)
 	}
 	if m.GetLaminae() {
-		vs = append(vs, sink.FieldLaminae)
+		vs = append(vs, entSink.FieldLaminae)
 	}
 
 	return vs
@@ -1140,7 +1203,26 @@ func SinkGetKey(ctx context.Context, db *ent.Client, ref *api.SinkRef) (uuid.UUI
 var sinkOrmEntity = ormpatch.MustEntityOf(api.File_shale_storage_proto, "Sink")
 
 var sinkPatchColumns = entpatch.Columns{
-	1: sink.FieldId, 4: sink.FieldAlias, 5: sink.FieldName, 6: sink.FieldDesc, 7: sink.FieldLabels, 8: sink.NodeColumn, 9: sink.DeviceColumn, 10: sink.FieldPath, 11: sink.FieldCapacity, 12: sink.FieldFree, 13: sink.FieldDateUpdated, 14: sink.FieldDateErased, 15: sink.FieldDateCreated, 16: sink.FieldPressure, 17: sink.FieldCapabilities, 18: sink.FieldAttachment, 19: sink.FieldAcceptWrites, 20: sink.FieldDateSeen, 21: sink.FieldUploadsInFlight, 22: sink.FieldDateReconciled, 23: sink.FieldReportedBy, 24: sink.FieldWarnings, 25: sink.FieldCapacityClamped, 26: sink.FieldLaminae}
+	1: entSink.FieldId, 4: entSink.FieldAlias, 5: entSink.FieldName, 6: entSink.FieldDesc, 7: entSink.FieldLabels, 8: entSink.NodeColumn, 9: entSink.DeviceColumn, 10: entSink.FieldPath, 11: entSink.FieldCapacity, 12: entSink.FieldFree, 13: entSink.FieldDateUpdated, 14: entSink.FieldDateErased, 15: entSink.FieldDateCreated, 16: entSink.FieldPressure, 17: entSink.FieldCapabilities, 18: entSink.FieldAttachment, 19: entSink.FieldAcceptWrites, 20: entSink.FieldDateSeen, 21: entSink.FieldUploadsInFlight, 22: entSink.FieldDateReconciled, 23: entSink.FieldReportedBy, 24: entSink.FieldWarnings, 25: entSink.FieldCapacityClamped, 26: entSink.FieldLaminae}
+
+func (s SinkServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SinkRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SinkGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SinkPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.Sink.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "Sink not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SinkServiceServer) apply(ctx context.Context, ref *api.SinkRef, doc *patchpb.Patch, by string) (*api.Sink, error) {
 	plan := &ormpatch.Plan{Entity: sinkOrmEntity}
@@ -1180,13 +1262,13 @@ func (s SinkServiceServer) apply(ctx context.Context, ref *api.SinkRef, doc *pat
 	st := s
 	st.Db = tx.Db
 
-	k, err := SinkGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SinkRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, sink.IdEQ(k))
+	p, err := s.narrow(ctx, entSink.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1227,7 +1309,11 @@ func (s SinkServiceServer) apply(ctx context.Context, ref *api.SinkRef, doc *pat
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1293,7 +1379,7 @@ func SinkPick(req *api.SinkRef) (predicate.Sink, error) {
 		return nil, err
 	}
 
-	return sink.And(sink.DateErasedIsNil(), p), nil
+	return entSink.And(entSink.DateErasedIsNil(), p), nil
 }
 
 func pickSink(req *api.SinkRef) (predicate.Sink, error) {
@@ -1302,13 +1388,25 @@ func pickSink(req *api.SinkRef) (predicate.Sink, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return sink.IdEQ(v), nil
+			return entSink.IdEQ(v), nil
 		}
 	case api.SinkRef_Alias_case:
-		return sink.AliasEQ(req.GetAlias()), nil
+		return entSink.AliasEQ(req.GetAlias()), nil
 	case api.SinkRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Sink")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SinkPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Sink is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SinkPickWithin(ctx context.Context, scope Scope, req *api.SinkRef) (predicate.Sink, error) {
+	p, err := SinkPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SinkNarrow(ctx, scope, p)
 }

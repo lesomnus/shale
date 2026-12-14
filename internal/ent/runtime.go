@@ -4,31 +4,31 @@ package ent
 
 import (
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/access"
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
-	"github.com/lesomnus/shale/internal/ent/audit"
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameracredentialversion"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/camerajob"
-	"github.com/lesomnus/shale/internal/ent/camerapolicy"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/reach"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/satellite"
+	entaccess "github.com/lesomnus/shale/internal/ent/access"
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entaudit "github.com/lesomnus/shale/internal/ent/audit"
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entcamerajob "github.com/lesomnus/shale/internal/ent/camerajob"
+	entcamerapolicy "github.com/lesomnus/shale/internal/ent/camerapolicy"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/lesomnus/shale/internal/ent/schema"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/uploadpolicy"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 
 	"github.com/protobuf-orm/ent/schema/field"
 )
@@ -41,229 +41,229 @@ func init() {
 	_ = accessFields
 	// accessDescDomain is the schema descriptor for domain field.
 	accessDescDomain := accessFields[10].Descriptor()
-	// access.DefaultDomain holds the default value on creation for the domain field.
-	access.DefaultDomain = accessDescDomain.Default.(uint32)
+	// entaccess.DefaultDomain holds the default value on creation for the domain field.
+	entaccess.DefaultDomain = accessDescDomain.Default.(uint32)
 	addresspolicyFields := schema.AddressPolicy{}.Fields()
 	_ = addresspolicyFields
 	// addresspolicyDescParams is the schema descriptor for params field.
 	addresspolicyDescParams := addresspolicyFields[6].Descriptor()
-	addresspolicy.ValueScanner.Params = addresspolicyDescParams.ValueScanner.(field.TypeValueScanner[*api.AddressParams])
+	entaddresspolicy.ValueScanner.Params = addresspolicyDescParams.ValueScanner.(field.TypeValueScanner[*api.AddressParams])
 	// addresspolicyDescDnsSync is the schema descriptor for dns_sync field.
 	addresspolicyDescDnsSync := addresspolicyFields[13].Descriptor()
-	addresspolicy.ValueScanner.DnsSync = addresspolicyDescDnsSync.ValueScanner.(field.TypeValueScanner[*api.DnsSync])
+	entaddresspolicy.ValueScanner.DnsSync = addresspolicyDescDnsSync.ValueScanner.(field.TypeValueScanner[*api.DnsSync])
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.
-	auditDescDomain := auditFields[14].Descriptor()
-	// audit.DefaultDomain holds the default value on creation for the domain field.
-	audit.DefaultDomain = auditDescDomain.Default.(uint32)
+	auditDescDomain := auditFields[15].Descriptor()
+	// entaudit.DefaultDomain holds the default value on creation for the domain field.
+	entaudit.DefaultDomain = auditDescDomain.Default.(uint32)
 	camerabindingFields := schema.CameraBinding{}.Fields()
 	_ = camerabindingFields
 	// camerabindingDescDesired is the schema descriptor for desired field.
 	camerabindingDescDesired := camerabindingFields[7].Descriptor()
-	camerabinding.ValueScanner.Desired = camerabindingDescDesired.ValueScanner.(field.TypeValueScanner[*api.CameraCaptureSpec])
+	entcamerabinding.ValueScanner.Desired = camerabindingDescDesired.ValueScanner.(field.TypeValueScanner[*api.CameraCaptureSpec])
 	// camerabindingDescObserved is the schema descriptor for observed field.
 	camerabindingDescObserved := camerabindingFields[8].Descriptor()
-	camerabinding.ValueScanner.Observed = camerabindingDescObserved.ValueScanner.(field.TypeValueScanner[*api.CameraJobObservation])
+	entcamerabinding.ValueScanner.Observed = camerabindingDescObserved.ValueScanner.(field.TypeValueScanner[*api.CameraJobObservation])
 	// camerabindingDescStartingApplication is the schema descriptor for starting_application field.
 	camerabindingDescStartingApplication := camerabindingFields[11].Descriptor()
-	camerabinding.ValueScanner.StartingApplication = camerabindingDescStartingApplication.ValueScanner.(field.TypeValueScanner[*api.CameraApplication])
+	entcamerabinding.ValueScanner.StartingApplication = camerabindingDescStartingApplication.ValueScanner.(field.TypeValueScanner[*api.CameraApplication])
 	// camerabindingDescAppliedApplication is the schema descriptor for applied_application field.
 	camerabindingDescAppliedApplication := camerabindingFields[12].Descriptor()
-	camerabinding.ValueScanner.AppliedApplication = camerabindingDescAppliedApplication.ValueScanner.(field.TypeValueScanner[*api.CameraApplication])
+	entcamerabinding.ValueScanner.AppliedApplication = camerabindingDescAppliedApplication.ValueScanner.(field.TypeValueScanner[*api.CameraApplication])
 	// camerabindingDescPreviousApplications is the schema descriptor for previous_applications field.
 	camerabindingDescPreviousApplications := camerabindingFields[13].Descriptor()
-	camerabinding.ValueScanner.PreviousApplications = camerabindingDescPreviousApplications.ValueScanner.(field.TypeValueScanner[[]*api.CameraApplication])
+	entcamerabinding.ValueScanner.PreviousApplications = camerabindingDescPreviousApplications.ValueScanner.(field.TypeValueScanner[[]*api.CameraApplication])
 	cameracredentialversionFields := schema.CameraCredentialVersion{}.Fields()
 	_ = cameracredentialversionFields
 	// cameracredentialversionDescLegacy is the schema descriptor for legacy field.
 	cameracredentialversionDescLegacy := cameracredentialversionFields[12].Descriptor()
-	cameracredentialversion.ValueScanner.Legacy = cameracredentialversionDescLegacy.ValueScanner.(field.TypeValueScanner[*api.CameraLegacyCredentialReference])
+	entcameracredentialversion.ValueScanner.Legacy = cameracredentialversionDescLegacy.ValueScanner.(field.TypeValueScanner[*api.CameraLegacyCredentialReference])
 	// cameracredentialversionDescReusedFrom is the schema descriptor for reused_from field.
 	cameracredentialversionDescReusedFrom := cameracredentialversionFields[14].Descriptor()
-	cameracredentialversion.ValueScanner.ReusedFrom = cameracredentialversionDescReusedFrom.ValueScanner.(field.TypeValueScanner[*api.CameraCredentialReference])
+	entcameracredentialversion.ValueScanner.ReusedFrom = cameracredentialversionDescReusedFrom.ValueScanner.(field.TypeValueScanner[*api.CameraCredentialReference])
 	cameradeviceFields := schema.CameraDevice{}.Fields()
 	_ = cameradeviceFields
 	// cameradeviceDescIdentity is the schema descriptor for identity field.
 	cameradeviceDescIdentity := cameradeviceFields[6].Descriptor()
-	cameradevice.ValueScanner.Identity = cameradeviceDescIdentity.ValueScanner.(field.TypeValueScanner[*api.CameraIdentityEvidence])
+	entcameradevice.ValueScanner.Identity = cameradeviceDescIdentity.ValueScanner.(field.TypeValueScanner[*api.CameraIdentityEvidence])
 	// cameradeviceDescEndpoints is the schema descriptor for endpoints field.
 	cameradeviceDescEndpoints := cameradeviceFields[7].Descriptor()
-	cameradevice.ValueScanner.Endpoints = cameradeviceDescEndpoints.ValueScanner.(field.TypeValueScanner[[]*api.CameraObservedEndpoint])
+	entcameradevice.ValueScanner.Endpoints = cameradeviceDescEndpoints.ValueScanner.(field.TypeValueScanner[[]*api.CameraObservedEndpoint])
 	// cameradeviceDescEnrollment is the schema descriptor for enrollment field.
 	cameradeviceDescEnrollment := cameradeviceFields[11].Descriptor()
-	cameradevice.ValueScanner.Enrollment = cameradeviceDescEnrollment.ValueScanner.(field.TypeValueScanner[*api.CameraEnrollmentObservation])
+	entcameradevice.ValueScanner.Enrollment = cameradeviceDescEnrollment.ValueScanner.(field.TypeValueScanner[*api.CameraEnrollmentObservation])
 	// cameradeviceDescFactoryTls is the schema descriptor for factory_tls field.
 	cameradeviceDescFactoryTls := cameradeviceFields[12].Descriptor()
-	cameradevice.ValueScanner.FactoryTls = cameradeviceDescFactoryTls.ValueScanner.(field.TypeValueScanner[*api.CameraFactoryTLSState])
+	entcameradevice.ValueScanner.FactoryTls = cameradeviceDescFactoryTls.ValueScanner.(field.TypeValueScanner[*api.CameraFactoryTLSState])
 	// cameradeviceDescFirmwareTls is the schema descriptor for firmware_tls field.
 	cameradeviceDescFirmwareTls := cameradeviceFields[13].Descriptor()
-	cameradevice.ValueScanner.FirmwareTls = cameradeviceDescFirmwareTls.ValueScanner.(field.TypeValueScanner[*api.CameraFirmwareTLSState])
+	entcameradevice.ValueScanner.FirmwareTls = cameradeviceDescFirmwareTls.ValueScanner.(field.TypeValueScanner[*api.CameraFirmwareTLSState])
 	// cameradeviceDescTransport is the schema descriptor for transport field.
 	cameradeviceDescTransport := cameradeviceFields[14].Descriptor()
-	cameradevice.ValueScanner.Transport = cameradeviceDescTransport.ValueScanner.(field.TypeValueScanner[*api.CameraTransportState])
+	entcameradevice.ValueScanner.Transport = cameradeviceDescTransport.ValueScanner.(field.TypeValueScanner[*api.CameraTransportState])
 	// cameradeviceDescClock is the schema descriptor for clock field.
 	cameradeviceDescClock := cameradeviceFields[15].Descriptor()
-	cameradevice.ValueScanner.Clock = cameradeviceDescClock.ValueScanner.(field.TypeValueScanner[*api.CameraClockObservation])
+	entcameradevice.ValueScanner.Clock = cameradeviceDescClock.ValueScanner.(field.TypeValueScanner[*api.CameraClockObservation])
 	camerajobFields := schema.CameraJob{}.Fields()
 	_ = camerajobFields
 	// camerajobDescInputs is the schema descriptor for inputs field.
 	camerajobDescInputs := camerajobFields[12].Descriptor()
-	camerajob.ValueScanner.Inputs = camerajobDescInputs.ValueScanner.(field.TypeValueScanner[*api.CameraJobInputs])
+	entcamerajob.ValueScanner.Inputs = camerajobDescInputs.ValueScanner.(field.TypeValueScanner[*api.CameraJobInputs])
 	// camerajobDescObserved is the schema descriptor for observed field.
 	camerajobDescObserved := camerajobFields[13].Descriptor()
-	camerajob.ValueScanner.Observed = camerajobDescObserved.ValueScanner.(field.TypeValueScanner[*api.CameraJobObservation])
+	entcamerajob.ValueScanner.Observed = camerajobDescObserved.ValueScanner.(field.TypeValueScanner[*api.CameraJobObservation])
 	// camerajobDescPinnedPreset is the schema descriptor for pinned_preset field.
 	camerajobDescPinnedPreset := camerajobFields[18].Descriptor()
-	camerajob.ValueScanner.PinnedPreset = camerajobDescPinnedPreset.ValueScanner.(field.TypeValueScanner[*api.CameraResolvedPreset])
+	entcamerajob.ValueScanner.PinnedPreset = camerajobDescPinnedPreset.ValueScanner.(field.TypeValueScanner[*api.CameraResolvedPreset])
 	camerapolicyFields := schema.CameraPolicy{}.Fields()
 	_ = camerapolicyFields
 	// camerapolicyDescEnrollment is the schema descriptor for enrollment field.
 	camerapolicyDescEnrollment := camerapolicyFields[7].Descriptor()
-	camerapolicy.ValueScanner.Enrollment = camerapolicyDescEnrollment.ValueScanner.(field.TypeValueScanner[*api.CameraEnrollmentPolicy])
+	entcamerapolicy.ValueScanner.Enrollment = camerapolicyDescEnrollment.ValueScanner.(field.TypeValueScanner[*api.CameraEnrollmentPolicy])
 	camerapresetFields := schema.CameraPreset{}.Fields()
 	_ = camerapresetFields
 	// camerapresetDescRules is the schema descriptor for rules field.
 	camerapresetDescRules := camerapresetFields[7].Descriptor()
-	camerapreset.ValueScanner.Rules = camerapresetDescRules.ValueScanner.(field.TypeValueScanner[[]*api.CameraPresetRule])
+	entcamerapreset.ValueScanner.Rules = camerapresetDescRules.ValueScanner.(field.TypeValueScanner[[]*api.CameraPresetRule])
 	cameraworkerFields := schema.CameraWorker{}.Fields()
 	_ = cameraworkerFields
 	// cameraworkerDescJoin is the schema descriptor for join field.
 	cameraworkerDescJoin := cameraworkerFields[9].Descriptor()
-	cameraworker.ValueScanner.Join = cameraworkerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entcameraworker.ValueScanner.Join = cameraworkerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// cameraworkerDescCaHash is the schema descriptor for ca_hash field.
 	cameraworkerDescCaHash := cameraworkerFields[20].Descriptor()
-	// cameraworker.DefaultCaHash holds the default value on creation for the ca_hash field.
-	cameraworker.DefaultCaHash = cameraworkerDescCaHash.Default.(string)
+	// entcameraworker.DefaultCaHash holds the default value on creation for the ca_hash field.
+	entcameraworker.DefaultCaHash = cameraworkerDescCaHash.Default.(string)
 	deviceFields := schema.Device{}.Fields()
 	_ = deviceFields
 	// deviceDescQuarantine is the schema descriptor for quarantine field.
 	deviceDescQuarantine := deviceFields[13].Descriptor()
-	device.ValueScanner.Quarantine = deviceDescQuarantine.ValueScanner.(field.TypeValueScanner[*api.DeviceQuarantine])
+	entdevice.ValueScanner.Quarantine = deviceDescQuarantine.ValueScanner.(field.TypeValueScanner[*api.DeviceQuarantine])
 	// deviceDescSmart is the schema descriptor for smart field.
 	deviceDescSmart := deviceFields[14].Descriptor()
-	device.ValueScanner.Smart = deviceDescSmart.ValueScanner.(field.TypeValueScanner[*api.SmartSummary])
+	entdevice.ValueScanner.Smart = deviceDescSmart.ValueScanner.(field.TypeValueScanner[*api.SmartSummary])
 	// deviceDescReport is the schema descriptor for report field.
 	deviceDescReport := deviceFields[17].Descriptor()
-	device.ValueScanner.Report = deviceDescReport.ValueScanner.(field.TypeValueScanner[*api.DeviceReport])
+	entdevice.ValueScanner.Report = deviceDescReport.ValueScanner.(field.TypeValueScanner[*api.DeviceReport])
 	laminaFields := schema.Lamina{}.Fields()
 	_ = laminaFields
 	// laminaDescSkipReason is the schema descriptor for skip_reason field.
 	laminaDescSkipReason := laminaFields[18].Descriptor()
-	// lamina.DefaultSkipReason holds the default value on creation for the skip_reason field.
-	lamina.DefaultSkipReason = laminaDescSkipReason.Default.(int32)
+	// entlamina.DefaultSkipReason holds the default value on creation for the skip_reason field.
+	entlamina.DefaultSkipReason = laminaDescSkipReason.Default.(int32)
 	// laminaDescCaptureEpoch is the schema descriptor for capture_epoch field.
 	laminaDescCaptureEpoch := laminaFields[19].Descriptor()
-	// lamina.DefaultCaptureEpoch holds the default value on creation for the capture_epoch field.
-	lamina.DefaultCaptureEpoch = laminaDescCaptureEpoch.Default.(string)
+	// entlamina.DefaultCaptureEpoch holds the default value on creation for the capture_epoch field.
+	entlamina.DefaultCaptureEpoch = laminaDescCaptureEpoch.Default.(string)
 	nodeFields := schema.Node{}.Fields()
 	_ = nodeFields
 	// nodeDescJoin is the schema descriptor for join field.
 	nodeDescJoin := nodeFields[9].Descriptor()
-	node.ValueScanner.Join = nodeDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entnode.ValueScanner.Join = nodeDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// nodeDescInterfaces is the schema descriptor for interfaces field.
 	nodeDescInterfaces := nodeFields[16].Descriptor()
-	node.ValueScanner.Interfaces = nodeDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	entnode.ValueScanner.Interfaces = nodeDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
 	// nodeDescStatus is the schema descriptor for status field.
 	nodeDescStatus := nodeFields[22].Descriptor()
-	node.ValueScanner.Status = nodeDescStatus.ValueScanner.(field.TypeValueScanner[*api.NodeStatus])
+	entnode.ValueScanner.Status = nodeDescStatus.ValueScanner.(field.TypeValueScanner[*api.NodeStatus])
 	placementpolicyFields := schema.PlacementPolicy{}.Fields()
 	_ = placementpolicyFields
 	// placementpolicyDescParams is the schema descriptor for params field.
 	placementpolicyDescParams := placementpolicyFields[6].Descriptor()
-	placementpolicy.ValueScanner.Params = placementpolicyDescParams.ValueScanner.(field.TypeValueScanner[*api.PlacementParams])
+	entplacementpolicy.ValueScanner.Params = placementpolicyDescParams.ValueScanner.(field.TypeValueScanner[*api.PlacementParams])
 	producerFields := schema.Producer{}.Fields()
 	_ = producerFields
 	// producerDescJoin is the schema descriptor for join field.
 	producerDescJoin := producerFields[12].Descriptor()
-	producer.ValueScanner.Join = producerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entproducer.ValueScanner.Join = producerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// producerDescStatus is the schema descriptor for status field.
 	producerDescStatus := producerFields[16].Descriptor()
-	producer.ValueScanner.Status = producerDescStatus.ValueScanner.(field.TypeValueScanner[*api.ProducerStatus])
+	entproducer.ValueScanner.Status = producerDescStatus.ValueScanner.(field.TypeValueScanner[*api.ProducerStatus])
 	// producerDescLive is the schema descriptor for live field.
 	producerDescLive := producerFields[18].Descriptor()
-	// producer.DefaultLive holds the default value on creation for the live field.
-	producer.DefaultLive = producerDescLive.Default.(int32)
+	// entproducer.DefaultLive holds the default value on creation for the live field.
+	entproducer.DefaultLive = producerDescLive.Default.(int32)
 	// producerDescCaHash is the schema descriptor for ca_hash field.
 	producerDescCaHash := producerFields[19].Descriptor()
-	// producer.DefaultCaHash holds the default value on creation for the ca_hash field.
-	producer.DefaultCaHash = producerDescCaHash.Default.(string)
+	// entproducer.DefaultCaHash holds the default value on creation for the ca_hash field.
+	entproducer.DefaultCaHash = producerDescCaHash.Default.(string)
 	reachFields := schema.Reach{}.Fields()
 	_ = reachFields
 	// reachDescCameras is the schema descriptor for cameras field.
 	reachDescCameras := reachFields[2].Descriptor()
-	reach.ValueScanner.Cameras = reachDescCameras.ValueScanner.(field.TypeValueScanner[*api.ReachCameras])
+	entreach.ValueScanner.Cameras = reachDescCameras.ValueScanner.(field.TypeValueScanner[*api.ReachCameras])
 	readerFields := schema.Reader{}.Fields()
 	_ = readerFields
 	// readerDescJoin is the schema descriptor for join field.
 	readerDescJoin := readerFields[9].Descriptor()
-	reader.ValueScanner.Join = readerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entreader.ValueScanner.Join = readerDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// readerDescCaHash is the schema descriptor for ca_hash field.
 	readerDescCaHash := readerFields[18].Descriptor()
-	// reader.DefaultCaHash holds the default value on creation for the ca_hash field.
-	reader.DefaultCaHash = readerDescCaHash.Default.(string)
+	// entreader.DefaultCaHash holds the default value on creation for the ca_hash field.
+	entreader.DefaultCaHash = readerDescCaHash.Default.(string)
 	relayFields := schema.Relay{}.Fields()
 	_ = relayFields
 	// relayDescJoin is the schema descriptor for join field.
 	relayDescJoin := relayFields[9].Descriptor()
-	relay.ValueScanner.Join = relayDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entrelay.ValueScanner.Join = relayDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// relayDescInterfaces is the schema descriptor for interfaces field.
 	relayDescInterfaces := relayFields[16].Descriptor()
-	relay.ValueScanner.Interfaces = relayDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	entrelay.ValueScanner.Interfaces = relayDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
 	// relayDescStatus is the schema descriptor for status field.
 	relayDescStatus := relayFields[22].Descriptor()
-	relay.ValueScanner.Status = relayDescStatus.ValueScanner.(field.TypeValueScanner[*api.RelayStatus])
+	entrelay.ValueScanner.Status = relayDescStatus.ValueScanner.(field.TypeValueScanner[*api.RelayStatus])
 	satelliteFields := schema.Satellite{}.Fields()
 	_ = satelliteFields
 	// satelliteDescJoin is the schema descriptor for join field.
 	satelliteDescJoin := satelliteFields[9].Descriptor()
-	satellite.ValueScanner.Join = satelliteDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
+	entsatellite.ValueScanner.Join = satelliteDescJoin.ValueScanner.(field.TypeValueScanner[*api.HostJoin])
 	// satelliteDescInterfaces is the schema descriptor for interfaces field.
 	satelliteDescInterfaces := satelliteFields[16].Descriptor()
-	satellite.ValueScanner.Interfaces = satelliteDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	entsatellite.ValueScanner.Interfaces = satelliteDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
 	// satelliteDescStatus is the schema descriptor for status field.
 	satelliteDescStatus := satelliteFields[21].Descriptor()
-	satellite.ValueScanner.Status = satelliteDescStatus.ValueScanner.(field.TypeValueScanner[*api.SatelliteStatus])
+	entsatellite.ValueScanner.Status = satelliteDescStatus.ValueScanner.(field.TypeValueScanner[*api.SatelliteStatus])
 	setFields := schema.Set{}.Fields()
 	_ = setFields
 	// setDescPlacement is the schema descriptor for placement field.
 	setDescPlacement := setFields[5].Descriptor()
-	set.ValueScanner.Placement = setDescPlacement.ValueScanner.(field.TypeValueScanner[*api.SetPlacement])
+	entset.ValueScanner.Placement = setDescPlacement.ValueScanner.(field.TypeValueScanner[*api.SetPlacement])
 	// setDescRetention is the schema descriptor for retention field.
 	setDescRetention := setFields[6].Descriptor()
-	set.ValueScanner.Retention = setDescRetention.ValueScanner.(field.TypeValueScanner[*api.SetRetention])
+	entset.ValueScanner.Retention = setDescRetention.ValueScanner.(field.TypeValueScanner[*api.SetRetention])
 	// setDescLink is the schema descriptor for link field.
 	setDescLink := setFields[7].Descriptor()
-	set.ValueScanner.Link = setDescLink.ValueScanner.(field.TypeValueScanner[*api.LinkProfile])
+	entset.ValueScanner.Link = setDescLink.ValueScanner.(field.TypeValueScanner[*api.LinkProfile])
 	sinkFields := schema.Sink{}.Fields()
 	_ = sinkFields
 	// sinkDescCapabilities is the schema descriptor for capabilities field.
 	sinkDescCapabilities := sinkFields[12].Descriptor()
-	sink.ValueScanner.Capabilities = sinkDescCapabilities.ValueScanner.(field.TypeValueScanner[*api.SinkCapabilities])
+	entsink.ValueScanner.Capabilities = sinkDescCapabilities.ValueScanner.(field.TypeValueScanner[*api.SinkCapabilities])
 	siteFields := schema.Site{}.Fields()
 	_ = siteFields
 	// siteDescVisibility is the schema descriptor for visibility field.
 	siteDescVisibility := siteFields[7].Descriptor()
-	// site.DefaultVisibility holds the default value on creation for the visibility field.
-	site.DefaultVisibility = siteDescVisibility.Default.(int32)
+	// entsite.DefaultVisibility holds the default value on creation for the visibility field.
+	entsite.DefaultVisibility = siteDescVisibility.Default.(int32)
 	sourceFields := schema.Source{}.Fields()
 	_ = sourceFields
 	// sourceDescProfile is the schema descriptor for profile field.
 	sourceDescProfile := sourceFields[7].Descriptor()
-	source.ValueScanner.Profile = sourceDescProfile.ValueScanner.(field.TypeValueScanner[*api.SegmentProfile])
+	entsource.ValueScanner.Profile = sourceDescProfile.ValueScanner.(field.TypeValueScanner[*api.SegmentProfile])
 	// sourceDescObserved is the schema descriptor for observed field.
 	sourceDescObserved := sourceFields[8].Descriptor()
-	source.ValueScanner.Observed = sourceDescObserved.ValueScanner.(field.TypeValueScanner[*api.ObservedRate])
+	entsource.ValueScanner.Observed = sourceDescObserved.ValueScanner.(field.TypeValueScanner[*api.ObservedRate])
 	// sourceDescStarvation is the schema descriptor for starvation field.
 	sourceDescStarvation := sourceFields[12].Descriptor()
-	source.ValueScanner.Starvation = sourceDescStarvation.ValueScanner.(field.TypeValueScanner[*api.Starvation])
+	entsource.ValueScanner.Starvation = sourceDescStarvation.ValueScanner.(field.TypeValueScanner[*api.Starvation])
 	// sourceDescLiveCapable is the schema descriptor for live_capable field.
 	sourceDescLiveCapable := sourceFields[14].Descriptor()
-	// source.DefaultLiveCapable holds the default value on creation for the live_capable field.
-	source.DefaultLiveCapable = sourceDescLiveCapable.Default.(bool)
+	// entsource.DefaultLiveCapable holds the default value on creation for the live_capable field.
+	entsource.DefaultLiveCapable = sourceDescLiveCapable.Default.(bool)
 	uploadpolicyFields := schema.UploadPolicy{}.Fields()
 	_ = uploadpolicyFields
 	// uploadpolicyDescBounds is the schema descriptor for bounds field.
 	uploadpolicyDescBounds := uploadpolicyFields[6].Descriptor()
-	uploadpolicy.ValueScanner.Bounds = uploadpolicyDescBounds.ValueScanner.(field.TypeValueScanner[*api.UploadBounds])
+	entuploadpolicy.ValueScanner.Bounds = uploadpolicyDescBounds.ValueScanner.(field.TypeValueScanner[*api.UploadBounds])
 }

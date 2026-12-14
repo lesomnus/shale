@@ -7,8 +7,11 @@ import (
 	context "context"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	outbox "github.com/lesomnus/shale/internal/ent/outbox"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
+)
+
+import (
+	entOutbox "github.com/lesomnus/shale/internal/ent/outbox"
 )
 
 type OutboxServiceServer struct {
@@ -60,7 +63,7 @@ func OutboxNarrow(ctx context.Context, scope Scope, p predicate.Outbox) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return outbox.And(ps...), nil
+		return entOutbox.And(ps...), nil
 	}
 }
 

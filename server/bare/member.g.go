@@ -8,7 +8,6 @@ import (
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	sitemember "github.com/lesomnus/shale/internal/ent/sitemember"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -18,6 +17,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entSiteMember "github.com/lesomnus/shale/internal/ent/sitemember"
 )
 
 type SiteMemberServiceServer struct {
@@ -69,7 +72,7 @@ func SiteMemberNarrow(ctx context.Context, scope Scope, p predicate.SiteMember) 
 	case 1:
 		return ps[0], nil
 	default:
-		return sitemember.And(ps...), nil
+		return entSiteMember.And(ps...), nil
 	}
 }
 
@@ -309,11 +312,7 @@ func (s siteMemberAddRuled) Add(ctx context.Context, req *api.SiteMemberAddReque
 }
 
 func (s SiteMemberServiceServer) Get(ctx context.Context, req *api.SiteMemberGetRequest) (*api.SiteMember, error) {
-	p, err := SiteMemberPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SiteMemberPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -334,23 +333,23 @@ func (s SiteMemberServiceServer) Get(ctx context.Context, req *api.SiteMemberGet
 }
 
 func selectSiteMemberKey(q *ent.SiteMemberQuery) {
-	q.Select(sitemember.FieldId)
+	q.Select(entSiteMember.FieldId)
 }
 
 func SiteMemberSelectedFields(m *api.SiteMemberSelect) []string {
 	if m.GetAll() {
-		return sitemember.Columns
+		return entSiteMember.Columns
 	}
 
-	vs := make([]string, 0, len(sitemember.Columns))
+	vs := make([]string, 0, len(entSiteMember.Columns))
 	{
-		vs = append(vs, sitemember.FieldId)
+		vs = append(vs, entSiteMember.FieldId)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, sitemember.FieldDateUpdated)
+		vs = append(vs, entSiteMember.FieldDateUpdated)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, sitemember.FieldDateCreated)
+		vs = append(vs, entSiteMember.FieldDateCreated)
 	}
 
 	return vs
@@ -441,11 +440,7 @@ func (s SiteMemberServiceServer) Erase(ctx context.Context, req *api.SiteMemberR
 	if s.admission != nil {
 		ctx = request(ctx, req)
 	}
-	p, err := SiteMemberPick(req)
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SiteMemberPickWithin(ctx, s.Scope, req)
 	if err != nil {
 		return nil, err
 	}
@@ -468,7 +463,7 @@ func (s SiteMemberServiceServer) Erase(ctx context.Context, req *api.SiteMemberR
 		if images.Previous {
 			v, err = st.snapshot(ctx, p, true)
 		} else {
-			v, err = st.Db.SiteMember.Query().Where(p).Select(sitemember.FieldId).Only(ctx)
+			v, err = st.Db.SiteMember.Query().Where(p).Select(entSiteMember.FieldId).Only(ctx)
 		}
 		if err != nil {
 			if ent.IsNotFound(err) {
@@ -481,7 +476,7 @@ func (s SiteMemberServiceServer) Erase(ctx context.Context, req *api.SiteMemberR
 		if images.Previous {
 			previous = s.image(v.Proto())
 		}
-		p = sitemember.And(p, sitemember.IdEQ(v.Id))
+		p = entSiteMember.And(p, entSiteMember.IdEQ(v.Id))
 	}
 
 	tx.Writing()
@@ -517,11 +512,23 @@ func SiteMemberPick(req *api.SiteMemberRef) (predicate.SiteMember, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return sitemember.IdEQ(v), nil
+			return entSiteMember.IdEQ(v), nil
 		}
 	case api.SiteMemberRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: SiteMember")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SiteMemberPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a SiteMember is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SiteMemberPickWithin(ctx context.Context, scope Scope, req *api.SiteMemberRef) (predicate.SiteMember, error) {
+	p, err := SiteMemberPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SiteMemberNarrow(ctx, scope, p)
 }

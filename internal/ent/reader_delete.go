@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/reader"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
 )
 
 // ReaderDelete is the builder for deleting a Reader entity.
@@ -40,7 +41,7 @@ func (_d *ReaderDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *ReaderDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(reader.Table, sqlgraph.NewFieldSpec(reader.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entreader.Table, sqlgraph.NewFieldSpec(entreader.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *ReaderDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{reader.Label}
+		return &NotFoundError{entreader.Label}
 	default:
 		return nil
 	}

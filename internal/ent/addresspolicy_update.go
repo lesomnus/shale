@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -227,7 +227,7 @@ func (_u *AddressPolicyUpdate) Modify(modifiers ...func(u *sql.UpdateBuilder)) *
 }
 
 func (_u *AddressPolicyUpdate) sqlSave(ctx context.Context) (_node int, err error) {
-	_spec := sqlgraph.NewUpdateSpec(addresspolicy.Table, addresspolicy.Columns, sqlgraph.NewFieldSpec(addresspolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaddresspolicy.Table, entaddresspolicy.Columns, sqlgraph.NewFieldSpec(entaddresspolicy.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -236,110 +236,110 @@ func (_u *AddressPolicyUpdate) sqlSave(ctx context.Context) (_node int, err erro
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(addresspolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldAlias); ok {
-		_spec.SetField(addresspolicy.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldAlias); ok {
+		_spec.SetField(entaddresspolicy.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(addresspolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldName); ok {
-		_spec.SetField(addresspolicy.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldName); ok {
+		_spec.SetField(entaddresspolicy.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(addresspolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDesc); ok {
-		_spec.SetField(addresspolicy.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDesc); ok {
+		_spec.SetField(entaddresspolicy.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(addresspolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entaddresspolicy.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldLabels); ok {
-		_spec.SetField(addresspolicy.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldLabels); ok {
+		_spec.SetField(entaddresspolicy.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(addresspolicy.FieldLabels, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Params(); ok {
-		vv, err := addresspolicy.ValueScanner.Params.Value(value)
+		vv, err := entaddresspolicy.ValueScanner.Params.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(addresspolicy.FieldParams, field.TypeJson, vv)
+		_spec.SetField(entaddresspolicy.FieldParams, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldParams); ok {
-		_spec.SetField(addresspolicy.FieldParams, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldParams); ok {
+		_spec.SetField(entaddresspolicy.FieldParams, field.TypeJson, e)
 	}
 	if _u.mutation.ParamsCleared() {
-		_spec.ClearField(addresspolicy.FieldParams, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldParams, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(addresspolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entaddresspolicy.FieldActive, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldActive); ok {
-		_spec.SetField(addresspolicy.FieldActive, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldActive); ok {
+		_spec.SetField(entaddresspolicy.FieldActive, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DnsTsigSecret(); ok {
-		_spec.SetField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes, value)
+		_spec.SetField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDnsTsigSecret); ok {
-		_spec.SetField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDnsTsigSecret); ok {
+		_spec.SetField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes, e)
 	}
 	if _u.mutation.DnsTsigSecretCleared() {
-		_spec.ClearField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes)
+		_spec.ClearField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(addresspolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateUpdated); ok {
-		_spec.SetField(addresspolicy.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateUpdated); ok {
+		_spec.SetField(entaddresspolicy.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(addresspolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateErased); ok {
-		_spec.SetField(addresspolicy.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateErased); ok {
+		_spec.SetField(entaddresspolicy.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActivated(); ok {
-		_spec.SetField(addresspolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateActivated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateActivated); ok {
-		_spec.SetField(addresspolicy.FieldDateActivated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateActivated); ok {
+		_spec.SetField(entaddresspolicy.FieldDateActivated, field.TypeTime, e)
 	}
 	if _u.mutation.DateActivatedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateActivated, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateActivated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DnsSync(); ok {
-		vv, err := addresspolicy.ValueScanner.DnsSync.Value(value)
+		vv, err := entaddresspolicy.ValueScanner.DnsSync.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(addresspolicy.FieldDnsSync, field.TypeJson, vv)
+		_spec.SetField(entaddresspolicy.FieldDnsSync, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDnsSync); ok {
-		_spec.SetField(addresspolicy.FieldDnsSync, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDnsSync); ok {
+		_spec.SetField(entaddresspolicy.FieldDnsSync, field.TypeJson, e)
 	}
 	if _u.mutation.DnsSyncCleared() {
-		_spec.ClearField(addresspolicy.FieldDnsSync, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldDnsSync, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{addresspolicy.Label}
+			err = &NotFoundError{entaddresspolicy.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -568,7 +568,7 @@ func (_u *AddressPolicyUpdateOne) Modify(modifiers ...func(u *sql.UpdateBuilder)
 }
 
 func (_u *AddressPolicyUpdateOne) sqlSave(ctx context.Context) (_node *AddressPolicy, err error) {
-	_spec := sqlgraph.NewUpdateSpec(addresspolicy.Table, addresspolicy.Columns, sqlgraph.NewFieldSpec(addresspolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entaddresspolicy.Table, entaddresspolicy.Columns, sqlgraph.NewFieldSpec(entaddresspolicy.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "AddressPolicy.id" for update`)}
@@ -576,12 +576,12 @@ func (_u *AddressPolicyUpdateOne) sqlSave(ctx context.Context) (_node *AddressPo
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, addresspolicy.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entaddresspolicy.FieldId)
 		for _, f := range fields {
-			if !addresspolicy.ValidColumn(f) {
+			if !entaddresspolicy.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != addresspolicy.FieldId {
+			if f != entaddresspolicy.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -594,105 +594,105 @@ func (_u *AddressPolicyUpdateOne) sqlSave(ctx context.Context) (_node *AddressPo
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(addresspolicy.FieldAlias, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldAlias); ok {
-		_spec.SetField(addresspolicy.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldAlias); ok {
+		_spec.SetField(entaddresspolicy.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(addresspolicy.FieldName, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldName); ok {
-		_spec.SetField(addresspolicy.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldName); ok {
+		_spec.SetField(entaddresspolicy.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(addresspolicy.FieldDesc, field.TypeString, value)
+		_spec.SetField(entaddresspolicy.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDesc); ok {
-		_spec.SetField(addresspolicy.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDesc); ok {
+		_spec.SetField(entaddresspolicy.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(addresspolicy.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entaddresspolicy.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldLabels); ok {
-		_spec.SetField(addresspolicy.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldLabels); ok {
+		_spec.SetField(entaddresspolicy.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(addresspolicy.FieldLabels, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Params(); ok {
-		vv, err := addresspolicy.ValueScanner.Params.Value(value)
+		vv, err := entaddresspolicy.ValueScanner.Params.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(addresspolicy.FieldParams, field.TypeJson, vv)
+		_spec.SetField(entaddresspolicy.FieldParams, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldParams); ok {
-		_spec.SetField(addresspolicy.FieldParams, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldParams); ok {
+		_spec.SetField(entaddresspolicy.FieldParams, field.TypeJson, e)
 	}
 	if _u.mutation.ParamsCleared() {
-		_spec.ClearField(addresspolicy.FieldParams, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldParams, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Active(); ok {
-		_spec.SetField(addresspolicy.FieldActive, field.TypeBool, value)
+		_spec.SetField(entaddresspolicy.FieldActive, field.TypeBool, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldActive); ok {
-		_spec.SetField(addresspolicy.FieldActive, field.TypeBool, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldActive); ok {
+		_spec.SetField(entaddresspolicy.FieldActive, field.TypeBool, e)
 	}
 	if value, ok := _u.mutation.DnsTsigSecret(); ok {
-		_spec.SetField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes, value)
+		_spec.SetField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDnsTsigSecret); ok {
-		_spec.SetField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDnsTsigSecret); ok {
+		_spec.SetField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes, e)
 	}
 	if _u.mutation.DnsTsigSecretCleared() {
-		_spec.ClearField(addresspolicy.FieldDnsTsigSecret, field.TypeBytes)
+		_spec.ClearField(entaddresspolicy.FieldDnsTsigSecret, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(addresspolicy.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateUpdated); ok {
-		_spec.SetField(addresspolicy.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateUpdated); ok {
+		_spec.SetField(entaddresspolicy.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(addresspolicy.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateErased); ok {
-		_spec.SetField(addresspolicy.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateErased); ok {
+		_spec.SetField(entaddresspolicy.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateCreated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DateActivated(); ok {
-		_spec.SetField(addresspolicy.FieldDateActivated, field.TypeTime, value)
+		_spec.SetField(entaddresspolicy.FieldDateActivated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDateActivated); ok {
-		_spec.SetField(addresspolicy.FieldDateActivated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDateActivated); ok {
+		_spec.SetField(entaddresspolicy.FieldDateActivated, field.TypeTime, e)
 	}
 	if _u.mutation.DateActivatedCleared() {
-		_spec.ClearField(addresspolicy.FieldDateActivated, field.TypeTime)
+		_spec.ClearField(entaddresspolicy.FieldDateActivated, field.TypeTime)
 	}
 	if value, ok := _u.mutation.DnsSync(); ok {
-		vv, err := addresspolicy.ValueScanner.DnsSync.Value(value)
+		vv, err := entaddresspolicy.ValueScanner.DnsSync.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(addresspolicy.FieldDnsSync, field.TypeJson, vv)
+		_spec.SetField(entaddresspolicy.FieldDnsSync, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(addresspolicy.FieldDnsSync); ok {
-		_spec.SetField(addresspolicy.FieldDnsSync, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entaddresspolicy.FieldDnsSync); ok {
+		_spec.SetField(entaddresspolicy.FieldDnsSync, field.TypeJson, e)
 	}
 	if _u.mutation.DnsSyncCleared() {
-		_spec.ClearField(addresspolicy.FieldDnsSync, field.TypeJson)
+		_spec.ClearField(entaddresspolicy.FieldDnsSync, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &AddressPolicy{config: _u.config}
@@ -700,7 +700,7 @@ func (_u *AddressPolicyUpdateOne) sqlSave(ctx context.Context) (_node *AddressPo
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{addresspolicy.Label}
+			err = &NotFoundError{entaddresspolicy.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

@@ -9,7 +9,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/audit"
+	entaudit "github.com/lesomnus/shale/internal/ent/audit"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -73,6 +73,20 @@ func (_c *AuditCreate) SetPresence(v string) *AuditCreate {
 func (_c *AuditCreate) SetNillablePresence(v *string) *AuditCreate {
 	if v != nil {
 		_c.SetPresence(*v)
+	}
+	return _c
+}
+
+// SetReason sets the "reason" field.
+func (_c *AuditCreate) SetReason(v string) *AuditCreate {
+	_c.mutation.SetReason(v)
+	return _c
+}
+
+// SetNillableReason sets the "reason" field if the given value is not nil.
+func (_c *AuditCreate) SetNillableReason(v *string) *AuditCreate {
+	if v != nil {
+		_c.SetReason(*v)
 	}
 	return _c
 }
@@ -215,8 +229,8 @@ func (_c *AuditCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *AuditCreate) defaults() {
 	if _, ok := _c.mutation.Domain(); !ok {
-		if _, ok := _c.mutation.FieldExpr(audit.FieldDomain); !ok {
-			v := audit.DefaultDomain
+		if _, ok := _c.mutation.FieldExpr(entaudit.FieldDomain); !ok {
+			v := entaudit.DefaultDomain
 			_c.mutation.SetDomain(v)
 		}
 	}
@@ -284,11 +298,11 @@ func (_c *AuditCreate) sqlSave(ctx context.Context) (*Audit, error) {
 func (_c *AuditCreate) createSpec() (*Audit, *sqlgraph.CreateSpec) {
 	var (
 		_node = &Audit{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(audit.Table, sqlgraph.NewFieldSpec(audit.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entaudit.Table, sqlgraph.NewFieldSpec(entaudit.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Audit{config: _c.config}
-		_spec.Returning = audit.Columns
+		_spec.Returning = entaudit.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -303,71 +317,75 @@ func (_c *AuditCreate) createSpec() (*Audit, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.TenantId(); ok {
-		_spec.SetField(audit.FieldTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldTenantId, field.TypeUuid, value)
 		_node.TenantId = value
 	}
 	if value, ok := _c.mutation.ActorId(); ok {
-		_spec.SetField(audit.FieldActorId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorId, field.TypeUuid, value)
 		_node.ActorId = value
 	}
 	if value, ok := _c.mutation.CallerId(); ok {
-		_spec.SetField(audit.FieldCallerId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldCallerId, field.TypeUuid, value)
 		_node.CallerId = &value
 	}
 	if value, ok := _c.mutation.CallerTenantId(); ok {
-		_spec.SetField(audit.FieldCallerTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldCallerTenantId, field.TypeUuid, value)
 		_node.CallerTenantId = &value
 	}
 	if value, ok := _c.mutation.Presence(); ok {
-		_spec.SetField(audit.FieldPresence, field.TypeString, value)
+		_spec.SetField(entaudit.FieldPresence, field.TypeString, value)
 		_node.Presence = &value
 	}
+	if value, ok := _c.mutation.Reason(); ok {
+		_spec.SetField(entaudit.FieldReason, field.TypeString, value)
+		_node.Reason = &value
+	}
 	if value, ok := _c.mutation.TraceId(); ok {
-		_spec.SetField(audit.FieldTraceId, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldTraceId, field.TypeBytes, value)
 		_node.TraceId = value
 	}
 	if value, ok := _c.mutation.Action(); ok {
-		_spec.SetField(audit.FieldAction, field.TypeString, value)
+		_spec.SetField(entaudit.FieldAction, field.TypeString, value)
 		_node.Action = value
 	}
 	if value, ok := _c.mutation.ObjectId(); ok {
-		_spec.SetField(audit.FieldObjectId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldObjectId, field.TypeUuid, value)
 		_node.ObjectId = value
 	}
 	if value, ok := _c.mutation.Patch(); ok {
-		_spec.SetField(audit.FieldPatch, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldPatch, field.TypeBytes, value)
 		_node.Patch = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(audit.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entaudit.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.ActorTenantId(); ok {
-		_spec.SetField(audit.FieldActorTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldActorTenantId, field.TypeUuid, value)
 		_node.ActorTenantId = value
 	}
 	if value, ok := _c.mutation.Value(); ok {
-		_spec.SetField(audit.FieldValue, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldValue, field.TypeBytes, value)
 		_node.Value = value
 	}
 	if value, ok := _c.mutation.CounterpartTenantId(); ok {
-		_spec.SetField(audit.FieldCounterpartTenantId, field.TypeUuid, value)
+		_spec.SetField(entaudit.FieldCounterpartTenantId, field.TypeUuid, value)
 		_node.CounterpartTenantId = &value
 	}
 	if value, ok := _c.mutation.Domain(); ok {
-		_spec.SetField(audit.FieldDomain, field.TypeUint32, value)
+		_spec.SetField(entaudit.FieldDomain, field.TypeUint32, value)
 		_node.Domain = value
 	}
 	if value, ok := _c.mutation.GetFields(); ok {
-		_spec.SetField(audit.FieldFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldFields, field.TypeJson, value)
 		_node.Fields = value
 	}
 	if value, ok := _c.mutation.Digest(); ok {
-		_spec.SetField(audit.FieldDigest, field.TypeBytes, value)
+		_spec.SetField(entaudit.FieldDigest, field.TypeBytes, value)
 		_node.Digest = value
 	}
 	if value, ok := _c.mutation.DigestFields(); ok {
-		_spec.SetField(audit.FieldDigestFields, field.TypeJson, value)
+		_spec.SetField(entaudit.FieldDigestFields, field.TypeJson, value)
 		_node.DigestFields = value
 	}
 	return _node, _spec

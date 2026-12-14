@@ -8,10 +8,10 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/delegation"
-	"github.com/lesomnus/shale/internal/ent/holder"
+	entdelegation "github.com/lesomnus/shale/internal/ent/delegation"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +22,7 @@ import (
 type DelegationQuery struct {
 	config
 	ctx        *QueryContext
-	order      []delegation.OrderOption
+	order      []entdelegation.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Delegation
 	withTenant *TenantQuery
@@ -59,7 +59,7 @@ func (_q *DelegationQuery) Unique(unique bool) *DelegationQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *DelegationQuery) Order(o ...delegation.OrderOption) *DelegationQuery {
+func (_q *DelegationQuery) Order(o ...entdelegation.OrderOption) *DelegationQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -76,9 +76,9 @@ func (_q *DelegationQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(delegation.Table, delegation.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, delegation.TenantTable, delegation.TenantColumn),
+			sqlgraph.From(entdelegation.Table, entdelegation.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entdelegation.TenantTable, entdelegation.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -98,9 +98,9 @@ func (_q *DelegationQuery) QueryHolder() *HolderQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(delegation.Table, delegation.FieldId, selector),
-			sqlgraph.To(holder.Table, holder.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, delegation.HolderTable, delegation.HolderColumn),
+			sqlgraph.From(entdelegation.Table, entdelegation.FieldId, selector),
+			sqlgraph.To(entholder.Table, entholder.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entdelegation.HolderTable, entdelegation.HolderColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -116,7 +116,7 @@ func (_q *DelegationQuery) First(ctx context.Context) (*Delegation, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{delegation.Label}
+		return nil, &NotFoundError{entdelegation.Label}
 	}
 	return nodes[0], nil
 }
@@ -138,7 +138,7 @@ func (_q *DelegationQuery) FirstId(ctx context.Context) (id uuid.UUID, err error
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{delegation.Label}
+		err = &NotFoundError{entdelegation.Label}
 		return
 	}
 	return ids[0], nil
@@ -165,9 +165,9 @@ func (_q *DelegationQuery) Only(ctx context.Context) (*Delegation, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{delegation.Label}
+		return nil, &NotFoundError{entdelegation.Label}
 	default:
-		return nil, &NotSingularError{delegation.Label}
+		return nil, &NotSingularError{entdelegation.Label}
 	}
 }
 
@@ -192,9 +192,9 @@ func (_q *DelegationQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error)
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{delegation.Label}
+		err = &NotFoundError{entdelegation.Label}
 	default:
-		err = &NotSingularError{delegation.Label}
+		err = &NotSingularError{entdelegation.Label}
 	}
 	return
 }
@@ -233,7 +233,7 @@ func (_q *DelegationQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error)
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(delegation.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entdelegation.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -297,7 +297,7 @@ func (_q *DelegationQuery) Clone() *DelegationQuery {
 	return &DelegationQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]delegation.OrderOption{}, _q.order...),
+		order:      append([]entdelegation.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Delegation{}, _q.predicates...),
 		withTenant: _q.withTenant.Clone(),
@@ -342,14 +342,14 @@ func (_q *DelegationQuery) WithHolder(opts ...func(*HolderQuery)) *DelegationQue
 //	}
 //
 //	client.Delegation.Query().
-//		GroupBy(delegation.FieldApp).
+//		GroupBy(entdelegation.FieldApp).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *DelegationQuery) GroupBy(field string, fields ...string) *DelegationGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &DelegationGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = delegation.Label
+	grbuild.label = entdelegation.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -364,12 +364,12 @@ func (_q *DelegationQuery) GroupBy(field string, fields ...string) *DelegationGr
 //	}
 //
 //	client.Delegation.Query().
-//		Select(delegation.FieldApp).
+//		Select(entdelegation.FieldApp).
 //		Scan(ctx, &v)
 func (_q *DelegationQuery) Select(fields ...string) *DelegationSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &DelegationSelect{DelegationQuery: _q}
-	sbuild.label = delegation.Label
+	sbuild.label = entdelegation.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -391,7 +391,7 @@ func (_q *DelegationQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !delegation.ValidColumn(f) {
+		if !entdelegation.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -463,7 +463,7 @@ func (_q *DelegationQuery) loadTenant(ctx context.Context, query *TenantQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -492,7 +492,7 @@ func (_q *DelegationQuery) loadHolder(ctx context.Context, query *HolderQuery, n
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(holder.IdIn(ids...))
+	query.Where(entholder.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -522,7 +522,7 @@ func (_q *DelegationQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *DelegationQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(delegation.Table, delegation.Columns, sqlgraph.NewFieldSpec(delegation.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entdelegation.Table, entdelegation.Columns, sqlgraph.NewFieldSpec(entdelegation.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -531,17 +531,17 @@ func (_q *DelegationQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, delegation.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entdelegation.FieldId)
 		for i := range fields {
-			if fields[i] != delegation.FieldId {
+			if fields[i] != entdelegation.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(delegation.FieldTenantId)
+			_spec.Node.AddColumnOnce(entdelegation.FieldTenantId)
 		}
 		if _q.withHolder != nil {
-			_spec.Node.AddColumnOnce(delegation.FieldHolderId)
+			_spec.Node.AddColumnOnce(entdelegation.FieldHolderId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -569,10 +569,10 @@ func (_q *DelegationQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *DelegationQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(delegation.Table)
+	t1 := builder.Table(entdelegation.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = delegation.Columns
+		columns = entdelegation.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

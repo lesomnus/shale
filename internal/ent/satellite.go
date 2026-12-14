@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/satellite"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -70,22 +70,22 @@ func (*Satellite) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case satellite.FieldLabels, satellite.FieldKeyIds:
+		case entsatellite.FieldLabels, entsatellite.FieldKeyIds:
 			values[i] = new([]byte)
-		case satellite.FieldState:
+		case entsatellite.FieldState:
 			values[i] = new(sql.NullInt64)
-		case satellite.FieldAlias, satellite.FieldName, satellite.FieldDesc, satellite.FieldHardwareId, satellite.FieldHostname, satellite.FieldCertSerial, satellite.FieldCaHash, satellite.FieldVersion, satellite.FieldUploadAddress:
+		case entsatellite.FieldAlias, entsatellite.FieldName, entsatellite.FieldDesc, entsatellite.FieldHardwareId, entsatellite.FieldHostname, entsatellite.FieldCertSerial, entsatellite.FieldCaHash, entsatellite.FieldVersion, entsatellite.FieldUploadAddress:
 			values[i] = new(sql.NullString)
-		case satellite.FieldDateUpdated, satellite.FieldDateErased, satellite.FieldDateCreated, satellite.FieldDateAdopted, satellite.FieldDateSeen, satellite.FieldDateCertExpired:
+		case entsatellite.FieldDateUpdated, entsatellite.FieldDateErased, entsatellite.FieldDateCreated, entsatellite.FieldDateAdopted, entsatellite.FieldDateSeen, entsatellite.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
-		case satellite.FieldId:
+		case entsatellite.FieldId:
 			values[i] = new(uuid.UUID)
-		case satellite.FieldJoin:
-			values[i] = satellite.ValueScanner.Join.ScanValue()
-		case satellite.FieldInterfaces:
-			values[i] = satellite.ValueScanner.Interfaces.ScanValue()
-		case satellite.FieldStatus:
-			values[i] = satellite.ValueScanner.Status.ScanValue()
+		case entsatellite.FieldJoin:
+			values[i] = entsatellite.ValueScanner.Join.ScanValue()
+		case entsatellite.FieldInterfaces:
+			values[i] = entsatellite.ValueScanner.Interfaces.ScanValue()
+		case entsatellite.FieldStatus:
+			values[i] = entsatellite.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -101,31 +101,31 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case satellite.FieldId:
+		case entsatellite.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case satellite.FieldAlias:
+		case entsatellite.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case satellite.FieldName:
+		case entsatellite.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case satellite.FieldDesc:
+		case entsatellite.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case satellite.FieldLabels:
+		case entsatellite.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -133,83 +133,83 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case satellite.FieldHardwareId:
+		case entsatellite.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case satellite.FieldHostname:
+		case entsatellite.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case satellite.FieldState:
+		case entsatellite.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case satellite.FieldCertSerial:
+		case entsatellite.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case satellite.FieldJoin:
-			if value, err := satellite.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entsatellite.FieldJoin:
+			if value, err := entsatellite.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case satellite.FieldDateUpdated:
+		case entsatellite.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case satellite.FieldDateErased:
+		case entsatellite.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case satellite.FieldDateCreated:
+		case entsatellite.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case satellite.FieldDateAdopted:
+		case entsatellite.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case satellite.FieldDateSeen:
+		case entsatellite.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case satellite.FieldDateCertExpired:
+		case entsatellite.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case satellite.FieldInterfaces:
-			if value, err := satellite.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
+		case entsatellite.FieldInterfaces:
+			if value, err := entsatellite.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Interfaces = value
 			}
-		case satellite.FieldKeyIds:
+		case entsatellite.FieldKeyIds:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field key_ids", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -217,26 +217,26 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field key_ids: %w", err)
 				}
 			}
-		case satellite.FieldCaHash:
+		case entsatellite.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case satellite.FieldVersion:
+		case entsatellite.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case satellite.FieldUploadAddress:
+		case entsatellite.FieldUploadAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field upload_address", values[i])
 			} else if value.Valid {
 				_m.UploadAddress = value.String
 			}
-		case satellite.FieldStatus:
-			if value, err := satellite.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entsatellite.FieldStatus:
+			if value, err := entsatellite.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value

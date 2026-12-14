@@ -9,11 +9,11 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/sitemember"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsitemember "github.com/lesomnus/shale/internal/ent/sitemember"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -198,11 +198,11 @@ func (_c *SiteMemberCreate) sqlSave(ctx context.Context) (*SiteMember, error) {
 func (_c *SiteMemberCreate) createSpec() (*SiteMember, *sqlgraph.CreateSpec) {
 	var (
 		_node = &SiteMember{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(sitemember.Table, sqlgraph.NewFieldSpec(sitemember.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsitemember.Table, sqlgraph.NewFieldSpec(entsitemember.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &SiteMember{config: _c.config}
-		_spec.Returning = sitemember.Columns
+		_spec.Returning = entsitemember.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -217,22 +217,22 @@ func (_c *SiteMemberCreate) createSpec() (*SiteMember, *sqlgraph.CreateSpec) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(sitemember.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsitemember.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(sitemember.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsitemember.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sitemember.TenantTable,
-			Columns: []string{sitemember.TenantColumn},
+			Table:   entsitemember.TenantTable,
+			Columns: []string{entsitemember.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -245,11 +245,11 @@ func (_c *SiteMemberCreate) createSpec() (*SiteMember, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sitemember.SiteTable,
-			Columns: []string{sitemember.SiteColumn},
+			Table:   entsitemember.SiteTable,
+			Columns: []string{entsitemember.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -262,11 +262,11 @@ func (_c *SiteMemberCreate) createSpec() (*SiteMember, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sitemember.HolderTable,
-			Columns: []string{sitemember.HolderColumn},
+			Table:   entsitemember.HolderTable,
+			Columns: []string{entsitemember.HolderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(holder.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entholder.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -279,11 +279,11 @@ func (_c *SiteMemberCreate) createSpec() (*SiteMember, *sqlgraph.CreateSpec) {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   sitemember.ReaderTable,
-			Columns: []string{sitemember.ReaderColumn},
+			Table:   entsitemember.ReaderTable,
+			Columns: []string{entsitemember.ReaderColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(reader.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entreader.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

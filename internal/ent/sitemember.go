@@ -8,11 +8,11 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/holder"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/sitemember"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entholder "github.com/lesomnus/shale/internal/ent/holder"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsitemember "github.com/lesomnus/shale/internal/ent/sitemember"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -61,7 +61,7 @@ func (e SiteMemberEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -72,7 +72,7 @@ func (e SiteMemberEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -83,7 +83,7 @@ func (e SiteMemberEdges) HolderOrErr() (*Holder, error) {
 	if e.Holder != nil {
 		return e.Holder, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: holder.Label}
+		return nil, &NotFoundError{label: entholder.Label}
 	}
 	return nil, &NotLoadedError{edge: "holder"}
 }
@@ -94,7 +94,7 @@ func (e SiteMemberEdges) ReaderOrErr() (*Reader, error) {
 	if e.Reader != nil {
 		return e.Reader, nil
 	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: reader.Label}
+		return nil, &NotFoundError{label: entreader.Label}
 	}
 	return nil, &NotLoadedError{edge: "reader"}
 }
@@ -104,11 +104,11 @@ func (*SiteMember) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case sitemember.FieldDateUpdated, sitemember.FieldDateCreated:
+		case entsitemember.FieldDateUpdated, entsitemember.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case sitemember.FieldHolderId, sitemember.FieldReaderId:
+		case entsitemember.FieldHolderId, entsitemember.FieldReaderId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case sitemember.FieldId, sitemember.FieldTenantId, sitemember.FieldSiteId:
+		case entsitemember.FieldId, entsitemember.FieldTenantId, entsitemember.FieldSiteId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -125,43 +125,43 @@ func (_m *SiteMember) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case sitemember.FieldId:
+		case entsitemember.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case sitemember.FieldDateUpdated:
+		case entsitemember.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case sitemember.FieldDateCreated:
+		case entsitemember.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case sitemember.FieldTenantId:
+		case entsitemember.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case sitemember.FieldSiteId:
+		case entsitemember.FieldSiteId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value != nil {
 				_m.SiteId = *value
 			}
-		case sitemember.FieldHolderId:
+		case entsitemember.FieldHolderId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field holder_id", values[i])
 			} else if value.Valid {
 				_m.HolderId = value.V
 			}
-		case sitemember.FieldReaderId:
+		case entsitemember.FieldReaderId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field reader_id", values[i])
 			} else if value.Valid {

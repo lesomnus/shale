@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameraworker"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameraworker "github.com/lesomnus/shale/internal/ent/cameraworker"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -89,7 +89,7 @@ func (e CameraWorkerEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -100,7 +100,7 @@ func (e CameraWorkerEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -110,20 +110,20 @@ func (*CameraWorker) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case cameraworker.FieldLabels, cameraworker.FieldCertificate:
+		case entcameraworker.FieldLabels, entcameraworker.FieldCertificate:
 			values[i] = new([]byte)
-		case cameraworker.FieldState:
+		case entcameraworker.FieldState:
 			values[i] = new(sql.NullInt64)
-		case cameraworker.FieldAlias, cameraworker.FieldName, cameraworker.FieldDesc, cameraworker.FieldHardwareId, cameraworker.FieldHostname, cameraworker.FieldCertSerial, cameraworker.FieldVersion, cameraworker.FieldApprovedKeyFingerprint, cameraworker.FieldCaHash:
+		case entcameraworker.FieldAlias, entcameraworker.FieldName, entcameraworker.FieldDesc, entcameraworker.FieldHardwareId, entcameraworker.FieldHostname, entcameraworker.FieldCertSerial, entcameraworker.FieldVersion, entcameraworker.FieldApprovedKeyFingerprint, entcameraworker.FieldCaHash:
 			values[i] = new(sql.NullString)
-		case cameraworker.FieldDateUpdated, cameraworker.FieldDateErased, cameraworker.FieldDateCreated, cameraworker.FieldDateAdopted, cameraworker.FieldDateSeen, cameraworker.FieldDateCertExpired, cameraworker.FieldDateCertIssued:
+		case entcameraworker.FieldDateUpdated, entcameraworker.FieldDateErased, entcameraworker.FieldDateCreated, entcameraworker.FieldDateAdopted, entcameraworker.FieldDateSeen, entcameraworker.FieldDateCertExpired, entcameraworker.FieldDateCertIssued:
 			values[i] = new(sql.NullTime)
-		case cameraworker.FieldSiteId:
+		case entcameraworker.FieldSiteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case cameraworker.FieldId, cameraworker.FieldTenantId:
+		case entcameraworker.FieldId, entcameraworker.FieldTenantId:
 			values[i] = new(uuid.UUID)
-		case cameraworker.FieldJoin:
-			values[i] = cameraworker.ValueScanner.Join.ScanValue()
+		case entcameraworker.FieldJoin:
+			values[i] = entcameraworker.ValueScanner.Join.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -139,31 +139,31 @@ func (_m *CameraWorker) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case cameraworker.FieldId:
+		case entcameraworker.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case cameraworker.FieldAlias:
+		case entcameraworker.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case cameraworker.FieldName:
+		case entcameraworker.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case cameraworker.FieldDesc:
+		case entcameraworker.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case cameraworker.FieldLabels:
+		case entcameraworker.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -171,114 +171,114 @@ func (_m *CameraWorker) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case cameraworker.FieldHardwareId:
+		case entcameraworker.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case cameraworker.FieldHostname:
+		case entcameraworker.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case cameraworker.FieldState:
+		case entcameraworker.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case cameraworker.FieldCertSerial:
+		case entcameraworker.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case cameraworker.FieldJoin:
-			if value, err := cameraworker.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entcameraworker.FieldJoin:
+			if value, err := entcameraworker.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case cameraworker.FieldDateUpdated:
+		case entcameraworker.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case cameraworker.FieldDateErased:
+		case entcameraworker.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case cameraworker.FieldDateCreated:
+		case entcameraworker.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case cameraworker.FieldDateAdopted:
+		case entcameraworker.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case cameraworker.FieldDateSeen:
+		case entcameraworker.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case cameraworker.FieldDateCertExpired:
+		case entcameraworker.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case cameraworker.FieldVersion:
+		case entcameraworker.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case cameraworker.FieldApprovedKeyFingerprint:
+		case entcameraworker.FieldApprovedKeyFingerprint:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field approved_key_fingerprint", values[i])
 			} else if value.Valid {
 				_m.ApprovedKeyFingerprint = value.String
 			}
-		case cameraworker.FieldDateCertIssued:
+		case entcameraworker.FieldDateCertIssued:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_issued", values[i])
 			} else if value.Valid {
 				_m.DateCertIssued = new(time.Time)
 				*_m.DateCertIssued = value.Time
 			}
-		case cameraworker.FieldCertificate:
+		case entcameraworker.FieldCertificate:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field certificate", values[i])
 			} else if value != nil {
 				_m.Certificate = value
 			}
-		case cameraworker.FieldCaHash:
+		case entcameraworker.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case cameraworker.FieldTenantId:
+		case entcameraworker.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case cameraworker.FieldSiteId:
+		case entcameraworker.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {

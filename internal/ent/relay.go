@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/relay"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -72,22 +72,22 @@ func (*Relay) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case relay.FieldLabels, relay.FieldKeyIds:
+		case entrelay.FieldLabels, entrelay.FieldKeyIds:
 			values[i] = new([]byte)
-		case relay.FieldState:
+		case entrelay.FieldState:
 			values[i] = new(sql.NullInt64)
-		case relay.FieldAlias, relay.FieldName, relay.FieldDesc, relay.FieldHardwareId, relay.FieldHostname, relay.FieldCertSerial, relay.FieldCaHash, relay.FieldVersion, relay.FieldIngestAddress, relay.FieldWhepAddress:
+		case entrelay.FieldAlias, entrelay.FieldName, entrelay.FieldDesc, entrelay.FieldHardwareId, entrelay.FieldHostname, entrelay.FieldCertSerial, entrelay.FieldCaHash, entrelay.FieldVersion, entrelay.FieldIngestAddress, entrelay.FieldWhepAddress:
 			values[i] = new(sql.NullString)
-		case relay.FieldDateUpdated, relay.FieldDateErased, relay.FieldDateCreated, relay.FieldDateAdopted, relay.FieldDateSeen, relay.FieldDateCertExpired:
+		case entrelay.FieldDateUpdated, entrelay.FieldDateErased, entrelay.FieldDateCreated, entrelay.FieldDateAdopted, entrelay.FieldDateSeen, entrelay.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
-		case relay.FieldId:
+		case entrelay.FieldId:
 			values[i] = new(uuid.UUID)
-		case relay.FieldJoin:
-			values[i] = relay.ValueScanner.Join.ScanValue()
-		case relay.FieldInterfaces:
-			values[i] = relay.ValueScanner.Interfaces.ScanValue()
-		case relay.FieldStatus:
-			values[i] = relay.ValueScanner.Status.ScanValue()
+		case entrelay.FieldJoin:
+			values[i] = entrelay.ValueScanner.Join.ScanValue()
+		case entrelay.FieldInterfaces:
+			values[i] = entrelay.ValueScanner.Interfaces.ScanValue()
+		case entrelay.FieldStatus:
+			values[i] = entrelay.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -103,31 +103,31 @@ func (_m *Relay) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case relay.FieldId:
+		case entrelay.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case relay.FieldAlias:
+		case entrelay.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case relay.FieldName:
+		case entrelay.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case relay.FieldDesc:
+		case entrelay.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case relay.FieldLabels:
+		case entrelay.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -135,83 +135,83 @@ func (_m *Relay) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case relay.FieldHardwareId:
+		case entrelay.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case relay.FieldHostname:
+		case entrelay.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case relay.FieldState:
+		case entrelay.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case relay.FieldCertSerial:
+		case entrelay.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case relay.FieldJoin:
-			if value, err := relay.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entrelay.FieldJoin:
+			if value, err := entrelay.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case relay.FieldDateUpdated:
+		case entrelay.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case relay.FieldDateErased:
+		case entrelay.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case relay.FieldDateCreated:
+		case entrelay.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case relay.FieldDateAdopted:
+		case entrelay.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case relay.FieldDateSeen:
+		case entrelay.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case relay.FieldDateCertExpired:
+		case entrelay.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case relay.FieldInterfaces:
-			if value, err := relay.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
+		case entrelay.FieldInterfaces:
+			if value, err := entrelay.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Interfaces = value
 			}
-		case relay.FieldKeyIds:
+		case entrelay.FieldKeyIds:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field key_ids", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -219,32 +219,32 @@ func (_m *Relay) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field key_ids: %w", err)
 				}
 			}
-		case relay.FieldCaHash:
+		case entrelay.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case relay.FieldVersion:
+		case entrelay.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case relay.FieldIngestAddress:
+		case entrelay.FieldIngestAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ingest_address", values[i])
 			} else if value.Valid {
 				_m.IngestAddress = value.String
 			}
-		case relay.FieldWhepAddress:
+		case entrelay.FieldWhepAddress:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field whep_address", values[i])
 			} else if value.Valid {
 				_m.WhepAddress = value.String
 			}
-		case relay.FieldStatus:
-			if value, err := relay.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entrelay.FieldStatus:
+			if value, err := entrelay.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value

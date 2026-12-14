@@ -9,7 +9,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/site"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -218,7 +218,7 @@ func (_u *SiteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(site.Table, site.Columns, sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsite.Table, entsite.Columns, sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -227,84 +227,84 @@ func (_u *SiteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(site.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsite.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldAlias); ok {
-		_spec.SetField(site.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldAlias); ok {
+		_spec.SetField(entsite.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(site.FieldName, field.TypeString, value)
+		_spec.SetField(entsite.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldName); ok {
-		_spec.SetField(site.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldName); ok {
+		_spec.SetField(entsite.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(site.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsite.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDesc); ok {
-		_spec.SetField(site.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDesc); ok {
+		_spec.SetField(entsite.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(site.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsite.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldLabels); ok {
-		_spec.SetField(site.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldLabels); ok {
+		_spec.SetField(entsite.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(site.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsite.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.RelaySelector(); ok {
-		_spec.SetField(site.FieldRelaySelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldRelaySelector, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldRelaySelector); ok {
-		_spec.SetField(site.FieldRelaySelector, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldRelaySelector); ok {
+		_spec.SetField(entsite.FieldRelaySelector, field.TypeJson, e)
 	}
 	if _u.mutation.RelaySelectorCleared() {
-		_spec.ClearField(site.FieldRelaySelector, field.TypeJson)
+		_spec.ClearField(entsite.FieldRelaySelector, field.TypeJson)
 	}
 	if value, ok := _u.mutation.SatelliteSelector(); ok {
-		_spec.SetField(site.FieldSatelliteSelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldSatelliteSelector, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldSatelliteSelector); ok {
-		_spec.SetField(site.FieldSatelliteSelector, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldSatelliteSelector); ok {
+		_spec.SetField(entsite.FieldSatelliteSelector, field.TypeJson, e)
 	}
 	if _u.mutation.SatelliteSelectorCleared() {
-		_spec.ClearField(site.FieldSatelliteSelector, field.TypeJson)
+		_spec.ClearField(entsite.FieldSatelliteSelector, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
-		_spec.SetField(site.FieldVisibility, field.TypeInt32, value)
+		_spec.SetField(entsite.FieldVisibility, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldVisibility); ok {
-		_spec.SetField(site.FieldVisibility, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldVisibility); ok {
+		_spec.SetField(entsite.FieldVisibility, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedVisibility(); ok {
-		_spec.AddField(site.FieldVisibility, field.TypeInt32, value)
+		_spec.AddField(entsite.FieldVisibility, field.TypeInt32, value)
 	}
 	if _u.mutation.VisibilityCleared() {
-		_spec.ClearField(site.FieldVisibility, field.TypeInt32)
+		_spec.ClearField(entsite.FieldVisibility, field.TypeInt32)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(site.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDateUpdated); ok {
-		_spec.SetField(site.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDateUpdated); ok {
+		_spec.SetField(entsite.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(site.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDateErased); ok {
-		_spec.SetField(site.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDateErased); ok {
+		_spec.SetField(entsite.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(site.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsite.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(site.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsite.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{site.Label}
+			err = &NotFoundError{entsite.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -525,7 +525,7 @@ func (_u *SiteUpdateOne) sqlSave(ctx context.Context) (_node *Site, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(site.Table, site.Columns, sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entsite.Table, entsite.Columns, sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Site.id" for update`)}
@@ -533,12 +533,12 @@ func (_u *SiteUpdateOne) sqlSave(ctx context.Context) (_node *Site, err error) {
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, site.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsite.FieldId)
 		for _, f := range fields {
-			if !site.ValidColumn(f) {
+			if !entsite.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != site.FieldId {
+			if f != entsite.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -551,79 +551,79 @@ func (_u *SiteUpdateOne) sqlSave(ctx context.Context) (_node *Site, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(site.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsite.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldAlias); ok {
-		_spec.SetField(site.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldAlias); ok {
+		_spec.SetField(entsite.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(site.FieldName, field.TypeString, value)
+		_spec.SetField(entsite.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldName); ok {
-		_spec.SetField(site.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldName); ok {
+		_spec.SetField(entsite.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(site.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsite.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDesc); ok {
-		_spec.SetField(site.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDesc); ok {
+		_spec.SetField(entsite.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(site.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsite.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldLabels); ok {
-		_spec.SetField(site.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldLabels); ok {
+		_spec.SetField(entsite.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(site.FieldLabels, field.TypeJson)
+		_spec.ClearField(entsite.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.RelaySelector(); ok {
-		_spec.SetField(site.FieldRelaySelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldRelaySelector, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldRelaySelector); ok {
-		_spec.SetField(site.FieldRelaySelector, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldRelaySelector); ok {
+		_spec.SetField(entsite.FieldRelaySelector, field.TypeJson, e)
 	}
 	if _u.mutation.RelaySelectorCleared() {
-		_spec.ClearField(site.FieldRelaySelector, field.TypeJson)
+		_spec.ClearField(entsite.FieldRelaySelector, field.TypeJson)
 	}
 	if value, ok := _u.mutation.SatelliteSelector(); ok {
-		_spec.SetField(site.FieldSatelliteSelector, field.TypeJson, value)
+		_spec.SetField(entsite.FieldSatelliteSelector, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldSatelliteSelector); ok {
-		_spec.SetField(site.FieldSatelliteSelector, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldSatelliteSelector); ok {
+		_spec.SetField(entsite.FieldSatelliteSelector, field.TypeJson, e)
 	}
 	if _u.mutation.SatelliteSelectorCleared() {
-		_spec.ClearField(site.FieldSatelliteSelector, field.TypeJson)
+		_spec.ClearField(entsite.FieldSatelliteSelector, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Visibility(); ok {
-		_spec.SetField(site.FieldVisibility, field.TypeInt32, value)
+		_spec.SetField(entsite.FieldVisibility, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldVisibility); ok {
-		_spec.SetField(site.FieldVisibility, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldVisibility); ok {
+		_spec.SetField(entsite.FieldVisibility, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedVisibility(); ok {
-		_spec.AddField(site.FieldVisibility, field.TypeInt32, value)
+		_spec.AddField(entsite.FieldVisibility, field.TypeInt32, value)
 	}
 	if _u.mutation.VisibilityCleared() {
-		_spec.ClearField(site.FieldVisibility, field.TypeInt32)
+		_spec.ClearField(entsite.FieldVisibility, field.TypeInt32)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(site.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDateUpdated); ok {
-		_spec.SetField(site.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDateUpdated); ok {
+		_spec.SetField(entsite.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(site.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsite.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(site.FieldDateErased); ok {
-		_spec.SetField(site.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entsite.FieldDateErased); ok {
+		_spec.SetField(entsite.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(site.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entsite.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(site.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entsite.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Site{config: _u.config}
@@ -631,7 +631,7 @@ func (_u *SiteUpdateOne) sqlSave(ctx context.Context) (_node *Site, err error) {
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{site.Label}
+			err = &NotFoundError{entsite.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

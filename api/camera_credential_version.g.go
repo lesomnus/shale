@@ -14,26 +14,6 @@ func (x *CameraCredentialVersion) Ref() *CameraCredentialVersionRef {
 	if v := x.GetId(); len(v) > 0 {
 		return CameraCredentialVersionById(v)
 	}
-	{
-		v1 := x.GetVersion()
-		v2 := x.GetCredential()
-		if len(v1) > 0 && v2 != nil {
-			return CameraCredentialVersionByVersion(v1, v2.Ref())
-		}
-	}
-	{
-		v1 := x.GetIntentKey()
-		v2 := x.GetCredential()
-		if len(v1) > 0 && v2 != nil {
-			return CameraCredentialVersionByIntent(v1, v2.Ref())
-		}
-	}
-	{
-		v1 := x.GetLegacyKey()
-		if len(v1) > 0 {
-			return CameraCredentialVersionByLegacy(v1)
-		}
-	}
 
 	return nil
 }
@@ -46,17 +26,6 @@ func (x *CameraCredentialVersionRef) Picks(v *CameraCredentialVersion) bool {
 	switch x.WhichKey() {
 	case CameraCredentialVersionRef_Id_case:
 		return bytes.Equal(x.GetId(), v.GetId())
-	case CameraCredentialVersionRef_Version_case:
-		x := x.GetVersion()
-		return (x.GetVersion() == v.GetVersion()) &&
-			(x.GetCredential().Picks(v.GetCredential()))
-	case CameraCredentialVersionRef_Intent_case:
-		x := x.GetIntent()
-		return (x.GetIntentKey() == v.GetIntentKey()) &&
-			(x.GetCredential().Picks(v.GetCredential()))
-	case CameraCredentialVersionRef_Legacy_case:
-		x := x.GetLegacy()
-		return (x.GetLegacyKey() == v.GetLegacyKey())
 	default:
 		return false
 	}
@@ -78,36 +47,4 @@ func CameraCredentialVersionById(v []byte) *CameraCredentialVersionRef {
 
 func CameraCredentialVersionGetById(v []byte) *CameraCredentialVersionGetRequest {
 	return CameraCredentialVersionGetRequest_builder{Ref: CameraCredentialVersionById(v)}.Build()
-}
-
-func CameraCredentialVersionByVersion(version string, credential *CameraCredentialRef) *CameraCredentialVersionRef {
-	x := &CameraCredentialVersionRefByVersion{}
-	x.SetVersion(version)
-	x.SetCredential(credential)
-	return CameraCredentialVersionRef_builder{Version: x}.Build()
-}
-
-func CameraCredentialVersionGetByVersion(version string, credential *CameraCredentialRef) *CameraCredentialVersionGetRequest {
-	return CameraCredentialVersionGetRequest_builder{Ref: CameraCredentialVersionByVersion(version, credential)}.Build()
-}
-
-func CameraCredentialVersionByIntent(intent_key string, credential *CameraCredentialRef) *CameraCredentialVersionRef {
-	x := &CameraCredentialVersionRefByIntent{}
-	x.SetIntentKey(intent_key)
-	x.SetCredential(credential)
-	return CameraCredentialVersionRef_builder{Intent: x}.Build()
-}
-
-func CameraCredentialVersionGetByIntent(intent_key string, credential *CameraCredentialRef) *CameraCredentialVersionGetRequest {
-	return CameraCredentialVersionGetRequest_builder{Ref: CameraCredentialVersionByIntent(intent_key, credential)}.Build()
-}
-
-func CameraCredentialVersionByLegacy(legacy_key string) *CameraCredentialVersionRef {
-	x := &CameraCredentialVersionRefByLegacy{}
-	x.SetLegacyKey(legacy_key)
-	return CameraCredentialVersionRef_builder{Legacy: x}.Build()
-}
-
-func CameraCredentialVersionGetByLegacy(legacy_key string) *CameraCredentialVersionGetRequest {
-	return CameraCredentialVersionGetRequest_builder{Ref: CameraCredentialVersionByLegacy(legacy_key)}.Build()
 }

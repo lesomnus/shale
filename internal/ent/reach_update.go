@@ -10,7 +10,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/reach"
+	entreach "github.com/lesomnus/shale/internal/ent/reach"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -123,7 +123,7 @@ func (_u *ReachUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(reach.Table, reach.Columns, sqlgraph.NewFieldSpec(reach.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entreach.Table, entreach.Columns, sqlgraph.NewFieldSpec(entreach.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -132,40 +132,40 @@ func (_u *ReachUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(reach.FieldName, field.TypeString, value)
+		_spec.SetField(entreach.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldName); ok {
-		_spec.SetField(reach.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldName); ok {
+		_spec.SetField(entreach.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Cameras(); ok {
-		vv, err := reach.ValueScanner.Cameras.Value(value)
+		vv, err := entreach.ValueScanner.Cameras.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(reach.FieldCameras, field.TypeJson, vv)
+		_spec.SetField(entreach.FieldCameras, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldCameras); ok {
-		_spec.SetField(reach.FieldCameras, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldCameras); ok {
+		_spec.SetField(entreach.FieldCameras, field.TypeJson, e)
 	}
 	if _u.mutation.CamerasCleared() {
-		_spec.ClearField(reach.FieldCameras, field.TypeJson)
+		_spec.ClearField(entreach.FieldCameras, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(reach.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entreach.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldDateUpdated); ok {
-		_spec.SetField(reach.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldDateUpdated); ok {
+		_spec.SetField(entreach.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(reach.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entreach.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{reach.Label}
+			err = &NotFoundError{entreach.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -290,7 +290,7 @@ func (_u *ReachUpdateOne) sqlSave(ctx context.Context) (_node *Reach, err error)
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(reach.Table, reach.Columns, sqlgraph.NewFieldSpec(reach.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entreach.Table, entreach.Columns, sqlgraph.NewFieldSpec(entreach.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "Reach.id" for update`)}
@@ -298,12 +298,12 @@ func (_u *ReachUpdateOne) sqlSave(ctx context.Context) (_node *Reach, err error)
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, reach.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entreach.FieldId)
 		for _, f := range fields {
-			if !reach.ValidColumn(f) {
+			if !entreach.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != reach.FieldId {
+			if f != entreach.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -316,35 +316,35 @@ func (_u *ReachUpdateOne) sqlSave(ctx context.Context) (_node *Reach, err error)
 		}
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(reach.FieldName, field.TypeString, value)
+		_spec.SetField(entreach.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldName); ok {
-		_spec.SetField(reach.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldName); ok {
+		_spec.SetField(entreach.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Cameras(); ok {
-		vv, err := reach.ValueScanner.Cameras.Value(value)
+		vv, err := entreach.ValueScanner.Cameras.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(reach.FieldCameras, field.TypeJson, vv)
+		_spec.SetField(entreach.FieldCameras, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldCameras); ok {
-		_spec.SetField(reach.FieldCameras, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldCameras); ok {
+		_spec.SetField(entreach.FieldCameras, field.TypeJson, e)
 	}
 	if _u.mutation.CamerasCleared() {
-		_spec.ClearField(reach.FieldCameras, field.TypeJson)
+		_spec.ClearField(entreach.FieldCameras, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(reach.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entreach.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(reach.FieldDateUpdated); ok {
-		_spec.SetField(reach.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entreach.FieldDateUpdated); ok {
+		_spec.SetField(entreach.FieldDateUpdated, field.TypeTime, e)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(reach.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entreach.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Reach{config: _u.config}
@@ -352,7 +352,7 @@ func (_u *ReachUpdateOne) sqlSave(ctx context.Context) (_node *Reach, err error)
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{reach.Label}
+			err = &NotFoundError{entreach.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

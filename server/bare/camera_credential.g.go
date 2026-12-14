@@ -9,7 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	cameracredential "github.com/lesomnus/shale/internal/ent/cameracredential"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -21,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entCameraCredential "github.com/lesomnus/shale/internal/ent/cameracredential"
 )
 
 type CameraCredentialServiceServer struct {
@@ -57,7 +61,7 @@ func CameraCredentialNarrow(ctx context.Context, scope Scope, p predicate.Camera
 	ps := make([]predicate.CameraCredential, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameracredential.DateErasedIsNil())
+	ps = append(ps, entCameraCredential.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -77,7 +81,7 @@ func CameraCredentialNarrow(ctx context.Context, scope Scope, p predicate.Camera
 	case 1:
 		return ps[0], nil
 	default:
-		return cameracredential.And(ps...), nil
+		return entCameraCredential.And(ps...), nil
 	}
 }
 
@@ -158,6 +162,22 @@ func (s CameraCredentialServiceServer) image(v *api.CameraCredential) *api.Camer
 		}
 	}
 	return out
+}
+func (s CameraCredentialServiceServer) stamp(ctx context.Context, p predicate.CameraCredential) (time.Time, error) {
+	q := s.Db.CameraCredential.Query().Where(p).Select(entCameraCredential.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -323,11 +343,7 @@ func (s cameraCredentialAddRuled) Add(ctx context.Context, req *api.CameraCreden
 }
 
 func (s CameraCredentialServiceServer) Get(ctx context.Context, req *api.CameraCredentialGetRequest) (*api.CameraCredential, error) {
-	p, err := CameraCredentialPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraCredentialPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -348,38 +364,38 @@ func (s CameraCredentialServiceServer) Get(ctx context.Context, req *api.CameraC
 }
 
 func selectCameraCredentialKey(q *ent.CameraCredentialQuery) {
-	q.Select(cameracredential.FieldId)
+	q.Select(entCameraCredential.FieldId)
 }
 
 func CameraCredentialSelectedFields(m *api.CameraCredentialSelect) []string {
 	if m.GetAll() {
-		return cameracredential.Columns
+		return entCameraCredential.Columns
 	}
 
-	vs := make([]string, 0, len(cameracredential.Columns))
+	vs := make([]string, 0, len(entCameraCredential.Columns))
 	{
-		vs = append(vs, cameracredential.FieldId)
+		vs = append(vs, entCameraCredential.FieldId)
 	}
 	if m.GetBindingKey() {
-		vs = append(vs, cameracredential.FieldBindingKey)
+		vs = append(vs, entCameraCredential.FieldBindingKey)
 	}
 	if m.GetPurpose() {
-		vs = append(vs, cameracredential.FieldPurpose)
+		vs = append(vs, entCameraCredential.FieldPurpose)
 	}
 	if m.GetCurrentVersion() {
-		vs = append(vs, cameracredential.FieldCurrentVersion)
+		vs = append(vs, entCameraCredential.FieldCurrentVersion)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameracredential.FieldDateUpdated)
+		vs = append(vs, entCameraCredential.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameracredential.FieldDateErased)
+		vs = append(vs, entCameraCredential.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameracredential.FieldDateCreated)
+		vs = append(vs, entCameraCredential.FieldDateCreated)
 	}
 	if m.GetDateRevoked() {
-		vs = append(vs, cameracredential.FieldDateRevoked)
+		vs = append(vs, entCameraCredential.FieldDateRevoked)
 	}
 
 	return vs
@@ -516,7 +532,26 @@ func CameraCredentialGetKey(ctx context.Context, db *ent.Client, ref *api.Camera
 var cameraCredentialOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_credential_proto, "CameraCredential")
 
 var cameraCredentialPatchColumns = entpatch.Columns{
-	1: cameracredential.FieldId, 2: cameracredential.TenantColumn, 3: cameracredential.SiteColumn, 8: cameracredential.DeviceColumn, 9: cameracredential.BindingColumn, 10: cameracredential.FieldBindingKey, 11: cameracredential.FieldPurpose, 12: cameracredential.FieldCurrentVersion, 13: cameracredential.FieldDateUpdated, 14: cameracredential.FieldDateErased, 15: cameracredential.FieldDateCreated, 16: cameracredential.FieldDateRevoked}
+	1: entCameraCredential.FieldId, 2: entCameraCredential.TenantColumn, 3: entCameraCredential.SiteColumn, 8: entCameraCredential.DeviceColumn, 9: entCameraCredential.BindingColumn, 10: entCameraCredential.FieldBindingKey, 11: entCameraCredential.FieldPurpose, 12: entCameraCredential.FieldCurrentVersion, 13: entCameraCredential.FieldDateUpdated, 14: entCameraCredential.FieldDateErased, 15: entCameraCredential.FieldDateCreated, 16: entCameraCredential.FieldDateRevoked}
+
+func (s CameraCredentialServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraCredentialRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraCredentialGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraCredentialPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraCredential.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraCredential not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraCredentialServiceServer) apply(ctx context.Context, ref *api.CameraCredentialRef, doc *patchpb.Patch, by string) (*api.CameraCredential, error) {
 	plan := &ormpatch.Plan{Entity: cameraCredentialOrmEntity}
@@ -556,13 +591,13 @@ func (s CameraCredentialServiceServer) apply(ctx context.Context, ref *api.Camer
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraCredentialGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraCredentialRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameracredential.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraCredential.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -603,7 +638,11 @@ func (s CameraCredentialServiceServer) apply(ctx context.Context, ref *api.Camer
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -669,7 +708,7 @@ func CameraCredentialPick(req *api.CameraCredentialRef) (predicate.CameraCredent
 		return nil, err
 	}
 
-	return cameracredential.And(cameracredential.DateErasedIsNil(), p), nil
+	return entCameraCredential.And(entCameraCredential.DateErasedIsNil(), p), nil
 }
 
 func pickCameraCredential(req *api.CameraCredentialRef) (predicate.CameraCredential, error) {
@@ -678,22 +717,23 @@ func pickCameraCredential(req *api.CameraCredentialRef) (predicate.CameraCredent
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameracredential.IdEQ(v), nil
+			return entCameraCredential.IdEQ(v), nil
 		}
-	case api.CameraCredentialRef_Subject_case:
-		k := req.GetSubject()
-		ps := make([]predicate.CameraCredential, 0, 3)
-		if p, err := CameraDevicePick(k.GetDevice()); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "subject.device: %s", err)
-		} else {
-			ps = append(ps, cameracredential.HasDeviceWith(p))
-		}
-		ps = append(ps, cameracredential.BindingKeyEQ(k.GetBindingKey()))
-		ps = append(ps, cameracredential.PurposeEQ(k.GetPurpose()))
-		return cameracredential.And(ps...), nil
 	case api.CameraCredentialRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraCredential")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraCredentialPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraCredential is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraCredentialPickWithin(ctx context.Context, scope Scope, req *api.CameraCredentialRef) (predicate.CameraCredential, error) {
+	p, err := CameraCredentialPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return CameraCredentialNarrow(ctx, scope, p)
 }

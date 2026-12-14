@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/camerajob"
+	entcamerajob "github.com/lesomnus/shale/internal/ent/camerajob"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -369,7 +369,7 @@ func (_u *CameraJobUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(camerajob.Table, camerajob.Columns, sqlgraph.NewFieldSpec(camerajob.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcamerajob.Table, entcamerajob.Columns, sqlgraph.NewFieldSpec(entcamerajob.FieldId, field.TypeUuid))
 	if ps := _u.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -378,167 +378,167 @@ func (_u *CameraJobUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(camerajob.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldAlias); ok {
-		_spec.SetField(camerajob.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldAlias); ok {
+		_spec.SetField(entcamerajob.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(camerajob.FieldName, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldName); ok {
-		_spec.SetField(camerajob.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldName); ok {
+		_spec.SetField(entcamerajob.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(camerajob.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDesc); ok {
-		_spec.SetField(camerajob.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDesc); ok {
+		_spec.SetField(entcamerajob.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(camerajob.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcamerajob.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLabels); ok {
-		_spec.SetField(camerajob.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLabels); ok {
+		_spec.SetField(entcamerajob.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(camerajob.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Stage(); ok {
-		_spec.SetField(camerajob.FieldStage, field.TypeInt32, value)
+		_spec.SetField(entcamerajob.FieldStage, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldStage); ok {
-		_spec.SetField(camerajob.FieldStage, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldStage); ok {
+		_spec.SetField(entcamerajob.FieldStage, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedStage(); ok {
-		_spec.AddField(camerajob.FieldStage, field.TypeInt32, value)
+		_spec.AddField(entcamerajob.FieldStage, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.LeaseGeneration(); ok {
-		_spec.SetField(camerajob.FieldLeaseGeneration, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseGeneration); ok {
-		_spec.SetField(camerajob.FieldLeaseGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLeaseGeneration); ok {
+		_spec.SetField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedLeaseGeneration(); ok {
-		_spec.AddField(camerajob.FieldLeaseGeneration, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AssignmentGeneration(); ok {
-		_spec.SetField(camerajob.FieldAssignmentGeneration, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldAssignmentGeneration); ok {
-		_spec.SetField(camerajob.FieldAssignmentGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldAssignmentGeneration); ok {
+		_spec.SetField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedAssignmentGeneration(); ok {
-		_spec.AddField(camerajob.FieldAssignmentGeneration, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.LeaseOwner(); ok {
-		_spec.SetField(camerajob.FieldLeaseOwner, field.TypeUuid, value)
+		_spec.SetField(entcamerajob.FieldLeaseOwner, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseOwner); ok {
-		_spec.SetField(camerajob.FieldLeaseOwner, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLeaseOwner); ok {
+		_spec.SetField(entcamerajob.FieldLeaseOwner, field.TypeUuid, e)
 	}
 	if _u.mutation.LeaseOwnerCleared() {
-		_spec.ClearField(camerajob.FieldLeaseOwner, field.TypeUuid)
+		_spec.ClearField(entcamerajob.FieldLeaseOwner, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.DateLeaseExpired(); ok {
-		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateLeaseExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateLeaseExpired); ok {
-		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateLeaseExpired); ok {
+		_spec.SetField(entcamerajob.FieldDateLeaseExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateLeaseExpiredCleared() {
-		_spec.ClearField(camerajob.FieldDateLeaseExpired, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateLeaseExpired, field.TypeTime)
 	}
 	if _u.mutation.InputsCleared() {
-		_spec.ClearField(camerajob.FieldInputs, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldInputs, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Observed(); ok {
-		vv, err := camerajob.ValueScanner.Observed.Value(value)
+		vv, err := entcamerajob.ValueScanner.Observed.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(camerajob.FieldObserved, field.TypeJson, vv)
+		_spec.SetField(entcamerajob.FieldObserved, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldObserved); ok {
-		_spec.SetField(camerajob.FieldObserved, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldObserved); ok {
+		_spec.SetField(entcamerajob.FieldObserved, field.TypeJson, e)
 	}
 	if _u.mutation.ObservedCleared() {
-		_spec.ClearField(camerajob.FieldObserved, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldObserved, field.TypeJson)
 	}
 	if value, ok := _u.mutation.PublishedRevision(); ok {
-		_spec.SetField(camerajob.FieldPublishedRevision, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldPublishedRevision, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldPublishedRevision); ok {
-		_spec.SetField(camerajob.FieldPublishedRevision, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldPublishedRevision); ok {
+		_spec.SetField(entcamerajob.FieldPublishedRevision, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedPublishedRevision(); ok {
-		_spec.AddField(camerajob.FieldPublishedRevision, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldPublishedRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DatePublished(); ok {
-		_spec.SetField(camerajob.FieldDatePublished, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDatePublished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDatePublished); ok {
-		_spec.SetField(camerajob.FieldDatePublished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDatePublished); ok {
+		_spec.SetField(entcamerajob.FieldDatePublished, field.TypeTime, e)
 	}
 	if _u.mutation.DatePublishedCleared() {
-		_spec.ClearField(camerajob.FieldDatePublished, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDatePublished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.LastOperationKey(); ok {
-		_spec.SetField(camerajob.FieldLastOperationKey, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldLastOperationKey, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLastOperationKey); ok {
-		_spec.SetField(camerajob.FieldLastOperationKey, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLastOperationKey); ok {
+		_spec.SetField(entcamerajob.FieldLastOperationKey, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LastOperationHash(); ok {
-		_spec.SetField(camerajob.FieldLastOperationHash, field.TypeBytes, value)
+		_spec.SetField(entcamerajob.FieldLastOperationHash, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLastOperationHash); ok {
-		_spec.SetField(camerajob.FieldLastOperationHash, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLastOperationHash); ok {
+		_spec.SetField(entcamerajob.FieldLastOperationHash, field.TypeBytes, e)
 	}
 	if _u.mutation.LastOperationHashCleared() {
-		_spec.ClearField(camerajob.FieldLastOperationHash, field.TypeBytes)
+		_spec.ClearField(entcamerajob.FieldLastOperationHash, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PinnedPreset(); ok {
-		vv, err := camerajob.ValueScanner.PinnedPreset.Value(value)
+		vv, err := entcamerajob.ValueScanner.PinnedPreset.Value(value)
 		if err != nil {
 			return 0, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return 0, err
 		}
-		_spec.SetField(camerajob.FieldPinnedPreset, field.TypeJson, vv)
+		_spec.SetField(entcamerajob.FieldPinnedPreset, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldPinnedPreset); ok {
-		_spec.SetField(camerajob.FieldPinnedPreset, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldPinnedPreset); ok {
+		_spec.SetField(entcamerajob.FieldPinnedPreset, field.TypeJson, e)
 	}
 	if _u.mutation.PinnedPresetCleared() {
-		_spec.ClearField(camerajob.FieldPinnedPreset, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldPinnedPreset, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(camerajob.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateUpdated); ok {
-		_spec.SetField(camerajob.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateUpdated); ok {
+		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(camerajob.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateErased); ok {
-		_spec.SetField(camerajob.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateErased); ok {
+		_spec.SetField(entcamerajob.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(camerajob.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(camerajob.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{camerajob.Label}
+			err = &NotFoundError{entcamerajob.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}
@@ -908,7 +908,7 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 	if err := _u.check(); err != nil {
 		return _node, err
 	}
-	_spec := sqlgraph.NewUpdateSpec(camerajob.Table, camerajob.Columns, sqlgraph.NewFieldSpec(camerajob.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewUpdateSpec(entcamerajob.Table, entcamerajob.Columns, sqlgraph.NewFieldSpec(entcamerajob.FieldId, field.TypeUuid))
 	id, ok := _u.mutation.Id()
 	if !ok {
 		return nil, &ValidationError{Name: "id", err: errors.New(`ent: missing "CameraJob.id" for update`)}
@@ -916,12 +916,12 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 	_spec.Node.Id.Value = id
 	if fields := _u.fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, camerajob.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entcamerajob.FieldId)
 		for _, f := range fields {
-			if !camerajob.ValidColumn(f) {
+			if !entcamerajob.ValidColumn(f) {
 				return nil, &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 			}
-			if f != camerajob.FieldId {
+			if f != entcamerajob.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, f)
 			}
 		}
@@ -934,162 +934,162 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 		}
 	}
 	if value, ok := _u.mutation.Alias(); ok {
-		_spec.SetField(camerajob.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldAlias, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldAlias); ok {
-		_spec.SetField(camerajob.FieldAlias, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldAlias); ok {
+		_spec.SetField(entcamerajob.FieldAlias, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Name(); ok {
-		_spec.SetField(camerajob.FieldName, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldName, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldName); ok {
-		_spec.SetField(camerajob.FieldName, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldName); ok {
+		_spec.SetField(entcamerajob.FieldName, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Desc(); ok {
-		_spec.SetField(camerajob.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldDesc, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDesc); ok {
-		_spec.SetField(camerajob.FieldDesc, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDesc); ok {
+		_spec.SetField(entcamerajob.FieldDesc, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.Labels(); ok {
-		_spec.SetField(camerajob.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcamerajob.FieldLabels, field.TypeJson, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLabels); ok {
-		_spec.SetField(camerajob.FieldLabels, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLabels); ok {
+		_spec.SetField(entcamerajob.FieldLabels, field.TypeJson, e)
 	}
 	if _u.mutation.LabelsCleared() {
-		_spec.ClearField(camerajob.FieldLabels, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldLabels, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Stage(); ok {
-		_spec.SetField(camerajob.FieldStage, field.TypeInt32, value)
+		_spec.SetField(entcamerajob.FieldStage, field.TypeInt32, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldStage); ok {
-		_spec.SetField(camerajob.FieldStage, field.TypeInt32, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldStage); ok {
+		_spec.SetField(entcamerajob.FieldStage, field.TypeInt32, e)
 	}
 	if value, ok := _u.mutation.AddedStage(); ok {
-		_spec.AddField(camerajob.FieldStage, field.TypeInt32, value)
+		_spec.AddField(entcamerajob.FieldStage, field.TypeInt32, value)
 	}
 	if value, ok := _u.mutation.LeaseGeneration(); ok {
-		_spec.SetField(camerajob.FieldLeaseGeneration, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseGeneration); ok {
-		_spec.SetField(camerajob.FieldLeaseGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLeaseGeneration); ok {
+		_spec.SetField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedLeaseGeneration(); ok {
-		_spec.AddField(camerajob.FieldLeaseGeneration, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldLeaseGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.AssignmentGeneration(); ok {
-		_spec.SetField(camerajob.FieldAssignmentGeneration, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldAssignmentGeneration); ok {
-		_spec.SetField(camerajob.FieldAssignmentGeneration, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldAssignmentGeneration); ok {
+		_spec.SetField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedAssignmentGeneration(); ok {
-		_spec.AddField(camerajob.FieldAssignmentGeneration, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldAssignmentGeneration, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.LeaseOwner(); ok {
-		_spec.SetField(camerajob.FieldLeaseOwner, field.TypeUuid, value)
+		_spec.SetField(entcamerajob.FieldLeaseOwner, field.TypeUuid, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLeaseOwner); ok {
-		_spec.SetField(camerajob.FieldLeaseOwner, field.TypeUuid, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLeaseOwner); ok {
+		_spec.SetField(entcamerajob.FieldLeaseOwner, field.TypeUuid, e)
 	}
 	if _u.mutation.LeaseOwnerCleared() {
-		_spec.ClearField(camerajob.FieldLeaseOwner, field.TypeUuid)
+		_spec.ClearField(entcamerajob.FieldLeaseOwner, field.TypeUuid)
 	}
 	if value, ok := _u.mutation.DateLeaseExpired(); ok {
-		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateLeaseExpired, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateLeaseExpired); ok {
-		_spec.SetField(camerajob.FieldDateLeaseExpired, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateLeaseExpired); ok {
+		_spec.SetField(entcamerajob.FieldDateLeaseExpired, field.TypeTime, e)
 	}
 	if _u.mutation.DateLeaseExpiredCleared() {
-		_spec.ClearField(camerajob.FieldDateLeaseExpired, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateLeaseExpired, field.TypeTime)
 	}
 	if _u.mutation.InputsCleared() {
-		_spec.ClearField(camerajob.FieldInputs, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldInputs, field.TypeJson)
 	}
 	if value, ok := _u.mutation.Observed(); ok {
-		vv, err := camerajob.ValueScanner.Observed.Value(value)
+		vv, err := entcamerajob.ValueScanner.Observed.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(camerajob.FieldObserved, field.TypeJson, vv)
+		_spec.SetField(entcamerajob.FieldObserved, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldObserved); ok {
-		_spec.SetField(camerajob.FieldObserved, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldObserved); ok {
+		_spec.SetField(entcamerajob.FieldObserved, field.TypeJson, e)
 	}
 	if _u.mutation.ObservedCleared() {
-		_spec.ClearField(camerajob.FieldObserved, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldObserved, field.TypeJson)
 	}
 	if value, ok := _u.mutation.PublishedRevision(); ok {
-		_spec.SetField(camerajob.FieldPublishedRevision, field.TypeInt64, value)
+		_spec.SetField(entcamerajob.FieldPublishedRevision, field.TypeInt64, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldPublishedRevision); ok {
-		_spec.SetField(camerajob.FieldPublishedRevision, field.TypeInt64, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldPublishedRevision); ok {
+		_spec.SetField(entcamerajob.FieldPublishedRevision, field.TypeInt64, e)
 	}
 	if value, ok := _u.mutation.AddedPublishedRevision(); ok {
-		_spec.AddField(camerajob.FieldPublishedRevision, field.TypeInt64, value)
+		_spec.AddField(entcamerajob.FieldPublishedRevision, field.TypeInt64, value)
 	}
 	if value, ok := _u.mutation.DatePublished(); ok {
-		_spec.SetField(camerajob.FieldDatePublished, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDatePublished, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDatePublished); ok {
-		_spec.SetField(camerajob.FieldDatePublished, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDatePublished); ok {
+		_spec.SetField(entcamerajob.FieldDatePublished, field.TypeTime, e)
 	}
 	if _u.mutation.DatePublishedCleared() {
-		_spec.ClearField(camerajob.FieldDatePublished, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDatePublished, field.TypeTime)
 	}
 	if value, ok := _u.mutation.LastOperationKey(); ok {
-		_spec.SetField(camerajob.FieldLastOperationKey, field.TypeString, value)
+		_spec.SetField(entcamerajob.FieldLastOperationKey, field.TypeString, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLastOperationKey); ok {
-		_spec.SetField(camerajob.FieldLastOperationKey, field.TypeString, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLastOperationKey); ok {
+		_spec.SetField(entcamerajob.FieldLastOperationKey, field.TypeString, e)
 	}
 	if value, ok := _u.mutation.LastOperationHash(); ok {
-		_spec.SetField(camerajob.FieldLastOperationHash, field.TypeBytes, value)
+		_spec.SetField(entcamerajob.FieldLastOperationHash, field.TypeBytes, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldLastOperationHash); ok {
-		_spec.SetField(camerajob.FieldLastOperationHash, field.TypeBytes, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldLastOperationHash); ok {
+		_spec.SetField(entcamerajob.FieldLastOperationHash, field.TypeBytes, e)
 	}
 	if _u.mutation.LastOperationHashCleared() {
-		_spec.ClearField(camerajob.FieldLastOperationHash, field.TypeBytes)
+		_spec.ClearField(entcamerajob.FieldLastOperationHash, field.TypeBytes)
 	}
 	if value, ok := _u.mutation.PinnedPreset(); ok {
-		vv, err := camerajob.ValueScanner.PinnedPreset.Value(value)
+		vv, err := entcamerajob.ValueScanner.PinnedPreset.Value(value)
 		if err != nil {
 			return nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, err
 		}
-		_spec.SetField(camerajob.FieldPinnedPreset, field.TypeJson, vv)
+		_spec.SetField(entcamerajob.FieldPinnedPreset, field.TypeJson, vv)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldPinnedPreset); ok {
-		_spec.SetField(camerajob.FieldPinnedPreset, field.TypeJson, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldPinnedPreset); ok {
+		_spec.SetField(entcamerajob.FieldPinnedPreset, field.TypeJson, e)
 	}
 	if _u.mutation.PinnedPresetCleared() {
-		_spec.ClearField(camerajob.FieldPinnedPreset, field.TypeJson)
+		_spec.ClearField(entcamerajob.FieldPinnedPreset, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
-		_spec.SetField(camerajob.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateUpdated); ok {
-		_spec.SetField(camerajob.FieldDateUpdated, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateUpdated); ok {
+		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, e)
 	}
 	if value, ok := _u.mutation.DateErased(); ok {
-		_spec.SetField(camerajob.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcamerajob.FieldDateErased, field.TypeTime, value)
 	}
-	if e, ok := _u.mutation.FieldExpr(camerajob.FieldDateErased); ok {
-		_spec.SetField(camerajob.FieldDateErased, field.TypeTime, e)
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldDateErased); ok {
+		_spec.SetField(entcamerajob.FieldDateErased, field.TypeTime, e)
 	}
 	if _u.mutation.DateErasedCleared() {
-		_spec.ClearField(camerajob.FieldDateErased, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateErased, field.TypeTime)
 	}
 	if _u.mutation.DateCreatedCleared() {
-		_spec.ClearField(camerajob.FieldDateCreated, field.TypeTime)
+		_spec.ClearField(entcamerajob.FieldDateCreated, field.TypeTime)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &CameraJob{config: _u.config}
@@ -1097,7 +1097,7 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 	_spec.ScanValues = _node.scanValues
 	if err = sqlgraph.UpdateNode(ctx, _u.driver, _spec); err != nil {
 		if _, ok := err.(*sqlgraph.NotFoundError); ok {
-			err = &NotFoundError{camerajob.Label}
+			err = &NotFoundError{entcamerajob.Label}
 		} else if sqlgraph.IsConstraintError(err) {
 			err = &ConstraintError{msg: err.Error(), wrap: err}
 		}

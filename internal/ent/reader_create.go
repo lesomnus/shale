@@ -10,8 +10,8 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/reader"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entreader "github.com/lesomnus/shale/internal/ent/reader"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -234,8 +234,8 @@ func (_c *ReaderCreate) ExecX(ctx context.Context) {
 // defaults sets the default values of the builder before save.
 func (_c *ReaderCreate) defaults() {
 	if _, ok := _c.mutation.CaHash(); !ok {
-		if _, ok := _c.mutation.FieldExpr(reader.FieldCaHash); !ok {
-			v := reader.DefaultCaHash
+		if _, ok := _c.mutation.FieldExpr(entreader.FieldCaHash); !ok {
+			v := entreader.DefaultCaHash
 			_c.mutation.SetCaHash(v)
 		}
 	}
@@ -318,11 +318,11 @@ func (_c *ReaderCreate) sqlSave(ctx context.Context) (*Reader, error) {
 func (_c *ReaderCreate) createSpec() (*Reader, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Reader{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(reader.Table, sqlgraph.NewFieldSpec(reader.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entreader.Table, sqlgraph.NewFieldSpec(entreader.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Reader{config: _c.config}
-		_spec.Returning = reader.Columns
+		_spec.Returning = entreader.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -337,93 +337,93 @@ func (_c *ReaderCreate) createSpec() (*Reader, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(reader.FieldAlias, field.TypeString, value)
+		_spec.SetField(entreader.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(reader.FieldName, field.TypeString, value)
+		_spec.SetField(entreader.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(reader.FieldDesc, field.TypeString, value)
+		_spec.SetField(entreader.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(reader.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entreader.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.HardwareId(); ok {
-		_spec.SetField(reader.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entreader.FieldHardwareId, field.TypeString, value)
 		_node.HardwareId = value
 	}
 	if value, ok := _c.mutation.Hostname(); ok {
-		_spec.SetField(reader.FieldHostname, field.TypeString, value)
+		_spec.SetField(entreader.FieldHostname, field.TypeString, value)
 		_node.Hostname = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(reader.FieldState, field.TypeInt32, value)
+		_spec.SetField(entreader.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.CertSerial(); ok {
-		_spec.SetField(reader.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entreader.FieldCertSerial, field.TypeString, value)
 		_node.CertSerial = value
 	}
 	if value, ok := _c.mutation.Join(); ok {
-		vv, err := reader.ValueScanner.Join.Value(value)
+		vv, err := entreader.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(reader.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entreader.FieldJoin, field.TypeJson, vv)
 		_node.Join = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(reader.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(reader.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(reader.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateAdopted(); ok {
-		_spec.SetField(reader.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateAdopted, field.TypeTime, value)
 		_node.DateAdopted = &value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(reader.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.DateCertExpired(); ok {
-		_spec.SetField(reader.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entreader.FieldDateCertExpired, field.TypeTime, value)
 		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(reader.FieldVersion, field.TypeString, value)
+		_spec.SetField(entreader.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.AllSites(); ok {
-		_spec.SetField(reader.FieldAllSites, field.TypeBool, value)
+		_spec.SetField(entreader.FieldAllSites, field.TypeBool, value)
 		_node.AllSites = value
 	}
 	if value, ok := _c.mutation.CaHash(); ok {
-		_spec.SetField(reader.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entreader.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   reader.TenantTable,
-			Columns: []string{reader.TenantColumn},
+			Table:   entreader.TenantTable,
+			Columns: []string{entreader.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

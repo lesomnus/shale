@@ -8,10 +8,10 @@ import (
 	"math"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/sink"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -22,7 +22,7 @@ import (
 type SinkQuery struct {
 	config
 	ctx        *QueryContext
-	order      []sink.OrderOption
+	order      []entsink.OrderOption
 	inters     []Interceptor
 	predicates []predicate.Sink
 	withNode   *NodeQuery
@@ -59,7 +59,7 @@ func (_q *SinkQuery) Unique(unique bool) *SinkQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *SinkQuery) Order(o ...sink.OrderOption) *SinkQuery {
+func (_q *SinkQuery) Order(o ...entsink.OrderOption) *SinkQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -76,9 +76,9 @@ func (_q *SinkQuery) QueryNode() *NodeQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sink.Table, sink.FieldId, selector),
-			sqlgraph.To(node.Table, node.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sink.NodeTable, sink.NodeColumn),
+			sqlgraph.From(entsink.Table, entsink.FieldId, selector),
+			sqlgraph.To(entnode.Table, entnode.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsink.NodeTable, entsink.NodeColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -98,9 +98,9 @@ func (_q *SinkQuery) QueryDevice() *DeviceQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(sink.Table, sink.FieldId, selector),
-			sqlgraph.To(device.Table, device.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, sink.DeviceTable, sink.DeviceColumn),
+			sqlgraph.From(entsink.Table, entsink.FieldId, selector),
+			sqlgraph.To(entdevice.Table, entdevice.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entsink.DeviceTable, entsink.DeviceColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -116,7 +116,7 @@ func (_q *SinkQuery) First(ctx context.Context) (*Sink, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{sink.Label}
+		return nil, &NotFoundError{entsink.Label}
 	}
 	return nodes[0], nil
 }
@@ -138,7 +138,7 @@ func (_q *SinkQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) {
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{sink.Label}
+		err = &NotFoundError{entsink.Label}
 		return
 	}
 	return ids[0], nil
@@ -165,9 +165,9 @@ func (_q *SinkQuery) Only(ctx context.Context) (*Sink, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{sink.Label}
+		return nil, &NotFoundError{entsink.Label}
 	default:
-		return nil, &NotSingularError{sink.Label}
+		return nil, &NotSingularError{entsink.Label}
 	}
 }
 
@@ -192,9 +192,9 @@ func (_q *SinkQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{sink.Label}
+		err = &NotFoundError{entsink.Label}
 	default:
-		err = &NotSingularError{sink.Label}
+		err = &NotSingularError{entsink.Label}
 	}
 	return
 }
@@ -233,7 +233,7 @@ func (_q *SinkQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(sink.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entsink.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -297,7 +297,7 @@ func (_q *SinkQuery) Clone() *SinkQuery {
 	return &SinkQuery{
 		config:     _q.config,
 		ctx:        _q.ctx.Clone(),
-		order:      append([]sink.OrderOption{}, _q.order...),
+		order:      append([]entsink.OrderOption{}, _q.order...),
 		inters:     append([]Interceptor{}, _q.inters...),
 		predicates: append([]predicate.Sink{}, _q.predicates...),
 		withNode:   _q.withNode.Clone(),
@@ -342,14 +342,14 @@ func (_q *SinkQuery) WithDevice(opts ...func(*DeviceQuery)) *SinkQuery {
 //	}
 //
 //	client.Sink.Query().
-//		GroupBy(sink.FieldAlias).
+//		GroupBy(entsink.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *SinkQuery) GroupBy(field string, fields ...string) *SinkGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &SinkGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = sink.Label
+	grbuild.label = entsink.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -364,12 +364,12 @@ func (_q *SinkQuery) GroupBy(field string, fields ...string) *SinkGroupBy {
 //	}
 //
 //	client.Sink.Query().
-//		Select(sink.FieldAlias).
+//		Select(entsink.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *SinkQuery) Select(fields ...string) *SinkSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &SinkSelect{SinkQuery: _q}
-	sbuild.label = sink.Label
+	sbuild.label = entsink.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -391,7 +391,7 @@ func (_q *SinkQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !sink.ValidColumn(f) {
+		if !entsink.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -463,7 +463,7 @@ func (_q *SinkQuery) loadNode(ctx context.Context, query *NodeQuery, nodes []*Si
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(node.IdIn(ids...))
+	query.Where(entnode.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -492,7 +492,7 @@ func (_q *SinkQuery) loadDevice(ctx context.Context, query *DeviceQuery, nodes [
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(device.IdIn(ids...))
+	query.Where(entdevice.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -522,7 +522,7 @@ func (_q *SinkQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *SinkQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(sink.Table, sink.Columns, sqlgraph.NewFieldSpec(sink.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entsink.Table, entsink.Columns, sqlgraph.NewFieldSpec(entsink.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -531,17 +531,17 @@ func (_q *SinkQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, sink.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entsink.FieldId)
 		for i := range fields {
-			if fields[i] != sink.FieldId {
+			if fields[i] != entsink.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withNode != nil {
-			_spec.Node.AddColumnOnce(sink.FieldNodeId)
+			_spec.Node.AddColumnOnce(entsink.FieldNodeId)
 		}
 		if _q.withDevice != nil {
-			_spec.Node.AddColumnOnce(sink.FieldDeviceId)
+			_spec.Node.AddColumnOnce(entsink.FieldDeviceId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -569,10 +569,10 @@ func (_q *SinkQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *SinkQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(sink.Table)
+	t1 := builder.Table(entsink.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = sink.Columns
+		columns = entsink.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

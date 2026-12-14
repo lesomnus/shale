@@ -10,8 +10,8 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/device"
-	"github.com/lesomnus/shale/internal/ent/node"
+	entdevice "github.com/lesomnus/shale/internal/ent/device"
+	entnode "github.com/lesomnus/shale/internal/ent/node"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -80,7 +80,7 @@ func (e DeviceEdges) NodeOrErr() (*Node, error) {
 	if e.Node != nil {
 		return e.Node, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: node.Label}
+		return nil, &NotFoundError{label: entnode.Label}
 	}
 	return nil, &NotLoadedError{edge: "node"}
 }
@@ -90,26 +90,26 @@ func (*Device) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case device.FieldLabels:
+		case entdevice.FieldLabels:
 			values[i] = new([]byte)
-		case device.FieldFailureScore:
+		case entdevice.FieldFailureScore:
 			values[i] = new(sql.NullFloat64)
-		case device.FieldHealth, device.FieldCapacity:
+		case entdevice.FieldHealth, entdevice.FieldCapacity:
 			values[i] = new(sql.NullInt64)
-		case device.FieldAlias, device.FieldName, device.FieldDesc, device.FieldHardwareId, device.FieldSlot, device.FieldModel:
+		case entdevice.FieldAlias, entdevice.FieldName, entdevice.FieldDesc, entdevice.FieldHardwareId, entdevice.FieldSlot, entdevice.FieldModel:
 			values[i] = new(sql.NullString)
-		case device.FieldDateUpdated, device.FieldDateErased, device.FieldDateCreated, device.FieldDateScored, device.FieldDateSeen:
+		case entdevice.FieldDateUpdated, entdevice.FieldDateErased, entdevice.FieldDateCreated, entdevice.FieldDateScored, entdevice.FieldDateSeen:
 			values[i] = new(sql.NullTime)
-		case device.FieldNodeId:
+		case entdevice.FieldNodeId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case device.FieldId:
+		case entdevice.FieldId:
 			values[i] = new(uuid.UUID)
-		case device.FieldQuarantine:
-			values[i] = device.ValueScanner.Quarantine.ScanValue()
-		case device.FieldSmart:
-			values[i] = device.ValueScanner.Smart.ScanValue()
-		case device.FieldReport:
-			values[i] = device.ValueScanner.Report.ScanValue()
+		case entdevice.FieldQuarantine:
+			values[i] = entdevice.ValueScanner.Quarantine.ScanValue()
+		case entdevice.FieldSmart:
+			values[i] = entdevice.ValueScanner.Smart.ScanValue()
+		case entdevice.FieldReport:
+			values[i] = entdevice.ValueScanner.Report.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -125,31 +125,31 @@ func (_m *Device) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case device.FieldId:
+		case entdevice.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case device.FieldAlias:
+		case entdevice.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case device.FieldName:
+		case entdevice.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case device.FieldDesc:
+		case entdevice.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case device.FieldLabels:
+		case entdevice.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -157,94 +157,94 @@ func (_m *Device) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case device.FieldHardwareId:
+		case entdevice.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case device.FieldSlot:
+		case entdevice.FieldSlot:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field slot", values[i])
 			} else if value.Valid {
 				_m.Slot = value.String
 			}
-		case device.FieldHealth:
+		case entdevice.FieldHealth:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field health", values[i])
 			} else if value.Valid {
 				_m.Health = int32(value.Int64)
 			}
-		case device.FieldFailureScore:
+		case entdevice.FieldFailureScore:
 			if value, ok := values[i].(*sql.NullFloat64); !ok {
 				return fmt.Errorf("unexpected type %T for field failure_score", values[i])
 			} else if value.Valid {
 				_m.FailureScore = value.Float64
 			}
-		case device.FieldDateUpdated:
+		case entdevice.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case device.FieldDateErased:
+		case entdevice.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case device.FieldDateCreated:
+		case entdevice.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case device.FieldDateScored:
+		case entdevice.FieldDateScored:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_scored", values[i])
 			} else if value.Valid {
 				_m.DateScored = new(time.Time)
 				*_m.DateScored = value.Time
 			}
-		case device.FieldQuarantine:
-			if value, err := device.ValueScanner.Quarantine.FromValue(values[i]); err != nil {
+		case entdevice.FieldQuarantine:
+			if value, err := entdevice.ValueScanner.Quarantine.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Quarantine = value
 			}
-		case device.FieldSmart:
-			if value, err := device.ValueScanner.Smart.FromValue(values[i]); err != nil {
+		case entdevice.FieldSmart:
+			if value, err := entdevice.ValueScanner.Smart.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Smart = value
 			}
-		case device.FieldCapacity:
+		case entdevice.FieldCapacity:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field capacity", values[i])
 			} else if value.Valid {
 				_m.Capacity = value.Int64
 			}
-		case device.FieldModel:
+		case entdevice.FieldModel:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field model", values[i])
 			} else if value.Valid {
 				_m.Model = value.String
 			}
-		case device.FieldReport:
-			if value, err := device.ValueScanner.Report.FromValue(values[i]); err != nil {
+		case entdevice.FieldReport:
+			if value, err := entdevice.ValueScanner.Report.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Report = value
 			}
-		case device.FieldDateSeen:
+		case entdevice.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case device.FieldNodeId:
+		case entdevice.FieldNodeId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field node_id", values[i])
 			} else if value.Valid {

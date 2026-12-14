@@ -7,11 +7,14 @@ import (
 	context "context"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	access "github.com/lesomnus/shale/internal/ent/access"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	entuuid "github.com/protobuf-orm/protoc-gen-orm-ent/runtime/entuuid"
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
+)
+
+import (
+	entAccess "github.com/lesomnus/shale/internal/ent/access"
 )
 
 type AccessServiceServer struct {
@@ -63,7 +66,7 @@ func AccessNarrow(ctx context.Context, scope Scope, p predicate.Access) (predica
 	case 1:
 		return ps[0], nil
 	default:
-		return access.And(ps...), nil
+		return entAccess.And(ps...), nil
 	}
 }
 
@@ -73,11 +76,7 @@ func (s AccessServiceServer) narrow(ctx context.Context, p predicate.Access) (pr
 }
 
 func (s AccessServiceServer) Get(ctx context.Context, req *api.AccessGetRequest) (*api.Access, error) {
-	p, err := AccessPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AccessPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -98,53 +97,53 @@ func (s AccessServiceServer) Get(ctx context.Context, req *api.AccessGetRequest)
 }
 
 func selectAccessKey(q *ent.AccessQuery) {
-	q.Select(access.FieldId)
+	q.Select(entAccess.FieldId)
 }
 
 func AccessSelectedFields(m *api.AccessSelect) []string {
 	if m.GetAll() {
-		return access.Columns
+		return entAccess.Columns
 	}
 
-	vs := make([]string, 0, len(access.Columns))
+	vs := make([]string, 0, len(entAccess.Columns))
 	{
-		vs = append(vs, access.FieldId)
+		vs = append(vs, entAccess.FieldId)
 	}
 	if m.GetTenantId() {
-		vs = append(vs, access.FieldTenantId)
+		vs = append(vs, entAccess.FieldTenantId)
 	}
 	if m.GetActorId() {
-		vs = append(vs, access.FieldActorId)
+		vs = append(vs, entAccess.FieldActorId)
 	}
 	if m.GetTraceId() {
-		vs = append(vs, access.FieldTraceId)
+		vs = append(vs, entAccess.FieldTraceId)
 	}
 	if m.GetAction() {
-		vs = append(vs, access.FieldAction)
+		vs = append(vs, entAccess.FieldAction)
 	}
 	if m.GetKind() {
-		vs = append(vs, access.FieldKind)
+		vs = append(vs, entAccess.FieldKind)
 	}
 	if m.GetResult() {
-		vs = append(vs, access.FieldResult)
+		vs = append(vs, entAccess.FieldResult)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, access.FieldDateCreated)
+		vs = append(vs, entAccess.FieldDateCreated)
 	}
 	if m.GetActorTenantId() {
-		vs = append(vs, access.FieldActorTenantId)
+		vs = append(vs, entAccess.FieldActorTenantId)
 	}
 	if m.GetValue() {
-		vs = append(vs, access.FieldValue)
+		vs = append(vs, entAccess.FieldValue)
 	}
 	if m.GetDomain() {
-		vs = append(vs, access.FieldDomain)
+		vs = append(vs, entAccess.FieldDomain)
 	}
 	if m.GetSubjects() {
-		vs = append(vs, access.FieldSubjects)
+		vs = append(vs, entAccess.FieldSubjects)
 	}
 	if m.GetSubjectCount() {
-		vs = append(vs, access.FieldSubjectCount)
+		vs = append(vs, entAccess.FieldSubjectCount)
 	}
 
 	return vs
@@ -177,11 +176,23 @@ func AccessPick(req *api.AccessRef) (predicate.Access, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return access.IdEQ(v), nil
+			return entAccess.IdEQ(v), nil
 		}
 	case api.AccessRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: Access")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AccessPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a Access is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AccessPickWithin(ctx context.Context, scope Scope, req *api.AccessRef) (predicate.Access, error) {
+	p, err := AccessPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AccessNarrow(ctx, scope, p)
 }

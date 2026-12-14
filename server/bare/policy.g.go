@@ -9,11 +9,7 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	addresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
-	placementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
-	signingkey "github.com/lesomnus/shale/internal/ent/signingkey"
-	uploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
 	sqlgraph "github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -23,7 +19,15 @@ import (
 	codes "google.golang.org/grpc/codes"
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entAddressPolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entPlacementPolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
+	entSigningKey "github.com/lesomnus/shale/internal/ent/signingkey"
+	entUploadPolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 )
 
 type SigningKeyServiceServer struct {
@@ -59,7 +63,7 @@ func SigningKeyNarrow(ctx context.Context, scope Scope, p predicate.SigningKey) 
 	ps := make([]predicate.SigningKey, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, signingkey.DateErasedIsNil())
+	ps = append(ps, entSigningKey.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -79,7 +83,7 @@ func SigningKeyNarrow(ctx context.Context, scope Scope, p predicate.SigningKey) 
 	case 1:
 		return ps[0], nil
 	default:
-		return signingkey.And(ps...), nil
+		return entSigningKey.And(ps...), nil
 	}
 }
 
@@ -103,6 +107,22 @@ func (s SigningKeyServiceServer) image(v *api.SigningKey) *api.SigningKey {
 	}
 	out := proto.Clone(v).(*api.SigningKey)
 	return out
+}
+func (s SigningKeyServiceServer) stamp(ctx context.Context, p predicate.SigningKey) (time.Time, error) {
+	q := s.Db.SigningKey.Query().Where(p).Select(entSigningKey.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -249,11 +269,7 @@ func (s signingKeyAddRuled) Add(ctx context.Context, req *api.SigningKeyAddReque
 }
 
 func (s SigningKeyServiceServer) Get(ctx context.Context, req *api.SigningKeyGetRequest) (*api.SigningKey, error) {
-	p, err := SigningKeyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := SigningKeyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -274,53 +290,53 @@ func (s SigningKeyServiceServer) Get(ctx context.Context, req *api.SigningKeyGet
 }
 
 func selectSigningKeyKey(q *ent.SigningKeyQuery) {
-	q.Select(signingkey.FieldId)
+	q.Select(entSigningKey.FieldId)
 }
 
 func SigningKeySelectedFields(m *api.SigningKeySelect) []string {
 	if m.GetAll() {
-		return signingkey.Columns
+		return entSigningKey.Columns
 	}
 
-	vs := make([]string, 0, len(signingkey.Columns))
+	vs := make([]string, 0, len(entSigningKey.Columns))
 	{
-		vs = append(vs, signingkey.FieldId)
+		vs = append(vs, entSigningKey.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, signingkey.FieldAlias)
+		vs = append(vs, entSigningKey.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, signingkey.FieldName)
+		vs = append(vs, entSigningKey.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, signingkey.FieldDesc)
+		vs = append(vs, entSigningKey.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, signingkey.FieldLabels)
+		vs = append(vs, entSigningKey.FieldLabels)
 	}
 	if m.GetPublicKey() {
-		vs = append(vs, signingkey.FieldPublicKey)
+		vs = append(vs, entSigningKey.FieldPublicKey)
 	}
 	if m.GetPrivateKey() {
-		vs = append(vs, signingkey.FieldPrivateKey)
+		vs = append(vs, entSigningKey.FieldPrivateKey)
 	}
 	if m.GetState() {
-		vs = append(vs, signingkey.FieldState)
+		vs = append(vs, entSigningKey.FieldState)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, signingkey.FieldDateUpdated)
+		vs = append(vs, entSigningKey.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, signingkey.FieldDateErased)
+		vs = append(vs, entSigningKey.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, signingkey.FieldDateCreated)
+		vs = append(vs, entSigningKey.FieldDateCreated)
 	}
 	if m.GetDateSigning() {
-		vs = append(vs, signingkey.FieldDateSigning)
+		vs = append(vs, entSigningKey.FieldDateSigning)
 	}
 	if m.GetDateRetired() {
-		vs = append(vs, signingkey.FieldDateRetired)
+		vs = append(vs, entSigningKey.FieldDateRetired)
 	}
 
 	return vs
@@ -397,7 +413,26 @@ func SigningKeyGetKey(ctx context.Context, db *ent.Client, ref *api.SigningKeyRe
 var signingKeyOrmEntity = ormpatch.MustEntityOf(api.File_shale_policy_proto, "SigningKey")
 
 var signingKeyPatchColumns = entpatch.Columns{
-	1: signingkey.FieldId, 4: signingkey.FieldAlias, 5: signingkey.FieldName, 6: signingkey.FieldDesc, 7: signingkey.FieldLabels, 8: signingkey.FieldPublicKey, 9: signingkey.FieldPrivateKey, 10: signingkey.FieldState, 13: signingkey.FieldDateUpdated, 14: signingkey.FieldDateErased, 15: signingkey.FieldDateCreated, 16: signingkey.FieldDateSigning, 17: signingkey.FieldDateRetired}
+	1: entSigningKey.FieldId, 4: entSigningKey.FieldAlias, 5: entSigningKey.FieldName, 6: entSigningKey.FieldDesc, 7: entSigningKey.FieldLabels, 8: entSigningKey.FieldPublicKey, 9: entSigningKey.FieldPrivateKey, 10: entSigningKey.FieldState, 13: entSigningKey.FieldDateUpdated, 14: entSigningKey.FieldDateErased, 15: entSigningKey.FieldDateCreated, 16: entSigningKey.FieldDateSigning, 17: entSigningKey.FieldDateRetired}
+
+func (s SigningKeyServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SigningKeyRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return SigningKeyGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := SigningKeyPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.SigningKey.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "SigningKey not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s SigningKeyServiceServer) apply(ctx context.Context, ref *api.SigningKeyRef, doc *patchpb.Patch, by string) (*api.SigningKey, error) {
 	plan := &ormpatch.Plan{Entity: signingKeyOrmEntity}
@@ -437,13 +472,13 @@ func (s SigningKeyServiceServer) apply(ctx context.Context, ref *api.SigningKeyR
 	st := s
 	st.Db = tx.Db
 
-	k, err := SigningKeyGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.SigningKeyRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, signingkey.IdEQ(k))
+	p, err := s.narrow(ctx, entSigningKey.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -484,7 +519,11 @@ func (s SigningKeyServiceServer) apply(ctx context.Context, ref *api.SigningKeyR
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -550,7 +589,7 @@ func SigningKeyPick(req *api.SigningKeyRef) (predicate.SigningKey, error) {
 		return nil, err
 	}
 
-	return signingkey.And(signingkey.DateErasedIsNil(), p), nil
+	return entSigningKey.And(entSigningKey.DateErasedIsNil(), p), nil
 }
 
 func pickSigningKey(req *api.SigningKeyRef) (predicate.SigningKey, error) {
@@ -559,15 +598,27 @@ func pickSigningKey(req *api.SigningKeyRef) (predicate.SigningKey, error) {
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return signingkey.IdEQ(v), nil
+			return entSigningKey.IdEQ(v), nil
 		}
 	case api.SigningKeyRef_Alias_case:
-		return signingkey.AliasEQ(req.GetAlias()), nil
+		return entSigningKey.AliasEQ(req.GetAlias()), nil
 	case api.SigningKeyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: SigningKey")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// SigningKeyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a SigningKey is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func SigningKeyPickWithin(ctx context.Context, scope Scope, req *api.SigningKeyRef) (predicate.SigningKey, error) {
+	p, err := SigningKeyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return SigningKeyNarrow(ctx, scope, p)
 }
 
 type PlacementPolicyServiceServer struct {
@@ -603,7 +654,7 @@ func PlacementPolicyNarrow(ctx context.Context, scope Scope, p predicate.Placeme
 	ps := make([]predicate.PlacementPolicy, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, placementpolicy.DateErasedIsNil())
+	ps = append(ps, entPlacementPolicy.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -623,7 +674,7 @@ func PlacementPolicyNarrow(ctx context.Context, scope Scope, p predicate.Placeme
 	case 1:
 		return ps[0], nil
 	default:
-		return placementpolicy.And(ps...), nil
+		return entPlacementPolicy.And(ps...), nil
 	}
 }
 
@@ -647,6 +698,22 @@ func (s PlacementPolicyServiceServer) image(v *api.PlacementPolicy) *api.Placeme
 	}
 	out := proto.Clone(v).(*api.PlacementPolicy)
 	return out
+}
+func (s PlacementPolicyServiceServer) stamp(ctx context.Context, p predicate.PlacementPolicy) (time.Time, error) {
+	q := s.Db.PlacementPolicy.Query().Where(p).Select(entPlacementPolicy.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -784,11 +851,7 @@ func (s placementPolicyAddRuled) Add(ctx context.Context, req *api.PlacementPoli
 }
 
 func (s PlacementPolicyServiceServer) Get(ctx context.Context, req *api.PlacementPolicyGetRequest) (*api.PlacementPolicy, error) {
-	p, err := PlacementPolicyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := PlacementPolicyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -809,50 +872,50 @@ func (s PlacementPolicyServiceServer) Get(ctx context.Context, req *api.Placemen
 }
 
 func selectPlacementPolicyKey(q *ent.PlacementPolicyQuery) {
-	q.Select(placementpolicy.FieldId)
+	q.Select(entPlacementPolicy.FieldId)
 }
 
 func PlacementPolicySelectedFields(m *api.PlacementPolicySelect) []string {
 	if m.GetAll() {
-		return placementpolicy.Columns
+		return entPlacementPolicy.Columns
 	}
 
-	vs := make([]string, 0, len(placementpolicy.Columns))
+	vs := make([]string, 0, len(entPlacementPolicy.Columns))
 	{
-		vs = append(vs, placementpolicy.FieldId)
+		vs = append(vs, entPlacementPolicy.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, placementpolicy.FieldAlias)
+		vs = append(vs, entPlacementPolicy.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, placementpolicy.FieldName)
+		vs = append(vs, entPlacementPolicy.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, placementpolicy.FieldDesc)
+		vs = append(vs, entPlacementPolicy.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, placementpolicy.FieldLabels)
+		vs = append(vs, entPlacementPolicy.FieldLabels)
 	}
 	if m.GetVersion() {
-		vs = append(vs, placementpolicy.FieldVersion)
+		vs = append(vs, entPlacementPolicy.FieldVersion)
 	}
 	if m.GetParams() {
-		vs = append(vs, placementpolicy.FieldParams)
+		vs = append(vs, entPlacementPolicy.FieldParams)
 	}
 	if m.GetActive() {
-		vs = append(vs, placementpolicy.FieldActive)
+		vs = append(vs, entPlacementPolicy.FieldActive)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, placementpolicy.FieldDateUpdated)
+		vs = append(vs, entPlacementPolicy.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, placementpolicy.FieldDateErased)
+		vs = append(vs, entPlacementPolicy.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, placementpolicy.FieldDateCreated)
+		vs = append(vs, entPlacementPolicy.FieldDateCreated)
 	}
 	if m.GetDateActivated() {
-		vs = append(vs, placementpolicy.FieldDateActivated)
+		vs = append(vs, entPlacementPolicy.FieldDateActivated)
 	}
 
 	return vs
@@ -929,7 +992,26 @@ func PlacementPolicyGetKey(ctx context.Context, db *ent.Client, ref *api.Placeme
 var placementPolicyOrmEntity = ormpatch.MustEntityOf(api.File_shale_policy_proto, "PlacementPolicy")
 
 var placementPolicyPatchColumns = entpatch.Columns{
-	1: placementpolicy.FieldId, 4: placementpolicy.FieldAlias, 5: placementpolicy.FieldName, 6: placementpolicy.FieldDesc, 7: placementpolicy.FieldLabels, 8: placementpolicy.FieldVersion, 9: placementpolicy.FieldParams, 10: placementpolicy.FieldActive, 13: placementpolicy.FieldDateUpdated, 14: placementpolicy.FieldDateErased, 15: placementpolicy.FieldDateCreated, 16: placementpolicy.FieldDateActivated}
+	1: entPlacementPolicy.FieldId, 4: entPlacementPolicy.FieldAlias, 5: entPlacementPolicy.FieldName, 6: entPlacementPolicy.FieldDesc, 7: entPlacementPolicy.FieldLabels, 8: entPlacementPolicy.FieldVersion, 9: entPlacementPolicy.FieldParams, 10: entPlacementPolicy.FieldActive, 13: entPlacementPolicy.FieldDateUpdated, 14: entPlacementPolicy.FieldDateErased, 15: entPlacementPolicy.FieldDateCreated, 16: entPlacementPolicy.FieldDateActivated}
+
+func (s PlacementPolicyServiceServer) key(ctx context.Context, db *ent.Client, ref *api.PlacementPolicyRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return PlacementPolicyGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := PlacementPolicyPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.PlacementPolicy.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "PlacementPolicy not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s PlacementPolicyServiceServer) apply(ctx context.Context, ref *api.PlacementPolicyRef, doc *patchpb.Patch, by string) (*api.PlacementPolicy, error) {
 	plan := &ormpatch.Plan{Entity: placementPolicyOrmEntity}
@@ -969,13 +1051,13 @@ func (s PlacementPolicyServiceServer) apply(ctx context.Context, ref *api.Placem
 	st := s
 	st.Db = tx.Db
 
-	k, err := PlacementPolicyGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.PlacementPolicyRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, placementpolicy.IdEQ(k))
+	p, err := s.narrow(ctx, entPlacementPolicy.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1016,7 +1098,11 @@ func (s PlacementPolicyServiceServer) apply(ctx context.Context, ref *api.Placem
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1082,7 +1168,7 @@ func PlacementPolicyPick(req *api.PlacementPolicyRef) (predicate.PlacementPolicy
 		return nil, err
 	}
 
-	return placementpolicy.And(placementpolicy.DateErasedIsNil(), p), nil
+	return entPlacementPolicy.And(entPlacementPolicy.DateErasedIsNil(), p), nil
 }
 
 func pickPlacementPolicy(req *api.PlacementPolicyRef) (predicate.PlacementPolicy, error) {
@@ -1091,17 +1177,29 @@ func pickPlacementPolicy(req *api.PlacementPolicyRef) (predicate.PlacementPolicy
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return placementpolicy.IdEQ(v), nil
+			return entPlacementPolicy.IdEQ(v), nil
 		}
 	case api.PlacementPolicyRef_Alias_case:
-		return placementpolicy.AliasEQ(req.GetAlias()), nil
+		return entPlacementPolicy.AliasEQ(req.GetAlias()), nil
 	case api.PlacementPolicyRef_Version_case:
-		return placementpolicy.VersionEQ(req.GetVersion()), nil
+		return entPlacementPolicy.VersionEQ(req.GetVersion()), nil
 	case api.PlacementPolicyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: PlacementPolicy")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// PlacementPolicyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a PlacementPolicy is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func PlacementPolicyPickWithin(ctx context.Context, scope Scope, req *api.PlacementPolicyRef) (predicate.PlacementPolicy, error) {
+	p, err := PlacementPolicyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return PlacementPolicyNarrow(ctx, scope, p)
 }
 
 type UploadPolicyServiceServer struct {
@@ -1137,7 +1235,7 @@ func UploadPolicyNarrow(ctx context.Context, scope Scope, p predicate.UploadPoli
 	ps := make([]predicate.UploadPolicy, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, uploadpolicy.DateErasedIsNil())
+	ps = append(ps, entUploadPolicy.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -1157,7 +1255,7 @@ func UploadPolicyNarrow(ctx context.Context, scope Scope, p predicate.UploadPoli
 	case 1:
 		return ps[0], nil
 	default:
-		return uploadpolicy.And(ps...), nil
+		return entUploadPolicy.And(ps...), nil
 	}
 }
 
@@ -1181,6 +1279,22 @@ func (s UploadPolicyServiceServer) image(v *api.UploadPolicy) *api.UploadPolicy 
 	}
 	out := proto.Clone(v).(*api.UploadPolicy)
 	return out
+}
+func (s UploadPolicyServiceServer) stamp(ctx context.Context, p predicate.UploadPolicy) (time.Time, error) {
+	q := s.Db.UploadPolicy.Query().Where(p).Select(entUploadPolicy.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1318,11 +1432,7 @@ func (s uploadPolicyAddRuled) Add(ctx context.Context, req *api.UploadPolicyAddR
 }
 
 func (s UploadPolicyServiceServer) Get(ctx context.Context, req *api.UploadPolicyGetRequest) (*api.UploadPolicy, error) {
-	p, err := UploadPolicyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := UploadPolicyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1343,50 +1453,50 @@ func (s UploadPolicyServiceServer) Get(ctx context.Context, req *api.UploadPolic
 }
 
 func selectUploadPolicyKey(q *ent.UploadPolicyQuery) {
-	q.Select(uploadpolicy.FieldId)
+	q.Select(entUploadPolicy.FieldId)
 }
 
 func UploadPolicySelectedFields(m *api.UploadPolicySelect) []string {
 	if m.GetAll() {
-		return uploadpolicy.Columns
+		return entUploadPolicy.Columns
 	}
 
-	vs := make([]string, 0, len(uploadpolicy.Columns))
+	vs := make([]string, 0, len(entUploadPolicy.Columns))
 	{
-		vs = append(vs, uploadpolicy.FieldId)
+		vs = append(vs, entUploadPolicy.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, uploadpolicy.FieldAlias)
+		vs = append(vs, entUploadPolicy.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, uploadpolicy.FieldName)
+		vs = append(vs, entUploadPolicy.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, uploadpolicy.FieldDesc)
+		vs = append(vs, entUploadPolicy.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, uploadpolicy.FieldLabels)
+		vs = append(vs, entUploadPolicy.FieldLabels)
 	}
 	if m.GetVersion() {
-		vs = append(vs, uploadpolicy.FieldVersion)
+		vs = append(vs, entUploadPolicy.FieldVersion)
 	}
 	if m.GetBounds() {
-		vs = append(vs, uploadpolicy.FieldBounds)
+		vs = append(vs, entUploadPolicy.FieldBounds)
 	}
 	if m.GetActive() {
-		vs = append(vs, uploadpolicy.FieldActive)
+		vs = append(vs, entUploadPolicy.FieldActive)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, uploadpolicy.FieldDateUpdated)
+		vs = append(vs, entUploadPolicy.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, uploadpolicy.FieldDateErased)
+		vs = append(vs, entUploadPolicy.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, uploadpolicy.FieldDateCreated)
+		vs = append(vs, entUploadPolicy.FieldDateCreated)
 	}
 	if m.GetDateActivated() {
-		vs = append(vs, uploadpolicy.FieldDateActivated)
+		vs = append(vs, entUploadPolicy.FieldDateActivated)
 	}
 
 	return vs
@@ -1463,7 +1573,26 @@ func UploadPolicyGetKey(ctx context.Context, db *ent.Client, ref *api.UploadPoli
 var uploadPolicyOrmEntity = ormpatch.MustEntityOf(api.File_shale_policy_proto, "UploadPolicy")
 
 var uploadPolicyPatchColumns = entpatch.Columns{
-	1: uploadpolicy.FieldId, 4: uploadpolicy.FieldAlias, 5: uploadpolicy.FieldName, 6: uploadpolicy.FieldDesc, 7: uploadpolicy.FieldLabels, 8: uploadpolicy.FieldVersion, 9: uploadpolicy.FieldBounds, 10: uploadpolicy.FieldActive, 13: uploadpolicy.FieldDateUpdated, 14: uploadpolicy.FieldDateErased, 15: uploadpolicy.FieldDateCreated, 16: uploadpolicy.FieldDateActivated}
+	1: entUploadPolicy.FieldId, 4: entUploadPolicy.FieldAlias, 5: entUploadPolicy.FieldName, 6: entUploadPolicy.FieldDesc, 7: entUploadPolicy.FieldLabels, 8: entUploadPolicy.FieldVersion, 9: entUploadPolicy.FieldBounds, 10: entUploadPolicy.FieldActive, 13: entUploadPolicy.FieldDateUpdated, 14: entUploadPolicy.FieldDateErased, 15: entUploadPolicy.FieldDateCreated, 16: entUploadPolicy.FieldDateActivated}
+
+func (s UploadPolicyServiceServer) key(ctx context.Context, db *ent.Client, ref *api.UploadPolicyRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return UploadPolicyGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := UploadPolicyPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.UploadPolicy.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "UploadPolicy not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s UploadPolicyServiceServer) apply(ctx context.Context, ref *api.UploadPolicyRef, doc *patchpb.Patch, by string) (*api.UploadPolicy, error) {
 	plan := &ormpatch.Plan{Entity: uploadPolicyOrmEntity}
@@ -1503,13 +1632,13 @@ func (s UploadPolicyServiceServer) apply(ctx context.Context, ref *api.UploadPol
 	st := s
 	st.Db = tx.Db
 
-	k, err := UploadPolicyGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.UploadPolicyRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, uploadpolicy.IdEQ(k))
+	p, err := s.narrow(ctx, entUploadPolicy.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -1550,7 +1679,11 @@ func (s UploadPolicyServiceServer) apply(ctx context.Context, ref *api.UploadPol
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -1616,7 +1749,7 @@ func UploadPolicyPick(req *api.UploadPolicyRef) (predicate.UploadPolicy, error) 
 		return nil, err
 	}
 
-	return uploadpolicy.And(uploadpolicy.DateErasedIsNil(), p), nil
+	return entUploadPolicy.And(entUploadPolicy.DateErasedIsNil(), p), nil
 }
 
 func pickUploadPolicy(req *api.UploadPolicyRef) (predicate.UploadPolicy, error) {
@@ -1625,17 +1758,29 @@ func pickUploadPolicy(req *api.UploadPolicyRef) (predicate.UploadPolicy, error) 
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return uploadpolicy.IdEQ(v), nil
+			return entUploadPolicy.IdEQ(v), nil
 		}
 	case api.UploadPolicyRef_Alias_case:
-		return uploadpolicy.AliasEQ(req.GetAlias()), nil
+		return entUploadPolicy.AliasEQ(req.GetAlias()), nil
 	case api.UploadPolicyRef_Version_case:
-		return uploadpolicy.VersionEQ(req.GetVersion()), nil
+		return entUploadPolicy.VersionEQ(req.GetVersion()), nil
 	case api.UploadPolicyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: UploadPolicy")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// UploadPolicyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a UploadPolicy is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func UploadPolicyPickWithin(ctx context.Context, scope Scope, req *api.UploadPolicyRef) (predicate.UploadPolicy, error) {
+	p, err := UploadPolicyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return UploadPolicyNarrow(ctx, scope, p)
 }
 
 type AddressPolicyServiceServer struct {
@@ -1671,7 +1816,7 @@ func AddressPolicyNarrow(ctx context.Context, scope Scope, p predicate.AddressPo
 	ps := make([]predicate.AddressPolicy, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, addresspolicy.DateErasedIsNil())
+	ps = append(ps, entAddressPolicy.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -1691,7 +1836,7 @@ func AddressPolicyNarrow(ctx context.Context, scope Scope, p predicate.AddressPo
 	case 1:
 		return ps[0], nil
 	default:
-		return addresspolicy.And(ps...), nil
+		return entAddressPolicy.And(ps...), nil
 	}
 }
 
@@ -1715,6 +1860,22 @@ func (s AddressPolicyServiceServer) image(v *api.AddressPolicy) *api.AddressPoli
 	}
 	out := proto.Clone(v).(*api.AddressPolicy)
 	return out
+}
+func (s AddressPolicyServiceServer) stamp(ctx context.Context, p predicate.AddressPolicy) (time.Time, error) {
+	q := s.Db.AddressPolicy.Query().Where(p).Select(entAddressPolicy.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -1860,11 +2021,7 @@ func (s addressPolicyAddRuled) Add(ctx context.Context, req *api.AddressPolicyAd
 }
 
 func (s AddressPolicyServiceServer) Get(ctx context.Context, req *api.AddressPolicyGetRequest) (*api.AddressPolicy, error) {
-	p, err := AddressPolicyPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := AddressPolicyPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -1885,56 +2042,56 @@ func (s AddressPolicyServiceServer) Get(ctx context.Context, req *api.AddressPol
 }
 
 func selectAddressPolicyKey(q *ent.AddressPolicyQuery) {
-	q.Select(addresspolicy.FieldId)
+	q.Select(entAddressPolicy.FieldId)
 }
 
 func AddressPolicySelectedFields(m *api.AddressPolicySelect) []string {
 	if m.GetAll() {
-		return addresspolicy.Columns
+		return entAddressPolicy.Columns
 	}
 
-	vs := make([]string, 0, len(addresspolicy.Columns))
+	vs := make([]string, 0, len(entAddressPolicy.Columns))
 	{
-		vs = append(vs, addresspolicy.FieldId)
+		vs = append(vs, entAddressPolicy.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, addresspolicy.FieldAlias)
+		vs = append(vs, entAddressPolicy.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, addresspolicy.FieldName)
+		vs = append(vs, entAddressPolicy.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, addresspolicy.FieldDesc)
+		vs = append(vs, entAddressPolicy.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, addresspolicy.FieldLabels)
+		vs = append(vs, entAddressPolicy.FieldLabels)
 	}
 	if m.GetVersion() {
-		vs = append(vs, addresspolicy.FieldVersion)
+		vs = append(vs, entAddressPolicy.FieldVersion)
 	}
 	if m.GetParams() {
-		vs = append(vs, addresspolicy.FieldParams)
+		vs = append(vs, entAddressPolicy.FieldParams)
 	}
 	if m.GetActive() {
-		vs = append(vs, addresspolicy.FieldActive)
+		vs = append(vs, entAddressPolicy.FieldActive)
 	}
 	if m.GetDnsTsigSecret() {
-		vs = append(vs, addresspolicy.FieldDnsTsigSecret)
+		vs = append(vs, entAddressPolicy.FieldDnsTsigSecret)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, addresspolicy.FieldDateUpdated)
+		vs = append(vs, entAddressPolicy.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, addresspolicy.FieldDateErased)
+		vs = append(vs, entAddressPolicy.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, addresspolicy.FieldDateCreated)
+		vs = append(vs, entAddressPolicy.FieldDateCreated)
 	}
 	if m.GetDateActivated() {
-		vs = append(vs, addresspolicy.FieldDateActivated)
+		vs = append(vs, entAddressPolicy.FieldDateActivated)
 	}
 	if m.GetDnsSync() {
-		vs = append(vs, addresspolicy.FieldDnsSync)
+		vs = append(vs, entAddressPolicy.FieldDnsSync)
 	}
 
 	return vs
@@ -2011,7 +2168,26 @@ func AddressPolicyGetKey(ctx context.Context, db *ent.Client, ref *api.AddressPo
 var addressPolicyOrmEntity = ormpatch.MustEntityOf(api.File_shale_policy_proto, "AddressPolicy")
 
 var addressPolicyPatchColumns = entpatch.Columns{
-	1: addresspolicy.FieldId, 4: addresspolicy.FieldAlias, 5: addresspolicy.FieldName, 6: addresspolicy.FieldDesc, 7: addresspolicy.FieldLabels, 8: addresspolicy.FieldVersion, 9: addresspolicy.FieldParams, 10: addresspolicy.FieldActive, 11: addresspolicy.FieldDnsTsigSecret, 13: addresspolicy.FieldDateUpdated, 14: addresspolicy.FieldDateErased, 15: addresspolicy.FieldDateCreated, 16: addresspolicy.FieldDateActivated, 17: addresspolicy.FieldDnsSync}
+	1: entAddressPolicy.FieldId, 4: entAddressPolicy.FieldAlias, 5: entAddressPolicy.FieldName, 6: entAddressPolicy.FieldDesc, 7: entAddressPolicy.FieldLabels, 8: entAddressPolicy.FieldVersion, 9: entAddressPolicy.FieldParams, 10: entAddressPolicy.FieldActive, 11: entAddressPolicy.FieldDnsTsigSecret, 13: entAddressPolicy.FieldDateUpdated, 14: entAddressPolicy.FieldDateErased, 15: entAddressPolicy.FieldDateCreated, 16: entAddressPolicy.FieldDateActivated, 17: entAddressPolicy.FieldDnsSync}
+
+func (s AddressPolicyServiceServer) key(ctx context.Context, db *ent.Client, ref *api.AddressPolicyRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return AddressPolicyGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := AddressPolicyPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.AddressPolicy.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "AddressPolicy not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s AddressPolicyServiceServer) apply(ctx context.Context, ref *api.AddressPolicyRef, doc *patchpb.Patch, by string) (*api.AddressPolicy, error) {
 	plan := &ormpatch.Plan{Entity: addressPolicyOrmEntity}
@@ -2051,13 +2227,13 @@ func (s AddressPolicyServiceServer) apply(ctx context.Context, ref *api.AddressP
 	st := s
 	st.Db = tx.Db
 
-	k, err := AddressPolicyGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.AddressPolicyRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, addresspolicy.IdEQ(k))
+	p, err := s.narrow(ctx, entAddressPolicy.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -2098,7 +2274,11 @@ func (s AddressPolicyServiceServer) apply(ctx context.Context, ref *api.AddressP
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -2164,7 +2344,7 @@ func AddressPolicyPick(req *api.AddressPolicyRef) (predicate.AddressPolicy, erro
 		return nil, err
 	}
 
-	return addresspolicy.And(addresspolicy.DateErasedIsNil(), p), nil
+	return entAddressPolicy.And(entAddressPolicy.DateErasedIsNil(), p), nil
 }
 
 func pickAddressPolicy(req *api.AddressPolicyRef) (predicate.AddressPolicy, error) {
@@ -2173,15 +2353,27 @@ func pickAddressPolicy(req *api.AddressPolicyRef) (predicate.AddressPolicy, erro
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return addresspolicy.IdEQ(v), nil
+			return entAddressPolicy.IdEQ(v), nil
 		}
 	case api.AddressPolicyRef_Alias_case:
-		return addresspolicy.AliasEQ(req.GetAlias()), nil
+		return entAddressPolicy.AliasEQ(req.GetAlias()), nil
 	case api.AddressPolicyRef_Version_case:
-		return addresspolicy.VersionEQ(req.GetVersion()), nil
+		return entAddressPolicy.VersionEQ(req.GetVersion()), nil
 	case api.AddressPolicyRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: AddressPolicy")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// AddressPolicyPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a AddressPolicy is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func AddressPolicyPickWithin(ctx context.Context, scope Scope, req *api.AddressPolicyRef) (predicate.AddressPolicy, error) {
+	p, err := AddressPolicyPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return AddressPolicyNarrow(ctx, scope, p)
 }

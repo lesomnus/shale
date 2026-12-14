@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/placementpolicy"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entplacementpolicy "github.com/lesomnus/shale/internal/ent/placementpolicy"
 )
 
 // PlacementPolicyDelete is the builder for deleting a PlacementPolicy entity.
@@ -40,7 +41,7 @@ func (_d *PlacementPolicyDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *PlacementPolicyDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(placementpolicy.Table, sqlgraph.NewFieldSpec(placementpolicy.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entplacementpolicy.Table, sqlgraph.NewFieldSpec(entplacementpolicy.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *PlacementPolicyDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{placementpolicy.Label}
+		return &NotFoundError{entplacementpolicy.Label}
 	default:
 		return nil
 	}

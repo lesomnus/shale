@@ -6,10 +6,11 @@ import (
 	"context"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/source"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entsource "github.com/lesomnus/shale/internal/ent/source"
 )
 
 // SourceDelete is the builder for deleting a Source entity.
@@ -40,7 +41,7 @@ func (_d *SourceDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *SourceDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(source.Table, sqlgraph.NewFieldSpec(source.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entsource.Table, sqlgraph.NewFieldSpec(entsource.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *SourceDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{source.Label}
+		return &NotFoundError{entsource.Label}
 	default:
 		return nil
 	}

@@ -9,7 +9,6 @@ import (
 	patchpb "github.com/lesomnus/protobuf-patch/patchpb"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	cameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -21,7 +20,12 @@ import (
 	status "google.golang.org/grpc/status"
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
+	time "time"
 	uuid "uuid"
+)
+
+import (
+	entCameraCredentialVersion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
 )
 
 type CameraCredentialVersionServiceServer struct {
@@ -57,7 +61,7 @@ func CameraCredentialVersionNarrow(ctx context.Context, scope Scope, p predicate
 	ps := make([]predicate.CameraCredentialVersion, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, cameracredentialversion.DateErasedIsNil())
+	ps = append(ps, entCameraCredentialVersion.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -77,7 +81,7 @@ func CameraCredentialVersionNarrow(ctx context.Context, scope Scope, p predicate
 	case 1:
 		return ps[0], nil
 	default:
-		return cameracredentialversion.And(ps...), nil
+		return entCameraCredentialVersion.And(ps...), nil
 	}
 }
 
@@ -144,6 +148,22 @@ func (s CameraCredentialVersionServiceServer) image(v *api.CameraCredentialVersi
 		}
 	}
 	return out
+}
+func (s CameraCredentialVersionServiceServer) stamp(ctx context.Context, p predicate.CameraCredentialVersion) (time.Time, error) {
+	q := s.Db.CameraCredentialVersion.Query().Where(p).Select(entCameraCredentialVersion.FieldDateUpdated)
+	q.Modify(func(q *sql.Selector) {
+		if s.Db.Dialect() != dialect.SQLite {
+			q.ForUpdate()
+		}
+	})
+	v, err := q.Only(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return s.now(), nil
+		}
+		return time.Time{}, err
+	}
+	return stampAfter(s.now(), v.DateUpdated), nil
 }
 
 // create is the row an Add of `req` writes, as a builder not yet saved,
@@ -318,11 +338,7 @@ func (s cameraCredentialVersionAddRuled) Add(ctx context.Context, req *api.Camer
 }
 
 func (s CameraCredentialVersionServiceServer) Get(ctx context.Context, req *api.CameraCredentialVersionGetRequest) (*api.CameraCredentialVersion, error) {
-	p, err := CameraCredentialVersionPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraCredentialVersionPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -343,65 +359,65 @@ func (s CameraCredentialVersionServiceServer) Get(ctx context.Context, req *api.
 }
 
 func selectCameraCredentialVersionKey(q *ent.CameraCredentialVersionQuery) {
-	q.Select(cameracredentialversion.FieldId)
+	q.Select(entCameraCredentialVersion.FieldId)
 }
 
 func CameraCredentialVersionSelectedFields(m *api.CameraCredentialVersionSelect) []string {
 	if m.GetAll() {
-		return cameracredentialversion.Columns
+		return entCameraCredentialVersion.Columns
 	}
 
-	vs := make([]string, 0, len(cameracredentialversion.Columns))
+	vs := make([]string, 0, len(entCameraCredentialVersion.Columns))
 	{
-		vs = append(vs, cameracredentialversion.FieldId)
+		vs = append(vs, entCameraCredentialVersion.FieldId)
 	}
 	if m.GetVersion() {
-		vs = append(vs, cameracredentialversion.FieldVersion)
+		vs = append(vs, entCameraCredentialVersion.FieldVersion)
 	}
 	if m.GetIntentKey() {
-		vs = append(vs, cameracredentialversion.FieldIntentKey)
+		vs = append(vs, entCameraCredentialVersion.FieldIntentKey)
 	}
 	if m.GetAccess() {
-		vs = append(vs, cameracredentialversion.FieldAccess)
+		vs = append(vs, entCameraCredentialVersion.FieldAccess)
 	}
 	if m.GetBackend() {
-		vs = append(vs, cameracredentialversion.FieldBackend)
+		vs = append(vs, entCameraCredentialVersion.FieldBackend)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, cameracredentialversion.FieldDateUpdated)
+		vs = append(vs, entCameraCredentialVersion.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, cameracredentialversion.FieldDateErased)
+		vs = append(vs, entCameraCredentialVersion.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, cameracredentialversion.FieldDateCreated)
+		vs = append(vs, entCameraCredentialVersion.FieldDateCreated)
 	}
 	if m.GetSealedEnvelope() {
-		vs = append(vs, cameracredentialversion.FieldSealedEnvelope)
+		vs = append(vs, entCameraCredentialVersion.FieldSealedEnvelope)
 	}
 	if m.GetImportTag() {
-		vs = append(vs, cameracredentialversion.FieldImportTag)
+		vs = append(vs, entCameraCredentialVersion.FieldImportTag)
 	}
 	if m.GetOrigin() {
-		vs = append(vs, cameracredentialversion.FieldOrigin)
+		vs = append(vs, entCameraCredentialVersion.FieldOrigin)
 	}
 	if m.GetDateRevoked() {
-		vs = append(vs, cameracredentialversion.FieldDateRevoked)
+		vs = append(vs, entCameraCredentialVersion.FieldDateRevoked)
 	}
 	if m.GetLegacy() {
-		vs = append(vs, cameracredentialversion.FieldLegacy)
+		vs = append(vs, entCameraCredentialVersion.FieldLegacy)
 	}
 	if m.GetLegacyKey() {
-		vs = append(vs, cameracredentialversion.FieldLegacyKey)
+		vs = append(vs, entCameraCredentialVersion.FieldLegacyKey)
 	}
 	if m.GetReusedFrom() {
-		vs = append(vs, cameracredentialversion.FieldReusedFrom)
+		vs = append(vs, entCameraCredentialVersion.FieldReusedFrom)
 	}
 	if m.GetRequestHash() {
-		vs = append(vs, cameracredentialversion.FieldRequestHash)
+		vs = append(vs, entCameraCredentialVersion.FieldRequestHash)
 	}
 	if m.GetPrepareTag() {
-		vs = append(vs, cameracredentialversion.FieldPrepareTag)
+		vs = append(vs, entCameraCredentialVersion.FieldPrepareTag)
 	}
 
 	return vs
@@ -523,7 +539,26 @@ func CameraCredentialVersionGetKey(ctx context.Context, db *ent.Client, ref *api
 var cameraCredentialVersionOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_credential_version_proto, "CameraCredentialVersion")
 
 var cameraCredentialVersionPatchColumns = entpatch.Columns{
-	1: cameracredentialversion.FieldId, 2: cameracredentialversion.TenantColumn, 3: cameracredentialversion.SiteColumn, 8: cameracredentialversion.CredentialColumn, 9: cameracredentialversion.FieldVersion, 10: cameracredentialversion.FieldIntentKey, 11: cameracredentialversion.FieldAccess, 12: cameracredentialversion.FieldBackend, 13: cameracredentialversion.FieldDateUpdated, 14: cameracredentialversion.FieldDateErased, 15: cameracredentialversion.FieldDateCreated, 16: cameracredentialversion.FieldSealedEnvelope, 17: cameracredentialversion.FieldImportTag, 18: cameracredentialversion.FieldOrigin, 19: cameracredentialversion.FieldDateRevoked, 20: cameracredentialversion.FieldLegacy, 21: cameracredentialversion.FieldLegacyKey, 22: cameracredentialversion.FieldReusedFrom, 23: cameracredentialversion.FieldRequestHash, 24: cameracredentialversion.FieldPrepareTag}
+	1: entCameraCredentialVersion.FieldId, 2: entCameraCredentialVersion.TenantColumn, 3: entCameraCredentialVersion.SiteColumn, 8: entCameraCredentialVersion.CredentialColumn, 9: entCameraCredentialVersion.FieldVersion, 10: entCameraCredentialVersion.FieldIntentKey, 11: entCameraCredentialVersion.FieldAccess, 12: entCameraCredentialVersion.FieldBackend, 13: entCameraCredentialVersion.FieldDateUpdated, 14: entCameraCredentialVersion.FieldDateErased, 15: entCameraCredentialVersion.FieldDateCreated, 16: entCameraCredentialVersion.FieldSealedEnvelope, 17: entCameraCredentialVersion.FieldImportTag, 18: entCameraCredentialVersion.FieldOrigin, 19: entCameraCredentialVersion.FieldDateRevoked, 20: entCameraCredentialVersion.FieldLegacy, 21: entCameraCredentialVersion.FieldLegacyKey, 22: entCameraCredentialVersion.FieldReusedFrom, 23: entCameraCredentialVersion.FieldRequestHash, 24: entCameraCredentialVersion.FieldPrepareTag}
+
+func (s CameraCredentialVersionServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraCredentialVersionRef) (uuid.UUID, error) {
+	if ref.HasId() {
+		return CameraCredentialVersionGetKey(ctx, db, ref)
+	}
+	var z uuid.UUID
+	p, err := CameraCredentialVersionPickWithin(ctx, s.Scope, ref)
+	if err != nil {
+		return z, err
+	}
+	v, err := db.CameraCredentialVersion.Query().Where(p).OnlyId(ctx)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return z, status.Error(codes.NotFound, "CameraCredentialVersion not found")
+		}
+		return z, err
+	}
+	return v, nil
+}
 
 func (s CameraCredentialVersionServiceServer) apply(ctx context.Context, ref *api.CameraCredentialVersionRef, doc *patchpb.Patch, by string) (*api.CameraCredentialVersion, error) {
 	plan := &ormpatch.Plan{Entity: cameraCredentialVersionOrmEntity}
@@ -563,13 +598,13 @@ func (s CameraCredentialVersionServiceServer) apply(ctx context.Context, ref *ap
 	st := s
 	st.Db = tx.Db
 
-	k, err := CameraCredentialVersionGetKey(ctx, st.Db, ref)
+	k, err := s.key(ctx, st.Db, ref)
 	if err != nil {
 		return nil, err
 	}
 	at := &api.CameraCredentialVersionRef{}
 	at.SetId(k[:])
-	p, err := s.narrow(ctx, cameracredentialversion.IdEQ(k))
+	p, err := s.narrow(ctx, entCameraCredentialVersion.IdEQ(k))
 	if err != nil {
 		return nil, err
 	}
@@ -610,7 +645,11 @@ func (s CameraCredentialVersionServiceServer) apply(ctx context.Context, ref *ap
 		}
 		q.Modify(mod)
 		if !plan.WritesTo(13) {
-			q.SetDateUpdated(st.now())
+			next, err := st.stamp(ctx, p)
+			if err != nil {
+				return nil, err
+			}
+			q.SetDateUpdated(next)
 		}
 		tx.Writing()
 		if n, err := q.Save(ctx); err != nil {
@@ -676,7 +715,7 @@ func CameraCredentialVersionPick(req *api.CameraCredentialVersionRef) (predicate
 		return nil, err
 	}
 
-	return cameracredentialversion.And(cameracredentialversion.DateErasedIsNil(), p), nil
+	return entCameraCredentialVersion.And(entCameraCredentialVersion.DateErasedIsNil(), p), nil
 }
 
 func pickCameraCredentialVersion(req *api.CameraCredentialVersionRef) (predicate.CameraCredentialVersion, error) {
@@ -685,36 +724,23 @@ func pickCameraCredentialVersion(req *api.CameraCredentialVersionRef) (predicate
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return cameracredentialversion.IdEQ(v), nil
+			return entCameraCredentialVersion.IdEQ(v), nil
 		}
-	case api.CameraCredentialVersionRef_Version_case:
-		k := req.GetVersion()
-		ps := make([]predicate.CameraCredentialVersion, 0, 2)
-		ps = append(ps, cameracredentialversion.VersionEQ(k.GetVersion()))
-		if p, err := CameraCredentialPick(k.GetCredential()); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "version.credential: %s", err)
-		} else {
-			ps = append(ps, cameracredentialversion.HasCredentialWith(p))
-		}
-		return cameracredentialversion.And(ps...), nil
-	case api.CameraCredentialVersionRef_Intent_case:
-		k := req.GetIntent()
-		ps := make([]predicate.CameraCredentialVersion, 0, 2)
-		ps = append(ps, cameracredentialversion.IntentKeyEQ(k.GetIntentKey()))
-		if p, err := CameraCredentialPick(k.GetCredential()); err != nil {
-			return nil, status.Errorf(codes.InvalidArgument, "intent.credential: %s", err)
-		} else {
-			ps = append(ps, cameracredentialversion.HasCredentialWith(p))
-		}
-		return cameracredentialversion.And(ps...), nil
-	case api.CameraCredentialVersionRef_Legacy_case:
-		k := req.GetLegacy()
-		ps := make([]predicate.CameraCredentialVersion, 0, 1)
-		ps = append(ps, cameracredentialversion.LegacyKeyEQ(k.GetLegacyKey()))
-		return cameracredentialversion.And(ps...), nil
 	case api.CameraCredentialVersionRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraCredentialVersion")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraCredentialVersionPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraCredentialVersion is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraCredentialVersionPickWithin(ctx context.Context, scope Scope, req *api.CameraCredentialVersionRef) (predicate.CameraCredentialVersion, error) {
+	p, err := CameraCredentialVersionPick(req)
+	if err != nil {
+		return nil, err
+	}
+	return CameraCredentialVersionNarrow(ctx, scope, p)
 }

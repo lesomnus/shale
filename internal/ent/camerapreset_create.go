@@ -10,9 +10,9 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/camerapreset"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcamerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -235,11 +235,11 @@ func (_c *CameraPresetCreate) sqlSave(ctx context.Context) (*CameraPreset, error
 func (_c *CameraPresetCreate) createSpec() (*CameraPreset, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraPreset{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(camerapreset.Table, sqlgraph.NewFieldSpec(camerapreset.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcamerapreset.Table, sqlgraph.NewFieldSpec(entcamerapreset.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraPreset{config: _c.config}
-		_spec.Returning = camerapreset.Columns
+		_spec.Returning = entcamerapreset.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -254,61 +254,61 @@ func (_c *CameraPresetCreate) createSpec() (*CameraPreset, *sqlgraph.CreateSpec,
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(camerapreset.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcamerapreset.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(camerapreset.FieldName, field.TypeString, value)
+		_spec.SetField(entcamerapreset.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(camerapreset.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcamerapreset.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(camerapreset.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcamerapreset.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.PresetKey(); ok {
-		_spec.SetField(camerapreset.FieldPresetKey, field.TypeString, value)
+		_spec.SetField(entcamerapreset.FieldPresetKey, field.TypeString, value)
 		_node.PresetKey = value
 	}
 	if value, ok := _c.mutation.Revision(); ok {
-		_spec.SetField(camerapreset.FieldRevision, field.TypeString, value)
+		_spec.SetField(entcamerapreset.FieldRevision, field.TypeString, value)
 		_node.Revision = value
 	}
 	if value, ok := _c.mutation.Rules(); ok {
-		vv, err := camerapreset.ValueScanner.Rules.Value(value)
+		vv, err := entcamerapreset.ValueScanner.Rules.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerapreset.FieldRules, field.TypeJson, vv)
+		_spec.SetField(entcamerapreset.FieldRules, field.TypeJson, vv)
 		_node.Rules = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(camerapreset.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcamerapreset.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(camerapreset.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcamerapreset.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(camerapreset.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcamerapreset.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapreset.TenantTable,
-			Columns: []string{camerapreset.TenantColumn},
+			Table:   entcamerapreset.TenantTable,
+			Columns: []string{entcamerapreset.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -321,11 +321,11 @@ func (_c *CameraPresetCreate) createSpec() (*CameraPreset, *sqlgraph.CreateSpec,
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerapreset.SiteTable,
-			Columns: []string{camerapreset.SiteColumn},
+			Table:   entcamerapreset.SiteTable,
+			Columns: []string{entcamerapreset.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

@@ -9,8 +9,8 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -63,7 +63,7 @@ func (e SiteEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -73,15 +73,15 @@ func (*Site) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case site.FieldLabels, site.FieldRelaySelector, site.FieldSatelliteSelector:
+		case entsite.FieldLabels, entsite.FieldRelaySelector, entsite.FieldSatelliteSelector:
 			values[i] = new([]byte)
-		case site.FieldVisibility:
+		case entsite.FieldVisibility:
 			values[i] = new(sql.NullInt64)
-		case site.FieldAlias, site.FieldName, site.FieldDesc:
+		case entsite.FieldAlias, entsite.FieldName, entsite.FieldDesc:
 			values[i] = new(sql.NullString)
-		case site.FieldDateUpdated, site.FieldDateErased, site.FieldDateCreated:
+		case entsite.FieldDateUpdated, entsite.FieldDateErased, entsite.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case site.FieldId, site.FieldTenantId:
+		case entsite.FieldId, entsite.FieldTenantId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -98,31 +98,31 @@ func (_m *Site) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case site.FieldId:
+		case entsite.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case site.FieldAlias:
+		case entsite.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case site.FieldName:
+		case entsite.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case site.FieldDesc:
+		case entsite.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case site.FieldLabels:
+		case entsite.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -130,7 +130,7 @@ func (_m *Site) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case site.FieldRelaySelector:
+		case entsite.FieldRelaySelector:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field relay_selector", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -138,7 +138,7 @@ func (_m *Site) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field relay_selector: %w", err)
 				}
 			}
-		case site.FieldSatelliteSelector:
+		case entsite.FieldSatelliteSelector:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field satellite_selector", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -146,32 +146,32 @@ func (_m *Site) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field satellite_selector: %w", err)
 				}
 			}
-		case site.FieldVisibility:
+		case entsite.FieldVisibility:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field visibility", values[i])
 			} else if value.Valid {
 				_m.Visibility = int32(value.Int64)
 			}
-		case site.FieldDateUpdated:
+		case entsite.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case site.FieldDateErased:
+		case entsite.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case site.FieldDateCreated:
+		case entsite.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case site.FieldTenantId:
+		case entsite.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {

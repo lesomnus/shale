@@ -9,12 +9,12 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/internal/ent/predicate"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
@@ -25,7 +25,7 @@ import (
 type ProducerQuery struct {
 	config
 	ctx           *QueryContext
-	order         []producer.OrderOption
+	order         []entproducer.OrderOption
 	inters        []Interceptor
 	predicates    []predicate.Producer
 	withTenant    *TenantQuery
@@ -65,7 +65,7 @@ func (_q *ProducerQuery) Unique(unique bool) *ProducerQuery {
 }
 
 // Order specifies how the records should be ordered.
-func (_q *ProducerQuery) Order(o ...producer.OrderOption) *ProducerQuery {
+func (_q *ProducerQuery) Order(o ...entproducer.OrderOption) *ProducerQuery {
 	_q.order = append(_q.order, o...)
 	return _q
 }
@@ -82,9 +82,9 @@ func (_q *ProducerQuery) QueryTenant() *TenantQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(producer.Table, producer.FieldId, selector),
-			sqlgraph.To(tenant.Table, tenant.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, producer.TenantTable, producer.TenantColumn),
+			sqlgraph.From(entproducer.Table, entproducer.FieldId, selector),
+			sqlgraph.To(enttenant.Table, enttenant.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entproducer.TenantTable, entproducer.TenantColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -104,9 +104,9 @@ func (_q *ProducerQuery) QuerySite() *SiteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(producer.Table, producer.FieldId, selector),
-			sqlgraph.To(site.Table, site.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, producer.SiteTable, producer.SiteColumn),
+			sqlgraph.From(entproducer.Table, entproducer.FieldId, selector),
+			sqlgraph.To(entsite.Table, entsite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entproducer.SiteTable, entproducer.SiteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -126,9 +126,9 @@ func (_q *ProducerQuery) QuerySet() *SetQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(producer.Table, producer.FieldId, selector),
-			sqlgraph.To(set.Table, set.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, producer.SetTable, producer.SetColumn),
+			sqlgraph.From(entproducer.Table, entproducer.FieldId, selector),
+			sqlgraph.To(entset.Table, entset.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entproducer.SetTable, entproducer.SetColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -148,9 +148,9 @@ func (_q *ProducerQuery) QueryRelay() *RelayQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(producer.Table, producer.FieldId, selector),
-			sqlgraph.To(relay.Table, relay.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, producer.RelayTable, producer.RelayColumn),
+			sqlgraph.From(entproducer.Table, entproducer.FieldId, selector),
+			sqlgraph.To(entrelay.Table, entrelay.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entproducer.RelayTable, entproducer.RelayColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -170,9 +170,9 @@ func (_q *ProducerQuery) QuerySatellite() *SatelliteQuery {
 			return nil, err
 		}
 		step := sqlgraph.NewStep(
-			sqlgraph.From(producer.Table, producer.FieldId, selector),
-			sqlgraph.To(satellite.Table, satellite.FieldId),
-			sqlgraph.Edge(sqlgraph.M2O, false, producer.SatelliteTable, producer.SatelliteColumn),
+			sqlgraph.From(entproducer.Table, entproducer.FieldId, selector),
+			sqlgraph.To(entsatellite.Table, entsatellite.FieldId),
+			sqlgraph.Edge(sqlgraph.M2O, false, entproducer.SatelliteTable, entproducer.SatelliteColumn),
 		)
 		fromU = sqlgraph.SetNeighbors(_q.driver.Dialect(), step)
 		return fromU, nil
@@ -188,7 +188,7 @@ func (_q *ProducerQuery) First(ctx context.Context) (*Producer, error) {
 		return nil, err
 	}
 	if len(nodes) == 0 {
-		return nil, &NotFoundError{producer.Label}
+		return nil, &NotFoundError{entproducer.Label}
 	}
 	return nodes[0], nil
 }
@@ -210,7 +210,7 @@ func (_q *ProducerQuery) FirstId(ctx context.Context) (id uuid.UUID, err error) 
 		return
 	}
 	if len(ids) == 0 {
-		err = &NotFoundError{producer.Label}
+		err = &NotFoundError{entproducer.Label}
 		return
 	}
 	return ids[0], nil
@@ -237,9 +237,9 @@ func (_q *ProducerQuery) Only(ctx context.Context) (*Producer, error) {
 	case 1:
 		return nodes[0], nil
 	case 0:
-		return nil, &NotFoundError{producer.Label}
+		return nil, &NotFoundError{entproducer.Label}
 	default:
-		return nil, &NotSingularError{producer.Label}
+		return nil, &NotSingularError{entproducer.Label}
 	}
 }
 
@@ -264,9 +264,9 @@ func (_q *ProducerQuery) OnlyId(ctx context.Context) (id uuid.UUID, err error) {
 	case 1:
 		id = ids[0]
 	case 0:
-		err = &NotFoundError{producer.Label}
+		err = &NotFoundError{entproducer.Label}
 	default:
-		err = &NotSingularError{producer.Label}
+		err = &NotSingularError{entproducer.Label}
 	}
 	return
 }
@@ -305,7 +305,7 @@ func (_q *ProducerQuery) Ids(ctx context.Context) (ids []uuid.UUID, err error) {
 		_q.Unique(true)
 	}
 	ctx = setContextOp(ctx, _q.ctx, ent.OpQueryIds)
-	if err = _q.Select(producer.FieldId).Scan(ctx, &ids); err != nil {
+	if err = _q.Select(entproducer.FieldId).Scan(ctx, &ids); err != nil {
 		return nil, err
 	}
 	return ids, nil
@@ -369,7 +369,7 @@ func (_q *ProducerQuery) Clone() *ProducerQuery {
 	return &ProducerQuery{
 		config:        _q.config,
 		ctx:           _q.ctx.Clone(),
-		order:         append([]producer.OrderOption{}, _q.order...),
+		order:         append([]entproducer.OrderOption{}, _q.order...),
 		inters:        append([]Interceptor{}, _q.inters...),
 		predicates:    append([]predicate.Producer{}, _q.predicates...),
 		withTenant:    _q.withTenant.Clone(),
@@ -450,14 +450,14 @@ func (_q *ProducerQuery) WithSatellite(opts ...func(*SatelliteQuery)) *ProducerQ
 //	}
 //
 //	client.Producer.Query().
-//		GroupBy(producer.FieldAlias).
+//		GroupBy(entproducer.FieldAlias).
 //		Aggregate(ent.Count()).
 //		Scan(ctx, &v)
 func (_q *ProducerQuery) GroupBy(field string, fields ...string) *ProducerGroupBy {
 	_q.ctx.Fields = append([]string{field}, fields...)
 	grbuild := &ProducerGroupBy{build: _q}
 	grbuild.flds = &_q.ctx.Fields
-	grbuild.label = producer.Label
+	grbuild.label = entproducer.Label
 	grbuild.scan = grbuild.Scan
 	return grbuild
 }
@@ -472,12 +472,12 @@ func (_q *ProducerQuery) GroupBy(field string, fields ...string) *ProducerGroupB
 //	}
 //
 //	client.Producer.Query().
-//		Select(producer.FieldAlias).
+//		Select(entproducer.FieldAlias).
 //		Scan(ctx, &v)
 func (_q *ProducerQuery) Select(fields ...string) *ProducerSelect {
 	_q.ctx.Fields = append(_q.ctx.Fields, fields...)
 	sbuild := &ProducerSelect{ProducerQuery: _q}
-	sbuild.label = producer.Label
+	sbuild.label = entproducer.Label
 	sbuild.flds, sbuild.scan = &_q.ctx.Fields, sbuild.Scan
 	return sbuild
 }
@@ -499,7 +499,7 @@ func (_q *ProducerQuery) prepareQuery(ctx context.Context) error {
 		}
 	}
 	for _, f := range _q.ctx.Fields {
-		if !producer.ValidColumn(f) {
+		if !entproducer.ValidColumn(f) {
 			return &ValidationError{Name: f, err: fmt.Errorf("ent: invalid field %q for query", f)}
 		}
 	}
@@ -592,7 +592,7 @@ func (_q *ProducerQuery) loadTenant(ctx context.Context, query *TenantQuery, nod
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(tenant.IdIn(ids...))
+	query.Where(enttenant.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -621,7 +621,7 @@ func (_q *ProducerQuery) loadSite(ctx context.Context, query *SiteQuery, nodes [
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(site.IdIn(ids...))
+	query.Where(entsite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -650,7 +650,7 @@ func (_q *ProducerQuery) loadSet(ctx context.Context, query *SetQuery, nodes []*
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(set.IdIn(ids...))
+	query.Where(entset.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -679,7 +679,7 @@ func (_q *ProducerQuery) loadRelay(ctx context.Context, query *RelayQuery, nodes
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(relay.IdIn(ids...))
+	query.Where(entrelay.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -708,7 +708,7 @@ func (_q *ProducerQuery) loadSatellite(ctx context.Context, query *SatelliteQuer
 	if len(ids) == 0 {
 		return nil
 	}
-	query.Where(satellite.IdIn(ids...))
+	query.Where(entsatellite.IdIn(ids...))
 	neighbors, err := query.All(ctx)
 	if err != nil {
 		return err
@@ -738,7 +738,7 @@ func (_q *ProducerQuery) sqlCount(ctx context.Context) (int, error) {
 }
 
 func (_q *ProducerQuery) querySpec() *sqlgraph.QuerySpec {
-	_spec := sqlgraph.NewQuerySpec(producer.Table, producer.Columns, sqlgraph.NewFieldSpec(producer.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewQuerySpec(entproducer.Table, entproducer.Columns, sqlgraph.NewFieldSpec(entproducer.FieldId, field.TypeUuid))
 	_spec.From = _q.sql
 	if unique := _q.ctx.Unique; unique != nil {
 		_spec.Unique = *unique
@@ -747,26 +747,26 @@ func (_q *ProducerQuery) querySpec() *sqlgraph.QuerySpec {
 	}
 	if fields := _q.ctx.Fields; len(fields) > 0 {
 		_spec.Node.Columns = make([]string, 0, len(fields))
-		_spec.Node.Columns = append(_spec.Node.Columns, producer.FieldId)
+		_spec.Node.Columns = append(_spec.Node.Columns, entproducer.FieldId)
 		for i := range fields {
-			if fields[i] != producer.FieldId {
+			if fields[i] != entproducer.FieldId {
 				_spec.Node.Columns = append(_spec.Node.Columns, fields[i])
 			}
 		}
 		if _q.withTenant != nil {
-			_spec.Node.AddColumnOnce(producer.FieldTenantId)
+			_spec.Node.AddColumnOnce(entproducer.FieldTenantId)
 		}
 		if _q.withSite != nil {
-			_spec.Node.AddColumnOnce(producer.FieldSiteId)
+			_spec.Node.AddColumnOnce(entproducer.FieldSiteId)
 		}
 		if _q.withSet != nil {
-			_spec.Node.AddColumnOnce(producer.FieldSetId)
+			_spec.Node.AddColumnOnce(entproducer.FieldSetId)
 		}
 		if _q.withRelay != nil {
-			_spec.Node.AddColumnOnce(producer.FieldRelayId)
+			_spec.Node.AddColumnOnce(entproducer.FieldRelayId)
 		}
 		if _q.withSatellite != nil {
-			_spec.Node.AddColumnOnce(producer.FieldSatelliteId)
+			_spec.Node.AddColumnOnce(entproducer.FieldSatelliteId)
 		}
 	}
 	if ps := _q.predicates; len(ps) > 0 {
@@ -794,10 +794,10 @@ func (_q *ProducerQuery) querySpec() *sqlgraph.QuerySpec {
 
 func (_q *ProducerQuery) sqlQuery(ctx context.Context) *sql.Selector {
 	builder := sql.Dialect(_q.driver.Dialect())
-	t1 := builder.Table(producer.Table)
+	t1 := builder.Table(entproducer.Table)
 	columns := _q.ctx.Fields
 	if len(columns) == 0 {
-		columns = producer.Columns
+		columns = entproducer.Columns
 	}
 	selector := builder.Select(t1.Columns(columns...)...).From(t1)
 	if _q.sql != nil {

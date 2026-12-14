@@ -7,7 +7,6 @@ import (
 	context "context"
 	api "github.com/lesomnus/shale/api"
 	ent "github.com/lesomnus/shale/internal/ent"
-	camerapreset "github.com/lesomnus/shale/internal/ent/camerapreset"
 	predicate "github.com/lesomnus/shale/internal/ent/predicate"
 	dialect "github.com/protobuf-orm/ent/dialect"
 	sql "github.com/protobuf-orm/ent/dialect/sql"
@@ -18,6 +17,10 @@ import (
 	proto "google.golang.org/protobuf/proto"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	uuid "uuid"
+)
+
+import (
+	entCameraPreset "github.com/lesomnus/shale/internal/ent/camerapreset"
 )
 
 type CameraPresetServiceServer struct {
@@ -53,7 +56,7 @@ func CameraPresetNarrow(ctx context.Context, scope Scope, p predicate.CameraPres
 	ps := make([]predicate.CameraPreset, 0, 3)
 
 	// A row that was erased is not a row a read answers with.
-	ps = append(ps, camerapreset.DateErasedIsNil())
+	ps = append(ps, entCameraPreset.DateErasedIsNil())
 	if p != nil {
 		ps = append(ps, p)
 	}
@@ -73,7 +76,7 @@ func CameraPresetNarrow(ctx context.Context, scope Scope, p predicate.CameraPres
 	case 1:
 		return ps[0], nil
 	default:
-		return camerapreset.And(ps...), nil
+		return entCameraPreset.And(ps...), nil
 	}
 }
 
@@ -278,11 +281,7 @@ func (s cameraPresetAddRuled) Add(ctx context.Context, req *api.CameraPresetAddR
 }
 
 func (s CameraPresetServiceServer) Get(ctx context.Context, req *api.CameraPresetGetRequest) (*api.CameraPreset, error) {
-	p, err := CameraPresetPick(req.GetRef())
-	if err != nil {
-		return nil, err
-	}
-	p, err = s.narrow(ctx, p)
+	p, err := CameraPresetPickWithin(ctx, s.Scope, req.GetRef())
 	if err != nil {
 		return nil, err
 	}
@@ -303,47 +302,47 @@ func (s CameraPresetServiceServer) Get(ctx context.Context, req *api.CameraPrese
 }
 
 func selectCameraPresetKey(q *ent.CameraPresetQuery) {
-	q.Select(camerapreset.FieldId)
+	q.Select(entCameraPreset.FieldId)
 }
 
 func CameraPresetSelectedFields(m *api.CameraPresetSelect) []string {
 	if m.GetAll() {
-		return camerapreset.Columns
+		return entCameraPreset.Columns
 	}
 
-	vs := make([]string, 0, len(camerapreset.Columns))
+	vs := make([]string, 0, len(entCameraPreset.Columns))
 	{
-		vs = append(vs, camerapreset.FieldId)
+		vs = append(vs, entCameraPreset.FieldId)
 	}
 	if m.GetAlias() {
-		vs = append(vs, camerapreset.FieldAlias)
+		vs = append(vs, entCameraPreset.FieldAlias)
 	}
 	if m.GetName() {
-		vs = append(vs, camerapreset.FieldName)
+		vs = append(vs, entCameraPreset.FieldName)
 	}
 	if m.GetDesc() {
-		vs = append(vs, camerapreset.FieldDesc)
+		vs = append(vs, entCameraPreset.FieldDesc)
 	}
 	if m.GetLabels() {
-		vs = append(vs, camerapreset.FieldLabels)
+		vs = append(vs, entCameraPreset.FieldLabels)
 	}
 	if m.GetPresetKey() {
-		vs = append(vs, camerapreset.FieldPresetKey)
+		vs = append(vs, entCameraPreset.FieldPresetKey)
 	}
 	if m.GetRevision() {
-		vs = append(vs, camerapreset.FieldRevision)
+		vs = append(vs, entCameraPreset.FieldRevision)
 	}
 	if m.GetRules() {
-		vs = append(vs, camerapreset.FieldRules)
+		vs = append(vs, entCameraPreset.FieldRules)
 	}
 	if m.GetDateUpdated() {
-		vs = append(vs, camerapreset.FieldDateUpdated)
+		vs = append(vs, entCameraPreset.FieldDateUpdated)
 	}
 	if m.GetDateErased() {
-		vs = append(vs, camerapreset.FieldDateErased)
+		vs = append(vs, entCameraPreset.FieldDateErased)
 	}
 	if m.GetDateCreated() {
-		vs = append(vs, camerapreset.FieldDateCreated)
+		vs = append(vs, entCameraPreset.FieldDateCreated)
 	}
 
 	return vs
@@ -441,7 +440,7 @@ func CameraPresetPick(req *api.CameraPresetRef) (predicate.CameraPreset, error) 
 		return nil, err
 	}
 
-	return camerapreset.And(camerapreset.DateErasedIsNil(), p), nil
+	return entCameraPreset.And(entCameraPreset.DateErasedIsNil(), p), nil
 }
 
 func pickCameraPreset(req *api.CameraPresetRef) (predicate.CameraPreset, error) {
@@ -450,7 +449,7 @@ func pickCameraPreset(req *api.CameraPresetRef) (predicate.CameraPreset, error) 
 		if v, err := entuuid.FromBytes(req.GetId()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "id: %s", err)
 		} else {
-			return camerapreset.IdEQ(v), nil
+			return entCameraPreset.IdEQ(v), nil
 		}
 	case api.CameraPresetRef_Revision_case:
 		k := req.GetRevision()
@@ -458,14 +457,39 @@ func pickCameraPreset(req *api.CameraPresetRef) (predicate.CameraPreset, error) 
 		if p, err := TenantPick(k.GetTenant()); err != nil {
 			return nil, status.Errorf(codes.InvalidArgument, "revision.tenant: %s", err)
 		} else {
-			ps = append(ps, camerapreset.HasTenantWith(p))
+			ps = append(ps, entCameraPreset.HasTenantWith(p))
 		}
-		ps = append(ps, camerapreset.PresetKeyEQ(k.GetPresetKey()))
-		ps = append(ps, camerapreset.RevisionEQ(k.GetRevision()))
-		return camerapreset.And(ps...), nil
+		ps = append(ps, entCameraPreset.PresetKeyEQ(k.GetPresetKey()))
+		ps = append(ps, entCameraPreset.RevisionEQ(k.GetRevision()))
+		return entCameraPreset.And(ps...), nil
 	case api.CameraPresetRef_Key_not_set_case:
 		return nil, status.Errorf(codes.InvalidArgument, "key not set: CameraPreset")
 	default:
 		return nil, status.Errorf(codes.Unimplemented, "unknown type of key: %s", req.WhichKey())
 	}
+}
+
+// CameraPresetPickWithin answers with the predicate `req` selects on, narrowed
+// by `scope` as a read of a CameraPreset is, and with every row `req` names
+// it through narrowed by `scope` as a read of that row's entity is. A name
+// through a row `scope` keeps from the caller selects no row.
+func CameraPresetPickWithin(ctx context.Context, scope Scope, req *api.CameraPresetRef) (predicate.CameraPreset, error) {
+	p, err := CameraPresetPick(req)
+	if err != nil {
+		return nil, err
+	}
+	switch req.WhichKey() {
+	case api.CameraPresetRef_Revision_case:
+		k := req.GetRevision()
+		ps := []predicate.CameraPreset{}
+		if p, err := TenantPickWithin(ctx, scope, k.GetTenant()); err != nil {
+			return nil, err
+		} else {
+			ps = append(ps, entCameraPreset.HasTenantWith(p))
+		}
+		ps = append(ps, entCameraPreset.PresetKeyEQ(k.GetPresetKey()))
+		ps = append(ps, entCameraPreset.RevisionEQ(k.GetRevision()))
+		p = entCameraPreset.And(ps...)
+	}
+	return CameraPresetNarrow(ctx, scope, p)
 }

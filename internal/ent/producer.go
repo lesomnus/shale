@@ -10,12 +10,12 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/relay"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entproducer "github.com/lesomnus/shale/internal/ent/producer"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -102,7 +102,7 @@ func (e ProducerEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -113,7 +113,7 @@ func (e ProducerEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -124,7 +124,7 @@ func (e ProducerEdges) SetOrErr() (*Set, error) {
 	if e.Set != nil {
 		return e.Set, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: set.Label}
+		return nil, &NotFoundError{label: entset.Label}
 	}
 	return nil, &NotLoadedError{edge: "set"}
 }
@@ -135,7 +135,7 @@ func (e ProducerEdges) RelayOrErr() (*Relay, error) {
 	if e.Relay != nil {
 		return e.Relay, nil
 	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: relay.Label}
+		return nil, &NotFoundError{label: entrelay.Label}
 	}
 	return nil, &NotLoadedError{edge: "relay"}
 }
@@ -146,7 +146,7 @@ func (e ProducerEdges) SatelliteOrErr() (*Satellite, error) {
 	if e.Satellite != nil {
 		return e.Satellite, nil
 	} else if e.loadedTypes[4] {
-		return nil, &NotFoundError{label: satellite.Label}
+		return nil, &NotFoundError{label: entsatellite.Label}
 	}
 	return nil, &NotLoadedError{edge: "satellite"}
 }
@@ -156,22 +156,22 @@ func (*Producer) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case producer.FieldLabels:
+		case entproducer.FieldLabels:
 			values[i] = new([]byte)
-		case producer.FieldState, producer.FieldLive:
+		case entproducer.FieldState, entproducer.FieldLive:
 			values[i] = new(sql.NullInt64)
-		case producer.FieldAlias, producer.FieldName, producer.FieldDesc, producer.FieldHardwareId, producer.FieldHostname, producer.FieldCertSerial, producer.FieldVersion, producer.FieldCaHash:
+		case entproducer.FieldAlias, entproducer.FieldName, entproducer.FieldDesc, entproducer.FieldHardwareId, entproducer.FieldHostname, entproducer.FieldCertSerial, entproducer.FieldVersion, entproducer.FieldCaHash:
 			values[i] = new(sql.NullString)
-		case producer.FieldDateUpdated, producer.FieldDateErased, producer.FieldDateCreated, producer.FieldDateAdopted, producer.FieldDateSeen, producer.FieldDateCertExpired:
+		case entproducer.FieldDateUpdated, entproducer.FieldDateErased, entproducer.FieldDateCreated, entproducer.FieldDateAdopted, entproducer.FieldDateSeen, entproducer.FieldDateCertExpired:
 			values[i] = new(sql.NullTime)
-		case producer.FieldSiteId, producer.FieldSetId, producer.FieldRelayId, producer.FieldSatelliteId:
+		case entproducer.FieldSiteId, entproducer.FieldSetId, entproducer.FieldRelayId, entproducer.FieldSatelliteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case producer.FieldId, producer.FieldTenantId:
+		case entproducer.FieldId, entproducer.FieldTenantId:
 			values[i] = new(uuid.UUID)
-		case producer.FieldJoin:
-			values[i] = producer.ValueScanner.Join.ScanValue()
-		case producer.FieldStatus:
-			values[i] = producer.ValueScanner.Status.ScanValue()
+		case entproducer.FieldJoin:
+			values[i] = entproducer.ValueScanner.Join.ScanValue()
+		case entproducer.FieldStatus:
+			values[i] = entproducer.ValueScanner.Status.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -187,31 +187,31 @@ func (_m *Producer) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case producer.FieldId:
+		case entproducer.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case producer.FieldAlias:
+		case entproducer.FieldAlias:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field alias", values[i])
 			} else if value.Valid {
 				_m.Alias = value.String
 			}
-		case producer.FieldName:
+		case entproducer.FieldName:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field name", values[i])
 			} else if value.Valid {
 				_m.Name = value.String
 			}
-		case producer.FieldDesc:
+		case entproducer.FieldDesc:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field desc", values[i])
 			} else if value.Valid {
 				_m.Desc = value.String
 			}
-		case producer.FieldLabels:
+		case entproducer.FieldLabels:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field labels", values[i])
 			} else if value != nil && len(*value) > 0 {
@@ -219,125 +219,125 @@ func (_m *Producer) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field labels: %w", err)
 				}
 			}
-		case producer.FieldHardwareId:
+		case entproducer.FieldHardwareId:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hardware_id", values[i])
 			} else if value.Valid {
 				_m.HardwareId = value.String
 			}
-		case producer.FieldHostname:
+		case entproducer.FieldHostname:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field hostname", values[i])
 			} else if value.Valid {
 				_m.Hostname = value.String
 			}
-		case producer.FieldState:
+		case entproducer.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case producer.FieldCertSerial:
+		case entproducer.FieldCertSerial:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field cert_serial", values[i])
 			} else if value.Valid {
 				_m.CertSerial = value.String
 			}
-		case producer.FieldDateUpdated:
+		case entproducer.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case producer.FieldDateErased:
+		case entproducer.FieldDateErased:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_erased", values[i])
 			} else if value.Valid {
 				_m.DateErased = new(time.Time)
 				*_m.DateErased = value.Time
 			}
-		case producer.FieldDateCreated:
+		case entproducer.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case producer.FieldJoin:
-			if value, err := producer.ValueScanner.Join.FromValue(values[i]); err != nil {
+		case entproducer.FieldJoin:
+			if value, err := entproducer.ValueScanner.Join.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Join = value
 			}
-		case producer.FieldDateAdopted:
+		case entproducer.FieldDateAdopted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_adopted", values[i])
 			} else if value.Valid {
 				_m.DateAdopted = new(time.Time)
 				*_m.DateAdopted = value.Time
 			}
-		case producer.FieldDateSeen:
+		case entproducer.FieldDateSeen:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_seen", values[i])
 			} else if value.Valid {
 				_m.DateSeen = new(time.Time)
 				*_m.DateSeen = value.Time
 			}
-		case producer.FieldDateCertExpired:
+		case entproducer.FieldDateCertExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_cert_expired", values[i])
 			} else if value.Valid {
 				_m.DateCertExpired = new(time.Time)
 				*_m.DateCertExpired = value.Time
 			}
-		case producer.FieldStatus:
-			if value, err := producer.ValueScanner.Status.FromValue(values[i]); err != nil {
+		case entproducer.FieldStatus:
+			if value, err := entproducer.ValueScanner.Status.FromValue(values[i]); err != nil {
 				return err
 			} else {
 				_m.Status = value
 			}
-		case producer.FieldVersion:
+		case entproducer.FieldVersion:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field version", values[i])
 			} else if value.Valid {
 				_m.Version = value.String
 			}
-		case producer.FieldLive:
+		case entproducer.FieldLive:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field live", values[i])
 			} else if value.Valid {
 				_m.Live = int32(value.Int64)
 			}
-		case producer.FieldCaHash:
+		case entproducer.FieldCaHash:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
 			}
-		case producer.FieldTenantId:
+		case entproducer.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case producer.FieldSiteId:
+		case entproducer.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {
 				_m.SiteId = value.V
 			}
-		case producer.FieldSetId:
+		case entproducer.FieldSetId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field set_id", values[i])
 			} else if value.Valid {
 				_m.SetId = value.V
 			}
-		case producer.FieldRelayId:
+		case entproducer.FieldRelayId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field relay_id", values[i])
 			} else if value.Valid {
 				_m.RelayId = value.V
 			}
-		case producer.FieldSatelliteId:
+		case entproducer.FieldSatelliteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field satellite_id", values[i])
 			} else if value.Valid {

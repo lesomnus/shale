@@ -5,11 +5,12 @@ package ent
 import (
 	"context"
 
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
+
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
 )
 
 // CameraAssignmentDelete is the builder for deleting a CameraAssignment entity.
@@ -40,7 +41,7 @@ func (_d *CameraAssignmentDelete) ExecX(ctx context.Context) int {
 }
 
 func (_d *CameraAssignmentDelete) sqlExec(ctx context.Context) (int, error) {
-	_spec := sqlgraph.NewDeleteSpec(cameraassignment.Table, sqlgraph.NewFieldSpec(cameraassignment.FieldId, field.TypeUuid))
+	_spec := sqlgraph.NewDeleteSpec(entcameraassignment.Table, sqlgraph.NewFieldSpec(entcameraassignment.FieldId, field.TypeUuid))
 	if ps := _d.mutation.Predicates(); len(ps) > 0 {
 		_spec.Predicate = func(selector *sql.Selector) {
 			for i := range ps {
@@ -74,7 +75,7 @@ func (_d *CameraAssignmentDeleteOne) Exec(ctx context.Context) error {
 	case err != nil:
 		return err
 	case n == 0:
-		return &NotFoundError{cameraassignment.Label}
+		return &NotFoundError{entcameraassignment.Label}
 	default:
 		return nil
 	}

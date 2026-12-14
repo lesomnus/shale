@@ -8,13 +8,13 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/satellite"
-	"github.com/lesomnus/shale/internal/ent/set"
-	"github.com/lesomnus/shale/internal/ent/sink"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entlamina "github.com/lesomnus/shale/internal/ent/lamina"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
+	entset "github.com/lesomnus/shale/internal/ent/set"
+	entsink "github.com/lesomnus/shale/internal/ent/sink"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -105,7 +105,7 @@ func (e LaminaEdges) TenantOrErr() (*Tenant, error) {
 	if e.Tenant != nil {
 		return e.Tenant, nil
 	} else if e.loadedTypes[0] {
-		return nil, &NotFoundError{label: tenant.Label}
+		return nil, &NotFoundError{label: enttenant.Label}
 	}
 	return nil, &NotLoadedError{edge: "tenant"}
 }
@@ -116,7 +116,7 @@ func (e LaminaEdges) SiteOrErr() (*Site, error) {
 	if e.Site != nil {
 		return e.Site, nil
 	} else if e.loadedTypes[1] {
-		return nil, &NotFoundError{label: site.Label}
+		return nil, &NotFoundError{label: entsite.Label}
 	}
 	return nil, &NotLoadedError{edge: "site"}
 }
@@ -127,7 +127,7 @@ func (e LaminaEdges) SetOrErr() (*Set, error) {
 	if e.Set != nil {
 		return e.Set, nil
 	} else if e.loadedTypes[2] {
-		return nil, &NotFoundError{label: set.Label}
+		return nil, &NotFoundError{label: entset.Label}
 	}
 	return nil, &NotLoadedError{edge: "set"}
 }
@@ -138,7 +138,7 @@ func (e LaminaEdges) SourceOrErr() (*Source, error) {
 	if e.Source != nil {
 		return e.Source, nil
 	} else if e.loadedTypes[3] {
-		return nil, &NotFoundError{label: source.Label}
+		return nil, &NotFoundError{label: entsource.Label}
 	}
 	return nil, &NotLoadedError{edge: "source"}
 }
@@ -149,7 +149,7 @@ func (e LaminaEdges) SinkOrErr() (*Sink, error) {
 	if e.Sink != nil {
 		return e.Sink, nil
 	} else if e.loadedTypes[4] {
-		return nil, &NotFoundError{label: sink.Label}
+		return nil, &NotFoundError{label: entsink.Label}
 	}
 	return nil, &NotLoadedError{edge: "sink"}
 }
@@ -160,7 +160,7 @@ func (e LaminaEdges) SatelliteOrErr() (*Satellite, error) {
 	if e.Satellite != nil {
 		return e.Satellite, nil
 	} else if e.loadedTypes[5] {
-		return nil, &NotFoundError{label: satellite.Label}
+		return nil, &NotFoundError{label: entsatellite.Label}
 	}
 	return nil, &NotLoadedError{edge: "satellite"}
 }
@@ -170,19 +170,19 @@ func (*Lamina) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case lamina.FieldChecksum:
+		case entlamina.FieldChecksum:
 			values[i] = new([]byte)
-		case lamina.FieldEndedEstimated, lamina.FieldIncomplete, lamina.FieldDatesSynced:
+		case entlamina.FieldEndedEstimated, entlamina.FieldIncomplete, entlamina.FieldDatesSynced:
 			values[i] = new(sql.NullBool)
-		case lamina.FieldState, lamina.FieldSize, lamina.FieldPlacementVersion, lamina.FieldEpoch, lamina.FieldSkipReason:
+		case entlamina.FieldState, entlamina.FieldSize, entlamina.FieldPlacementVersion, entlamina.FieldEpoch, entlamina.FieldSkipReason:
 			values[i] = new(sql.NullInt64)
-		case lamina.FieldLaminaKey, lamina.FieldCaptureEpoch:
+		case entlamina.FieldLaminaKey, entlamina.FieldCaptureEpoch:
 			values[i] = new(sql.NullString)
-		case lamina.FieldDateUpdated, lamina.FieldDateCreated, lamina.FieldDateStarted, lamina.FieldDateEnded, lamina.FieldDateExpired, lamina.FieldDateDeleted, lamina.FieldDateCommitted, lamina.FieldDateFinished:
+		case entlamina.FieldDateUpdated, entlamina.FieldDateCreated, entlamina.FieldDateStarted, entlamina.FieldDateEnded, entlamina.FieldDateExpired, entlamina.FieldDateDeleted, entlamina.FieldDateCommitted, entlamina.FieldDateFinished:
 			values[i] = new(sql.NullTime)
-		case lamina.FieldSiteId, lamina.FieldSinkId, lamina.FieldSatelliteId:
+		case entlamina.FieldSiteId, entlamina.FieldSinkId, entlamina.FieldSatelliteId:
 			values[i] = new(sql.Null[uuid.UUID])
-		case lamina.FieldId, lamina.FieldTenantId, lamina.FieldSetId, lamina.FieldSourceId:
+		case entlamina.FieldId, entlamina.FieldTenantId, entlamina.FieldSetId, entlamina.FieldSourceId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -199,161 +199,161 @@ func (_m *Lamina) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case lamina.FieldId:
+		case entlamina.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case lamina.FieldLaminaKey:
+		case entlamina.FieldLaminaKey:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field lamina_key", values[i])
 			} else if value.Valid {
 				_m.LaminaKey = value.String
 			}
-		case lamina.FieldState:
+		case entlamina.FieldState:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field state", values[i])
 			} else if value.Valid {
 				_m.State = int32(value.Int64)
 			}
-		case lamina.FieldDateUpdated:
+		case entlamina.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_updated", values[i])
 			} else if value.Valid {
 				_m.DateUpdated = value.Time
 			}
-		case lamina.FieldDateCreated:
+		case entlamina.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case lamina.FieldDateStarted:
+		case entlamina.FieldDateStarted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_started", values[i])
 			} else if value.Valid {
 				_m.DateStarted = value.Time
 			}
-		case lamina.FieldDateEnded:
+		case entlamina.FieldDateEnded:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_ended", values[i])
 			} else if value.Valid {
 				_m.DateEnded = new(time.Time)
 				*_m.DateEnded = value.Time
 			}
-		case lamina.FieldEndedEstimated:
+		case entlamina.FieldEndedEstimated:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field ended_estimated", values[i])
 			} else if value.Valid {
 				_m.EndedEstimated = value.Bool
 			}
-		case lamina.FieldSize:
+		case entlamina.FieldSize:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field size", values[i])
 			} else if value.Valid {
 				_m.Size = value.Int64
 			}
-		case lamina.FieldIncomplete:
+		case entlamina.FieldIncomplete:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field incomplete", values[i])
 			} else if value.Valid {
 				_m.Incomplete = value.Bool
 			}
-		case lamina.FieldDateExpired:
+		case entlamina.FieldDateExpired:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_expired", values[i])
 			} else if value.Valid {
 				_m.DateExpired = value.Time
 			}
-		case lamina.FieldDateDeleted:
+		case entlamina.FieldDateDeleted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_deleted", values[i])
 			} else if value.Valid {
 				_m.DateDeleted = new(time.Time)
 				*_m.DateDeleted = value.Time
 			}
-		case lamina.FieldDatesSynced:
+		case entlamina.FieldDatesSynced:
 			if value, ok := values[i].(*sql.NullBool); !ok {
 				return fmt.Errorf("unexpected type %T for field dates_synced", values[i])
 			} else if value.Valid {
 				_m.DatesSynced = value.Bool
 			}
-		case lamina.FieldPlacementVersion:
+		case entlamina.FieldPlacementVersion:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field placement_version", values[i])
 			} else if value.Valid {
 				_m.PlacementVersion = value.Int64
 			}
-		case lamina.FieldDateCommitted:
+		case entlamina.FieldDateCommitted:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_committed", values[i])
 			} else if value.Valid {
 				_m.DateCommitted = new(time.Time)
 				*_m.DateCommitted = value.Time
 			}
-		case lamina.FieldDateFinished:
+		case entlamina.FieldDateFinished:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_finished", values[i])
 			} else if value.Valid {
 				_m.DateFinished = new(time.Time)
 				*_m.DateFinished = value.Time
 			}
-		case lamina.FieldChecksum:
+		case entlamina.FieldChecksum:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field checksum", values[i])
 			} else if value != nil {
 				_m.Checksum = *value
 			}
-		case lamina.FieldEpoch:
+		case entlamina.FieldEpoch:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field epoch", values[i])
 			} else if value.Valid {
 				_m.Epoch = value.Int64
 			}
-		case lamina.FieldSkipReason:
+		case entlamina.FieldSkipReason:
 			if value, ok := values[i].(*sql.NullInt64); !ok {
 				return fmt.Errorf("unexpected type %T for field skip_reason", values[i])
 			} else if value.Valid {
 				_m.SkipReason = int32(value.Int64)
 			}
-		case lamina.FieldCaptureEpoch:
+		case entlamina.FieldCaptureEpoch:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field capture_epoch", values[i])
 			} else if value.Valid {
 				_m.CaptureEpoch = value.String
 			}
-		case lamina.FieldTenantId:
+		case entlamina.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case lamina.FieldSiteId:
+		case entlamina.FieldSiteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field site_id", values[i])
 			} else if value.Valid {
 				_m.SiteId = value.V
 			}
-		case lamina.FieldSetId:
+		case entlamina.FieldSetId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field set_id", values[i])
 			} else if value != nil {
 				_m.SetId = *value
 			}
-		case lamina.FieldSourceId:
+		case entlamina.FieldSourceId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field source_id", values[i])
 			} else if value != nil {
 				_m.SourceId = *value
 			}
-		case lamina.FieldSinkId:
+		case entlamina.FieldSinkId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field sink_id", values[i])
 			} else if value.Valid {
 				_m.SinkId = value.V
 			}
-		case lamina.FieldSatelliteId:
+		case entlamina.FieldSatelliteId:
 			if value, ok := values[i].(*sql.Null[uuid.UUID]); !ok {
 				return fmt.Errorf("unexpected type %T for field satellite_id", values[i])
 			} else if value.Valid {

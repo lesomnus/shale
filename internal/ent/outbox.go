@@ -8,7 +8,7 @@ import (
 	"time"
 	"uuid"
 
-	"github.com/lesomnus/shale/internal/ent/outbox"
+	entoutbox "github.com/lesomnus/shale/internal/ent/outbox"
 	"github.com/protobuf-orm/ent"
 	"github.com/protobuf-orm/ent/dialect/sql"
 )
@@ -46,13 +46,13 @@ func (*Outbox) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case outbox.FieldPatch, outbox.FieldEvent, outbox.FieldRoutes, outbox.FieldSignal:
+		case entoutbox.FieldPatch, entoutbox.FieldEvent, entoutbox.FieldRoutes, entoutbox.FieldSignal:
 			values[i] = new([]byte)
-		case outbox.FieldMethod, outbox.FieldBy:
+		case entoutbox.FieldMethod, entoutbox.FieldBy:
 			values[i] = new(sql.NullString)
-		case outbox.FieldDateCreated:
+		case entoutbox.FieldDateCreated:
 			values[i] = new(sql.NullTime)
-		case outbox.FieldId, outbox.FieldTenantId, outbox.FieldActorId, outbox.FieldObjectId:
+		case entoutbox.FieldId, entoutbox.FieldTenantId, entoutbox.FieldActorId, entoutbox.FieldObjectId:
 			values[i] = new(uuid.UUID)
 		default:
 			values[i] = new(sql.UnknownType)
@@ -69,43 +69,43 @@ func (_m *Outbox) assignValues(columns []string, values []any) error {
 	}
 	for i := range columns {
 		switch columns[i] {
-		case outbox.FieldId:
+		case entoutbox.FieldId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field id", values[i])
 			} else if value != nil {
 				_m.Id = *value
 			}
-		case outbox.FieldTenantId:
+		case entoutbox.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field tenant_id", values[i])
 			} else if value != nil {
 				_m.TenantId = *value
 			}
-		case outbox.FieldActorId:
+		case entoutbox.FieldActorId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field actor_id", values[i])
 			} else if value != nil {
 				_m.ActorId = *value
 			}
-		case outbox.FieldMethod:
+		case entoutbox.FieldMethod:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field method", values[i])
 			} else if value.Valid {
 				_m.Method = value.String
 			}
-		case outbox.FieldBy:
+		case entoutbox.FieldBy:
 			if value, ok := values[i].(*sql.NullString); !ok {
 				return fmt.Errorf("unexpected type %T for field by", values[i])
 			} else if value.Valid {
 				_m.By = value.String
 			}
-		case outbox.FieldObjectId:
+		case entoutbox.FieldObjectId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
 				return fmt.Errorf("unexpected type %T for field object_id", values[i])
 			} else if value != nil {
 				_m.ObjectId = *value
 			}
-		case outbox.FieldPatch:
+		case entoutbox.FieldPatch:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field patch", values[i])
 			} else if value != nil {
@@ -114,25 +114,25 @@ func (_m *Outbox) assignValues(columns []string, values []any) error {
 					_m.Patch = []byte{}
 				}
 			}
-		case outbox.FieldDateCreated:
+		case entoutbox.FieldDateCreated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
 				return fmt.Errorf("unexpected type %T for field date_created", values[i])
 			} else if value.Valid {
 				_m.DateCreated = value.Time
 			}
-		case outbox.FieldEvent:
+		case entoutbox.FieldEvent:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field event", values[i])
 			} else if value != nil {
 				_m.Event = value
 			}
-		case outbox.FieldRoutes:
+		case entoutbox.FieldRoutes:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field routes", values[i])
 			} else if value != nil {
 				_m.Routes = value
 			}
-		case outbox.FieldSignal:
+		case entoutbox.FieldSignal:
 			if value, ok := values[i].(*[]byte); !ok {
 				return fmt.Errorf("unexpected type %T for field signal", values[i])
 			} else if value != nil {

@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/relay"
+	entrelay "github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -311,11 +311,11 @@ func (_c *RelayCreate) sqlSave(ctx context.Context) (*Relay, error) {
 func (_c *RelayCreate) createSpec() (*Relay, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Relay{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(relay.Table, sqlgraph.NewFieldSpec(relay.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entrelay.Table, sqlgraph.NewFieldSpec(entrelay.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Relay{config: _c.config}
-		_spec.Returning = relay.Columns
+		_spec.Returning = entrelay.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -330,112 +330,112 @@ func (_c *RelayCreate) createSpec() (*Relay, *sqlgraph.CreateSpec, error) {
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(relay.FieldAlias, field.TypeString, value)
+		_spec.SetField(entrelay.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(relay.FieldName, field.TypeString, value)
+		_spec.SetField(entrelay.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(relay.FieldDesc, field.TypeString, value)
+		_spec.SetField(entrelay.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(relay.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.HardwareId(); ok {
-		_spec.SetField(relay.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHardwareId, field.TypeString, value)
 		_node.HardwareId = value
 	}
 	if value, ok := _c.mutation.Hostname(); ok {
-		_spec.SetField(relay.FieldHostname, field.TypeString, value)
+		_spec.SetField(entrelay.FieldHostname, field.TypeString, value)
 		_node.Hostname = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(relay.FieldState, field.TypeInt32, value)
+		_spec.SetField(entrelay.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.CertSerial(); ok {
-		_spec.SetField(relay.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCertSerial, field.TypeString, value)
 		_node.CertSerial = value
 	}
 	if value, ok := _c.mutation.Join(); ok {
-		vv, err := relay.ValueScanner.Join.Value(value)
+		vv, err := entrelay.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(relay.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldJoin, field.TypeJson, vv)
 		_node.Join = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(relay.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(relay.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(relay.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateAdopted(); ok {
-		_spec.SetField(relay.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateAdopted, field.TypeTime, value)
 		_node.DateAdopted = &value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(relay.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.DateCertExpired(); ok {
-		_spec.SetField(relay.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entrelay.FieldDateCertExpired, field.TypeTime, value)
 		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Interfaces(); ok {
-		vv, err := relay.ValueScanner.Interfaces.Value(value)
+		vv, err := entrelay.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(relay.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldInterfaces, field.TypeJson, vv)
 		_node.Interfaces = value
 	}
 	if value, ok := _c.mutation.KeyIds(); ok {
-		_spec.SetField(relay.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entrelay.FieldKeyIds, field.TypeJson, value)
 		_node.KeyIds = value
 	}
 	if value, ok := _c.mutation.CaHash(); ok {
-		_spec.SetField(relay.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entrelay.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(relay.FieldVersion, field.TypeString, value)
+		_spec.SetField(entrelay.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.IngestAddress(); ok {
-		_spec.SetField(relay.FieldIngestAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldIngestAddress, field.TypeString, value)
 		_node.IngestAddress = value
 	}
 	if value, ok := _c.mutation.WhepAddress(); ok {
-		_spec.SetField(relay.FieldWhepAddress, field.TypeString, value)
+		_spec.SetField(entrelay.FieldWhepAddress, field.TypeString, value)
 		_node.WhepAddress = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		vv, err := relay.ValueScanner.Status.Value(value)
+		vv, err := entrelay.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(relay.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entrelay.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
 	}
 	return _node, _spec, nil

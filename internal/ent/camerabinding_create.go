@@ -10,12 +10,12 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/cameraassignment"
-	"github.com/lesomnus/shale/internal/ent/camerabinding"
-	"github.com/lesomnus/shale/internal/ent/cameradevice"
-	"github.com/lesomnus/shale/internal/ent/site"
-	"github.com/lesomnus/shale/internal/ent/source"
-	"github.com/lesomnus/shale/internal/ent/tenant"
+	entcameraassignment "github.com/lesomnus/shale/internal/ent/cameraassignment"
+	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
+	entcameradevice "github.com/lesomnus/shale/internal/ent/cameradevice"
+	entsite "github.com/lesomnus/shale/internal/ent/site"
+	entsource "github.com/lesomnus/shale/internal/ent/source"
+	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -349,11 +349,11 @@ func (_c *CameraBindingCreate) sqlSave(ctx context.Context) (*CameraBinding, err
 func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &CameraBinding{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(camerabinding.Table, sqlgraph.NewFieldSpec(camerabinding.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entcamerabinding.Table, sqlgraph.NewFieldSpec(entcamerabinding.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &CameraBinding{config: _c.config}
-		_spec.Returning = camerabinding.Columns
+		_spec.Returning = entcamerabinding.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -368,121 +368,121 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(camerabinding.FieldAlias, field.TypeString, value)
+		_spec.SetField(entcamerabinding.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(camerabinding.FieldName, field.TypeString, value)
+		_spec.SetField(entcamerabinding.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(camerabinding.FieldDesc, field.TypeString, value)
+		_spec.SetField(entcamerabinding.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(camerabinding.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entcamerabinding.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.LogicalKey(); ok {
-		_spec.SetField(camerabinding.FieldLogicalKey, field.TypeString, value)
+		_spec.SetField(entcamerabinding.FieldLogicalKey, field.TypeString, value)
 		_node.LogicalKey = value
 	}
 	if value, ok := _c.mutation.SourceAlias(); ok {
-		_spec.SetField(camerabinding.FieldSourceAlias, field.TypeString, value)
+		_spec.SetField(entcamerabinding.FieldSourceAlias, field.TypeString, value)
 		_node.SourceAlias = value
 	}
 	if value, ok := _c.mutation.Desired(); ok {
-		vv, err := camerabinding.ValueScanner.Desired.Value(value)
+		vv, err := entcamerabinding.ValueScanner.Desired.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerabinding.FieldDesired, field.TypeJson, vv)
+		_spec.SetField(entcamerabinding.FieldDesired, field.TypeJson, vv)
 		_node.Desired = value
 	}
 	if value, ok := _c.mutation.Observed(); ok {
-		vv, err := camerabinding.ValueScanner.Observed.Value(value)
+		vv, err := entcamerabinding.ValueScanner.Observed.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerabinding.FieldObserved, field.TypeJson, vv)
+		_spec.SetField(entcamerabinding.FieldObserved, field.TypeJson, vv)
 		_node.Observed = value
 	}
 	if value, ok := _c.mutation.AppliedRevision(); ok {
-		_spec.SetField(camerabinding.FieldAppliedRevision, field.TypeInt64, value)
+		_spec.SetField(entcamerabinding.FieldAppliedRevision, field.TypeInt64, value)
 		_node.AppliedRevision = value
 	}
 	if value, ok := _c.mutation.Collect(); ok {
-		_spec.SetField(camerabinding.FieldCollect, field.TypeBool, value)
+		_spec.SetField(entcamerabinding.FieldCollect, field.TypeBool, value)
 		_node.Collect = value
 	}
 	if value, ok := _c.mutation.StartingApplication(); ok {
-		vv, err := camerabinding.ValueScanner.StartingApplication.Value(value)
+		vv, err := entcamerabinding.ValueScanner.StartingApplication.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerabinding.FieldStartingApplication, field.TypeJson, vv)
+		_spec.SetField(entcamerabinding.FieldStartingApplication, field.TypeJson, vv)
 		_node.StartingApplication = value
 	}
 	if value, ok := _c.mutation.AppliedApplication(); ok {
-		vv, err := camerabinding.ValueScanner.AppliedApplication.Value(value)
+		vv, err := entcamerabinding.ValueScanner.AppliedApplication.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerabinding.FieldAppliedApplication, field.TypeJson, vv)
+		_spec.SetField(entcamerabinding.FieldAppliedApplication, field.TypeJson, vv)
 		_node.AppliedApplication = value
 	}
 	if value, ok := _c.mutation.PreviousApplications(); ok {
-		vv, err := camerabinding.ValueScanner.PreviousApplications.Value(value)
+		vv, err := entcamerabinding.ValueScanner.PreviousApplications.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(camerabinding.FieldPreviousApplications, field.TypeJson, vv)
+		_spec.SetField(entcamerabinding.FieldPreviousApplications, field.TypeJson, vv)
 		_node.PreviousApplications = value
 	}
 	if value, ok := _c.mutation.AdmittedSpecRevision(); ok {
-		_spec.SetField(camerabinding.FieldAdmittedSpecRevision, field.TypeInt64, value)
+		_spec.SetField(entcamerabinding.FieldAdmittedSpecRevision, field.TypeInt64, value)
 		_node.AdmittedSpecRevision = value
 	}
 	if value, ok := _c.mutation.AdmittedAssignmentGeneration(); ok {
-		_spec.SetField(camerabinding.FieldAdmittedAssignmentGeneration, field.TypeInt64, value)
+		_spec.SetField(entcamerabinding.FieldAdmittedAssignmentGeneration, field.TypeInt64, value)
 		_node.AdmittedAssignmentGeneration = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(camerabinding.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entcamerabinding.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(camerabinding.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entcamerabinding.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(camerabinding.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entcamerabinding.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerabinding.TenantTable,
-			Columns: []string{camerabinding.TenantColumn},
+			Table:   entcamerabinding.TenantTable,
+			Columns: []string{entcamerabinding.TenantColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(tenant.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(enttenant.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -495,11 +495,11 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerabinding.SiteTable,
-			Columns: []string{camerabinding.SiteColumn},
+			Table:   entcamerabinding.SiteTable,
+			Columns: []string{entcamerabinding.SiteColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(site.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsite.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -512,11 +512,11 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerabinding.AssignmentTable,
-			Columns: []string{camerabinding.AssignmentColumn},
+			Table:   entcamerabinding.AssignmentTable,
+			Columns: []string{entcamerabinding.AssignmentColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameraassignment.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameraassignment.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -529,11 +529,11 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerabinding.DeviceTable,
-			Columns: []string{camerabinding.DeviceColumn},
+			Table:   entcamerabinding.DeviceTable,
+			Columns: []string{entcamerabinding.DeviceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(cameradevice.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entcameradevice.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {
@@ -546,11 +546,11 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 		edge := &sqlgraph.EdgeSpec{
 			Rel:     sqlgraph.M2O,
 			Inverse: false,
-			Table:   camerabinding.SourceTable,
-			Columns: []string{camerabinding.SourceColumn},
+			Table:   entcamerabinding.SourceTable,
+			Columns: []string{entcamerabinding.SourceColumn},
 			Bidi:    false,
 			Target: &sqlgraph.EdgeTarget{
-				IdSpec: sqlgraph.NewFieldSpec(source.FieldId, field.TypeUuid),
+				IdSpec: sqlgraph.NewFieldSpec(entsource.FieldId, field.TypeUuid),
 			},
 		}
 		for _, k := range nodes {

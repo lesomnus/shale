@@ -10,7 +10,7 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/internal/ent/satellite"
+	entsatellite "github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
 	"github.com/protobuf-orm/ent/schema/field"
@@ -302,11 +302,11 @@ func (_c *SatelliteCreate) sqlSave(ctx context.Context) (*Satellite, error) {
 func (_c *SatelliteCreate) createSpec() (*Satellite, *sqlgraph.CreateSpec, error) {
 	var (
 		_node = &Satellite{config: _c.config}
-		_spec = sqlgraph.NewCreateSpec(satellite.Table, sqlgraph.NewFieldSpec(satellite.FieldId, field.TypeUuid))
+		_spec = sqlgraph.NewCreateSpec(entsatellite.Table, sqlgraph.NewFieldSpec(entsatellite.FieldId, field.TypeUuid))
 	)
 	if _c.stored != nil {
 		_stored := &Satellite{config: _c.config}
-		_spec.Returning = satellite.Columns
+		_spec.Returning = entsatellite.Columns
 		_spec.ScanValues = _stored.scanValues
 		_spec.Assign = func(columns []string, values []any) error {
 			if err := _stored.assignValues(columns, values); err != nil {
@@ -321,108 +321,108 @@ func (_c *SatelliteCreate) createSpec() (*Satellite, *sqlgraph.CreateSpec, error
 		_spec.Id.Value = &id
 	}
 	if value, ok := _c.mutation.Alias(); ok {
-		_spec.SetField(satellite.FieldAlias, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldAlias, field.TypeString, value)
 		_node.Alias = value
 	}
 	if value, ok := _c.mutation.Name(); ok {
-		_spec.SetField(satellite.FieldName, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldName, field.TypeString, value)
 		_node.Name = value
 	}
 	if value, ok := _c.mutation.Desc(); ok {
-		_spec.SetField(satellite.FieldDesc, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldDesc, field.TypeString, value)
 		_node.Desc = value
 	}
 	if value, ok := _c.mutation.Labels(); ok {
-		_spec.SetField(satellite.FieldLabels, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldLabels, field.TypeJson, value)
 		_node.Labels = value
 	}
 	if value, ok := _c.mutation.HardwareId(); ok {
-		_spec.SetField(satellite.FieldHardwareId, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHardwareId, field.TypeString, value)
 		_node.HardwareId = value
 	}
 	if value, ok := _c.mutation.Hostname(); ok {
-		_spec.SetField(satellite.FieldHostname, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldHostname, field.TypeString, value)
 		_node.Hostname = value
 	}
 	if value, ok := _c.mutation.State(); ok {
-		_spec.SetField(satellite.FieldState, field.TypeInt32, value)
+		_spec.SetField(entsatellite.FieldState, field.TypeInt32, value)
 		_node.State = value
 	}
 	if value, ok := _c.mutation.CertSerial(); ok {
-		_spec.SetField(satellite.FieldCertSerial, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCertSerial, field.TypeString, value)
 		_node.CertSerial = value
 	}
 	if value, ok := _c.mutation.Join(); ok {
-		vv, err := satellite.ValueScanner.Join.Value(value)
+		vv, err := entsatellite.ValueScanner.Join.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(satellite.FieldJoin, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldJoin, field.TypeJson, vv)
 		_node.Join = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
-		_spec.SetField(satellite.FieldDateUpdated, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateUpdated, field.TypeTime, value)
 		_node.DateUpdated = value
 	}
 	if value, ok := _c.mutation.DateErased(); ok {
-		_spec.SetField(satellite.FieldDateErased, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateErased, field.TypeTime, value)
 		_node.DateErased = &value
 	}
 	if value, ok := _c.mutation.DateCreated(); ok {
-		_spec.SetField(satellite.FieldDateCreated, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateCreated, field.TypeTime, value)
 		_node.DateCreated = value
 	}
 	if value, ok := _c.mutation.DateAdopted(); ok {
-		_spec.SetField(satellite.FieldDateAdopted, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateAdopted, field.TypeTime, value)
 		_node.DateAdopted = &value
 	}
 	if value, ok := _c.mutation.DateSeen(); ok {
-		_spec.SetField(satellite.FieldDateSeen, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateSeen, field.TypeTime, value)
 		_node.DateSeen = &value
 	}
 	if value, ok := _c.mutation.DateCertExpired(); ok {
-		_spec.SetField(satellite.FieldDateCertExpired, field.TypeTime, value)
+		_spec.SetField(entsatellite.FieldDateCertExpired, field.TypeTime, value)
 		_node.DateCertExpired = &value
 	}
 	if value, ok := _c.mutation.Interfaces(); ok {
-		vv, err := satellite.ValueScanner.Interfaces.Value(value)
+		vv, err := entsatellite.ValueScanner.Interfaces.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(satellite.FieldInterfaces, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldInterfaces, field.TypeJson, vv)
 		_node.Interfaces = value
 	}
 	if value, ok := _c.mutation.KeyIds(); ok {
-		_spec.SetField(satellite.FieldKeyIds, field.TypeJson, value)
+		_spec.SetField(entsatellite.FieldKeyIds, field.TypeJson, value)
 		_node.KeyIds = value
 	}
 	if value, ok := _c.mutation.CaHash(); ok {
-		_spec.SetField(satellite.FieldCaHash, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
 	}
 	if value, ok := _c.mutation.Version(); ok {
-		_spec.SetField(satellite.FieldVersion, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldVersion, field.TypeString, value)
 		_node.Version = value
 	}
 	if value, ok := _c.mutation.UploadAddress(); ok {
-		_spec.SetField(satellite.FieldUploadAddress, field.TypeString, value)
+		_spec.SetField(entsatellite.FieldUploadAddress, field.TypeString, value)
 		_node.UploadAddress = value
 	}
 	if value, ok := _c.mutation.Status(); ok {
-		vv, err := satellite.ValueScanner.Status.Value(value)
+		vv, err := entsatellite.ValueScanner.Status.Value(value)
 		if err != nil {
 			return nil, nil, err
 		}
 		if vv, err = field.JsonValue(vv); err != nil {
 			return nil, nil, err
 		}
-		_spec.SetField(satellite.FieldStatus, field.TypeJson, vv)
+		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
 	}
 	return _node, _spec, nil

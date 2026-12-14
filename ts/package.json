@@ -17,8 +17,8 @@
 		"@bufbuild/protobuf": "^2.12.1",
 		"@connectrpc/connect": "^2.1.2",
 		"@connectrpc/connect-web": "^2.1.2",
-		"@lesomnus/grpc-dgram": "^0.1.0",
-		"@lesomnus/payday": "^0.1.6",
+		"@lesomnus/grpc-dgram": "^0.1.2",
+		"@lesomnus/payday": "^0.1.13",
 		"react": "^19.2.0",
 		"react-dom": "^19.2.0",
 		"sqlite3-wasm-go": "^0.0.1"
