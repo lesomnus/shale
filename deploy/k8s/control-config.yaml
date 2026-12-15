@@ -41,7 +41,8 @@ data:
       #   issuer: https://sso.hday.dev
       #   client_id: shale
       #   client_secret: file:/run/shale/oidc/client-secret
-      #   device_client_id: shale-cli
+      #   cli_client_id: shale-cli
+      #   audience: urn:hday:api:shale
       #   tenant_origin: https://shale.hday.dev
       #   cluster_origin: https://ops.shale.hday.dev
       # sso_only: true

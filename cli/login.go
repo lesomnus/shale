@@ -16,12 +16,14 @@ import (
 	"strconv"
 	"strings"
 	"syscall"
+	"time"
 
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
 	"golang.org/x/term"
 
+	"github.com/lesomnus/payday/auth/authoidc"
 	"github.com/lesomnus/payday/slug"
 
 	"github.com/lesomnus/shale/cmd"
@@ -65,7 +67,9 @@ func NewCmdLogin(c *cmd.Config) *xli.Command {
 		Flags: flg.Flags{
 			&flg.String{Name: "password", Brief: "the password; prompted when absent"},
 			&flg.Switch{Name: "cluster", Brief: "sign in to the cluster API (operators)"},
-			&flg.Switch{Name: "sso", Brief: "sign in through the deployment's issuer, with a code to confirm in a browser (operators)"},
+			&flg.Switch{Name: "sso", Brief: "sign in through the deployment's issuer (operators)"},
+			&flg.Switch{Name: "device", Brief: "with --sso: approve a code in a browser elsewhere, as over SSH"},
+			&flg.Switch{Name: "no-browser", Brief: "with --sso: print the address to open, and open nothing"},
 		},
 		Args: arg.Args{
 			&arg.String{Name: "WHO", Brief: "@tenant/alias"},
@@ -73,7 +77,16 @@ func NewCmdLogin(c *cmd.Config) *xli.Command {
 		Handler: xli.OnRun(func(ctx context.Context, self *xli.Command, _ xli.Next) error {
 			cluster, _ := flg.Find[bool](self, "cluster")
 			if v, _ := flg.Find[bool](self, "sso"); v {
-				return LoginSso(ctx, c, self, cluster)
+				// As payday's `pdcmd.NewCmdLogin` signs in; `shale login`
+				// is also the password's, so it is not mounted as is.
+				device, _ := flg.Find[bool](self, "device")
+				noBrowser, _ := flg.Find[bool](self, "no-browser")
+				if err := LoginSso(ctx, c, self.ErrWriter, authoidc.LoginOptions{Device: device || authoidc.Headless(), NoBrowser: noBrowser}); err != nil {
+					return err
+				}
+				fmt.Fprintln(self, "signed in")
+
+				return nil
 			}
 			who, _ := arg.Get[string](self, "WHO")
 			if who == "" {
@@ -135,17 +148,44 @@ func apiAddr(c *cmd.Config, cluster bool) string {
 }
 
 // keepSession writes the cookie a sign-in answered for an API address,
-// where every later call reads it.
+// where every later call reads it. Only its owner reads it, whatever an
+// earlier file or directory there allowed: the directory is held to 0700,
+// and the cookie is written to a new 0600 file beside the old one and
+// renamed over it, so it is never read half-written either.
 func keepSession(addr, cookie string) error {
 	p, err := sessionFile(addr)
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(filepath.Dir(p), 0o700); err != nil {
+	dir := filepath.Dir(p)
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return err
+	}
+	if err := os.Chmod(dir, 0o700); err != nil {
+		return err
+	}
+	f, err := os.CreateTemp(dir, ".session-*")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(f.Name())
+	if err := f.Chmod(0o600); err != nil {
+		f.Close()
+		return err
+	}
+	if _, err := f.WriteString(cookie + "\n"); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Sync(); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
 		return err
 	}
 
-	return os.WriteFile(p, []byte(cookie+"\n"), 0o600)
+	return os.Rename(f.Name(), p)
 }
 
 // SavedSession is the session cookie kept for an API address, or "".
@@ -175,11 +215,20 @@ func webBase(c *cmd.Config, addr string, cluster bool) (base string, plain bool,
 	return strings.TrimSuffix(u, "/session"), plain, nil
 }
 
+// How long the CLI waits for an HTTP listener's answer, and how much of it
+// it reads: a sign-in, `GET /session/ways` and a refusal are each a few
+// hundred bytes.
+var (
+	webTimeout       = 30 * time.Second
+	webLimit   int64 = 1 << 16
+)
+
 // webClient speaks to an HTTP listener: the CP's CA and the system's roots,
-// since an Ingress in front may well present a public certificate.
+// since an Ingress in front may well present a public certificate. Every
+// call has a deadline.
 func webClient(c *cmd.Config, plain bool) (*http.Client, error) {
 	if plain {
-		return &http.Client{}, nil
+		return &http.Client{Timeout: webTimeout}, nil
 	}
 	cfg := &tls.Config{MinVersion: tls.VersionTLS12}
 	if b, err := caBundle(c); err == nil {
@@ -190,7 +239,7 @@ func webClient(c *cmd.Config, plain bool) (*http.Client, error) {
 		cfg.RootCAs = pool
 	}
 
-	return &http.Client{Transport: &http.Transport{TLSClientConfig: cfg}}, nil
+	return &http.Client{Timeout: webTimeout, Transport: &http.Transport{TLSClientConfig: cfg}}, nil
 }
 
 // loginURL is the sign-in endpoint beside an API address: the HTTP
@@ -273,7 +322,7 @@ func postForSession(ctx context.Context, c *cmd.Config, addr string, cluster boo
 		return "", err
 	}
 	defer resp.Body.Close()
-	b, _ := io.ReadAll(resp.Body)
+	b, _ := io.ReadAll(io.LimitReader(resp.Body, webLimit))
 	if resp.StatusCode != http.StatusNoContent && resp.StatusCode != http.StatusOK {
 		return "", fmt.Errorf("sign-in refused: %d %s", resp.StatusCode, strings.TrimSpace(string(b)))
 	}

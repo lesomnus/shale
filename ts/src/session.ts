@@ -9,7 +9,7 @@
  * Against a real server a sign-in is one of two things (§40.1). With a
  * password, `POST /session` with the person's tenant, alias and password; with
  * the deployment's issuer (single sign-on, §33.1), the browser itself goes to
- * `/sso/login` on the surface's listener and comes back signed in. Either way
+ * `/oidc/login` on the surface's listener and comes back signed in. Either way
  * the answer is a cookie this script cannot read (`auth/authsession`), every
  * call after that carries it, and `GET /session` says who it names -- and the
  * name of what the session sees, which the page's store is named by (see
@@ -107,10 +107,14 @@ export async function current(base: string): Promise<Who | null | undefined> {
 
 /**
  * ssoSignIn sends the browser to a listener's sign-in with the issuer, to
- * come back to this page. It does not return: the page goes.
+ * come back to this page. A sign-in lands on a path of its own listener, so
+ * it lands on `/session/return`, which sends the browser on to this page --
+ * on another origin for the cluster listener, and with its `#` route for
+ * either. It does not return: the page goes.
  */
-export function ssoSignIn(base: string, path = '/sso/login'): void {
-	location.assign(`${base}${path}?next=${encodeURIComponent(location.href)}`)
+export function ssoSignIn(base: string, path = '/oidc/login'): void {
+	const next = `/session/return?to=${encodeURIComponent(location.href)}`
+	location.assign(`${base}${path}?next=${encodeURIComponent(next)}`)
 }
 
 /** Where each surface answers, for a page served away from the server. */
@@ -220,14 +224,21 @@ export async function signIn(base: string, tenant: string, alias: string, passwo
 
 /**
  * signOut ends the session on the server and forgets it here. A session
- * from the issuer is ended in two hops (§33.1): `/sso/logout` ends this
- * listener's session and sends the browser to the issuer, which sends it
- * back here -- so for one of those this navigates away and does not return.
+ * from the issuer is ended in two hops (§33.1): a form posted to
+ * `/oidc/logout` ends this listener's session and sends the browser to the
+ * issuer, which sends it back to the console -- so for one of those this
+ * navigates away and does not return. It is a POST from the console's own
+ * page, which is the only kind of request a listener ends a session for
+ * through the issuer.
  */
 export async function signOut(s: Session): Promise<void> {
 	if (s.sandbox) return
 	if (s.sso === true) {
-		location.assign(`${s.base}/sso/logout?next=${encodeURIComponent(location.href)}`)
+		const form = document.createElement('form')
+		form.method = 'POST'
+		form.action = `${s.base}/oidc/logout`
+		document.body.appendChild(form)
+		form.submit()
 
 		return
 	}

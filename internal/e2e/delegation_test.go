@@ -16,12 +16,12 @@ import (
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lesomnus/payday/auth/authoidc/oidctest"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
-	"github.com/lesomnus/shale/internal/sso/ssotest"
 	"github.com/lesomnus/shale/internal/token"
 	"github.com/lesomnus/shale/server/core"
 )
@@ -41,12 +41,12 @@ const (
 // views through the portal and reads nothing here directly; and an ended
 // delegation answers nothing.
 func TestDelegatedViewing(t *testing.T) {
-	idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
+	idp := newIssuer(t)
 	c := start(t, func(c *cmd.Config) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second, Reads: identity.ReadsGranted}
 		c.Auth.Oidc.Issuer = idp.URL
-		c.Auth.Oidc.ClientId = "shale"
-		c.Auth.Oidc.ClientSecret = "s3cret"
+		c.Auth.Oidc.ClientId = pageClient
+		c.Auth.Oidc.ClientSecret = pageSecret
 		c.Auth.Delegation = cmd.DelegationConfig{
 			Audience: shaleApi,
 			Clients:  map[string]string{portalClient: "portal", "kiosk-client": "kiosk"},
@@ -76,11 +76,7 @@ func TestDelegatedViewing(t *testing.T) {
 
 	// The person's token, as the issuer mints one for the portal's client.
 	personToken := func(sub, client, aud string) string {
-		now := time.Now()
-		return idp.Sign(t, map[string]any{
-			"iss": idp.URL, "sub": sub, "aud": []string{aud}, "client_id": client,
-			"iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix(),
-		})
+		return accessToken(t, idp, client, sub, aud)
 	}
 	exchange := func(app string) string {
 		tok, err := id.Exchange(ctx, "acme", app, []string{"/shale.DelegationService/*"})
@@ -189,6 +185,18 @@ func TestDelegatedViewing(t *testing.T) {
 	require.Equal(t, codes.Unauthenticated, status.Code(err), "nobody roster knows")
 	_, err = start(rd, "not a token", true, false)
 	require.Equal(t, codes.Unauthenticated, status.Code(err))
+	// An ID token is no access token: not the portal's own, and not one
+	// whose audience is Shale's API and which names the portal's client and
+	// an identifier, as one an issuer issued to a client registered under
+	// the API's name would.
+	_, err = start(rd, tokensFor(t, idp, portalClient, bob.Id.String(), "").Id, true, false)
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "the portal's ID token")
+	idp.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
+	idp.Claims(map[string]any{"client_id": portalClient, "jti": "an-id-token"})
+	apiIdToken := tokensFor(t, idp, shaleApi, bob.Id.String(), "").Id
+	idp.Claims(nil)
+	_, err = start(rd, apiIdToken, true, false)
+	require.Equal(t, codes.Unauthenticated, status.Code(err), "an ID token for the API's audience")
 
 	// Narrowed to what it names: a delegation for another set answers none
 	// of this one's cameras.
@@ -285,12 +293,12 @@ func TestDelegatedViewingEveryPerson(t *testing.T) {
 	for _, persons := range []string{"", cmd.DelegationPersonsTenant} {
 		t.Run("persons="+persons, func(t *testing.T) {
 			every := persons == cmd.DelegationPersonsTenant
-			idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
+			idp := newIssuer(t)
 			c := start(t, func(c *cmd.Config) {
 				c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second, Reads: identity.ReadsGranted}
 				c.Auth.Oidc.Issuer = idp.URL
-				c.Auth.Oidc.ClientId = "shale"
-				c.Auth.Oidc.ClientSecret = "s3cret"
+				c.Auth.Oidc.ClientId = pageClient
+				c.Auth.Oidc.ClientSecret = pageSecret
 				c.Auth.Delegation = cmd.DelegationConfig{
 					Audience: shaleApi,
 					Clients:  map[string]string{portalClient: "portal"},
@@ -317,11 +325,7 @@ func TestDelegatedViewingEveryPerson(t *testing.T) {
 			require.NoError(t, err)
 
 			personToken := func(sub string) string {
-				now := time.Now()
-				return idp.Sign(t, map[string]any{
-					"iss": idp.URL, "sub": sub, "aud": []string{shaleApi}, "client_id": portalClient,
-					"iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix(),
-				})
+				return accessToken(t, idp, portalClient, sub, shaleApi)
 			}
 			exchange := func() string {
 				tok, err := id.Exchange(ctx, "acme", "portal", []string{"/shale.DelegationService/*"})
@@ -407,12 +411,12 @@ func TestDelegatedViewingEveryPerson(t *testing.T) {
 // app's grant of the method by name, its own handle, alive, and the
 // person's standing.
 func TestDelegatedCatalog(t *testing.T) {
-	idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
+	idp := newIssuer(t)
 	c := start(t, func(c *cmd.Config) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second}
 		c.Auth.Oidc.Issuer = idp.URL
-		c.Auth.Oidc.ClientId = "shale"
-		c.Auth.Oidc.ClientSecret = "s3cret"
+		c.Auth.Oidc.ClientId = pageClient
+		c.Auth.Oidc.ClientSecret = pageSecret
 		c.Auth.Delegation = cmd.DelegationConfig{
 			Audience: shaleApi,
 			Clients:  map[string]string{portalClient: "portal", "kiosk-client": "kiosk"},
@@ -489,11 +493,7 @@ func TestDelegatedCatalog(t *testing.T) {
 	}
 
 	personToken := func(sub, client string) string {
-		now := time.Now()
-		return idp.Sign(t, map[string]any{
-			"iss": idp.URL, "sub": sub, "aud": []string{shaleApi}, "client_id": client,
-			"iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix(),
-		})
+		return accessToken(t, idp, client, sub, shaleApi)
 	}
 	exchange := func(app string) string {
 		tok, err := id.Exchange(ctx, "acme", app, []string{"/shale.DelegationService/*"})

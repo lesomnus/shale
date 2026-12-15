@@ -27,7 +27,6 @@ import (
 	"github.com/lesomnus/shale/internal/fmp4"
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
-	"github.com/lesomnus/shale/internal/sso/ssotest"
 	"github.com/lesomnus/shale/internal/token"
 )
 
@@ -275,11 +274,11 @@ func TestNativeExportDisabled(t *testing.T) {
 }
 
 func TestDelegatedNativeExport(t *testing.T) {
-	idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
+	idp := newIssuer(t)
 	c := start(t, func(c *cmd.Config) {
 		c.Export.Enabled = true
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second, Reads: identity.ReadsGranted}
-		c.Auth.Oidc.Issuer, c.Auth.Oidc.ClientId, c.Auth.Oidc.ClientSecret = idp.URL, "shale", "s3cret"
+		c.Auth.Oidc.Issuer, c.Auth.Oidc.ClientId, c.Auth.Oidc.ClientSecret = idp.URL, pageClient, pageSecret
 		c.Auth.Delegation = cmd.DelegationConfig{Audience: shaleApi, Clients: map[string]string{portalClient: "portal"}, Persons: cmd.DelegationPersonsTenant, TokenTtl: 2 * time.Minute}
 	})
 	ctx := context.Background()
@@ -301,8 +300,7 @@ func TestDelegatedNativeExport(t *testing.T) {
 	_, err = id.Grant(ctx, "acme", "record-through-app", []string{api.DelegationService_Live_FullMethodName, api.DelegationService_Timeline_FullMethodName}, portal.Id)
 	require.NoError(t, err)
 	personToken := func() string {
-		now := time.Now()
-		return idp.Sign(t, map[string]any{"iss": idp.URL, "sub": bob.Id.String(), "aud": []string{shaleApi}, "client_id": portalClient, "iat": now.Unix(), "exp": now.Add(5 * time.Minute).Unix()})
+		return accessToken(t, idp, portalClient, bob.Id.String(), shaleApi)
 	}
 	exchange := func() context.Context {
 		rd, err := id.Exchange(ctx, "acme", "portal", []string{"/shale.DelegationService/*"})

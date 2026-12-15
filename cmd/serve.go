@@ -32,6 +32,7 @@ import (
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
 
 	"github.com/lesomnus/payday/auth"
+	"github.com/lesomnus/payday/auth/authoidc"
 	"github.com/lesomnus/payday/auth/authsession"
 	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/gate"
@@ -47,7 +48,6 @@ import (
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
 	"github.com/lesomnus/shale/internal/proxyproto"
-	"github.com/lesomnus/shale/internal/sso"
 	"github.com/lesomnus/shale/server/bare"
 	"github.com/lesomnus/shale/server/core"
 	"github.com/lesomnus/shale/server/pd"
@@ -135,9 +135,16 @@ type Server struct {
 	// puts each person in Shale's group there, where `auth.operators` is
 	// set and its reads are everybody's (§33.1); nil otherwise.
 	Basics *identity.Basics
-	// Sso is the relying party of `auth.oidc`'s issuer; nil when there is
-	// none, or before init, when there is no KEK to seal its flows under.
-	Sso *sso.RP
+	// oidcClient is the client `auth.oidc`'s issuer is called with: nil
+	// for the system's roots, one trusting `auth.oidc.ca_file` otherwise.
+	oidcClient *http.Client
+	// terminal reads the access token the CLI presents (`auth.oidc`'s
+	// `cli_client_id`), on either surface; nil when the CLI does not sign
+	// in through the issuer.
+	terminal auth.Handler
+	// delegationAccess reads the access token an app hands over for the
+	// person it views for (§33.8); nil when no app does.
+	delegationAccess auth.Handler
 	// standing is what roster says of the people sessions name, asked on
 	// every call a session makes and kept a short while (§33.7).
 	standing *standing
@@ -299,6 +306,22 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	if c.Auth.SsoOnly && !c.Auth.Oidc.On() {
 		db.Close()
 		return nil, errors.New("auth.sso_only: there is no issuer to sign in through (auth.oidc.issuer), so nobody could sign in")
+	}
+	if err := c.Auth.Oidc.Check(c.IsDev()); err != nil {
+		db.Close()
+		return nil, err
+	}
+	if c.Auth.Oidc.On() {
+		if s.oidcClient, err = c.Auth.Oidc.HTTPClient(); err != nil {
+			db.Close()
+			return nil, err
+		}
+	}
+	if c.Auth.Delegation.On() {
+		if s.delegationAccess, err = newAccess(ctx, c.Auth.Oidc.Issuer, c.Auth.Delegation.Audience, s.oidcClient); err != nil {
+			db.Close()
+			return nil, err
+		}
 	}
 
 	// The cluster tenant, once there is one here; Prepare asks roster
@@ -466,14 +489,16 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 			}
 			s.Sessions[surface] = authsession.New(sealed, opts...)
 		}
-		if c.Auth.Oidc.On() {
-			s.Sso, err = sso.New(c.Auth.Oidc, flowKey(s.Kek), slog.Default())
-			if err != nil {
-				db.Close()
-				return nil, err
-			}
-			if !c.IsDev() && (c.Auth.Oidc.TenantOrigin == "" || c.Auth.Oidc.ClusterOrigin == "") {
-				slog.Warn("sso: auth.oidc.tenant_origin or cluster_origin is not set, so the callback is read off each request's Host; behind a proxy, name them")
+		if c.Auth.Oidc.On() && c.Auth.Oidc.Cli() != "" {
+			if aud := c.Auth.apiAudience(); aud == "" {
+				slog.Warn("sso: auth.oidc.cli_client_id is set and nothing says what the issuer calls Shale's API (auth.oidc.audience), so the CLI does not sign in through the issuer")
+			} else {
+				h, err := newAccess(ctx, c.Auth.Oidc.Issuer, aud, s.oidcClient)
+				if err != nil {
+					db.Close()
+					return nil, err
+				}
+				s.terminal = s.terminalHandler(h, c.Auth.Oidc.Cli())
 			}
 		}
 	}
@@ -489,6 +514,11 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 			// `Authorization: Bearer rt_…`, a key roster minted a person
 			// for Shale; anything else goes on to the handlers after it.
 			hs = append(hs, s.keys.handler())
+		}
+		if s.terminal != nil {
+			// `Authorization: Bearer <JWT>`, the CLI's access token; a
+			// bearer of another shape goes on to the handlers after it.
+			hs = append(hs, s.terminal)
 		}
 		hs = append(hs, auth.MTls())
 		if c.IsDev() {
@@ -558,10 +588,6 @@ func sessionCookie(surface Surface, dev bool) string {
 func sessionKey(kek core.Kek, surface Surface) []byte {
 	return derive(kek, "shale session "+surfaceName(surface))
 }
-
-// flowKey derives the key single sign-on seals its flows under: the cookie
-// a sign-in begins with, which is no session on either surface.
-func flowKey(kek core.Kek) []byte { return derive(kek, "shale sso flow") }
 
 func derive(kek core.Kek, label string) []byte {
 	h := hmac.New(sha256.New, kek)
@@ -958,13 +984,30 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 	if err != nil {
 		return nil, err
 	}
+	// Bound before the routes are made: in development a listener's origin
+	// is its own address, and a page's sign-in is made for its origin.
+	l, err := net.Listen("tcp", sc.Http.Addr)
+	if err != nil {
+		return nil, err
+	}
+	s.httpMu.Lock()
+	s.httpAddrs[surface] = l.Addr().String()
+	s.httpMu.Unlock()
 	// Signing in and out (§33.1).
 	if sessions != nil {
 		h.Handle("POST /session", sessions.Serve(s.login(surface)))
 		h.Handle("DELETE /session", sessions.Serve(s.login(surface)))
 		// Who is signed in, how one signs in, and the issuer's routes when
 		// there is one (cmd/sso.go).
-		s.mountSso(surface, h)
+		own := s.origin(surface)
+		var page *authoidc.Page
+		if s.cfg.Auth.Oidc.On() {
+			if page, err = s.newPage(surface, own); err != nil {
+				l.Close()
+				return nil, fmt.Errorf("auth.oidc, the %s listener's sign-in: %w", surfaceName(surface), err)
+			}
+		}
+		s.mountSso(surface, page, own, h)
 	}
 	if surface == SurfaceTenant {
 		if s.exports != nil {
@@ -980,11 +1023,6 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 		// hash, so `/` is every route it has, and the patterns above win
 		// over it by being longer.
 		h.Handle("/", console.Handler())
-	}
-
-	l, err := net.Listen("tcp", sc.Http.Addr)
-	if err != nil {
-		return nil, err
 	}
 
 	srv := &http.Server{Handler: h}
@@ -1004,9 +1042,6 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 	}
 
 	log.From(ctx).InfoContext(ctx, "http", slog.String("addr", l.Addr().String()))
-	s.httpMu.Lock()
-	s.httpAddrs[surface] = l.Addr().String()
-	s.httpMu.Unlock()
 
 	return func() { srv.Close() }, nil
 }

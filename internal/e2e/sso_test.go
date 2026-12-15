@@ -8,6 +8,8 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -20,13 +22,14 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
+	"github.com/lesomnus/payday/auth/authoidc"
+	"github.com/lesomnus/payday/auth/authoidc/oidctest"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
-	"github.com/lesomnus/shale/internal/sso/ssotest"
 )
 
 // browser is a client with a cookie jar that follows redirects, which is a
@@ -48,6 +51,21 @@ func get(t *testing.T, c *http.Client, u string) (*http.Response, []byte) {
 	return resp, b
 }
 
+// signOut posts a sign-out as a page on `from` does.
+func signOut(t *testing.T, c *http.Client, base, from string) *http.Response {
+	t.Helper()
+	req, err := http.NewRequest(http.MethodPost, base+"/oidc/logout", nil)
+	require.NoError(t, err)
+	if from != "" {
+		req.Header.Set("Origin", from)
+	}
+	resp, err := c.Do(req)
+	require.NoError(t, err)
+	resp.Body.Close()
+
+	return resp
+}
+
 // cookieOf is the session cookie a jar holds for a listener, as a header.
 func cookieOf(c *http.Client, base, name string) string {
 	u, _ := url.Parse(base)
@@ -60,61 +78,64 @@ func cookieOf(c *http.Client, base, name string) string {
 	return ""
 }
 
-func ssoCluster(t *testing.T) (*cluster, *ssotest.Idp, string, string) {
-	idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
-	c := start(t, func(c *cmd.Config) {
+func ssoCluster(t *testing.T, opts ...func(*cmd.Config)) (*cluster, *oidctest.Issuer, string, string) {
+	is := newIssuer(t)
+	c := start(t, append([]func(*cmd.Config){func(c *cmd.Config) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second}
-		c.Auth.Oidc.Issuer = idp.URL
-		c.Auth.Oidc.ClientId = "shale"
-		c.Auth.Oidc.ClientSecret = "s3cret"
-		c.Auth.Oidc.DeviceClientId = "shale-cli"
+		c.Auth.Oidc.Issuer = is.URL
+		c.Auth.Oidc.ClientId = pageClient
+		c.Auth.Oidc.ClientSecret = pageSecret
+		c.Auth.Oidc.CliClientId = cliClient
+		c.Auth.Oidc.Audience = shaleApi
 		c.Auth.SsoOnly = true
-	})
+	}}, opts...)...)
 	var tenant, clusterHttp string
 	require.Eventually(t, func() bool {
 		tenant, clusterHttp = c.running.CP.HttpAddr(cmd.SurfaceTenant), c.running.CP.HttpAddr(cmd.SurfaceCluster)
 		return tenant != "" && clusterHttp != ""
 	}, 10*time.Second, 50*time.Millisecond)
+	postLogout(is, "http://"+tenant, "http://"+clusterHttp)
 
-	return c, idp, "http://" + tenant, "http://" + clusterHttp
+	return c, is, "http://" + tenant, "http://" + clusterHttp
 }
 
 // Signing in through the issuer, on both listeners (§33.1): the flow
 // carries state, a nonce and PKCE and comes back to the listener it began
-// on; the session it ends in is the same cookie a password mints and
-// answers `GET /session`; the cluster listener takes operators only;
-// somebody in no tenant here is refused; a password is refused when SSO is
-// the only way; and signing out ends this session and then sends the
-// browser to the issuer with the hint it needs to send it back.
+// on, and on to the console's page; the session it ends in is the same
+// cookie a password mints and answers `GET /session`; the cluster listener
+// takes operators only; somebody in no tenant here is refused; a password
+// is refused when SSO is the only way.
 func TestSsoBrowser(t *testing.T) {
-	c, idp, tenant, clusterBase := ssoCluster(t)
+	c, is, tenant, clusterBase := ssoCluster(t)
 	ctx := context.Background()
 	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
 	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 
-	// How one signs in here: the issuer, and no password.
+	// How one signs in here: the issuer, and no password; the CLI's client
+	// and what its tokens are for.
 	resp, b := get(t, http.DefaultClient, tenant+"/session/ways")
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	var ways cmd.Ways
 	require.NoError(t, json.Unmarshal(b, &ways))
-	require.Equal(t, cmd.Ways{Password: false, Sso: true, Issuer: idp.URL, Login: "/sso/login", DeviceClientId: "shale-cli"}, ways)
+	require.Equal(t, cmd.Ways{Password: false, Sso: true, Issuer: is.URL, Login: "/oidc/login", CliClientId: cliClient, Audience: shaleApi}, ways)
 	body, _ := json.Marshal(map[string]string{"tenant": "acme", "alias": "admin", "password": "anything"})
 	resp, err = http.Post(tenant+"/session", "application/json", bytes.NewReader(body))
 	require.NoError(t, err)
 	resp.Body.Close()
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode, "SSO only: a password is refused")
 
-	// Bob signs in to the tenant listener and lands where he asked to.
-	idp.As(bob.Id.String())
+	// Bob signs in to the tenant listener and lands where he asked to, by
+	// way of the listener's return.
+	is.SignInAs(bob.Id.String())
 	asBob := browser(t)
-	resp, _ = get(t, asBob, tenant+"/sso/login?next="+url.QueryEscape("/#/cameras"))
+	resp, _ = get(t, asBob, tenant+"/oidc/login?next="+url.QueryEscape("/session/return?to="+url.QueryEscape(tenant+"/#/cameras")))
 	// The console's own page, which a test binary was built without.
 	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
 	require.Equal(t, "/", resp.Request.URL.Path)
-	asked := idp.Authorized[len(idp.Authorized)-1]
-	require.Equal(t, tenant+"/sso/callback", asked.Get("redirect_uri"))
+	asked := is.Authorizations()[len(is.Authorizations())-1]
+	require.Equal(t, tenant+"/oidc/callback", asked.Get("redirect_uri"))
 	require.Equal(t, "S256", asked.Get("code_challenge_method"))
 	require.NotEmpty(t, asked.Get("nonce"))
 
@@ -137,16 +158,16 @@ func TestSsoBrowser(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
 	// The cluster listener does not sign him in.
-	resp, _ = get(t, asBob, clusterBase+"/sso/login")
+	resp, _ = get(t, asBob, clusterBase+"/oidc/login")
 	require.Equal(t, http.StatusForbidden, resp.StatusCode)
 	resp, _ = get(t, asBob, clusterBase+"/session")
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 
 	// The admin, an operator by the team init made, is signed in there, and
-	// sent back to the console's origin rather than anywhere else.
-	idp.As(admin.Id.String())
+	// sent on to the console's origin rather than anywhere else.
+	is.SignInAs(admin.Id.String())
 	asAdmin := browser(t)
-	resp, _ = get(t, asAdmin, clusterBase+"/sso/login?next="+url.QueryEscape(tenant+"/#/hosts"))
+	resp, _ = get(t, asAdmin, clusterBase+"/oidc/login?next="+url.QueryEscape("/session/return?to="+url.QueryEscape(tenant+"/#/hosts")))
 	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
 	resp, b = get(t, asAdmin, clusterBase+"/session")
 	require.Equal(t, http.StatusOK, resp.StatusCode)
@@ -159,113 +180,92 @@ func TestSsoBrowser(t *testing.T) {
 	_, err = api.NewNodeServiceClient(cconn).List(metadata.AppendToOutgoingContext(ctx, "cookie", cookieOf(asAdmin, clusterBase, "shale_cluster")), api.NodeListRequest_builder{}.Build())
 	require.NoError(t, err)
 
-	// `next` on an origin this deployment does not answer at is not followed.
-	resp, _ = get(t, asAdmin, tenant+"/sso/login?next="+url.QueryEscape("https://evil.example/"))
-	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
+	// Where a sign-in lands: a path of the listener's own, or a page on an
+	// origin this deployment answers at, and nowhere else.
+	for _, next := range []string{"https://evil.example/", "//evil.example/", "/session/return?to=" + url.QueryEscape("https://evil.example/")} {
+		resp, _ = get(t, asAdmin, tenant+"/oidc/login?next="+url.QueryEscape(next))
+		require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host, next)
+	}
 
 	// Somebody the issuer vouches for who is in no tenant here is nobody.
-	idp.As(pdid.New(2).String())
-	resp, _ = get(t, browser(t), tenant+"/sso/login")
+	is.SignInAs(pdid.New(2).String())
+	resp, _ = get(t, browser(t), tenant+"/oidc/login")
 	require.Equal(t, http.StatusForbidden, resp.StatusCode)
 
 	// A callback that no flow began is refused.
-	resp, _ = get(t, browser(t), tenant+"/sso/callback?code=x&state=y")
+	resp, _ = get(t, browser(t), tenant+"/oidc/callback?code=x&state=y")
 	require.Equal(t, http.StatusBadRequest, resp.StatusCode)
-
-	// Signing out: this session ends, then the issuer is asked to end its
-	// own, with the hint, and to send the browser back to the console.
-	resp, _ = get(t, asBob, tenant+"/sso/logout?next=/")
-	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
-	out := idp.LastLogout()
-	require.NotNil(t, out)
-	require.NotEmpty(t, out.Get("id_token_hint"))
-	require.Equal(t, tenant+"/", out.Get("post_logout_redirect_uri"))
-	require.Equal(t, "shale", out.Get("client_id"))
-	resp, _ = get(t, asBob, tenant+"/session")
-	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
 }
 
-// The CLI signs an operator in with the device flow (§33.1): one code,
-// a session on each surface; a person who is not an operator is refused;
-// and the token endpoint takes only a fresh token minted for the CLI's
-// client.
-func TestSsoCli(t *testing.T) {
-	c, idp, tenant, clusterBase := ssoCluster(t)
+// Signing out through the issuer is a POST from a page of this
+// deployment's (§33.1): it ends this listener's session and then sends the
+// browser to the issuer with the hint it needs to end its own and send it
+// back. Nothing else ends it: not a GET, which any page can make a browser
+// send, and not a POST from another site's page.
+func TestSsoSignOutIsAPostFromTheConsole(t *testing.T) {
+	c, is, tenant, clusterBase := ssoCluster(t)
 	ctx := context.Background()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
 	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
-	require.NoError(t, err)
+	is.SignInAs(admin.Id.String())
+	b := browser(t)
+	get(t, b, tenant+"/oidc/login")
+	get(t, b, clusterBase+"/oidc/login")
+	signedIn := func(base string) bool {
+		resp, _ := get(t, b, base+"/session")
+		return resp.StatusCode == http.StatusOK
+	}
+	require.True(t, signedIn(tenant))
+	require.True(t, signedIn(clusterBase))
 
-	cfg := *c.cfg
-	cfg.Client.Addr, cfg.Client.Web = "http://"+c.running.TenantAddr, tenant
-	cfg.Client.ClusterAddr, cfg.Client.ClusterWeb = "http://"+c.running.ClusterAddr, clusterBase
-	login := func(who identity.Person) (string, error) {
-		idp.As(who.Id.String())
-		var out bytes.Buffer
-		done := make(chan error, 1)
-		go func() { done <- cli.LoginSso(ctx, &cfg, &out, false) }()
-		require.Eventually(t, func() bool { return idp.Pending() > 0 }, 10*time.Second, 20*time.Millisecond)
-		idp.Approve()
-		select {
-		case err := <-done:
-			return out.String(), err
-		case <-time.After(30 * time.Second):
-			t.Fatal("the device flow did not finish")
-			return "", nil
+	// A link, an image, a navigation: a GET ends nothing, on either listener
+	// and at either path.
+	for _, base := range []string{tenant, clusterBase} {
+		for _, path := range []string{"/oidc/logout", "/sso/logout"} {
+			get(t, b, base+path)
+			require.True(t, signedIn(base), base+path)
 		}
 	}
+	require.Empty(t, is.Logouts())
 
-	printed, err := login(bob)
-	require.Error(t, err, "operators only")
-	require.Contains(t, printed, "BCDF-GHJK", "the code to confirm is printed")
-	require.Empty(t, cli.SavedSession(cfg.Client.Addr))
+	// Another site's page posting to either listener is refused, and its
+	// answer clears nothing.
+	for _, base := range []string{tenant, clusterBase} {
+		resp := signOut(t, b, base, "https://evil.example")
+		require.Equal(t, http.StatusForbidden, resp.StatusCode, base)
+		require.Empty(t, resp.Cookies(), base)
+		require.True(t, signedIn(base), base)
+	}
+	require.Empty(t, is.Logouts())
 
-	_, err = login(admin)
-	require.NoError(t, err)
-	for _, at := range []struct{ addr, api string }{{cfg.Client.Addr, c.running.TenantAddr}, {cfg.Client.ClusterAddr, c.running.ClusterAddr}} {
-		cookie := cli.SavedSession(at.addr)
-		require.NotEmpty(t, cookie, at.addr)
-		conn, err := grpc.NewClient(at.api, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		require.NoError(t, err)
-		defer conn.Close()
-		as := metadata.AppendToOutgoingContext(ctx, "cookie", cookie)
-		if at.api == c.running.ClusterAddr {
-			_, err = api.NewNodeServiceClient(conn).List(as, api.NodeListRequest_builder{}.Build())
-		} else {
-			_, err = api.NewSetServiceClient(conn).Add(as, api.SetAddRequest_builder{Tenant: api.TenantRef_builder{Alias: z.Ptr("acme")}.Build(), Alias: "from-cli"}.Build())
-		}
-		require.NoError(t, err, at.api)
-	}
+	// The console signs out of the cluster listener from its own origin, the
+	// tenant listener's, and lands back on the console.
+	resp := signOut(t, b, clusterBase, tenant)
+	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
+	require.False(t, signedIn(clusterBase))
+	out := is.Logouts()[len(is.Logouts())-1]
+	require.NotEmpty(t, out.Get("id_token_hint"))
+	require.Equal(t, clusterBase+"/", out.Get("post_logout_redirect_uri"))
 
-	// The token endpoint: only a fresh token, for the CLI's client.
-	post := func(tok string) int {
-		b, _ := json.Marshal(map[string]string{"id_token": tok})
-		resp, err := http.Post(tenant+"/sso/token", "application/json", bytes.NewReader(b))
-		require.NoError(t, err)
-		resp.Body.Close()
-		return resp.StatusCode
-	}
-	now := time.Now()
-	claims := func(aud string, iat time.Time) map[string]any {
-		return map[string]any{"iss": idp.URL, "aud": aud, "sub": admin.Id.String(), "iat": iat.Unix(), "exp": iat.Add(2 * time.Hour).Unix()}
-	}
-	require.Equal(t, http.StatusNoContent, post(idp.Sign(t, claims("shale-cli", now))))
-	require.Equal(t, http.StatusUnauthorized, post(idp.Sign(t, claims("shale", now))), "the browser's client")
-	require.Equal(t, http.StatusUnauthorized, post(idp.Sign(t, claims("shale-cli", now.Add(-time.Hour)))), "stale")
-	require.Equal(t, http.StatusUnauthorized, post(idp.Sign(t, claims("shale-cli", now))[:40]+"x"), "garbage")
+	// And of the tenant listener, from its own page.
+	resp = signOut(t, b, tenant, tenant)
+	require.Equal(t, strings.TrimPrefix(tenant, "http://"), resp.Request.URL.Host)
+	require.False(t, signedIn(tenant))
+	out = is.Logouts()[len(is.Logouts())-1]
+	require.NotEmpty(t, out.Get("id_token_hint"))
+	require.Equal(t, tenant+"/", out.Get("post_logout_redirect_uri"))
+	require.Equal(t, pageClient, out.Get("client_id"))
 }
 
 // Behind an Ingress the cluster listener is another name on 443, and the
 // console's guess -- the tenant listener's host one port up -- is a port
 // nothing answers on (§40.4). `GET /session/ways` names it instead.
 func TestWaysNamesTheClusterListener(t *testing.T) {
-	idp := ssotest.New(t, "shale", "s3cret", "shale-cli")
+	is := newIssuer(t)
 	c := start(t, func(c *cmd.Config) {
-		c.Auth.Oidc.Issuer = idp.URL
-		c.Auth.Oidc.ClientId = "shale"
-		c.Auth.Oidc.ClientSecret = "s3cret"
+		c.Auth.Oidc.Issuer = is.URL
+		c.Auth.Oidc.ClientId = pageClient
+		c.Auth.Oidc.ClientSecret = pageSecret
 		c.Auth.Oidc.ClusterOrigin = "https://ops.shale.example"
 	})
 	var tenant string
@@ -279,4 +279,120 @@ func TestWaysNamesTheClusterListener(t *testing.T) {
 	var ways cmd.Ways
 	require.NoError(t, json.Unmarshal(b, &ways))
 	require.Equal(t, "https://ops.shale.example", ways.Cluster)
+	require.Empty(t, ways.CliClientId, "no client for the CLI")
+}
+
+// keptAccess is the access token a login file keeps.
+func keptAccess(t *testing.T, file string) (access, id string) {
+	t.Helper()
+	b, err := os.ReadFile(file)
+	require.NoError(t, err)
+	var v struct {
+		Access string `json:"access_token"`
+		Id     string `json:"id_token"`
+	}
+	require.NoError(t, json.Unmarshal(b, &v))
+
+	return v.Access, v.Id
+}
+
+// The CLI signs a person in through the issuer with payday's terminal
+// sign-in (§33.1) and presents the access token it keeps, for Shale's API,
+// on every call to either surface, as operators only. What the API takes
+// is that access token: issued to the CLI's client, for Shale's API, of
+// the access-token type. An ID token is no credential, whatever its
+// audience says, and neither is a token issued to an app's client, which
+// views on a person's behalf through a delegation and does not call as
+// them; and there is no route that trades a token for a session.
+func TestSsoCli(t *testing.T) {
+	c, is, tenant, clusterBase := ssoCluster(t)
+	ctx := context.Background()
+	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
+	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
+	require.NoError(t, err)
+	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	require.NoError(t, err)
+
+	cfg := *c.cfg
+	cfg.Client.Addr, cfg.Client.Web = "http://"+c.running.TenantAddr, tenant
+	cfg.Client.ClusterAddr, cfg.Client.ClusterWeb = "http://"+c.running.ClusterAddr, clusterBase
+	cfg.Client.LoginFile = filepath.Join(t.TempDir(), "shale", "login.json")
+	is.ApproveAfter(1)
+	login := func(who identity.Person) string {
+		is.SignInAs(who.Id.String())
+		var out bytes.Buffer
+		require.NoError(t, cli.LoginSso(ctx, &cfg, &out, authoidc.LoginOptions{Device: true}))
+		info, err := os.Stat(cfg.Client.LoginFile)
+		require.NoError(t, err)
+		require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
+		access, _ := keptAccess(t, cfg.Client.LoginFile)
+
+		return access
+	}
+	tconn, err := grpc.NewClient(c.running.TenantAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	defer tconn.Close()
+	cconn, err := grpc.NewClient(c.running.ClusterAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	defer cconn.Close()
+	bearer := func(tok string) context.Context {
+		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+tok)
+	}
+	calls := func(tok string) (tenantErr, clusterErr error) {
+		_, tenantErr = api.NewSetServiceClient(tconn).List(bearer(tok), api.SetListRequest_builder{}.Build())
+		_, clusterErr = api.NewNodeServiceClient(cconn).List(bearer(tok), api.NodeListRequest_builder{}.Build())
+		return
+	}
+
+	// Somebody who is not an operator signs in at the issuer, and calls
+	// nothing with it.
+	te, ce := calls(login(bob))
+	require.Equal(t, codes.Unauthenticated, status.Code(te), "operators only")
+	require.Equal(t, codes.Unauthenticated, status.Code(ce), "operators only")
+
+	// An operator calls both surfaces with the one login.
+	tok := login(admin)
+	te, ce = calls(tok)
+	require.NoError(t, te)
+	require.NoError(t, ce)
+	_, err = api.NewSetServiceClient(tconn).Add(bearer(tok), api.SetAddRequest_builder{Tenant: api.TenantRef_builder{Alias: z.Ptr("acme")}.Build(), Alias: "from-cli"}.Build())
+	require.NoError(t, err)
+
+	// The ID token of that same sign-in is not a credential.
+	_, id := keptAccess(t, cfg.Client.LoginFile)
+	te, ce = calls(id)
+	require.Equal(t, codes.Unauthenticated, status.Code(te), "an ID token")
+	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an ID token")
+
+	// Nor is an ID token whose audience is Shale's API and which names the
+	// CLI's client and an identifier, as one an issuer issued to a client
+	// registered under the API's name would: it is not of the access-token
+	// type.
+	is.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
+	is.Claims(map[string]any{"client_id": cliClient, "jti": "an-id-token"})
+	apiIdToken := tokensFor(t, is, shaleApi, admin.Id.String(), "").Id
+	is.Claims(nil)
+	te, ce = calls(apiIdToken)
+	require.Equal(t, codes.Unauthenticated, status.Code(te), "an ID token for the API's audience")
+	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an ID token for the API's audience")
+
+	// Nor is an access token for Shale's API issued to an app's client.
+	te, ce = calls(accessToken(t, is, portalClient, admin.Id.String(), shaleApi))
+	require.Equal(t, codes.Unauthenticated, status.Code(te), "an app's token")
+	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an app's token")
+
+	// Nor one of the CLI's for another API.
+	te, ce = calls(accessToken(t, is, cliClient, admin.Id.String(), otherApi))
+	require.Equal(t, codes.Unauthenticated, status.Code(te), "another API's token")
+	require.Equal(t, codes.Unauthenticated, status.Code(ce), "another API's token")
+
+	// And no listener trades a token for a session.
+	for _, base := range []string{tenant, clusterBase} {
+		b, _ := json.Marshal(map[string]string{"id_token": id})
+		resp, err := http.Post(base+"/sso/token", "application/json", bytes.NewReader(b))
+		require.NoError(t, err)
+		resp.Body.Close()
+		require.Empty(t, resp.Cookies(), base)
+		require.NotEqual(t, http.StatusNoContent, resp.StatusCode, base)
+	}
 }
