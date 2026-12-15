@@ -33,8 +33,10 @@ var ErrNoKey = errors.New("no such key for Shale")
 // roster answers `TokenService/Introspect` asked as Shale (roster's
 // `docs/apps.md`, *Giving an app's users API tokens*): the holder, their
 // tenant, the key's methods, its end and its scope (`Identity.Scope`, the
-// word Shale had roster keep on the key, empty for none). Not which key:
-// roster's answer does not say.
+// word Shale had roster keep on the key, empty for none), and which key:
+// the key's identifier (`Identity.CredentialId`), which a handler reads as
+// `frame.Frame.CredentialId()` and may end with `ApiKeyService/Erase`.
+// It is the key's, never kept under the person.
 //
 // A key names no tenant, and Shale's deployment key holds nothing without
 // `roster-at`, so it is asked in each tenant this deployment serves, the

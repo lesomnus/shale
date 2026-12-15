@@ -24,6 +24,7 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/config"
+	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/payday/spin"
 
@@ -58,20 +59,11 @@ var ErrRosterFromBefore = errors.New("a roster database an earlier Shale made is
 	"move it aside and run `shale identity migrate`, which makes the tenants and people again " +
 	"under their identifiers with new passwords (docs/09-operations.md §32.2)")
 
-// unframed is a context for the deployment's own door at the embedded
-// roster. Both apps read payday's one frame type, so a request's frame
-// here would be a frame there, and roster would take Shale's actor for
-// one of its own: the person asking for a password would be refused as
-// asking for their own. What the deployment does through that door is
-// nobody's request, so the frame stays behind; the deadline comes along.
-func unframed(ctx context.Context) (context.Context, context.CancelFunc) {
-	if d, ok := ctx.Deadline(); ok {
-		return context.WithDeadline(context.Background(), d)
-	}
-
-	return context.WithCancel(context.Background())
-}
-
+// What the deployment does through its own door at the embedded roster is
+// nobody's request: every call into it is made with frame.Without, so a
+// request's frame stays behind, also for roster's hand-written code (its
+// resolver, seeding, app installation), which reads a frame without a
+// stack that would tell it is Shale's.
 func openEmbedded(ctx context.Context, cfg Config, stateDir string, log *slog.Logger) (*embedded, error) {
 	rc := rostercmd.Config{Db: cfg.Db}
 	// Whether there was a database to migrate: one that was made before is
@@ -155,8 +147,7 @@ func (e *embedded) Close() error {
 // plain header on a listener nothing else reaches. It refuses a tenant
 // that is not there rather than making one, since a tenant is a customer.
 func (e *embedded) agent(ctx context.Context, tenant string) error {
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	if _, err := e.rs.Ungated.Tenant().Get(ctx, rstr.TenantGetRequest_builder{Ref: rstr.TenantRef_builder{Alias: z.Ptr(tenant)}.Build()}.Build()); err != nil {
 		if status.Code(err) == codes.NotFound {
 			return fmt.Errorf("%w: %s", ErrNoTenant, tenant)
@@ -179,8 +170,7 @@ func (e *embedded) agent(ctx context.Context, tenant string) error {
 }
 
 func (e *embedded) tenants(ctx context.Context) ([]string, error) {
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	var vs []string
 	after := ""
 	for {
@@ -206,8 +196,7 @@ func (s *Store) Seed(ctx context.Context, tenant, holder string) (Person, string
 	if s.em == nil {
 		return Person{}, "", ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	seeded, err := rostercmd.Seed(ctx, s.em.rs, rostercmd.Seeding{Tenant: tenant, Holder: holder})
 	if err != nil {
 		return Person{}, "", err
@@ -240,8 +229,7 @@ func (s *Store) IssuePassword(ctx context.Context, tenant, alias string) (string
 }
 
 func (s *Store) issue(ctx context.Context, holder pdid.Id) (string, error) {
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	res, err := s.em.rs.Ungated.Credential().Issue(ctx, rstr.CredentialIssueRequest_builder{
 		Holder: rstr.HolderRef_builder{Id: holder.Bytes()}.Build(), Kind: "password",
 	}.Build())
@@ -263,8 +251,7 @@ func (s *Store) SetPassword(ctx context.Context, tenant, alias, password string)
 	if err != nil {
 		return err
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err = s.em.rs.Ungated.Credential().Set(ctx, rstr.CredentialSetRequest_builder{
 		Holder: rstr.HolderRef_builder{Id: p.Id.Bytes()}.Build(), Kind: "password", Secret: []byte(password),
 	}.Build())
@@ -273,8 +260,7 @@ func (s *Store) SetPassword(ctx context.Context, tenant, alias, password string)
 }
 
 func (s *Store) lookupOwn(ctx context.Context, holder pdid.Id) (Person, error) {
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	v, err := s.em.rs.Ungated.Holder().Get(ctx, rstr.HolderGetRequest_builder{
 		Ref:    rstr.HolderRef_builder{Id: holder.Bytes()}.Build(),
 		Select: rstr.HolderSelect_builder{All: z.Ptr(true), Tenant: rstr.TenantSelect_builder{All: z.Ptr(true)}.Build()}.Build(),
@@ -297,8 +283,7 @@ func (s *Store) Adopt(ctx context.Context, tenant pdid.Id, alias, name string, p
 	if s.em == nil {
 		return nil, ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	own := s.em.rs.Ungated
 	tref := rstr.TenantRef_builder{Id: tenant.Bytes()}.Build()
 	if _, err := own.Tenant().Get(ctx, rstr.TenantGetRequest_builder{Ref: tref}.Build()); err != nil {
@@ -402,8 +387,7 @@ func (s *Store) Grant(ctx context.Context, tenant, role string, methods []string
 			return pdid.Nil, err
 		}
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	own := s.em.rs.Ungated
 	tref := rstr.TenantRef_builder{Alias: z.Ptr(tenant)}.Build()
 	r, err := own.Role().Get(ctx, rstr.RoleGetRequest_builder{
@@ -437,8 +421,7 @@ func (s *Store) Ungrant(ctx context.Context, binding pdid.Id) error {
 	if s.em == nil {
 		return ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err := s.em.rs.Ungated.Binding().Erase(ctx, rstr.BindingRef_builder{Id: binding.Bytes()}.Build())
 
 	return err
@@ -506,8 +489,7 @@ func (s *Store) SignOutEverywhere(ctx context.Context, holder pdid.Id) error {
 	if s.em == nil {
 		return ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err := s.em.rs.Ungated.Holder().Patch(ctx, rstr.HolderPatchRequest_builder{
 		Ref:              rstr.HolderRef_builder{Id: holder.Bytes()}.Build(),
 		DateInvalidated:  timestamppb.Now(),
@@ -524,8 +506,7 @@ func (s *Store) Suspend(ctx context.Context, holder pdid.Id) error {
 	if s.em == nil {
 		return ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err := s.em.rs.Ungated.Holder().Patch(ctx, rstr.HolderPatchRequest_builder{
 		Ref:              rstr.HolderRef_builder{Id: holder.Bytes()}.Build(),
 		DateDisabled:     timestamppb.Now(),
@@ -541,8 +522,7 @@ func (s *Store) Erase(ctx context.Context, holder pdid.Id) error {
 	if s.em == nil {
 		return ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err := s.em.rs.Ungated.Holder().Erase(ctx, rstr.HolderRef_builder{Id: holder.Bytes()}.Build())
 
 	return err
@@ -619,8 +599,7 @@ func (s *Store) InstallApp(ctx context.Context, tenant, app string, serves, admi
 	if s.em == nil {
 		return ErrExternal
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	_, err := rostercli.InstallApp(ctx, s.em.rs, rostercli.AppInstall{
 		Name: app, Tenant: tenant, Allow: []string{"/roster.HolderService/Get"}, Serves: serves, Administer: administer,
 	})
@@ -652,8 +631,7 @@ func (s *Store) IssueKeyAs(ctx context.Context, tenant, holder pdid.Id, k Termin
 	if err := s.ensureAgent(ctx, p.TenantAlias); err != nil {
 		return "", nil, err
 	}
-	ctx, cancel := unframed(ctx)
-	defer cancel()
+	ctx = frame.Without(ctx)
 	as := auth.PlainProvider("@" + p.TenantAlias + "/" + p.Alias).Provide(ctx)
 	v, err := rstr.NewApiKeyServiceClient(s.conn).Issue(as, issueRequest(tenant, holder, k))
 	if err != nil {

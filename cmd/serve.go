@@ -783,8 +783,8 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 			api.SatelliteService_Heartbeat_FullMethodName,
 		),
 	).
-		WithUnary(auth.InterceptorUnary(s.Auth[surface], Resolver(s), public(surface))).
-		WithStream(auth.InterceptorStream(s.Auth[surface], Resolver(s), public(surface))).
+		WithUnary(auth.InterceptorUnary(pd.App, s.Auth[surface], Resolver(s), public(surface))).
+		WithStream(auth.InterceptorStream(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithUnary(s.keyEnds()).
 		WithStream(s.keyStreams()).
 		WithUnary(s.credential(surface)).
