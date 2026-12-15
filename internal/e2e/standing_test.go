@@ -149,6 +149,10 @@ func TestCliTokenEndsWithItsPersonsStanding(t *testing.T) {
 		_, err := api.NewNodeServiceClient(conn).List(metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+tok), api.NodeListRequest_builder{}.Build())
 		return err
 	}
+	// Starting, the harness gave admin a password, and a password roster
+	// issues signs its person out everywhere; a sign-in at the issuer in
+	// that same second counts as before it, since `auth_time` is in seconds.
+	time.Sleep(1100 * time.Millisecond)
 	before := accessToken(t, idp, cliClient, admin.Id.String(), shaleApi)
 	require.NoError(t, list(before))
 
