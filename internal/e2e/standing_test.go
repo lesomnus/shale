@@ -117,9 +117,9 @@ func TestSsoSessionEndsWithItsPersonsStanding(t *testing.T) {
 	dave, err := c.running.CP.Identity.AddPerson(ctx, "acme", "dave", "Dave")
 	require.NoError(t, err)
 
-	idp.As(dave.Id.String())
+	idp.SignInAs(dave.Id.String())
 	asDave := browser(t)
-	get(t, asDave, tenant+"/sso/login")
+	get(t, asDave, tenant+"/oidc/login")
 	cookie := cookieOf(asDave, tenant, "shale_tenant")
 	require.NotEmpty(t, cookie)
 	conn := plainConn(t, c.running.TenantAddr)
@@ -133,4 +133,29 @@ func TestSsoSessionEndsWithItsPersonsStanding(t *testing.T) {
 	require.Eventually(t, func() bool { return status.Code(list()) == codes.Unauthenticated }, standingTtl+standingSlack, 50*time.Millisecond)
 	resp, _ := get(t, asDave, tenant+"/session")
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
+}
+
+// The CLI's access token is held to its person's standing as a session is
+// (§33.7): from when they signed in at the issuer, so a sign-out
+// everywhere ends what an earlier sign-in issued, a renewal included, and
+// not what a later one does.
+func TestCliTokenEndsWithItsPersonsStanding(t *testing.T) {
+	c, idp, _, _ := ssoCluster(t)
+	ctx := context.Background()
+	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
+	require.NoError(t, err)
+	conn := plainConn(t, c.running.ClusterAddr)
+	list := func(tok string) error {
+		_, err := api.NewNodeServiceClient(conn).List(metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+tok), api.NodeListRequest_builder{}.Build())
+		return err
+	}
+	before := accessToken(t, idp, cliClient, admin.Id.String(), shaleApi)
+	require.NoError(t, list(before))
+
+	require.NoError(t, c.running.CP.Identity.SignOutEverywhere(ctx, admin.Id))
+	require.Eventually(t, func() bool { return status.Code(list(before)) == codes.Unauthenticated }, standingTtl+standingSlack, 50*time.Millisecond)
+
+	// A sign-in after it, a second on: `auth_time` is in seconds.
+	time.Sleep(1100 * time.Millisecond)
+	require.NoError(t, list(accessToken(t, idp, cliClient, admin.Id.String(), shaleApi)))
 }

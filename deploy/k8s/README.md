@@ -356,8 +356,12 @@ in front (§33.1), Shale runs no roster of its own and takes no password:
    to the operators or to a group of Shale's
    ([§33.1](../../docs/10-security.md#331-trust-model)); `Host` rows for the two
    names below; and two OAuth clients -- the console's (confidential,
-   authorization code, both callbacks) and the CLI's (public, device
-   grant). People's keys for Shale, for their scripts
+   `client_secret_basic`, authorization code; redirects
+   `<both origins>/oidc/callback`, sign-outs back to `<both origins>/`)
+   and the CLI's (public; authorization code on `http://127.0.0.1/callback`
+   and `http://[::1]/callback`, device grant, refresh, `offline_access`;
+   Shale's API among its audiences, `auth.oidc.audience`, with JWT access
+   tokens of type `at+jwt`). People's keys for Shale, for their scripts
    ([§33.1](../../docs/10-security.md#331-trust-model)), need nothing more
    to be taken, listed and ended: `/payday.TokenService/Introspect` in
    `--allow` is how Shale checks one, and `--serves` binds Shale's holder
@@ -405,6 +409,6 @@ in front (§33.1), Shale runs no roster of its own and takes no password:
    tenants the key serves.
 
 Then `https://<console>/` offers *Sign in with SSO*, and an operator's CLI
-signs in with `shale login --sso` (with `client.web` and
+signs in with `shale login --sso`, signs out with `shale logout` (with `client.web` and
 `client.cluster_web` naming the two listeners).
 

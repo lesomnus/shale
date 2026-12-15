@@ -28,9 +28,10 @@ The console signs in to each on its own, and a page that needs one it does
 not have asks for it. It first asks the surface's listener how
 (`GET /session/ways`): where the deployment signs people in through its
 issuer ([§33.1](10-security.md#331-trust-model), `auth.oidc`), the page
-offers **Sign in with SSO**, which sends the browser to `/sso/login` on
-that listener with the page as `next`, and the browser comes back signed
-in; where it takes a password, the form posts `POST /session` with the
+offers **Sign in with SSO**, which sends the browser to `/oidc/login` on
+that listener with `/session/return?to=<the page>` as `next`, and the
+browser comes back signed in, on to the page -- its `#` route, and for the
+cluster listener the console's origin; where it takes a password, the form posts `POST /session` with the
 person's tenant, alias and password; where it takes both, both are drawn,
 and with `auth.sso_only` only the button is. Either way the answer is a
 cookie the script cannot read (payday's `auth/authsession`); every call
@@ -39,7 +40,11 @@ its cookie names (`GET /session`) rather than trusting what it remembered,
 which is also how a page coming back from the issuer knows it is signed
 in. Signing out of a session the issuer made signs out of both surfaces:
 the other surface's session ends with `DELETE /session`, and this one goes
-the two hops of `/sso/logout`, through the issuer and back to the page. The
+the two hops of a form posted to `/oidc/logout`, through the issuer and
+back to the console. A listener ends a session through the issuer for a
+POST from its own origin or from an origin the deployment names for its
+pages (`auth.oidc.tenant_origin`, `http.origins`) and for nothing else: not
+for a GET, and not for another site's page. The
 operator half is signed in on the cluster listener's own origin
 (`ops.shale.hday.dev` beside `shale.hday.dev`): cross-origin, but the same
 site, so the cluster cookie still goes with the page's calls. Both listeners need `http.allow_web: true`, and a page

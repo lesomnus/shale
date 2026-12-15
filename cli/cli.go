@@ -75,6 +75,7 @@ func Cmd(c *cmd.Config) *xli.Command {
 			NewCmdIdentity(c),
 			NewCmdServe(c, l),
 			NewCmdLogin(c),
+			pdcmd.NewCmdLogout(terminalOf(c)),
 			NewCmdLive(c),
 			NewCmdCamera(),
 		},
@@ -382,6 +383,12 @@ func dial(c *cmd.Config, addr string) (*grpc.ClientConn, error) {
 	default:
 		if cookie := savedSession(orig); cookie != "" {
 			opts = append(opts, auth.Inject(cookieProvider(cookie))...)
+		} else if !plain {
+			// The login `shale login --sso` kept, whose access token is
+			// sent over TLS alone.
+			if o := keptLogin(c); o != nil {
+				opts = append(opts, o)
+			}
 		}
 	}
 

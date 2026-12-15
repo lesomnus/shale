@@ -134,6 +134,9 @@ type ClientConfig struct {
 	// the CP's CA.
 	Web        string `yaml:"web"`
 	ClusterWeb string `yaml:"cluster_web"`
+	// LoginFile is where `shale login --sso` keeps the login:
+	// `<user config dir>/shale/login.json` when empty.
+	LoginFile string `yaml:"login_file"`
 }
 
 // ControlConfig is the Control Plane's own settings.

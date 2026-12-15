@@ -7,65 +7,101 @@ import (
 	"fmt"
 	"io"
 	"net/http"
-	"strings"
+	"os"
 
-	"github.com/coreos/go-oidc/v3/oidc"
-	"golang.org/x/oauth2"
+	"google.golang.org/grpc"
+
+	"github.com/lesomnus/payday/auth/authoidc"
+	"github.com/lesomnus/payday/pdcmd"
 
 	"github.com/lesomnus/shale/cmd"
 )
 
-// `shale login --sso` (§33.1): the CLI signs an operator in through the
-// deployment's issuer with the device grant of RFC 8628 -- it has no
-// browser and holds no secret -- and hands the id_token that ends in to
-// the control plane once, for the same session cookie a password would
-// have minted. The token is not kept.
+// `shale login --sso` (§33.1): the CLI signs a person in through the
+// deployment's issuer with payday's `authoidc.Terminal` -- a browser on this
+// machine sent back to a listener on loopback, or a code to confirm in a
+// browser anywhere -- and keeps the login in its file. Every command after
+// presents the login's access token, for Shale's API, to both surfaces, and
+// renews it before it ends; `shale logout` removes the file and revokes the
+// tokens at the issuer.
 //
-// The issuer and the CLI's client are the control plane's to say
-// (`GET /session/ways`), so nothing about the issuer is configured here.
+// The issuer, the CLI's client and the API's audience are the control
+// plane's to say (`GET /session/ways`), so nothing about the issuer is
+// configured here.
 
-// LoginSso signs in through the issuer and keeps a session for each
-// surface: the cluster API alone with `cluster`, else the tenant API and,
-// when the CLI is configured for one, the cluster API too -- one code
-// typed, two sessions.
-func LoginSso(ctx context.Context, c *cmd.Config, out io.Writer, cluster bool) error {
-	surfaces := []bool{false}
-	if cluster {
-		surfaces = []bool{true}
-	} else if c.Client.ClusterAddr != "" || c.Client.ClusterWeb != "" {
-		surfaces = append(surfaces, true)
+// loginFile is where the login is kept: `client.login_file`, or
+// `<user config dir>/shale/login.json`.
+func loginFile(c *cmd.Config) (string, error) {
+	if c.Client.LoginFile != "" {
+		return c.Client.LoginFile, nil
 	}
 
-	ways, err := waysOf(ctx, c, apiAddr(c, surfaces[0]), surfaces[0])
-	if err != nil {
-		return err
-	}
-	if !ways.Sso || ways.Issuer == "" {
-		return errors.New("this deployment has no single sign-on: sign in with `shale login @tenant/alias`")
-	}
-	if ways.DeviceClientId == "" {
-		return errors.New("this deployment's single sign-on has no client for the CLI (auth.oidc.device_client_id)")
-	}
+	return authoidc.DefaultLoginFile("shale")
+}
 
-	raw, err := deviceFlow(ctx, out, ways)
-	if err != nil {
-		return err
-	}
-
-	body, _ := json.Marshal(map[string]string{"id_token": raw})
-	for _, cl := range surfaces {
-		addr := apiAddr(c, cl)
-		cookie, err := postForSession(ctx, c, addr, cl, "/sso/token", body)
+// terminalOf is the CLI's sign-in through the issuer, as the control plane
+// describes it.
+func terminalOf(c *cmd.Config) pdcmd.TerminalOf {
+	return func(ctx context.Context) (*authoidc.Terminal, error) {
+		cluster := c.Client.Addr == "" && c.Client.ClusterAddr != ""
+		ways, err := waysOf(ctx, c, apiAddr(c, cluster), cluster)
 		if err != nil {
-			return err
+			return nil, err
 		}
-		if err := keepSession(addr, cookie); err != nil {
-			return err
+		if !ways.Sso || ways.Issuer == "" {
+			return nil, errors.New("this deployment has no single sign-on: sign in with `shale login @tenant/alias`")
 		}
-		fmt.Fprintf(out, "signed in at %s\n", addr)
+		if ways.CliClientId == "" {
+			return nil, errors.New("this deployment's single sign-on has no client for the CLI (auth.oidc.cli_client_id and auth.oidc.audience)")
+		}
+		file, err := loginFile(c)
+		if err != nil {
+			return nil, err
+		}
+
+		return authoidc.NewTerminal(authoidc.TerminalConfig{Issuer: ways.Issuer, ClientId: ways.CliClientId, Audience: ways.Audience, File: file})
+	}
+}
+
+// LoginSso signs in through the issuer and keeps the login. A session a
+// password sign-in kept for the configured addresses is forgotten, so the
+// commands after present the login rather than it.
+func LoginSso(ctx context.Context, c *cmd.Config, out io.Writer, o authoidc.LoginOptions) error {
+	t, err := terminalOf(c)(ctx)
+	if err != nil {
+		return err
+	}
+	o.Out = out
+	if err := t.Login(ctx, o); err != nil {
+		return err
+	}
+	for _, cluster := range []bool{false, true} {
+		if p, err := sessionFile(apiAddr(c, cluster)); err == nil {
+			_ = os.Remove(p)
+		}
 	}
 
 	return nil
+}
+
+// keptLogin is the per-call credentials of a login `shale login --sso`
+// kept, or nil when there is none.
+func keptLogin(c *cmd.Config) grpc.DialOption {
+	file, err := loginFile(c)
+	if err != nil {
+		return nil
+	}
+	if _, err := os.Lstat(file); err != nil {
+		return nil
+	}
+	ctx, cancel := context.WithTimeout(context.Background(), webTimeout)
+	defer cancel()
+	t, err := terminalOf(c)(ctx)
+	if err != nil {
+		return nil
+	}
+
+	return grpc.WithPerRPCCredentials(t.Credentials())
 }
 
 func waysOf(ctx context.Context, c *cmd.Config, addr string, cluster bool) (cmd.Ways, error) {
@@ -90,47 +126,9 @@ func waysOf(ctx context.Context, c *cmd.Config, addr string, cluster bool) (cmd.
 		return cmd.Ways{}, fmt.Errorf("%s/session/ways: %s; a control plane from before single sign-on?", base, resp.Status)
 	}
 	var v cmd.Ways
-	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<16)).Decode(&v); err != nil {
+	if err := json.NewDecoder(io.LimitReader(resp.Body, webLimit)).Decode(&v); err != nil {
 		return cmd.Ways{}, err
 	}
 
 	return v, nil
-}
-
-// deviceFlow asks the issuer for a code, says where to confirm it, and
-// waits for somebody to: the id_token at the end of it.
-func deviceFlow(ctx context.Context, out io.Writer, ways cmd.Ways) (string, error) {
-	p, err := oidc.NewProvider(ctx, ways.Issuer)
-	if err != nil {
-		return "", fmt.Errorf("the issuer %s: %w", ways.Issuer, err)
-	}
-	ep := p.Endpoint()
-	if ep.DeviceAuthURL == "" {
-		// Hydra's, for an issuer whose discovery does not say.
-		ep.DeviceAuthURL = strings.TrimRight(ways.Issuer, "/") + "/oauth2/device/auth"
-	}
-	// A public client: its id in the body and no secret anywhere.
-	ep.AuthStyle = oauth2.AuthStyleInParams
-	cfg := &oauth2.Config{ClientID: ways.DeviceClientId, Endpoint: ep, Scopes: []string{oidc.ScopeOpenID, "profile", "email"}}
-
-	da, err := cfg.DeviceAuth(ctx)
-	if err != nil {
-		return "", fmt.Errorf("the issuer would not start a device sign-in: %w", err)
-	}
-	to := da.VerificationURIComplete
-	if to == "" {
-		to = da.VerificationURI
-	}
-	fmt.Fprintf(out, "open %s\nand confirm the code %s\n", to, da.UserCode)
-
-	tok, err := cfg.DeviceAccessToken(ctx, da)
-	if err != nil {
-		return "", fmt.Errorf("the sign-in did not complete: %w", err)
-	}
-	raw, ok := tok.Extra("id_token").(string)
-	if !ok || raw == "" {
-		return "", errors.New("the issuer answered no id_token: is `openid` among the device client's scopes?")
-	}
-
-	return raw, nil
 }

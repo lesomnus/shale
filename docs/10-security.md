@@ -132,7 +132,7 @@ holds a credential.
   (a password roster issues afresh does that too). It fails
   closed like a grant: while roster cannot be asked no session is served,
   the call is refused as `UNAVAILABLE`, and the failure is remembered for
-  5 s. Signing out (`DELETE /session`, `/sso/logout`) clears the cookie in
+  5 s. Signing out (`DELETE /session`, `POST /oidc/logout`) clears the cookie in
   that browser; a copy of it elsewhere lasts until the person is signed out
   everywhere at roster. Shale holds no password and no verifier. The `shale` CLI signs in the
   same way (`shale login`) and keeps the session.
@@ -143,39 +143,46 @@ holds a credential.
   `auth.oidc` set (§36.1) each HTTP listener is a **relying party** of it,
   in the shape roster's `examples/product` is (roster's
   `docs/relying-party.md`): the control plane runs the authorization code
-  flow itself and ends it in **the same session cookie** a password mints.
+  flow itself, with payday's page sign-in (`authoidc.Page`), and ends it in
+  **the same session cookie** a password mints.
 
   | route (both listeners) | what it does |
   |---|---|
-  | `GET /sso/login?next=` | a flow begins: a random `state`, a `nonce` and a PKCE verifier (S256), sealed under a key derived from the KEK into a short-lived `__Host-shale_sso_<surface>` cookie (so any control plane can finish what another began); the browser goes to the issuer's `authorization_endpoint` with the redirect `<origin>/sso/callback` |
-  | `GET /sso/callback` | the cookie's `state` compared with the query's, the code exchanged with the verifier and the client secret (`client_secret_basic`), the `id_token` verified against the issuer's discovery document and JWKS -- signature, `iss`, `aud` (this client), expiry -- and its `nonce` compared. `sub` is the identity and nothing else: roster's `sub` is a `Holder.id`, looked up at roster in each tenant served here, with the key it serves it with (`HolderService.Get`); somebody in no tenant served here, or disabled, is refused. On the cluster listener the person must be an operator. Their rows are made or refreshed (`Provision`), and the session is minted, keeping the `id_token` for one thing: the logout hint |
-  | `GET /sso/logout?next=` | **two hops**: this listener's session ends, then the browser goes to the issuer's `end_session_endpoint` (`https://sso.hday.dev/oauth2/sessions/logout`) with `id_token_hint` and `post_logout_redirect_uri` = the origin it came from plus `/`, so the issuer forgets the browser too and sends it back. Without a hint, nothing is asked back and the browser ends on the issuer's page |
-  | `POST /sso/token {id_token}` | the CLI's sign-in, below |
-  | `GET /session`, `GET /session/ways` | who this browser's cookie names here; whether this listener takes a password, and the issuer |
+  | `GET /oidc/login?next=` | a flow begins: a random `state`, a `nonce` and a PKCE verifier (S256), sealed into a short-lived `__Host-pd_oidc` cookie (`pd_oidc` in development) bound to this listener's redirect; the browser goes to the issuer's `authorization_endpoint` with the redirect `<origin>/oidc/callback`. `next` is a path on this listener's origin, nothing else |
+  | `GET /oidc/callback` | the cookie's `state` compared with the query's, the code exchanged with the verifier and the client secret (`client_secret_basic`), the `id_token` verified against the issuer's discovery document and JWKS -- signature, `iss`, `aud` (this client), expiry -- and its `nonce` compared. `sub` is the identity and nothing else: roster's `sub` is a `Holder.id`, looked up at roster in each tenant served here, with the key it serves it with (`HolderService.Get`); somebody in no tenant served here, or disabled, is refused. On the cluster listener the person must be an operator. Their rows are made or refreshed (`Provision`), and the session is minted, keeping the `id_token` for one thing: the logout hint |
+  | `POST /oidc/logout` | **two hops**: this listener's session ends, then the browser goes to the issuer's `end_session_endpoint` with `id_token_hint` and `post_logout_redirect_uri` = this listener's origin plus `/`, so the issuer forgets the browser too and sends it back. Only a POST, and only from a page of this deployment: its `Origin` is this listener's, the tenant listener's (the console signs out of the cluster from there) or one `http.origins` names; or, with no `Origin`, the browser says the request is same-origin (`Sec-Fetch-Site`). Anything else is refused and ends nothing |
+  | `GET /session/return?to=` | where a sign-in lands: on to `to`, an address on an origin this deployment answers at or names (`auth.oidc.*_origin`, `http.origins`), and on the cluster listener the console when `to` is empty |
+  | `GET /session`, `GET /session/ways` | who this browser's cookie names here; whether this listener takes a password, the issuer, and the CLI's client and audience |
 
-  `next` is followed only to an origin this deployment answers at or names
-  (`auth.oidc.*_origin`, `http.origins`), so a sign-in is not an open
-  redirect. A refusal shows a person one sentence and the log the reason,
-  never the token. **`auth.sso_only`** turns the password off: `POST /session`
-  with one is refused before it is read, `GET /session/ways` says so, and the
-  console draws only *Sign in with SSO*. It is refused at start without an
-  issuer, since then nobody could sign in.
+  A sign-in is not an open redirect: the issuer sends a browser back only to
+  this listener's own paths, and `/session/return` only to this
+  deployment's origins. A refusal shows a person one sentence and the log the
+  reason, never the token. **`auth.sso_only`** turns the password off:
+  `POST /session` with one is refused before it is read, `GET /session/ways`
+  says so, and the console draws only *Sign in with SSO*. It is refused at
+  start without an issuer, since then nobody could sign in. Outside
+  development `auth.oidc.tenant_origin` and `auth.oidc.cluster_origin` are
+  required: a listener's origin is what it is configured to be, never what a
+  request says it is.
 
-  **The CLI** has no browser and holds no secret, so it uses the device
-  grant (RFC 8628) against the issuer, with a public client
-  (`auth.oidc.device_client_id`): `shale login --sso` asks the control plane
-  for the issuer and the client (`GET /session/ways`), asks the issuer for a
-  code, prints the address and the code to confirm in any browser, polls
-  until somebody has, and posts the `id_token` it is handed **once** to
-  `POST /sso/token` on each surface it is configured for. The control plane
-  verifies it for the CLI's client, requires it to be at most 10 minutes old,
-  maps `sub` as above, and mints the ordinary session, which the CLI keeps as
-  it keeps a password's. It is **operators only** for now: anybody else is
-  refused. A session rather than the bearer token on every call, because
-  that is the design every other credential here follows -- the token is used
-  once to learn who this is, which is roster's guidance, and Hydra's access
-  tokens are opaque to anybody without its admin API -- and a session is
-  what Shale already knows how to end.
+  **The CLI** holds no secret, so it signs in with a public client
+  (`auth.oidc.cli_client_id`) through payday's terminal sign-in
+  (`authoidc.Terminal`): `shale login --sso` asks the control plane for the
+  issuer, the client and the audience (`GET /session/ways`), then runs the
+  authorization code flow with PKCE through a browser and a loopback
+  redirect -- or, with `--device` or where no browser can open, the device
+  grant (RFC 8628), printing the address and the code to confirm in any
+  browser. It keeps what the issuer hands it in a login file only its owner
+  reads (`<user config dir>/shale/login.json`, mode 0600, or
+  `client.login_file`), refreshes it as it runs out, and presents **the
+  access token** on every call, over TLS only. The control plane takes it as
+  a bearer token only when it is an access token (`typ` `at+jwt`) of this
+  issuer, for Shale's API (`auth.oidc.audience`), issued to the CLI's
+  client, with an id and an expiry; an ID token, a token for another API or
+  another client's token is refused. `sub` is mapped as above, and the
+  person is held to their standing on every call: a token issued before
+  they were signed out everywhere is refused. It is **operators only** for
+  now: anybody else is refused. `shale logout` forgets the login file.
 - **A person's key for Shale** is for a script. roster mints it the
   person, **for the app Shale** (`ApiKey.app`), with some of Shale's
   methods they hold there and an end if they give one: on the console's

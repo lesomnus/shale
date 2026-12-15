@@ -11,11 +11,11 @@ import (
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 
+	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/identity"
-	"github.com/lesomnus/shale/internal/sso"
 	"github.com/lesomnus/shale/server/core"
 )
 
@@ -77,6 +77,9 @@ func (c DelegationConfig) check(a AuthConfig) error {
 		if strings.TrimSpace(client) == "" || strings.TrimSpace(app) == "" {
 			return fmt.Errorf("auth.delegation.clients: %q: %q is not a client and an app", client, app)
 		}
+		if client == a.Oidc.Cli() {
+			return fmt.Errorf("auth.delegation.clients: %q is the CLI's client (auth.oidc.cli_client_id), whose tokens call as the person, not through an app", client)
+		}
 	}
 
 	return nil
@@ -92,12 +95,12 @@ type delegations struct{ s *Server }
 
 func (d delegations) Person(ctx context.Context, token string) (*api.Holder, string, error) {
 	s := d.s
-	if s.Sso == nil {
+	if s.delegationAccess == nil {
 		return nil, "", status.Error(codes.FailedPrecondition, "no issuer here (auth.oidc)")
 	}
-	sub, client, err := s.Sso.AccessToken(ctx, token, s.cfg.Auth.Delegation.Audience)
+	sub, client, err := readAccess(ctx, s.delegationAccess, token)
 	if err != nil {
-		if errors.Is(err, sso.ErrIssuerDown) {
+		if errors.Is(err, auth.ErrUnavailable) {
 			return nil, "", status.Errorf(codes.Unavailable, "%v", err)
 		}
 

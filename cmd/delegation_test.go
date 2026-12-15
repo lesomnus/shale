@@ -27,3 +27,18 @@ func TestDelegationPersons(t *testing.T) {
 	require.ErrorContains(t, c.check(a), "auth.delegation.persons")
 	require.ErrorContains(t, DelegationConfig{Persons: "all"}.check(a), "auth.delegation.persons", "refused when nothing is delegated too")
 }
+
+// The CLI's client is no app's: its access tokens call as the person, so
+// it is refused among `auth.delegation.clients`.
+func TestTheCliClientIsNoDelegationsClient(t *testing.T) {
+	a := AuthConfig{
+		Oidc:      sso.Config{Issuer: "https://issuer.example", CliClientId: "shale-cli"},
+		Operators: identity.OperatorsConfig{Tenant: "acme", Reads: identity.ReadsGranted},
+	}
+	c := DelegationConfig{Audience: "urn:test:api:shale", Clients: map[string]string{"portal-client": "portal"}}
+	require.NoError(t, c.check(a))
+	c.Clients["shale-cli"] = "portal"
+	require.ErrorContains(t, c.check(a), "auth.oidc.cli_client_id")
+	a.Oidc.CliClientId, a.Oidc.DeviceClientId = "", "shale-cli"
+	require.ErrorContains(t, c.check(a), "auth.oidc.cli_client_id", "by its earlier name too")
+}
