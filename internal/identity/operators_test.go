@@ -9,7 +9,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/roster/rstr"
 	"github.com/lesomnus/z"
@@ -272,7 +271,8 @@ func TestShalesRolesAreTheApps(t *testing.T) {
 // roleApp is the app a role of a tenant of the embedded roster is of: its
 // `app`, the nil identifier for a role of roster's.
 func (s *Store) roleApp(ctx context.Context, tenant, role string) (pdid.Id, error) {
-	ctx = frame.Without(ctx)
+	ctx, cancel := unframed(ctx)
+	defer cancel()
 	r, err := s.em.rs.Ungated.Role().Get(ctx, rstr.RoleGetRequest_builder{
 		Ref:    rstr.RoleRef_builder{Slug: rstr.RoleRefBySlug_builder{Alias: z.Ptr(role), Tenant: rstr.TenantRef_builder{Alias: z.Ptr(tenant)}.Build()}.Build()}.Build(),
 		Select: rstr.RoleSelect_builder{All: z.Ptr(true)}.Build(),
