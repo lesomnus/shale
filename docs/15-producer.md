@@ -87,6 +87,13 @@ writing them into the bitstream once and never again (ffmpeg 8's
 `h264_v4l2m2m`, #84) no longer touches the archive; what matters is that
 the muxer got them, which ffmpeg takes from the encoder.
 
+When an fMP4 source changes its track format, it sends a new init segment
+before the affected fragments. A change in track IDs, types, timescales,
+sample descriptions, or fragment defaults closes the open lamina at once.
+The next lamina opens at the first key fragment under the new init, even
+within the same schedule slot. A repeated init with compatible tracks
+keeps the usual cut schedule.
+
 The reader turns the stream into the frames a raw source sends
 ([§38.9](#389-pushed-sources-and-raw-frames)): the init segment is the
 prefix frame, a fragment a data frame, a key fragment one a lamina may be

@@ -16,9 +16,8 @@ type Segment struct {
 	// CaptureEpoch is fixed by the read loop at segment creation. Old queued
 	// bytes retain their original incarnation through delayed allocation/commit.
 	CaptureEpoch string
-	// Started is the arrival time of the first keyframe; Ended the arrival
-	// time of the next segment's first keyframe, or the last packet when
-	// the source stopped (§38.2).
+	// Started is the arrival time of the first keyframe. Ended is when the
+	// cutter closed it at a keyframe, format change, or source stop (§38.2).
 	Started time.Time
 	Ended   time.Time
 	// Slot is the schedule slot the segment belongs to.
@@ -447,9 +446,9 @@ func (c *Cutter) now() time.Time {
 	return time.Now()
 }
 
-// Feed handles one frame: a prefix frame is kept for the laminae to come,
-// a data frame a lamina may start at may start one, and its timestamp is
-// the data time when the writer gave one.
+// Feed keeps a prefix for the laminae to come and closes the current lamina
+// when the prefix changes format. A data frame that can start a lamina uses
+// the timestamp supplied by the writer, if any.
 func (c *Cutter) Feed(f *Frame) {
 	if c.ended {
 		return
@@ -459,6 +458,12 @@ func (c *Cutter) Feed(f *Frame) {
 		t = c.now()
 	}
 	if f.Kind == FramePrefix {
+		if f.FormatChanged && c.cur != nil {
+			// No later fragment may be appended under the old init.
+			// With no open segment, Feed ignores data until a keyframe.
+			c.finish(c.cur, t)
+			c.cur = nil
+		}
 		if c.OnPrefix != nil {
 			c.OnPrefix(append([]byte(nil), f.Payload...))
 		}
@@ -560,6 +565,7 @@ func (c *Cutter) finish(seg *Segment, ended time.Time) {
 		seg.Write(fmp4.Mfra(c.track, c.keys))
 	}
 	c.keys = c.keys[:0]
+	c.track = 0
 	seg.Close(ended)
 	if c.Out != nil {
 		c.Out(seg)

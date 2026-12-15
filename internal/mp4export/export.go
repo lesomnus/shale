@@ -16,7 +16,6 @@
 package mp4export
 
 import (
-	"bytes"
 	"context"
 	"encoding/binary"
 	"errors"
@@ -102,11 +101,8 @@ type piece struct {
 // trackInfo is what an init segment says of a track that its fragments are
 // read by.
 type trackInfo struct {
-	timescale uint32
-	duration  uint32 // `trex`'s default sample duration
-	// config is what has to be the same for fragments to share the init
-	// segment: the handler, the sample entries, the `trex` defaults.
-	config [3][]byte
+	fmp4.TrackFormat
+	duration uint32 // `trex`'s default sample duration
 }
 
 // recording is what planning reads of one recording.
@@ -204,7 +200,7 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 	seconds := max(0, (last-p.origin)/1000)
 	ends := make(map[uint32]int64, len(p.have))
 	for track, info := range p.have {
-		ends[track] = round(seconds * float64(info.timescale))
+		ends[track] = round(seconds * float64(info.Timescale))
 		if v0 && ends[track] > math.MaxUint32 {
 			return nil, errLong
 		}
@@ -222,7 +218,7 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 func atStart(first map[uint32]int64, have map[uint32]trackInfo) float64 {
 	lead := math.Inf(1)
 	for track, t := range first {
-		lead = min(lead, float64(t)/float64(have[track].timescale))
+		lead = min(lead, float64(t)/float64(have[track].Timescale))
 	}
 	return -lead
 }
@@ -341,7 +337,7 @@ func read(ctx context.Context, s Source) (recording, error) {
 	if _, ok := have[track]; !ok {
 		track = video
 	}
-	m.timescale = have[track].timescale
+	m.timescale = have[track].Timescale
 	if m.keys == nil {
 		off := len(m.init)
 		x := walk(head, off, len(head))
@@ -534,7 +530,7 @@ func (j *joiner) moof(b []byte) error {
 func shifts(have map[uint32]trackInfo, first, end map[uint32]int64, place float64) map[uint32]int64 {
 	out := make(map[uint32]int64, len(first))
 	for track, t := range first {
-		out[track] = max(round(place*float64(have[track].timescale)), end[track]-t)
+		out[track] = max(round(place*float64(have[track].Timescale)), end[track]-t)
 	}
 	return out
 }
@@ -724,17 +720,21 @@ func tracks(init []byte) (map[uint32]trackInfo, uint32, error) {
 		if scale == 0 {
 			return nil, 0, errors.New("a track without a timescale")
 		}
-		handler := init[hdlr.Off+hdlr.Hdr+8 : hdlr.Off+hdlr.Hdr+12]
-		info := trackInfo{timescale: scale, config: [3][]byte{handler, init[stsd.Off:stsd.End], nil}}
+		handler := string(init[hdlr.Off+hdlr.Hdr+8 : hdlr.Off+hdlr.Hdr+12])
+		info := trackInfo{TrackFormat: fmp4.TrackFormat{
+			Timescale:          scale,
+			Handler:            handler,
+			SampleDescriptions: init[stsd.Off:stsd.End],
+		}}
 		if x, ok := trex[id]; ok {
 			info.duration = be32(init, x.Off+x.Hdr+12)
-			info.config[2] = init[x.Off:x.End]
+			info.FragmentDefaults = init[x.Off:x.End]
 		}
 		out[id] = info
 		if any == 0 {
 			any = id
 		}
-		if video == 0 && string(handler) == "vide" {
+		if video == 0 && handler == "vide" {
 			video = id
 		}
 	}
@@ -754,13 +754,8 @@ func sameTracks(a, b map[uint32]trackInfo) bool {
 	}
 	for id, x := range a {
 		y, ok := b[id]
-		if !ok || x.timescale != y.timescale {
+		if !ok || !x.TrackFormat.Equal(y.TrackFormat) {
 			return false
-		}
-		for i := range x.config {
-			if !bytes.Equal(x.config[i], y.config[i]) {
-				return false
-			}
 		}
 	}
 	return true

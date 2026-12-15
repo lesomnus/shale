@@ -40,6 +40,9 @@ type Frame struct {
 	// Time is the writer's timestamp, zero when it gave none.
 	Time    time.Time
 	Payload []byte
+	// FormatChanged is set on an MP4 prefix when it cannot describe the
+	// same fragments as the preceding prefix. Raw prefixes leave it unset.
+	FormatChanged bool
 	// Key says a lamina may be cut before this data frame: any raw frame,
 	// a fragment whose video begins at a sync sample.
 	Key bool
@@ -111,6 +114,7 @@ func (r *FrameReader) Next(f *Frame) error {
 	if ns != 0 {
 		f.Time = time.Unix(0, ns).UTC()
 	}
+	f.FormatChanged = false
 	f.Key, f.Frames, f.Ticks, f.Track, f.Seq = kind == FrameData, 1, 0, 0, 0
 
 	return nil

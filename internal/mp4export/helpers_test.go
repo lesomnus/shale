@@ -169,7 +169,7 @@ func length(t *testing.T, b []byte) time.Duration {
 			t.Fatal(err)
 		}
 		for _, tr := range m.trafs {
-			end = max(end, time.Duration(float64(tr.time+tr.duration)/float64(have[tr.track].timescale)*float64(time.Second)))
+			end = max(end, time.Duration(float64(tr.time+tr.duration)/float64(have[tr.track].Timescale)*float64(time.Second)))
 		}
 	}
 	return end

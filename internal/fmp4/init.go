@@ -1,9 +1,28 @@
 package fmp4
 
 import (
+	"bytes"
 	"errors"
 	"fmt"
 )
+
+// TrackFormat is the declaration that fragments of a track are read with.
+// SampleDescriptions and FragmentDefaults hold the complete stsd and trex
+// boxes, respectively. The track ID is compared separately by the caller.
+type TrackFormat struct {
+	Timescale          uint32
+	Handler            string
+	SampleDescriptions []byte
+	FragmentDefaults   []byte
+}
+
+// Equal says whether one init segment can describe either track.
+func (f TrackFormat) Equal(other TrackFormat) bool {
+	return f.Timescale == other.Timescale &&
+		f.Handler == other.Handler &&
+		bytes.Equal(f.SampleDescriptions, other.SampleDescriptions) &&
+		bytes.Equal(f.FragmentDefaults, other.FragmentDefaults)
+}
 
 // Track is one track as the init segment describes it.
 type Track struct {
@@ -25,6 +44,7 @@ type Track struct {
 	SampleRate int
 	// Defaults from `trex`, for fragments that state none.
 	DefaultDuration, DefaultSize, DefaultFlags uint32
+	sampleDescriptions, fragmentDefaults       []byte
 }
 
 // Video says the track is video; Audio that it is sound.
@@ -72,6 +92,32 @@ func (i *Init) Track(id uint32) *Track {
 	return nil
 }
 
+func (t *Track) format() TrackFormat {
+	return TrackFormat{
+		Timescale:          t.Timescale,
+		Handler:            t.Handler,
+		SampleDescriptions: t.sampleDescriptions,
+		FragmentDefaults:   t.fragmentDefaults,
+	}
+}
+
+// SameTracks says whether fragments described by other may follow this
+// init segment. File-level metadata such as the movie's creation time
+// and duration has no bearing on how the fragments are read.
+func (i *Init) SameTracks(other *Init) bool {
+	if len(i.Tracks) != len(other.Tracks) {
+		return false
+	}
+	for _, track := range i.Tracks {
+		t := other.Track(track.ID)
+		if t == nil || !track.format().Equal(t.format()) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // Opus is the first Opus audio track, or nil.
 func (i *Init) Opus() *Track {
 	for _, t := range i.Tracks {
@@ -97,6 +143,7 @@ func ParseInit(b []byte) (*Init, error) {
 		return nil, fmt.Errorf("fmp4: moov: %w", err)
 	}
 	mp := moov.Payload(b)
+	var mvex []byte
 	for _, x := range boxes {
 		switch x.Type {
 		case "trak":
@@ -106,19 +153,21 @@ func ParseInit(b []byte) (*Init, error) {
 			}
 			init.Tracks = append(init.Tracks, t)
 		case "mvex":
-			for _, y := range children(x.Payload(mp)) {
-				if y.Type != "trex" {
-					continue
-				}
-				p := y.Payload(x.Payload(mp))
-				if t := init.Track(u32(p, 4)); t != nil {
-					t.DefaultDuration, t.DefaultSize, t.DefaultFlags = u32(p, 12), u32(p, 16), u32(p, 20)
-				}
-			}
+			mvex = x.Payload(mp)
 		}
 	}
 	if len(init.Tracks) == 0 {
 		return nil, errors.New("fmp4: moov names no track")
+	}
+	for _, box := range children(mvex) {
+		if box.Type != "trex" {
+			continue
+		}
+		p := box.Payload(mvex)
+		if t := init.Track(u32(p, 4)); t != nil {
+			t.DefaultDuration, t.DefaultSize, t.DefaultFlags = u32(p, 12), u32(p, 16), u32(p, 20)
+			t.fragmentDefaults = box.Whole(mvex)
+		}
 	}
 
 	return init, nil
@@ -158,8 +207,10 @@ func parseTrak(trak []byte) (*Track, error) {
 					}
 				case "minf":
 					if stbl, ok := Find(q, "stbl"); ok {
-						if stsd, ok := Find(stbl.Payload(q), "stsd"); ok {
-							parseStsd(t, stsd.Payload(stbl.Payload(q)))
+						payload := stbl.Payload(q)
+						if stsd, ok := Find(payload, "stsd"); ok {
+							t.sampleDescriptions = stsd.Whole(payload)
+							parseStsd(t, stsd.Payload(payload))
 						}
 					}
 				}

@@ -37,6 +37,7 @@ func (r *MP4Reader) Next(f *Frame) error {
 	}
 	*f = Frame{}
 	if u.Init != nil {
+		f.FormatChanged = r.init != nil && !r.init.SameTracks(u.Init)
 		r.init = u.Init
 		f.Kind = FramePrefix
 		f.Payload = u.Init.Bytes
