@@ -193,9 +193,9 @@ func TestDelegatedViewing(t *testing.T) {
 	require.Equal(t, codes.Unauthenticated, status.Code(err), "the portal's ID token")
 	idp.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
 	idp.Claims(map[string]any{"client_id": portalClient, "jti": "an-id-token"})
-	forged := tokensFor(t, idp, shaleApi, bob.Id.String(), "").Id
+	apiIdToken := tokensFor(t, idp, shaleApi, bob.Id.String(), "").Id
 	idp.Claims(nil)
-	_, err = start(rd, forged, true, false)
+	_, err = start(rd, apiIdToken, true, false)
 	require.Equal(t, codes.Unauthenticated, status.Code(err), "an ID token for the API's audience")
 
 	// Narrowed to what it names: a delegation for another set answers none

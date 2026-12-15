@@ -370,9 +370,9 @@ func TestSsoCli(t *testing.T) {
 	// type.
 	is.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
 	is.Claims(map[string]any{"client_id": cliClient, "jti": "an-id-token"})
-	forged := tokensFor(t, is, shaleApi, admin.Id.String(), "").Id
+	apiIdToken := tokensFor(t, is, shaleApi, admin.Id.String(), "").Id
 	is.Claims(nil)
-	te, ce = calls(forged)
+	te, ce = calls(apiIdToken)
 	require.Equal(t, codes.Unauthenticated, status.Code(te), "an ID token for the API's audience")
 	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an ID token for the API's audience")
 
