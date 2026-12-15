@@ -116,12 +116,12 @@ github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155 h1:6+fiPhbQ3o6yA/LT8S
 github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155/go.mod h1:pELV84QKdWnj9caf3Gjo7Q05Y72nXIcwO7O6wLrSpd4=
 github.com/lesomnus/otx/otxgrpc v0.0.0-20261017184159-4cba7a26b155 h1:LNWU02jDM4qnDL0H0riFbxueEyipl+Ww7rHGw6FtXFc=
 github.com/lesomnus/otx/otxgrpc v0.0.0-20261017184159-4cba7a26b155/go.mod h1:4f44cLB2NM6g+O4Fr5PHDdHNuL91EfbUosAipbDXSwo=
-github.com/lesomnus/payday v0.0.0-20261214040635-769b32e9c41b h1:t0/HJW0v2hUbaoOArD2FAUCvUJrbwNthJ/aj9u3FOBI=
-github.com/lesomnus/payday v0.0.0-20261214040635-769b32e9c41b/go.mod h1:nQk6B8ReiCXGvyFalExMVYWk3PlLYZu8i+ScGMycjQ8=
+github.com/lesomnus/payday v0.0.0-20261214203857-fe85c6c5eab9 h1:JrI/OGHWGyte+HP91XinN+DQu5BW/t+4pLkmDnDypeo=
+github.com/lesomnus/payday v0.0.0-20261214203857-fe85c6c5eab9/go.mod h1:GwypJipQQpOBb5ZMgn1pfho4PW5K3sSjUefyyWMvrQE=
 github.com/lesomnus/protobuf-patch v0.0.0-20260907061053-07bbf2b842da h1:qPsmOLxmKDgZHCggUNE4pv5Ay1TtO1Chn/OzN5JNKqQ=
 github.com/lesomnus/protobuf-patch v0.0.0-20260907061053-07bbf2b842da/go.mod h1:0sqL1bt/0v8atiVioyoJ25XQnZcn8zA9GYM1DvC4i5o=
-github.com/lesomnus/roster v0.1.2-0.20261214045931-1f7bfdae65c4 h1:TR779nzaOl/cFKxr+1Lit7OCcmyXgA4jgMzsdlo1siU=
-github.com/lesomnus/roster v0.1.2-0.20261214045931-1f7bfdae65c4/go.mod h1:wo2DKs5Jvq8PBhL7ZUy2k6xHWx+lZc+sMsa+dqzzcUo=
+github.com/lesomnus/roster v0.1.2-0.20261214234904-375d8fda2d97 h1:5g8sjAg3wKa+q5QGqWRo1iOrsltQ0UDGEoAhrrW6mDU=
+github.com/lesomnus/roster v0.1.2-0.20261214234904-375d8fda2d97/go.mod h1:HBRZmCyDl+tkF+6Qcz84VE8sVBrWFNb7x0H9LumXEbs=
 github.com/lesomnus/sqlite3-wasm v0.0.0-20260726134538-bebcaebf933e h1:S272MwPLsKMFJ7Xl75vVixiZ6QpN9tLuJXH4Q3GsKJk=
 github.com/lesomnus/sqlite3-wasm v0.0.0-20260726134538-bebcaebf933e/go.mod h1:OT2wkw6444ni+rf0+zlh9T8IQhOWy5x04ArBbqv3Lu0=
 github.com/lesomnus/xli v0.0.0-20261009121920-4ce270c7448c h1:C3QoREkgt4tivmakukKKPdfaVUZb5zy3gF+LOsMoybY=

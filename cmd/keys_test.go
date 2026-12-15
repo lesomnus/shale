@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/server/core"
+	"github.com/lesomnus/shale/server/pd"
 )
 
 // A person's key for Shale at the door (§33.1): told apart by its prefix
@@ -255,7 +256,7 @@ func TestPersonsKeyScopeIsTheCallsAndNotThePersons(t *testing.T) {
 		kept[id.Id] = f
 		return f, nil
 	})
-	in := auth.InterceptorUnary(k.handler(), resolve, func(string) bool { return false })
+	in := auth.InterceptorUnary(pd.App, k.handler(), resolve, func(string) bool { return false })
 	scopeOf := func(token string) string {
 		t.Helper()
 		md := metadata.Pairs(auth.Header, auth.BearerScheme+" "+token)

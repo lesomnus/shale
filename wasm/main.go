@@ -51,6 +51,7 @@ import (
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/sandbox"
 	"github.com/lesomnus/shale/server/core"
+	"github.com/lesomnus/shale/server/pd"
 )
 
 func main() {
@@ -130,11 +131,11 @@ func main() {
 	srv := drpc.NewServer(gw,
 		drpc.ChainUnaryInterceptor(
 			busyAgain,
-			pdauth.InterceptorUnary(pdauth.Plain(), cmd.Resolver(s), core.Public),
+			pdauth.InterceptorUnary(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
 			gate.Unary(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
 		),
 		drpc.ChainStreamInterceptor(
-			pdauth.InterceptorStream(pdauth.Plain(), cmd.Resolver(s), core.Public),
+			pdauth.InterceptorStream(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
 			gate.Stream(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
 		),
 	)

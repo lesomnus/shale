@@ -64,6 +64,12 @@ var ErrRosterFromBefore = errors.New("a roster database an earlier Shale made is
 // one of its own: the person asking for a password would be refused as
 // asking for their own. What the deployment does through that door is
 // nobody's request, so the frame stays behind; the deadline comes along.
+//
+// Not frame.Without, which takes the frame off and keeps the rest of the
+// request's context: payday's other per-call values -- the call's access
+// record, its changes to publish, the reason a write gives -- would be read
+// by roster's generated servers as their own call's. Nothing of the request
+// but its deadline goes through this door.
 func unframed(ctx context.Context) (context.Context, context.CancelFunc) {
 	if d, ok := ctx.Deadline(); ok {
 		return context.WithDeadline(context.Background(), d)
