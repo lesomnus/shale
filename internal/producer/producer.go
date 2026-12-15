@@ -543,6 +543,9 @@ func (p *Producer) sourceFor(sc SourceConfig) (*source, error) {
 	if err := sc.checkGst(); err != nil {
 		return nil, fmt.Errorf("source %s: %w", sc.Alias, err)
 	}
+	if err := sc.ValidateRotation(); err != nil {
+		return nil, fmt.Errorf("source %s: %w", sc.Alias, err)
+	}
 	if f := sc.Fragment; f != 0 && (f < MinFragDuration || f > MaxFragDuration) {
 		return nil, fmt.Errorf("fragment_duration %s is outside %s to %s", f, MinFragDuration, MaxFragDuration)
 	}

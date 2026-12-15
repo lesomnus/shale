@@ -195,6 +195,7 @@ producer:
       format: mjpeg           # what the camera delivers: mjpeg | yuyv | h264
       size: 1920x1080
       fps: 30
+      rotation: 0             # clockwise degrees, from -360 to 360
       encoder: auto           # auto | h264_v4l2m2m | h264_vaapi | h264_nvenc | libx264 | ...
       max_bitrate: auto       # or 4Mbps; the ceiling of §12.6
       keyframe_interval: 2s
@@ -237,6 +238,28 @@ producer:
         | ffmpeg -f h264 -i - -c copy -f mp4 -movflags frag_keyframe+empty_moov+default_base_moof -frag_duration 200000 -
       max_bitrate: 4.5Mbps
 ```
+
+**Rotation.** Set `rotation` on a source the producer encodes. Angles can be
+fractional and range from -360 to 360 degrees. Positive values turn clockwise.
+Zero and full turns leave the frames as they are. `size` still selects the
+camera's input mode. Quarter turns swap output width and height. Other angles
+expand the output to even dimensions that fit the whole image, with black
+around the corners. The rotated frames go to live, playback, and downloads.
+Changing the angle takes a capture restart. A download spanning the change
+may need to be split if the video track configuration changes
+([MP4 export compatibility](mp4-export.md#serving-and-resource-costs)).
+
+FFmpeg applies right-angle turns on the VAAPI device for `h264_vaapi` with
+its usual `format=nv12,hwupload` chain. Other VAAPI angles turn the frames before
+uploading them to the encoder. A custom single, unlabeled video filter chain
+in `extra_output_args` is applied after rotation. GStreamer uses `videoflip`
+for right angles and the `rotate` element from GStreamer Bad Plug-ins for
+other angles. Dark-scene detection measures the original frames.
+
+Nonzero rotation requires decoded frames. For H.264 or H.265 inputs that
+normally pass through, choose an encoder explicitly to rotate on the producer.
+Sources using `command` or pushing encoded media can rotate before sending
+video to the producer.
 
 **Translation** of tier 1:
 

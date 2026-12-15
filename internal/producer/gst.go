@@ -141,6 +141,8 @@ func GstArgs(c SourceConfig, encoder string, ceiling int64, keyframe time.Durati
 		args = append(args, gstDarkTee(c)...)
 		args = append(args, "jpegdec", "!")
 	}
+	angle := rotationAngle(c.Rotation)
+	args = append(args, gstRotationArgs(angle, w, h)...)
 	args = append(args, "videoconvert", "!", "video/x-raw,format=I420", "!")
 
 	if keyframe <= 0 {
@@ -164,7 +166,8 @@ func GstArgs(c SourceConfig, encoder string, ceiling int64, keyframe time.Durati
 		// each. The level allows 1080p30 at the rates a camera is given;
 		// left to itself it picks one too low for 720p30.
 		level := "4.1"
-		if w*h*fps > 1920*1080*30 {
+		outW, outH := rotatedSize(angle, w, h)
+		if outW*outH*fps > 1920*1080*30 {
 			level = "4.2"
 		}
 		args = append(args, "v4l2h264enc", "extra-controls=controls,video_bitrate="+strconv.FormatInt(target, 10)+

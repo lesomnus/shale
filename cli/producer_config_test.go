@@ -27,6 +27,18 @@ func TestProducerConfigFragment(t *testing.T) {
 	}
 }
 
+func TestProducerConfigRotation(t *testing.T) {
+	var c cmd.Config
+	c.Producer.Sources = []cmd.SourceConfig{{Alias: "arm", Input: "v4l2:/dev/video0", Rotation: -33.5}}
+	cfg, err := ProducerConfig(&c)
+	require.NoError(t, err)
+	require.Equal(t, -33.5, cfg.Sources[0].Rotation)
+
+	c.Producer.Sources[0].Rotation = 361
+	_, err = ProducerConfig(&c)
+	require.ErrorContains(t, err, "source arm: rotation must be between -360 and 360 degrees")
+}
+
 func TestProducerConfigCatalogSelection(t *testing.T) {
 	c := cmd.Config{}
 	c.Producer.Catalog = cmd.SourceCatalogConfig{Provider: "cp", PollInterval: 2 * time.Second}

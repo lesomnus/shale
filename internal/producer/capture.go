@@ -52,6 +52,8 @@ type SourceConfig struct {
 	Format string
 	Size   string
 	Fps    int
+	// Rotation turns decoded frames clockwise before the video encoder.
+	Rotation float64
 	// Fragment bounds a fragment of the stream, FragDuration when zero:
 	// the producer's `fragment_duration` (§38.2).
 	Fragment time.Duration
@@ -273,6 +275,7 @@ const TsOverhead = 1.05
 // `ceiling` is the agreed max_bitrate and `keyframe` the agreed interval.
 func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration) []string {
 	var args []string
+	extraOutput := c.ExtraOutputArgs
 	level := "warning"
 	if c.Idle != nil {
 		// blackframe reports at info level (§38.10); the lines the level
@@ -367,9 +370,22 @@ func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration)
 		}
 		// Every encoder here takes yuv420p; a camera's MJPEG decodes to
 		// yuvj422p, which h264_v4l2m2m refuses outright.
-		args = append(args, "-pix_fmt", "yuv420p")
+		pixelFormat := "yuv420p"
+		var filter string
 		if c.Idle != nil {
-			args = append(args, "-vf", c.Idle.filter())
+			filter = c.Idle.filter()
+		}
+		if angle := rotationAngle(c.Rotation); angle != 0 {
+			var custom string
+			extraOutput, custom, _ = rotationOutputArgs(extraOutput)
+			filter = rotatedVideoFilter(filter, custom, angle, encoder)
+			if encoder == "h264_vaapi" {
+				pixelFormat = "vaapi"
+			}
+		}
+		args = append(args, "-pix_fmt", pixelFormat)
+		if filter != "" {
+			args = append(args, "-vf", filter)
 		}
 	}
 	bps := strconv.FormatInt(c.audioBitrate(), 10)
@@ -409,7 +425,7 @@ func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration)
 	for k, v := range c.EncoderOptions {
 		args = append(args, "-"+k, v)
 	}
-	args = append(args, c.ExtraOutputArgs...)
+	args = append(args, extraOutput...)
 	if Remuxed(encoder) {
 		// The second stage muxes (§38.3): this one writes TS for it.
 		args = append(args, "-f", "mpegts")

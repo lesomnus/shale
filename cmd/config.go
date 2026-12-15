@@ -284,6 +284,8 @@ type SourceConfig struct {
 	Format string `yaml:"format"`
 	Size   string `yaml:"size"`
 	Fps    int    `yaml:"fps"`
+	// Rotation is applied to decoded video before encoding, in clockwise degrees.
+	Rotation float64 `yaml:"rotation"`
 	// Capture is the tool that runs the camera: `ffmpeg` (the default) or
 	// `gstreamer`, for a V4L2 camera on the Raspberry Pi's encoder, with
 	// its microphone (`audio.device`) or without (§38.3).

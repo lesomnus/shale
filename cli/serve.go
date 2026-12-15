@@ -581,10 +581,14 @@ func ProducerConfig(c *cmd.Config) (producer.Config, error) {
 	for _, sc := range pc.Sources {
 		src := producer.SourceConfig{
 			Alias: sc.Alias, Name: sc.Name, Input: sc.Input, Kind: sc.Kind, ContentType: sc.ContentType, Format: sc.Format, Size: sc.Size, Fps: sc.Fps,
-			Capture: sc.Capture, Encoder: sc.Encoder, KeyframeInterval: sc.KeyframeInterval, EncoderOptions: sc.EncoderOptions,
+			Rotation: sc.Rotation,
+			Capture:  sc.Capture, Encoder: sc.Encoder, KeyframeInterval: sc.KeyframeInterval, EncoderOptions: sc.EncoderOptions,
 			ExtraInputArgs: sc.ExtraInputArgs, ExtraOutputArgs: sc.ExtraOutputArgs, Command: sc.Command, Zone: sc.Zone,
 			Controls:        sc.Controls,
 			InputCredential: sc.InputCredential, Scope: sc.Scope, Labels: sc.Labels,
+		}
+		if err := src.ValidateRotation(); err != nil {
+			return cfg, fmt.Errorf("source %s: %w", src.Alias, err)
 		}
 		if sc.Onvif != nil {
 			src.Onvif = &producer.OnvifConfig{Endpoint: sc.Onvif.Endpoint, ProfileToken: sc.Onvif.ProfileToken, CredentialRef: sc.Onvif.CredentialRef}
