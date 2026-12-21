@@ -30,6 +30,14 @@ import (
 // `Config.AccessToken`; an ID token is none, whatever its audience says.
 // Two take one: the CLI, on every call it makes, and an app starting a
 // delegation, once for the person it views for.
+//
+// Ory Hydra types every JWT it signs `JWT`, access tokens too, and no
+// setting of it changes that. `auth.oidc.untyped_access_token` takes such a
+// token as well (`Config.UntypedAccessToken`), held to everything else
+// above and refused besides where its audience holds its own client or it
+// carries what only an ID token does (`nonce`, `at_hash`). The audience is
+// then what tells the two apart, so Shale's API must be no client's id at
+// the issuer: [AuthConfig.checkUntyped] refuses the clients Shale knows of.
 
 // apiAudience is what the issuer calls Shale's API: `auth.oidc.audience`,
 // or `auth.delegation.audience`.
@@ -41,6 +49,33 @@ func (a AuthConfig) apiAudience() string {
 	return a.Delegation.Audience
 }
 
+// checkUntyped refuses `auth.oidc.untyped_access_token` where an audience
+// Shale reads access tokens for is the id of a client Shale knows: the
+// console's, the CLI's, or an app's that views on a person's behalf. That
+// client's ID tokens would be addressed to Shale's API, and typed as an
+// access token is, so nothing would tell them apart.
+func (a AuthConfig) checkUntyped() error {
+	if !a.Oidc.UntypedAccessToken {
+		return nil
+	}
+	clients := []string{a.Oidc.ClientId, a.Oidc.Cli()}
+	for client := range a.Delegation.Clients {
+		clients = append(clients, client)
+	}
+	for _, aud := range []string{a.apiAudience(), a.Delegation.Audience} {
+		if aud == "" {
+			continue
+		}
+		for _, client := range clients {
+			if client == aud {
+				return fmt.Errorf("auth.oidc.untyped_access_token: %q is both Shale's API and a client at the issuer, whose ID tokens would then read as access tokens for the API; call the API something no client is called (auth.oidc.audience, auth.delegation.audience)", aud)
+			}
+		}
+	}
+
+	return nil
+}
+
 // accessOut is what a verified access token says beyond its subject, handed
 // back out of the claims callback through the context it is called with.
 type accessOut struct{ claims authoidc.AccessClaims }
@@ -50,16 +85,17 @@ type accessOutKey struct{}
 // newAccess reads access tokens for `audience` from the bearer header:
 // payday's verifier, which asks the issuer for its keys when the first
 // token comes, so a control plane whose issuer is down still starts.
-func newAccess(ctx context.Context, issuer, audience string, client *http.Client) (auth.Handler, error) {
+func newAccess(ctx context.Context, issuer, audience string, untyped bool, client *http.Client) (auth.Handler, error) {
 	if client != nil {
 		ctx = context.WithValue(ctx, oauth2.HTTPClient, client)
 	}
 
 	return authoidc.New(ctx, authoidc.Config{
-		Issuer:      issuer,
-		Audience:    audience,
-		AccessToken: true,
-		Lazy:        true,
+		Issuer:             issuer,
+		Audience:           audience,
+		AccessToken:        true,
+		UntypedAccessToken: untyped,
+		Lazy:               true,
 		Claims: func(ctx context.Context, t *oidc.IDToken) (auth.Identity, error) {
 			c, err := authoidc.ReadAccess(t, audience)
 			if err != nil {

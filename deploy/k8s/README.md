@@ -361,7 +361,9 @@ in front (§33.1), Shale runs no roster of its own and takes no password:
    and the CLI's (public; authorization code on `http://127.0.0.1/callback`
    and `http://[::1]/callback`, device grant, refresh, `offline_access`;
    Shale's API among its audiences, `auth.oidc.audience`, with JWT access
-   tokens of type `at+jwt`). People's keys for Shale, for their scripts
+   tokens of type `at+jwt` -- or, from Ory Hydra, which types them `JWT`,
+   `auth.oidc.untyped_access_token: true`, with the API named something no
+   client is called). People's keys for Shale, for their scripts
    ([§33.1](../../docs/10-security.md#331-trust-model)), need nothing more
    to be taken, listed and ended: `/payday.TokenService/Introspect` in
    `--allow` is how Shale checks one, and `--serves` binds Shale's holder

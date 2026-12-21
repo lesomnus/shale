@@ -52,6 +52,15 @@ type Config struct {
 	// access tokens the CLI presents. `auth.delegation.audience` when
 	// empty.
 	Audience string `yaml:"audience"`
+	// UntypedAccessToken takes an access token typed `JWT` as well as one
+	// typed at+jwt, on every path that reads one: the CLI's, and an app's
+	// delegation. Ory Hydra, roster's issuer, types every token it signs
+	// `JWT`, and no setting of it changes that. What then tells an access
+	// token from an ID token is the audience (payday's
+	// `authoidc.Config.UntypedAccessToken`), so Shale's API must be no
+	// client's id at the issuer; Shale refuses to start where it is one of
+	// the clients it knows of.
+	UntypedAccessToken bool `yaml:"untyped_access_token"`
 	// TenantOrigin and ClusterOrigin are where a browser reaches the two
 	// HTTP listeners, e.g. https://shale.hday.dev and
 	// https://ops.shale.hday.dev: the callback is `<origin>/oidc/callback`

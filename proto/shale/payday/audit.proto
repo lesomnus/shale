@@ -546,7 +546,34 @@ message Audit {
     // A trail nobody can query is not a trail. The filters are the five
     // identifiers a question is actually asked with -- what happened to this
     // row, what did this person do, what happened in this tenant, what did this
-    // tenant's people do, and what was this tenant the other party to.
+    // tenant's people do, and what was this tenant the other party to -- and
+    // four things a line says about itself, which narrow one of those
+    // questions or ask one of their own (payday#489).
+    //
+    // Each is an equality, the fields of one filter are ANDed and the filters
+    // of one request ORed, as for every list. A field a filter sets is a
+    // condition **even at its zero**: the filter's fields have presence, so
+    // `domain: 0` asks for the lines about no object and an empty `trace_id`
+    // for the lines nobody traced, and a field left out asks nothing.
+    //
+    // # The four have no index of their own, on purpose
+    //
+    // This is the table every write adds to, and an index is a second write
+    // on every one of them. A read through the wall is narrowed first by the
+    // indexes above on the three tenant columns, and the four are conditions
+    // on what that leaves -- one tenant's trail, which is what a caller has.
+    // A read with no wall -- the ungated server, a scope over every tenant --
+    // asked by `action`, `trace_id` or `caller_id` alone has nothing to narrow
+    // it first, and reads the trail until it has a page: the whole table when
+    // what it asks for is rare or not there. `domain` is the
+    // exception only by accident, being in the retention policy's two. An app
+    // that asks one of the others often of a whole deployment adds the index
+    // in its `audit.ext.proto`, which an overlay may.
+    //
+    // Not here, also on purpose: `reason`, which is somebody's sentence and is
+    // missed by one letter compared whole -- lines that belong together are an
+    // entity of the app's, with a key -- and `caller_tenant_id` and
+    // `presence`, which nothing has asked to be read by yet.
     list: {
       // Backwards, which is what a trail wants: what it is asked is what
       // happened, and the answer starts with what happened last.
@@ -559,8 +586,35 @@ message Audit {
         {name: "actor_id"},
         {name: "tenant_id"},
         {name: "actor_tenant_id"},
-        {name: "counterpart_tenant_id"}
+        {name: "counterpart_tenant_id"},
+
+        // Which RPC did it -- who published this, every Erase of that row --
+        // by the name gRPC knows it by, as `action` holds it.
+        {name: "action"},
+
+        // What happened to one kind of thing, by its domain number. Zero is
+        // the lines about no object, as it is in the column.
+        {name: "domain"},
+
+        // Every line one request wrote, by the sixteen bytes of its trace.
+        // Set and empty is every line written untraced.
+        {name: "trace_id"},
+
+        // What a credential did on the calls it made for somebody else. Only
+        // a represented call's line has one: a direct call's is NULL, and a
+        // NULL equals nothing, so `actor_id` is how a direct call is asked
+        // for. Empty is not an identifier, and is refused.
+        {name: "caller_id"}
       ]
+
+      // What happened in an interval, `[date_created_from,
+      // date_created_until)` -- the trail read by period, which is the first
+      // question asked of it (payday#491). No index is added: behind the wall
+      // `date_created` is the second column of the three indexes the wall
+      // reads by (`tenant_id`, `actor_tenant_id`, `counterpart_tenant_id`,
+      // each then `date_created`). The filter fields are 1030 and 1031,
+      // numbered from the field's 15, so `by` grows without moving them.
+      range: [{name: "date_created"}]
       size: 50
       max: 200
     }
