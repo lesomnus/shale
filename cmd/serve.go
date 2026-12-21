@@ -311,6 +311,10 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		db.Close()
 		return nil, err
 	}
+	if err := c.Auth.checkUntyped(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if c.Auth.Oidc.On() {
 		if s.oidcClient, err = c.Auth.Oidc.HTTPClient(); err != nil {
 			db.Close()
@@ -318,7 +322,7 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		}
 	}
 	if c.Auth.Delegation.On() {
-		if s.delegationAccess, err = newAccess(ctx, c.Auth.Oidc.Issuer, c.Auth.Delegation.Audience, s.oidcClient); err != nil {
+		if s.delegationAccess, err = newAccess(ctx, c.Auth.Oidc.Issuer, c.Auth.Delegation.Audience, c.Auth.Oidc.UntypedAccessToken, s.oidcClient); err != nil {
 			db.Close()
 			return nil, err
 		}
@@ -493,7 +497,7 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 			if aud := c.Auth.apiAudience(); aud == "" {
 				slog.Warn("sso: auth.oidc.cli_client_id is set and nothing says what the issuer calls Shale's API (auth.oidc.audience), so the CLI does not sign in through the issuer")
 			} else {
-				h, err := newAccess(ctx, c.Auth.Oidc.Issuer, aud, s.oidcClient)
+				h, err := newAccess(ctx, c.Auth.Oidc.Issuer, aud, c.Auth.Oidc.UntypedAccessToken, s.oidcClient)
 				if err != nil {
 					db.Close()
 					return nil, err

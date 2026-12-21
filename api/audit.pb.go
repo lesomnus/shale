@@ -700,7 +700,7 @@ var File_shale_payday_audit_proto protoreflect.FileDescriptor
 
 const file_shale_payday_audit_proto_rawDesc = "" +
 	"\n" +
-	"\x18shale/payday/audit.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\x88\n" +
+	"\x18shale/payday/audit.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\"\xc6\n" +
 	"\n" +
 	"\x05Audit\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12#\n" +
@@ -722,7 +722,7 @@ const file_shale_payday_audit_proto_rawDesc = "" +
 	"\x06domain\x18\x13 \x01(\rB\a\xea\x82\x16\x03\x82\x01\x00R\x06domain\x12\x16\n" +
 	"\x06fields\x18\x14 \x03(\rR\x06fields\x12\x1f\n" +
 	"\x06digest\x18\x15 \x01(\fB\a\xea\x82\x16\x03\x82\x01\x00R\x06digest\x12#\n" +
-	"\rdigest_fields\x18\x16 \x03(\rR\fdigestFields:\xbf\x04\xca\xfc\x15\x81\x03\x12\x06\x82\x01\x00\x8a\x01\x00\x1a\x17\x12\x06object\x1a\r\n" +
+	"\rdigest_fields\x18\x16 \x03(\rR\fdigestFields:\xfd\x04\xca\xfc\x15\x81\x03\x12\x06\x82\x01\x00\x8a\x01\x00\x1a\x17\x12\x06object\x1a\r\n" +
 	"\tobject_id\x10\v\x1a(\x12\x05trail\x1a\r\n" +
 	"\ttenant_id\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a8\x12\x0fby_actor_tenant\x1a\x13\n" +
@@ -740,7 +740,7 @@ const file_shale_payday_audit_proto_rawDesc = "" +
 	"\bactor_id\x10\b\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a#\x12\aby_time\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
-	"\x02id\x10\x01\x8a\xbb\x16\xb4\x01\b\x032u\n" +
+	"\x02id\x10\x01\x8a\xbb\x16\xf2\x01\b\x032\xb2\x01\n" +
 	"\x12\n" +
 	"\x0e\n" +
 	"\fdate_created\x10\x01\n" +
@@ -752,7 +752,13 @@ const file_shale_payday_audit_proto_rawDesc = "" +
 	"\bactor_id\x1a\v\n" +
 	"\ttenant_id\x1a\x11\n" +
 	"\x0factor_tenant_id\x1a\x17\n" +
-	"\x15counterpart_tenant_id 2(\xc8\x01B\x02\n" +
+	"\x15counterpart_tenant_id\x1a\b\n" +
+	"\x06action\x1a\b\n" +
+	"\x06domain\x1a\n" +
+	"\n" +
+	"\btrace_id\x1a\v\n" +
+	"\tcaller_id 2(\xc8\x01B\x0e\n" +
+	"\fdate_createdB\x02\n" +
 	"\x00H\x03\"3\x12\ttenant_id\x12\x0factor_tenant_id\x12\x15counterpart_tenant_idB$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_shale_payday_audit_proto_msgTypes = make([]protoimpl.MessageInfo, 1)

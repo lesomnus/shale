@@ -179,7 +179,16 @@ holds a credential.
   a bearer token only when it is an access token (`typ` `at+jwt`) of this
   issuer, for Shale's API (`auth.oidc.audience`), issued to the CLI's
   client, with an id and an expiry; an ID token, a token for another API or
-  another client's token is refused. `sub` is mapped as above, and the
+  another client's token is refused. Ory Hydra types every token it signs
+  `JWT`, access tokens too, and no setting of it changes that:
+  **`auth.oidc.untyped_access_token`** takes such an access token as well,
+  here and where an app starts a delegation (§33.8), held to everything
+  above and refused besides where its audience holds its own client or it
+  carries `nonce` or `at_hash`, which only an ID token does (payday's
+  `authoidc.Config.UntypedAccessToken`). The audience is then what tells
+  the two apart, so Shale's API must be no client's id at the issuer; the
+  control plane refuses to start where it is one of the clients it knows,
+  the console's, the CLI's or an app's. `sub` is mapped as above, and the
   person is held to their standing on every call: a token issued before
   they were signed out everywhere is refused. It is **operators only** for
   now: anybody else is refused. `shale logout` forgets the login file.

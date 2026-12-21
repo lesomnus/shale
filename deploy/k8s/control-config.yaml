@@ -43,6 +43,8 @@ data:
       #   client_secret: file:/run/shale/oidc/client-secret
       #   cli_client_id: shale-cli
       #   audience: urn:hday:api:shale
+      #   # Ory Hydra types its access tokens `JWT`, not at+jwt (§33.1).
+      #   untyped_access_token: true
       #   tenant_origin: https://shale.hday.dev
       #   cluster_origin: https://ops.shale.hday.dev
       # sso_only: true
