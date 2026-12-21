@@ -29,20 +29,17 @@ import (
 // person (§33.1, *A person's key for Shale*; roster's `docs/apps.md`,
 // *Giving an app's users API tokens*).
 //
-// Making one is the person's own at roster, since a key acts as them. Where
-// roster is elsewhere it is a terminal's sign-in for one key at roster's
-// account app, the front door, which asks the person there and mints it as
-// them when they say yes ([Store.BeginTerminal], [Store.PollTerminal]).
-// Where roster runs in this process there is no other front door, so the
-// key is minted at once as the person ([Store.IssueKeyAs]). Listing and
-// ending are Shale's own at roster, as the app the keys are for: roster's
+// Making one is the person's own at roster, since a key acts as them: a
+// terminal's sign-in for one key at roster's account app, the front door,
+// which asks the person there and mints it as them when they say yes
+// ([Store.BeginTerminal], [Store.PollTerminal]). Listing and ending are Shale's own at roster, as the app the keys are for: roster's
 // `app-administrator`, which `app install` binds the app for itself, names
 // `ApiKeyService`'s `Get`, `List` and `Erase`, and answers it the keys that
 // are for it and no other.
 
 var (
 	// ErrNoAccount is a deployment that named no account app
-	// (`auth.roster.account`), where roster is elsewhere.
+	// (`auth.roster.account`).
 	ErrNoAccount = errors.New("this deployment does not name the identity service's account app (auth.roster.account), " +
 		"so a key cannot be made here; one can still be made on the identity service's account page, for the app shale")
 	// ErrNoTerminal is an account app whose deployment did not turn the
@@ -102,7 +99,7 @@ const (
 )
 
 // Account says whether this deployment names roster's account app, where
-// a key is made from here when roster is elsewhere.
+// a key is made from here.
 func (s *Store) Account() bool { return s.account != nil }
 
 // accountClient is roster's account app as Shale's server reaches it.

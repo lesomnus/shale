@@ -183,7 +183,7 @@ func (a *accountApp) refuse(user, words string) {
 	}
 }
 
-// Making a key where roster is elsewhere (§33.1) is a terminal's sign-in
+// Making a key (§33.1) is a terminal's sign-in
 // at roster's account app, held to its answers: begin names the app, the
 // key's name, methods, end and scope; the caller is answered where to say
 // yes and a handle, never the device code; a poll answers not yet, the
@@ -192,7 +192,7 @@ func (a *accountApp) refuse(user, words string) {
 // roster's words for what it refuses at begin are the page's; the switch
 // off, and no account app named, are each a sentence saying what to do.
 // Listing and ending need no account app.
-func TestOwnKeyWhereRosterIsElsewhere(t *testing.T) {
+func TestOwnKeyAtTheAccountApp(t *testing.T) {
 	ctx := context.Background()
 	app := &accountApp{codes: map[string]*waiting{}}
 	srv := httptest.NewServer(app)
@@ -200,7 +200,7 @@ func TestOwnKeyWhereRosterIsElsewhere(t *testing.T) {
 
 	open := func(account string) *identity.Store {
 		t.Helper()
-		s, err := identity.Open(ctx, identity.Config{Addr: "127.0.0.1:1", Insecure: true, Account: account}, t.TempDir(), nil)
+		s, err := identity.Open(identity.Config{Addr: "127.0.0.1:1", Insecure: true, Key: "rt_test", Account: account}, nil)
 		require.NoError(t, err)
 		t.Cleanup(func() { s.Close() })
 		return s
@@ -251,7 +251,6 @@ func TestOwnKeyWhereRosterIsElsewhere(t *testing.T) {
 	require.Equal(t, "BCDF-0001", b.GetUserCode())
 	require.Equal(t, 5*time.Second, b.GetInterval().AsDuration())
 	require.WithinDuration(t, time.Now().Add(15*time.Minute), b.GetDateLapsed().AsTime(), 5*time.Second)
-	require.Empty(t, b.GetToken())
 	require.NotContains(t, b.GetHandle(), "device-1", "the device code is never in the clear")
 
 	// Not yet; then refused to another session of the same person, and to

@@ -141,7 +141,7 @@ func TestNativeExportDownloadAndWall(t *testing.T) {
 	admin := c.dial("@acme/admin")
 	src, ex := exportRecording(t, c, admin)
 	base := exportHTTPBase(t, c, cmd.SurfaceTenant)
-	viewer, err := c.running.CP.Identity.AddPerson(ctx, "acme", "export-viewer", "Export viewer")
+	viewer, err := c.roster.AddPerson(ctx, "acme", "export-viewer", "Export viewer")
 	require.NoError(t, err)
 	// Provision its Shale row before adding the site's explicit member.
 	_, err = api.NewHolderServiceClient(c.dial("@acme/export-viewer")).Get(ctx, api.HolderGetRequest_builder{Ref: api.HolderRef_builder{Id: viewer.Id.Bytes()}.Build()}.Build())
@@ -285,7 +285,7 @@ func TestDelegatedNativeExport(t *testing.T) {
 	admin := c.dial("@acme/admin")
 	src, ex := exportRecording(t, c, admin)
 	base := exportHTTPBase(t, c, cmd.SurfaceTenant)
-	id := c.running.CP.Identity
+	id := c.roster
 	// Bob sees the recording's site as everybody does, and holds nothing.
 	_, err := api.NewSiteServiceClient(admin).Patch(ctx, api.SitePatchRequest_builder{
 		Ref: api.SiteRef_builder{Id: src.GetSite().GetId()}.Build(), Visibility: z.Ptr(api.SiteVisibility_SITE_VISIBILITY_EVERYBODY), DateUpdatedForce: z.Ptr(true),

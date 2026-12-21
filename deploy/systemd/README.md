@@ -25,6 +25,10 @@ db:
   migrate: true
 watch:
   broker: memory
+auth:
+  roster:                 # people are roster's, which runs elsewhere (§33.1)
+    addr: roster.example.com:443
+    key: file:/etc/shale/roster.key   # the deployment key roster's operator minted for Shale
 server:
   addr: ":7400"
   http:

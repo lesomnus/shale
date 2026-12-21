@@ -110,7 +110,7 @@ func TestSsoBrowser(t *testing.T) {
 	ctx := context.Background()
 	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 
 	// How one signs in here: the issuer, and no password; the CLI's client
@@ -309,7 +309,7 @@ func TestSsoCli(t *testing.T) {
 	ctx := context.Background()
 	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	cfg, login, calls, bearer := cliSignIns(t, c, is, tenant, clusterBase)
 	tconn, err := grpc.NewClient(c.running.TenantAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -318,12 +318,12 @@ func TestSsoCli(t *testing.T) {
 
 	// Somebody who is not an operator signs in at the issuer, and calls
 	// nothing with it.
-	te, ce := calls(login(bob))
+	te, ce := calls(login(bob.Id))
 	require.Equal(t, codes.Unauthenticated, status.Code(te), "operators only")
 	require.Equal(t, codes.Unauthenticated, status.Code(ce), "operators only")
 
 	// An operator calls both surfaces with the one login.
-	tok := login(admin)
+	tok := login(admin.Id)
 	te, ce = calls(tok)
 	require.NoError(t, te)
 	require.NoError(t, ce)
@@ -334,11 +334,11 @@ func TestSsoCli(t *testing.T) {
 	// credential without `auth.oidc.untyped_access_token`
 	// (TestSsoHydraAccessTokens).
 	is.UntypedAccessToken(true)
-	te, ce = calls(login(admin))
+	te, ce = calls(login(admin.Id))
 	is.UntypedAccessToken(false)
 	require.Equal(t, codes.Unauthenticated, status.Code(te), "typed JWT")
 	require.Equal(t, codes.Unauthenticated, status.Code(ce), "typed JWT")
-	tok = login(admin)
+	tok = login(admin.Id)
 
 	// The ID token of that same sign-in is not a credential.
 	_, id := keptAccess(t, cfg.Client.LoginFile)
@@ -384,7 +384,7 @@ func TestSsoCli(t *testing.T) {
 // token that file keeps.
 func cliSignIns(t *testing.T, c *cluster, is *oidctest.Issuer, tenant, clusterBase string) (
 	cfg *cmd.Config,
-	login func(identity.Person) string,
+	login func(who pdid.Id) string,
 	calls func(tok string) (tenantErr, clusterErr error),
 	bearer func(tok string) context.Context,
 ) {
@@ -397,9 +397,9 @@ func cliSignIns(t *testing.T, c *cluster, is *oidctest.Issuer, tenant, clusterBa
 	cfg.Client.ClusterAddr, cfg.Client.ClusterWeb = "http://"+c.running.ClusterAddr, clusterBase
 	cfg.Client.LoginFile = filepath.Join(t.TempDir(), "shale", "login.json")
 	is.ApproveAfter(1)
-	login = func(who identity.Person) string {
+	login = func(who pdid.Id) string {
 		t.Helper()
-		is.SignInAs(who.Id.String())
+		is.SignInAs(who.String())
 		var out bytes.Buffer
 		require.NoError(t, cli.LoginSso(ctx, cfg, &out, authoidc.LoginOptions{Device: true}))
 		info, err := os.Stat(cfg.Client.LoginFile)
@@ -447,7 +447,7 @@ func TestSsoHydraAccessTokens(t *testing.T) {
 	})
 	is.UntypedAccessToken(true)
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	admin, err := id.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
 	bob, err := id.AddPerson(ctx, "acme", "bob", "Bob")
@@ -455,11 +455,11 @@ func TestSsoHydraAccessTokens(t *testing.T) {
 	cfg, login, calls, _ := cliSignIns(t, c, is, tenant, clusterBase)
 
 	// The CLI: an operator calls both surfaces, and nobody else either.
-	te, ce := calls(login(admin))
+	te, ce := calls(login(admin.Id))
 	require.NoError(t, te)
 	require.NoError(t, ce)
 	_, idToken := keptAccess(t, cfg.Client.LoginFile)
-	te, ce = calls(login(bob))
+	te, ce = calls(login(bob.Id))
 	require.Equal(t, codes.Unauthenticated, status.Code(te), "operators only")
 	require.Equal(t, codes.Unauthenticated, status.Code(ce), "operators only")
 
@@ -507,7 +507,7 @@ func TestSsoHydraAccessTokens(t *testing.T) {
 
 	// And a token typed at+jwt, on both paths, as before.
 	is.UntypedAccessToken(false)
-	te, ce = calls(login(admin))
+	te, ce = calls(login(admin.Id))
 	require.NoError(t, te)
 	require.NoError(t, ce)
 	require.NoError(t, start(accessToken(t, is, portalClient, bob.Id.String(), shaleApi)))

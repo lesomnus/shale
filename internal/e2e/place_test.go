@@ -25,6 +25,7 @@ import (
 	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/lesomnus/shale/server/core"
 )
 
@@ -94,12 +95,13 @@ func allAre(vs []string, v string) bool {
 // run counts what moves and moves nothing; the trail has the call; and
 // the command line says what moved.
 func TestPlaceASet(t *testing.T) {
+	alsoServes(t, "globex")
 	c := start(t, func(c *cmd.Config) {
 		c.Export.Enabled = true
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second}
 	})
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	admin := c.dial("@acme/admin")
 	acme := api.TenantRef_builder{Alias: z.Ptr("acme")}.Build()
 	sites := api.NewSiteServiceClient(admin)
@@ -131,7 +133,7 @@ func TestPlaceASet(t *testing.T) {
 	require.Equal(t, codes.FailedPrecondition, status.Code(err), "an erased site: %v", err)
 	boss, _, err := id.Seed(ctx, "globex", "boss")
 	require.NoError(t, err)
-	_, err = id.Grant(ctx, "globex", identity.OperatorRole, []string{identity.Everything}, boss.Id)
+	_, err = id.Grant(ctx, "globex", testroster.OperatorRole, []string{identity.Everything}, boss.Id)
 	require.NoError(t, err)
 	theirs, err := api.NewSiteServiceClient(c.dial("@globex/boss")).Add(ctx, api.SiteAddRequest_builder{
 		Tenant: api.TenantRef_builder{Alias: z.Ptr("globex")}.Build(), Alias: "hq", Visibility: z.Ptr(api.SiteVisibility_SITE_VISIBILITY_EVERYBODY),
@@ -217,7 +219,7 @@ func TestPlaceASet(t *testing.T) {
 	require.NoError(t, err)
 	_, err = id.Grant(ctx, "acme", "viewer", core.KeyScopeMethods(), carol.Id)
 	require.NoError(t, err)
-	_, err = c.running.CP.Provision(ctx, carol)
+	_, err = c.running.CP.Provision(ctx, identity.Person(carol))
 	require.NoError(t, err)
 	_, err = api.NewSiteMemberServiceClient(admin).Add(ctx, api.SiteMemberAddRequest_builder{
 		Tenant: acme, Site: vault, Holder: api.HolderRef_builder{Id: carol.Id.Bytes()}.Build(),
@@ -231,11 +233,11 @@ func TestPlaceASet(t *testing.T) {
 	ofCam, err := reaches.Add(ctx, api.ReachAddRequest_builder{Name: "yard", Cameras: api.ReachCameras_builder{Sources: [][]byte{yardCam.GetId()}}.Build()}.Build())
 	require.NoError(t, err)
 	key := func(name string, reach *api.Reach) context.Context {
-		v, err := api.NewHolderServiceClient(asCarol).BeginKey(ctx, api.HolderBeginKeyRequest_builder{
+		token, err := c.madeKey(ctx, api.NewHolderServiceClient(asCarol), "acme", "carol", api.HolderBeginKeyRequest_builder{
 			Name: name, Methods: core.KeyScopeMethods(), Scope: core.ReachScope(mustPdid(t, reach.GetId())),
 		}.Build())
 		require.NoError(t, err)
-		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+v.GetToken())
+		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
 	}
 	byHall, byCam := key("hall", ofHall), key("yard", ofCam)
 	conn := plainConn(t, c.running.TenantAddr)

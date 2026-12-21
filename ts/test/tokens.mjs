@@ -1,5 +1,5 @@
-// test/tokens.mjs: the Tokens page against a running deployment with roster
-// inside it (§40, §33.1), in headless Chromium: signs in, makes a token
+// test/tokens.mjs: the Tokens page against a running deployment (§40,
+// §33.1), in headless Chromium: signs in, makes a token
 // that views and reads, sees it shown once with the line a script writes,
 // reads with it at the tenant API as a script would, sees it listed, ends it
 // and sees it gone. Nothing of the token is in the address or the
@@ -14,9 +14,8 @@
 //   BASE=http://127.0.0.1:7402 TENANT_PW=... node test/tokens.mjs
 //
 // TENANT (acme), ADMIN (admin), NAME (the token's) and OUT can be set too.
-// With NO_OPERATORS=1 it is a deployment that names no operators
-// (auth.operators unset, roster inside): the page says nobody can hold a
-// role of Shale's and what an operator sets, offers no form, and stops.
+// Making a token is saying yes at roster's account app, which the page
+// opens in a new tab: whoever runs this says it there while it waits.
 import { chromium } from 'playwright'
 import { mkdirSync } from 'node:fs'
 
@@ -54,17 +53,6 @@ await page.fill('form.sign-in input[autocomplete=organization]', TENANT)
 await page.fill('form.sign-in input[autocomplete=username]', ADMIN)
 await page.fill('form.sign-in input[type=password]', TENANT_PW)
 await page.click('form.sign-in button[type=submit]')
-if (process.env.NO_OPERATORS === '1') {
-	await until('.none-held', 'no sentence saying why no token can be made')
-	const why = (await page.textContent('.none-held')) ?? ''
-	if (!why.includes('names no operators') || !why.includes('auth.operators')) await fail(`the page does not say why: ${why}`)
-	if (why.includes('Ask an administrator')) await fail('the page sends the person to an administrator who has nothing to give')
-	if ((await page.locator('.make').count()) !== 0) await fail('a form to make a token nobody can make')
-	await page.screenshot({ path: `${OUT}/tokens-no-operators.png`, fullPage: true })
-	console.log(`ok: ${why}`)
-	await browser.close()
-	process.exit(0)
-}
 await until('.make', 'no form to make a token')
 
 // A token that views and reads, ending in 90 days, the default.

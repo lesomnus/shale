@@ -256,30 +256,3 @@ func TestCompanyKeepsNoAddress(t *testing.T) {
 		}
 	}
 }
-
-// Where roster runs inside Shale everybody of the tenant is of the
-// company, and nothing is asked of it: it holds no addresses and no mail
-// domains, and Shale's holder there is allowed neither list.
-func TestCompanyEmbedded(t *testing.T) {
-	c, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	s, err := Open(c, Config{}, t.TempDir(), nil)
-	require.NoError(t, err)
-	defer s.Close()
-	go s.Run(c)
-
-	admin, _, err := s.Seed(c, "acme", "admin")
-	require.NoError(t, err)
-	carol, err := s.AddPerson(c, "acme", "carol", "Carol")
-	require.NoError(t, err)
-
-	co := NewCompany(s, CompanyConfig{}, nil)
-	for _, p := range []Person{admin, carol} {
-		is, err := co.Of(c, p.Tenant, p.Id)
-		require.NoError(t, err)
-		require.True(t, is)
-	}
-	for _, m := range CompanyMethods {
-		require.NotContains(t, AgentMethods, m, "nothing is added to what the embedded roster's agent may call")
-	}
-}

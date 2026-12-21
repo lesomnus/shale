@@ -5,10 +5,9 @@
  * here: not in the address, not in the browser's storage, not in a log;
  * only in this page's memory until *done* or the page goes.
  *
- * Where roster is elsewhere, making one is saying yes at the identity
- * service: the page opens its address in a new tab and asks every few
- * seconds whether the yes was said. Where roster runs inside Shale the
- * token is made at once.
+ * Making one is saying yes at the identity service: the page opens its
+ * address in a new tab and asks every few seconds whether the yes was
+ * said.
  *
  * A token reaches every camera its person sees, or only those of one of
  * their lists of cameras (a Reach, §33.1): it carries the list by its
@@ -111,8 +110,6 @@ function Page(): ReactNode {
 				) : (
 					<Loading />
 				)
-			) : v.holds.length === 0 && v.noneHeld !== '' ? (
-				<p className="warn none-held">You cannot make a token here. {v.noneHeld}</p>
 			) : v.holds.length === 0 ? (
 				<p className="warn none-held">
 					You hold no role of Shale's, so you cannot make a token: a token can do only what you hold here. Ask an administrator for a role of
@@ -395,12 +392,6 @@ function Make(props: { held: HolderListKeysResponse; seen: Seen; made: (token: s
 				scope,
 				...(end === null || end === undefined ? {} : { dateExpired: timestampFromDate(end) }),
 			})
-			if (r.token !== '') {
-				props.made(r.token)
-				setName('')
-
-				return
-			}
 			setWaiting({ at: r.approveAt, code: r.userCode, handle: r.handle, every: Number(r.interval?.seconds ?? 5n) * 1000 || 5000 })
 			window.open(r.approveAt, '_blank', 'noopener,noreferrer')
 		} catch (err: unknown) {

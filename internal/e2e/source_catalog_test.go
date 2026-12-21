@@ -174,7 +174,7 @@ func TestSourceCatalogAuthorityAndRecovery(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	_, err = api.NewCameraAssignmentServiceClient(producerConn).Get(ctx, api.CameraAssignmentGetRequest_builder{Ref: api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build()}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "snapshot permission does not grant generic inventory reads")
-	_, err = c.running.CP.Identity.AddPerson(ctx, "acme", "catalog-viewer", "Catalog viewer")
+	_, err = c.roster.AddPerson(ctx, "acme", "catalog-viewer", "Catalog viewer")
 	require.NoError(t, err)
 	for _, conn := range []*grpc.ClientConn{c.dial("@acme/catalog-viewer"), exportReader(t, c, admin)} {
 		_, err = api.NewCameraAssignmentServiceClient(conn).Snapshot(ctx, api.CameraAssignmentSnapshotRequest_builder{Ref: api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build()}.Build())

@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
+	"github.com/lesomnus/shale/internal/testroster"
 )
 
 // Operators are what roster grants, not a tenant (§33.1): init grants the
@@ -44,7 +45,7 @@ func TestOperatorsAreWhatRosterGrants(t *testing.T) {
 	// writes nothing.
 	_, err = api.NewSetServiceClient(admin).Add(ctx, api.SetAddRequest_builder{Tenant: acme, Alias: "hall", Site: everybody(t, ctx, admin, "hall")}.Build())
 	require.NoError(t, err)
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	asBob := c.dial("@acme/bob")
 	sets, err := api.NewSetServiceClient(asBob).List(ctx, api.SetListRequest_builder{}.Build())
@@ -68,7 +69,7 @@ func TestOperatorsAreWhatRosterGrants(t *testing.T) {
 
 	// Granted the set service, Bob makes sets once the answer about him
 	// lapses -- and still nothing else, and nothing on the cluster API.
-	_, err = c.running.CP.Identity.Grant(ctx, "acme", "sets", []string{"/shale.SetService/*"}, bob.Id)
+	_, err = c.roster.Grant(ctx, "acme", "sets", []string{"/shale.SetService/*"}, bob.Id)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		_, err := api.NewSetServiceClient(asBob).Add(ctx, api.SetAddRequest_builder{Tenant: acme, Alias: "mine"}.Build())
@@ -80,7 +81,7 @@ func TestOperatorsAreWhatRosterGrants(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 
 	// Granted all of Shale, he is an operator on both surfaces.
-	op, err := c.running.CP.Identity.Grant(ctx, "acme", identity.OperatorRole, []string{identity.Everything}, bob.Id)
+	op, err := c.roster.Grant(ctx, "acme", testroster.OperatorRole, []string{identity.Everything}, bob.Id)
 	require.NoError(t, err)
 	require.Eventually(t, func() bool {
 		_, err := api.NewNodeServiceClient(c.dialCluster("@acme/bob")).List(ctx, api.NodeListRequest_builder{}.Build())
@@ -88,7 +89,7 @@ func TestOperatorsAreWhatRosterGrants(t *testing.T) {
 	}, 10*time.Second, 200*time.Millisecond)
 
 	// Taken away, he is not, once the answer about him lapses.
-	require.NoError(t, c.running.CP.Identity.Ungrant(ctx, op))
+	require.NoError(t, c.roster.Ungrant(ctx, op))
 	require.Eventually(t, func() bool {
 		_, err := api.NewNodeServiceClient(c.dialCluster("@acme/bob")).List(ctx, api.NodeListRequest_builder{}.Build())
 		return status.Code(err) == codes.PermissionDenied

@@ -17,7 +17,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/payday/holder_svc.g.proto.
  */
 export const file_shale_payday_holder_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("Ch9zaGFsZS9wYXlkYXkvaG9sZGVyX3N2Yy5nLnByb3RvEgVzaGFsZSK4AgoQSG9sZGVyQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEiAKBnRlbmFudBgCIAEoCzIQLnNoYWxlLlRlbmFudFJlZhIUCgVhbGlhcxgEIAEoCUIFqgECCAISEwoEbmFtZRgFIAEoCUIFqgECCAISEwoEZGVzYxgGIAEoCUIFqgECCAISMwoGbGFiZWxzGAcgAygLMiMuc2hhbGUuSG9sZGVyQWRkUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhgKCWFsbF9zaXRlcxgKIAEoCEIFqgECCAIaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJWChBIb2xkZXJHZXRSZXF1ZXN0Eh0KA3JlZhgBIAEoCzIQLnNoYWxlLkhvbGRlclJlZhIjCgZzZWxlY3QYAiABKAsyEy5zaGFsZS5Ib2xkZXJTZWxlY3QiUAoJSG9sZGVyUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABImCgRzbHVnGAQgASgLMhYuc2hhbGUuSG9sZGVyUmVmQnlTbHVnSABCBQoDa2V5IkIKD0hvbGRlclJlZkJ5U2x1ZxINCgVhbGlhcxgEIAEoCRIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYizwEKDEhvbGRlclNlbGVjdBILCgNhbGwYASABKAgSIwoGdGVuYW50GAIgASgLMhMuc2hhbGUuVGVuYW50U2VsZWN0Eg0KBWFsaWFzGAQgASgIEgwKBG5hbWUYBSABKAgSDAoEZGVzYxgGIAEoCBIOCgZsYWJlbHMYByABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIRCglhbGxfc2l0ZXMYCiABKAgipQIKEkhvbGRlclBhdGNoUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Ib2xkZXJSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjUKBmxhYmVscxgOIAMoCzIlLnNoYWxlLkhvbGRlclBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBIRCglhbGxfc2l0ZXMYFCABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIlChNIb2xkZXJFcmFzZVJlc3BvbnNlEg4KBmVyYXNlZBgBIAEoCCKhAQoRSG9sZGVyTGlzdFJlcXVlc3QSJAoHZmlsdGVycxgBIAMoCzITLnNoYWxlLkhvbGRlckZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISIwoGc2VsZWN0GAYgASgLMhMuc2hhbGUuSG9sZGVyU2VsZWN0IkcKEkhvbGRlckxpc3RSZXNwb25zZRIcCgVpdGVtcxgBIAMoCzINLnNoYWxlLkhvbGRlchITCgRuZXh0GAIgASgJQgWqAQIIAiKvAQoMSG9sZGVyRmlsdGVyEh0KA3JlZhgBIAEoCzIQLnNoYWxlLkhvbGRlclJlZhIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYSLwoGbGFiZWxzGAMgAygLMh8uc2hhbGUuSG9sZGVyRmlsdGVyLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWAoSSG9sZGVyV2F0Y2hSZXF1ZXN0EiQKB2ZpbHRlcnMYASADKAsyEy5zaGFsZS5Ib2xkZXJGaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiPAoTSG9sZGVyV2F0Y2hSZXNwb25zZRIlCgVpdGVtcxgBIAMoCzIWLnNoYWxlLkhvbGRlcldhdGNoSXRlbSJSCg9Ib2xkZXJXYXRjaEl0ZW0SCgoCaWQYASABKAwSHAoFdmFsdWUYAiABKAsyDS5zaGFsZS5Ib2xkZXISFQoGYWN0aW9uGAMgASgJQgWqAQIIAiI7ChpIb2xkZXJJc3N1ZVBhc3N3b3JkUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Ib2xkZXJSZWYiNgobSG9sZGVySXNzdWVQYXNzd29yZFJlc3BvbnNlEhcKCHBhc3N3b3JkGAEgASgJQgWqAQIIAiKFAQoVSG9sZGVyQmVnaW5LZXlSZXF1ZXN0EhMKBG5hbWUYASABKAlCBaoBAggCEg8KB21ldGhvZHMYAiADKAkSMAoMZGF0ZV9leHBpcmVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgVzY29wZRgEIAEoCUIFqgECCAIi9wEKFkhvbGRlckJlZ2luS2V5UmVzcG9uc2USGQoKYXBwcm92ZV9hdBgBIAEoCUIFqgECCAISGAoJdXNlcl9jb2RlGAIgASgJQgWqAQIIAhIVCgZoYW5kbGUYAyABKAlCBaoBAggCEisKCGludGVydmFsGAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEi8KC2RhdGVfbGFwc2VkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgV0b2tlbhgGIAEoCUIFqgECCAISHQoDa2V5GAcgASgLMhAuc2hhbGUuSG9sZGVyS2V5Iu0BCglIb2xkZXJLZXkSEQoCaWQYASABKAxCBaoBAggCEhMKBG5hbWUYAiABKAlCBaoBAggCEg8KB21ldGhvZHMYAyADKAkSMAoMZGF0ZV9leHBpcmVkGAQgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBItCglkYXRlX3VzZWQYBSABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEjAKDGRhdGVfY3JlYXRlZBgGIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASFAoFc2NvcGUYByABKAlCBaoBAggCIi0KFEhvbGRlclBvbGxLZXlSZXF1ZXN0EhUKBmhhbmRsZRgBIAEoCUIFqgECCAIinwEKFUhvbGRlclBvbGxLZXlSZXNwb25zZRIrCgVzdGF0ZRgBIAEoDjIVLnNoYWxlLkhvbGRlcktleVN0YXRlQgWqAQIIAhIUCgV0b2tlbhgCIAEoCUIFqgECCAISKwoIaW50ZXJ2YWwYAyABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SFgoHcmVmdXNhbBgEIAEoCUIFqgECCAIiFwoVSG9sZGVyTGlzdEtleXNSZXF1ZXN0IrEBChZIb2xkZXJMaXN0S2V5c1Jlc3BvbnNlEh4KBGtleXMYASADKAsyEC5zaGFsZS5Ib2xkZXJLZXkSDQoFaG9sZHMYAiADKAkSDQoFcmVhZHMYAyADKAkSLQoKcmVtZW1iZXJlZBgEIAEoCzIZLmdvb2dsZS5wcm90b2J1Zi5EdXJhdGlvbhIYCglub25lX2hlbGQYBSABKAlCBaoBAggCEhAKCG5hcnJvd2VkGAYgAygJIigKE0hvbGRlckVuZEtleVJlcXVlc3QSEQoCaWQYASABKAxCBaoBAggCIkUKFEhvbGRlckVuZEtleVJlc3BvbnNlEi0KCnJlbWVtYmVyZWQYASABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24qpgEKDkhvbGRlcktleVN0YXRlEiAKHEhPTERFUl9LRVlfU1RBVEVfVU5TUEVDSUZJRUQQABIcChhIT0xERVJfS0VZX1NUQVRFX1BFTkRJTkcQARIZChVIT0xERVJfS0VZX1NUQVRFX01BREUQAhIcChhIT0xERVJfS0VZX1NUQVRFX1JFRlVTRUQQAxIbChdIT0xERVJfS0VZX1NUQVRFX0xBUFNFRBAEMskFCg1Ib2xkZXJTZXJ2aWNlEi0KA0FkZBIXLnNoYWxlLkhvbGRlckFkZFJlcXVlc3QaDS5zaGFsZS5Ib2xkZXISLQoDR2V0Ehcuc2hhbGUuSG9sZGVyR2V0UmVxdWVzdBoNLnNoYWxlLkhvbGRlchIxCgVQYXRjaBIZLnNoYWxlLkhvbGRlclBhdGNoUmVxdWVzdBoNLnNoYWxlLkhvbGRlchI1CgVFcmFzZRIQLnNoYWxlLkhvbGRlclJlZhoaLnNoYWxlLkhvbGRlckVyYXNlUmVzcG9uc2USOwoETGlzdBIYLnNoYWxlLkhvbGRlckxpc3RSZXF1ZXN0Ghkuc2hhbGUuSG9sZGVyTGlzdFJlc3BvbnNlEkAKBVdhdGNoEhkuc2hhbGUuSG9sZGVyV2F0Y2hSZXF1ZXN0Ghouc2hhbGUuSG9sZGVyV2F0Y2hSZXNwb25zZTABElYKDUlzc3VlUGFzc3dvcmQSIS5zaGFsZS5Ib2xkZXJJc3N1ZVBhc3N3b3JkUmVxdWVzdBoiLnNoYWxlLkhvbGRlcklzc3VlUGFzc3dvcmRSZXNwb25zZRJHCghCZWdpbktleRIcLnNoYWxlLkhvbGRlckJlZ2luS2V5UmVxdWVzdBodLnNoYWxlLkhvbGRlckJlZ2luS2V5UmVzcG9uc2USRAoHUG9sbEtleRIbLnNoYWxlLkhvbGRlclBvbGxLZXlSZXF1ZXN0Ghwuc2hhbGUuSG9sZGVyUG9sbEtleVJlc3BvbnNlEkcKCExpc3RLZXlzEhwuc2hhbGUuSG9sZGVyTGlzdEtleXNSZXF1ZXN0Gh0uc2hhbGUuSG9sZGVyTGlzdEtleXNSZXNwb25zZRJBCgZFbmRLZXkSGi5zaGFsZS5Ib2xkZXJFbmRLZXlSZXF1ZXN0Ghsuc2hhbGUuSG9sZGVyRW5kS2V5UmVzcG9uc2VCH1odZ2l0aHViLmNvbS9sZXNvbW51cy9zaGFsZS9hcGliCGVkaXRpb25zcOgH", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_orm, file_shale_payday_holder, file_shale_payday_tenant_svc_g]);
+  fileDesc("Ch9zaGFsZS9wYXlkYXkvaG9sZGVyX3N2Yy5nLnByb3RvEgVzaGFsZSK4AgoQSG9sZGVyQWRkUmVxdWVzdBISCgJpZBgBIAEoDEIG6oIWAhBAEiAKBnRlbmFudBgCIAEoCzIQLnNoYWxlLlRlbmFudFJlZhIUCgVhbGlhcxgEIAEoCUIFqgECCAISEwoEbmFtZRgFIAEoCUIFqgECCAISEwoEZGVzYxgGIAEoCUIFqgECCAISMwoGbGFiZWxzGAcgAygLMiMuc2hhbGUuSG9sZGVyQWRkUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhgKCWFsbF9zaXRlcxgKIAEoCEIFqgECCAIaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASJWChBIb2xkZXJHZXRSZXF1ZXN0Eh0KA3JlZhgBIAEoCzIQLnNoYWxlLkhvbGRlclJlZhIjCgZzZWxlY3QYAiABKAsyEy5zaGFsZS5Ib2xkZXJTZWxlY3QiUAoJSG9sZGVyUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIABImCgRzbHVnGAQgASgLMhYuc2hhbGUuSG9sZGVyUmVmQnlTbHVnSABCBQoDa2V5IkIKD0hvbGRlclJlZkJ5U2x1ZxINCgVhbGlhcxgEIAEoCRIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYizwEKDEhvbGRlclNlbGVjdBILCgNhbGwYASABKAgSIwoGdGVuYW50GAIgASgLMhMuc2hhbGUuVGVuYW50U2VsZWN0Eg0KBWFsaWFzGAQgASgIEgwKBG5hbWUYBSABKAgSDAoEZGVzYxgGIAEoCBIOCgZsYWJlbHMYByABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBIRCglhbGxfc2l0ZXMYCiABKAgipQIKEkhvbGRlclBhdGNoUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Ib2xkZXJSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjUKBmxhYmVscxgOIAMoCzIlLnNoYWxlLkhvbGRlclBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBIRCglhbGxfc2l0ZXMYFCABKAgaLQoLTGFiZWxzRW50cnkSCwoDa2V5GAEgASgJEg0KBXZhbHVlGAIgASgJOgI4ASIlChNIb2xkZXJFcmFzZVJlc3BvbnNlEg4KBmVyYXNlZBgBIAEoCCKhAQoRSG9sZGVyTGlzdFJlcXVlc3QSJAoHZmlsdGVycxgBIAMoCzITLnNoYWxlLkhvbGRlckZpbHRlchITCgRzaXplGAIgASgFQgWqAQIIAhIUCgVhZnRlchgDIAEoCUIFqgECCAISFgoHcmV2ZXJzZRgEIAEoCEIFqgECCAISIwoGc2VsZWN0GAYgASgLMhMuc2hhbGUuSG9sZGVyU2VsZWN0IkcKEkhvbGRlckxpc3RSZXNwb25zZRIcCgVpdGVtcxgBIAMoCzINLnNoYWxlLkhvbGRlchITCgRuZXh0GAIgASgJQgWqAQIIAiKvAQoMSG9sZGVyRmlsdGVyEh0KA3JlZhgBIAEoCzIQLnNoYWxlLkhvbGRlclJlZhIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYSLwoGbGFiZWxzGAMgAygLMh8uc2hhbGUuSG9sZGVyRmlsdGVyLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWAoSSG9sZGVyV2F0Y2hSZXF1ZXN0EiQKB2ZpbHRlcnMYASADKAsyEy5zaGFsZS5Ib2xkZXJGaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiPAoTSG9sZGVyV2F0Y2hSZXNwb25zZRIlCgVpdGVtcxgBIAMoCzIWLnNoYWxlLkhvbGRlcldhdGNoSXRlbSJSCg9Ib2xkZXJXYXRjaEl0ZW0SCgoCaWQYASABKAwSHAoFdmFsdWUYAiABKAsyDS5zaGFsZS5Ib2xkZXISFQoGYWN0aW9uGAMgASgJQgWqAQIIAiKFAQoVSG9sZGVyQmVnaW5LZXlSZXF1ZXN0EhMKBG5hbWUYASABKAlCBaoBAggCEg8KB21ldGhvZHMYAiADKAkSMAoMZGF0ZV9leHBpcmVkGAMgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIUCgVzY29wZRgEIAEoCUIFqgECCAIi2gEKFkhvbGRlckJlZ2luS2V5UmVzcG9uc2USGQoKYXBwcm92ZV9hdBgBIAEoCUIFqgECCAISGAoJdXNlcl9jb2RlGAIgASgJQgWqAQIIAhIVCgZoYW5kbGUYAyABKAlCBaoBAggCEisKCGludGVydmFsGAQgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEi8KC2RhdGVfbGFwc2VkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEoECAYQB0oECAcQCFIFdG9rZW5SA2tleSItChRIb2xkZXJQb2xsS2V5UmVxdWVzdBIVCgZoYW5kbGUYASABKAlCBaoBAggCIp8BChVIb2xkZXJQb2xsS2V5UmVzcG9uc2USKwoFc3RhdGUYASABKA4yFS5zaGFsZS5Ib2xkZXJLZXlTdGF0ZUIFqgECCAISFAoFdG9rZW4YAiABKAlCBaoBAggCEisKCGludGVydmFsGAMgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uEhYKB3JlZnVzYWwYBCABKAlCBaoBAggCIhcKFUhvbGRlckxpc3RLZXlzUmVxdWVzdCKoAQoWSG9sZGVyTGlzdEtleXNSZXNwb25zZRIeCgRrZXlzGAEgAygLMhAuc2hhbGUuSG9sZGVyS2V5Eg0KBWhvbGRzGAIgAygJEg0KBXJlYWRzGAMgAygJEi0KCnJlbWVtYmVyZWQYBCABKAsyGS5nb29nbGUucHJvdG9idWYuRHVyYXRpb24SEAoIbmFycm93ZWQYBiADKAlKBAgFEAZSCW5vbmVfaGVsZCLtAQoJSG9sZGVyS2V5EhEKAmlkGAEgASgMQgWqAQIIAhITCgRuYW1lGAIgASgJQgWqAQIIAhIPCgdtZXRob2RzGAMgAygJEjAKDGRhdGVfZXhwaXJlZBgEIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXASLQoJZGF0ZV91c2VkGAUgASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIwCgxkYXRlX2NyZWF0ZWQYBiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhQKBXNjb3BlGAcgASgJQgWqAQIIAiIoChNIb2xkZXJFbmRLZXlSZXF1ZXN0EhEKAmlkGAEgASgMQgWqAQIIAiJFChRIb2xkZXJFbmRLZXlSZXNwb25zZRItCgpyZW1lbWJlcmVkGAEgASgLMhkuZ29vZ2xlLnByb3RvYnVmLkR1cmF0aW9uKqYBCg5Ib2xkZXJLZXlTdGF0ZRIgChxIT0xERVJfS0VZX1NUQVRFX1VOU1BFQ0lGSUVEEAASHAoYSE9MREVSX0tFWV9TVEFURV9QRU5ESU5HEAESGQoVSE9MREVSX0tFWV9TVEFURV9NQURFEAISHAoYSE9MREVSX0tFWV9TVEFURV9SRUZVU0VEEAMSGwoXSE9MREVSX0tFWV9TVEFURV9MQVBTRUQQBDLxBAoNSG9sZGVyU2VydmljZRItCgNBZGQSFy5zaGFsZS5Ib2xkZXJBZGRSZXF1ZXN0Gg0uc2hhbGUuSG9sZGVyEi0KA0dldBIXLnNoYWxlLkhvbGRlckdldFJlcXVlc3QaDS5zaGFsZS5Ib2xkZXISMQoFUGF0Y2gSGS5zaGFsZS5Ib2xkZXJQYXRjaFJlcXVlc3QaDS5zaGFsZS5Ib2xkZXISNQoFRXJhc2USEC5zaGFsZS5Ib2xkZXJSZWYaGi5zaGFsZS5Ib2xkZXJFcmFzZVJlc3BvbnNlEjsKBExpc3QSGC5zaGFsZS5Ib2xkZXJMaXN0UmVxdWVzdBoZLnNoYWxlLkhvbGRlckxpc3RSZXNwb25zZRJACgVXYXRjaBIZLnNoYWxlLkhvbGRlcldhdGNoUmVxdWVzdBoaLnNoYWxlLkhvbGRlcldhdGNoUmVzcG9uc2UwARJHCghCZWdpbktleRIcLnNoYWxlLkhvbGRlckJlZ2luS2V5UmVxdWVzdBodLnNoYWxlLkhvbGRlckJlZ2luS2V5UmVzcG9uc2USRAoHUG9sbEtleRIbLnNoYWxlLkhvbGRlclBvbGxLZXlSZXF1ZXN0Ghwuc2hhbGUuSG9sZGVyUG9sbEtleVJlc3BvbnNlEkcKCExpc3RLZXlzEhwuc2hhbGUuSG9sZGVyTGlzdEtleXNSZXF1ZXN0Gh0uc2hhbGUuSG9sZGVyTGlzdEtleXNSZXNwb25zZRJBCgZFbmRLZXkSGi5zaGFsZS5Ib2xkZXJFbmRLZXlSZXF1ZXN0Ghsuc2hhbGUuSG9sZGVyRW5kS2V5UmVzcG9uc2VCH1odZ2l0aHViLmNvbS9sZXNvbW51cy9zaGFsZS9hcGliCGVkaXRpb25zcOgH", [file_google_protobuf_duration, file_google_protobuf_timestamp, file_orm, file_shale_payday_holder, file_shale_payday_tenant_svc_g]);
 
 /**
  * @generated from message shale.HolderAddRequest
@@ -521,40 +521,6 @@ export const HolderWatchItemSchema: GenMessage<HolderWatchItem> = /*@__PURE__*/
   messageDesc(file_shale_payday_holder_svc_g, 12);
 
 /**
- * @generated from message shale.HolderIssuePasswordRequest
- */
-export type HolderIssuePasswordRequest = Message<"shale.HolderIssuePasswordRequest"> & {
-  /**
-   * @generated from field: shale.HolderRef ref = 1;
-   */
-  ref?: HolderRef | undefined;
-};
-
-/**
- * Describes the message shale.HolderIssuePasswordRequest.
- * Use `create(HolderIssuePasswordRequestSchema)` to create a new message.
- */
-export const HolderIssuePasswordRequestSchema: GenMessage<HolderIssuePasswordRequest> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 13);
-
-/**
- * @generated from message shale.HolderIssuePasswordResponse
- */
-export type HolderIssuePasswordResponse = Message<"shale.HolderIssuePasswordResponse"> & {
-  /**
-   * @generated from field: string password = 1 [features.field_presence = IMPLICIT];
-   */
-  password: string;
-};
-
-/**
- * Describes the message shale.HolderIssuePasswordResponse.
- * Use `create(HolderIssuePasswordResponseSchema)` to create a new message.
- */
-export const HolderIssuePasswordResponseSchema: GenMessage<HolderIssuePasswordResponse> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 14);
-
-/**
  * @generated from message shale.HolderBeginKeyRequest
  */
 export type HolderBeginKeyRequest = Message<"shale.HolderBeginKeyRequest"> & {
@@ -598,19 +564,12 @@ export type HolderBeginKeyRequest = Message<"shale.HolderBeginKeyRequest"> & {
  * Use `create(HolderBeginKeyRequestSchema)` to create a new message.
  */
 export const HolderBeginKeyRequestSchema: GenMessage<HolderBeginKeyRequest> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 15);
+  messageDesc(file_shale_payday_holder_svc_g, 13);
 
 /**
- * HolderBeginKeyResponse is one answer of two shapes, told apart by
- * `token`.
- *
- * Where roster is elsewhere `token` is empty, and `approve_at`,
- * `user_code`, `handle`, `interval` and `date_lapsed` are said: the
- * caller's browser goes to `approve_at` to say yes, and PollKey is asked
- * with `handle` every `interval` until it answers otherwise than pending.
- *
- * Where roster runs in this process `token` and `key` are said and the
- * rest is empty: the key is made, and there is nothing to poll.
+ * HolderBeginKeyResponse is a key begun and not made: the caller's
+ * browser goes to `approve_at` to say yes, and PollKey is asked with
+ * `handle` every `interval` until it answers otherwise than pending.
  *
  * @generated from message shale.HolderBeginKeyResponse
  */
@@ -651,20 +610,6 @@ export type HolderBeginKeyResponse = Message<"shale.HolderBeginKeyResponse"> & {
    * @generated from field: google.protobuf.Timestamp date_lapsed = 5;
    */
   dateLapsed?: Timestamp | undefined;
-
-  /**
-   * The key's token, this once; only where roster runs in this process.
-   *
-   * @generated from field: string token = 6 [features.field_presence = IMPLICIT];
-   */
-  token: string;
-
-  /**
-   * The key, as roster holds it; only beside `token`.
-   *
-   * @generated from field: shale.HolderKey key = 7;
-   */
-  key?: HolderKey | undefined;
 };
 
 /**
@@ -672,7 +617,130 @@ export type HolderBeginKeyResponse = Message<"shale.HolderBeginKeyResponse"> & {
  * Use `create(HolderBeginKeyResponseSchema)` to create a new message.
  */
 export const HolderBeginKeyResponseSchema: GenMessage<HolderBeginKeyResponse> = /*@__PURE__*/
+  messageDesc(file_shale_payday_holder_svc_g, 14);
+
+/**
+ * @generated from message shale.HolderPollKeyRequest
+ */
+export type HolderPollKeyRequest = Message<"shale.HolderPollKeyRequest"> & {
+  /**
+   * @generated from field: string handle = 1 [features.field_presence = IMPLICIT];
+   */
+  handle: string;
+};
+
+/**
+ * Describes the message shale.HolderPollKeyRequest.
+ * Use `create(HolderPollKeyRequestSchema)` to create a new message.
+ */
+export const HolderPollKeyRequestSchema: GenMessage<HolderPollKeyRequest> = /*@__PURE__*/
+  messageDesc(file_shale_payday_holder_svc_g, 15);
+
+/**
+ * @generated from message shale.HolderPollKeyResponse
+ */
+export type HolderPollKeyResponse = Message<"shale.HolderPollKeyResponse"> & {
+  /**
+   * @generated from field: shale.HolderKeyState state = 1 [features.field_presence = IMPLICIT];
+   */
+  state: HolderKeyState;
+
+  /**
+   * The key's token, this once, when `state` is MADE.
+   *
+   * @generated from field: string token = 2 [features.field_presence = IMPLICIT];
+   */
+  token: string;
+
+  /**
+   * How long to wait before asking again, when `state` is PENDING.
+   *
+   * @generated from field: google.protobuf.Duration interval = 3;
+   */
+  interval?: Duration | undefined;
+
+  /**
+   * Why roster would not make the key, in its sentence, when `state` is
+   * REFUSED after the person's yes; empty for the person's own no.
+   *
+   * @generated from field: string refusal = 4 [features.field_presence = IMPLICIT];
+   */
+  refusal: string;
+};
+
+/**
+ * Describes the message shale.HolderPollKeyResponse.
+ * Use `create(HolderPollKeyResponseSchema)` to create a new message.
+ */
+export const HolderPollKeyResponseSchema: GenMessage<HolderPollKeyResponse> = /*@__PURE__*/
   messageDesc(file_shale_payday_holder_svc_g, 16);
+
+/**
+ * @generated from message shale.HolderListKeysRequest
+ */
+export type HolderListKeysRequest = Message<"shale.HolderListKeysRequest"> & {
+};
+
+/**
+ * Describes the message shale.HolderListKeysRequest.
+ * Use `create(HolderListKeysRequestSchema)` to create a new message.
+ */
+export const HolderListKeysRequestSchema: GenMessage<HolderListKeysRequest> = /*@__PURE__*/
+  messageDesc(file_shale_payday_holder_svc_g, 17);
+
+/**
+ * @generated from message shale.HolderListKeysResponse
+ */
+export type HolderListKeysResponse = Message<"shale.HolderListKeysResponse"> & {
+  /**
+   * @generated from field: repeated shale.HolderKey keys = 1;
+   */
+  keys: HolderKey[];
+
+  /**
+   * The methods of Shale's the caller holds across their tenant, by a role
+   * of Shale's at roster, of those the tenant API serves: what a key of
+   * theirs may be given, and nothing else. Empty is a person who holds
+   * none, who can make no key (roster's rule: a key acts as its person).
+   *
+   * @generated from field: repeated string holds = 2;
+   */
+  holds: string[];
+
+  /**
+   * The console's reads, with Get beside every Watch: what every person
+   * reads where roster says what people may change (§33.1), and what a key
+   * that views and reads names, of those the caller holds.
+   *
+   * @generated from field: repeated string reads = 3;
+   */
+  reads: string[];
+
+  /**
+   * How long a call made with a key may still be served, and a stream
+   * opened with it still run, once it is ended (`auth.operators.ttl`).
+   *
+   * @generated from field: google.protobuf.Duration remembered = 4;
+   */
+  remembered?: Duration | undefined;
+
+  /**
+   * Of `holds`, what a key that carries a list of cameras may be given:
+   * the reads and views a list confines (§33.1, *A key narrowed to some
+   * cameras*). A key that carries a list is refused every other method,
+   * whatever it names.
+   *
+   * @generated from field: repeated string narrowed = 6;
+   */
+  narrowed: string[];
+};
+
+/**
+ * Describes the message shale.HolderListKeysResponse.
+ * Use `create(HolderListKeysResponseSchema)` to create a new message.
+ */
+export const HolderListKeysResponseSchema: GenMessage<HolderListKeysResponse> = /*@__PURE__*/
+  messageDesc(file_shale_payday_holder_svc_g, 18);
 
 /**
  * HolderKey is a key of the caller's for Shale, as roster holds it; never
@@ -739,140 +807,7 @@ export type HolderKey = Message<"shale.HolderKey"> & {
  * Use `create(HolderKeySchema)` to create a new message.
  */
 export const HolderKeySchema: GenMessage<HolderKey> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 17);
-
-/**
- * @generated from message shale.HolderPollKeyRequest
- */
-export type HolderPollKeyRequest = Message<"shale.HolderPollKeyRequest"> & {
-  /**
-   * @generated from field: string handle = 1 [features.field_presence = IMPLICIT];
-   */
-  handle: string;
-};
-
-/**
- * Describes the message shale.HolderPollKeyRequest.
- * Use `create(HolderPollKeyRequestSchema)` to create a new message.
- */
-export const HolderPollKeyRequestSchema: GenMessage<HolderPollKeyRequest> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 18);
-
-/**
- * @generated from message shale.HolderPollKeyResponse
- */
-export type HolderPollKeyResponse = Message<"shale.HolderPollKeyResponse"> & {
-  /**
-   * @generated from field: shale.HolderKeyState state = 1 [features.field_presence = IMPLICIT];
-   */
-  state: HolderKeyState;
-
-  /**
-   * The key's token, this once, when `state` is MADE.
-   *
-   * @generated from field: string token = 2 [features.field_presence = IMPLICIT];
-   */
-  token: string;
-
-  /**
-   * How long to wait before asking again, when `state` is PENDING.
-   *
-   * @generated from field: google.protobuf.Duration interval = 3;
-   */
-  interval?: Duration | undefined;
-
-  /**
-   * Why roster would not make the key, in its sentence, when `state` is
-   * REFUSED after the person's yes; empty for the person's own no.
-   *
-   * @generated from field: string refusal = 4 [features.field_presence = IMPLICIT];
-   */
-  refusal: string;
-};
-
-/**
- * Describes the message shale.HolderPollKeyResponse.
- * Use `create(HolderPollKeyResponseSchema)` to create a new message.
- */
-export const HolderPollKeyResponseSchema: GenMessage<HolderPollKeyResponse> = /*@__PURE__*/
   messageDesc(file_shale_payday_holder_svc_g, 19);
-
-/**
- * @generated from message shale.HolderListKeysRequest
- */
-export type HolderListKeysRequest = Message<"shale.HolderListKeysRequest"> & {
-};
-
-/**
- * Describes the message shale.HolderListKeysRequest.
- * Use `create(HolderListKeysRequestSchema)` to create a new message.
- */
-export const HolderListKeysRequestSchema: GenMessage<HolderListKeysRequest> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 20);
-
-/**
- * @generated from message shale.HolderListKeysResponse
- */
-export type HolderListKeysResponse = Message<"shale.HolderListKeysResponse"> & {
-  /**
-   * @generated from field: repeated shale.HolderKey keys = 1;
-   */
-  keys: HolderKey[];
-
-  /**
-   * The methods of Shale's the caller holds across their tenant, by a role
-   * of Shale's at roster, of those the tenant API serves: what a key of
-   * theirs may be given, and nothing else. Empty is a person who holds
-   * none, who can make no key (roster's rule: a key acts as its person).
-   *
-   * @generated from field: repeated string holds = 2;
-   */
-  holds: string[];
-
-  /**
-   * The console's reads, with Get beside every Watch: what every person
-   * reads where roster says what people may change (§33.1), and what a key
-   * that views and reads names, of those the caller holds.
-   *
-   * @generated from field: repeated string reads = 3;
-   */
-  reads: string[];
-
-  /**
-   * How long a call made with a key may still be served, and a stream
-   * opened with it still run, once it is ended (`auth.operators.ttl`).
-   *
-   * @generated from field: google.protobuf.Duration remembered = 4;
-   */
-  remembered?: Duration | undefined;
-
-  /**
-   * Why `holds` is empty where that is this deployment's doing and not the
-   * person's: roster runs in this process and the deployment names no
-   * operators (`auth.operators`), so no role of Shale's exists for anybody
-   * to hold. Empty otherwise.
-   *
-   * @generated from field: string none_held = 5 [features.field_presence = IMPLICIT];
-   */
-  noneHeld: string;
-
-  /**
-   * Of `holds`, what a key that carries a list of cameras may be given:
-   * the reads and views a list confines (§33.1, *A key narrowed to some
-   * cameras*). A key that carries a list is refused every other method,
-   * whatever it names.
-   *
-   * @generated from field: repeated string narrowed = 6;
-   */
-  narrowed: string[];
-};
-
-/**
- * Describes the message shale.HolderListKeysResponse.
- * Use `create(HolderListKeysResponseSchema)` to create a new message.
- */
-export const HolderListKeysResponseSchema: GenMessage<HolderListKeysResponse> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 21);
 
 /**
  * @generated from message shale.HolderEndKeyRequest
@@ -891,7 +826,7 @@ export type HolderEndKeyRequest = Message<"shale.HolderEndKeyRequest"> & {
  * Use `create(HolderEndKeyRequestSchema)` to create a new message.
  */
 export const HolderEndKeyRequestSchema: GenMessage<HolderEndKeyRequest> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 22);
+  messageDesc(file_shale_payday_holder_svc_g, 20);
 
 /**
  * @generated from message shale.HolderEndKeyResponse
@@ -913,7 +848,7 @@ export type HolderEndKeyResponse = Message<"shale.HolderEndKeyResponse"> & {
  * Use `create(HolderEndKeyResponseSchema)` to create a new message.
  */
 export const HolderEndKeyResponseSchema: GenMessage<HolderEndKeyResponse> = /*@__PURE__*/
-  messageDesc(file_shale_payday_holder_svc_g, 23);
+  messageDesc(file_shale_payday_holder_svc_g, 21);
 
 /**
  * HolderKeyState is where a key BeginKey began is.
@@ -1048,27 +983,11 @@ export const HolderService: GenService<{
     output: typeof HolderWatchResponseSchema;
   },
   /**
-   * IssuePassword gives a person a fresh password, replacing whatever they
-   * had, and answers it once. Only a person who sees every site may, and
-   * only where roster runs in this process; at an external roster the
-   * operator does it there.
-   *
-   * @generated from rpc shale.HolderService.IssuePassword
-   */
-  issuePassword: {
-    methodKind: "unary";
-    input: typeof HolderIssuePasswordRequestSchema;
-    output: typeof HolderIssuePasswordResponseSchema;
-  },
-  /**
-   * BeginKey begins making the caller a key for Shale. Where roster is
-   * elsewhere it is a terminal's sign-in for one key at roster's account
-   * app (`auth.roster.account`): the answer is where to send the caller's
-   * browser to say yes at the identity service and a handle for PollKey,
-   * and nothing is made without that yes. Where roster runs in this
-   * process the key is made at once and answered once, since this console
-   * is roster's front door there; a call made with a key does not make
-   * one there.
+   * BeginKey begins making the caller a key for Shale: a terminal's
+   * sign-in for one key at roster's account app (`auth.roster.account`).
+   * The answer is where to send the caller's browser to say yes at the
+   * identity service and a handle for PollKey, and nothing is made without
+   * that yes.
    *
    * @generated from rpc shale.HolderService.BeginKey
    */

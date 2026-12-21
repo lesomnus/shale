@@ -143,7 +143,7 @@ func TestATenantKeyIsItsOwnTenant(t *testing.T) {
 func TestTheKeySaysWhatItIs(t *testing.T) {
 	open := func(cfg Config) error {
 		cfg.Addr, cfg.Insecure = "127.0.0.1:1", true
-		s, err := Open(context.Background(), cfg, t.TempDir(), nil)
+		s, err := Open(cfg, nil)
 		if err == nil {
 			s.Close()
 		}

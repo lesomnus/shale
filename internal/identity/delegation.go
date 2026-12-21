@@ -101,8 +101,8 @@ func (v Standing) Since() time.Time {
 }
 
 // ErrNoSync is a roster that cannot say who stopped being in good standing
-// as it happens: the one in this process has no broker to carry it, and a
-// key not allowed `/roster.SyncService/Watch` is refused it.
+// as it happens: a key not allowed `/roster.SyncService/Watch` is refused
+// it.
 var ErrNoSync = errors.New("roster: no sync stream")
 
 // Watch follows roster's `SyncService.Watch` (§33.8) until ctx ends,
@@ -114,9 +114,6 @@ var ErrNoSync = errors.New("roster: no sync stream")
 // It answers ErrNoSync at once where there is no stream to follow, and
 // when roster refuses it; the caller says so and does without.
 func (s *Store) Watch(ctx context.Context, fn func(context.Context, Standing)) error {
-	if s.em != nil {
-		return fmt.Errorf("%w: roster runs in this process, with no broker", ErrNoSync)
-	}
 	var creds []string
 	switch {
 	case s.key != "":
@@ -235,7 +232,7 @@ func (s *Store) Standing(ctx context.Context, tenant, holder pdid.Id) error {
 // good, when they were suspended, when they were erased. ErrNoPerson is
 // somebody roster does not have any more; anything else is a roster that
 // could not be asked. It is what a session is held to on every call
-// (§33.7), on whichever roster this is, the one in this process included.
+// (§33.7), whether or not the sync stream is followed.
 func (s *Store) StandingOf(ctx context.Context, tenant, holder pdid.Id) (Standing, error) {
 	alias, err := s.alias(ctx, tenant)
 	if err != nil {

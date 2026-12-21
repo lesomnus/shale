@@ -2,10 +2,12 @@
 # which runs the tenant API, the cluster API, one Storage Node, one Relay,
 # and one Satellite in one process. The state directory is a volume; the
 # sink is a volume by default and a bind mount of a whole HDD with
-# `SHALE_SINK=/mnt/hdd01` (§34.8).
+# `SHALE_SINK=/mnt/hdd01` (§34.8). People are roster's (§33.1), which runs
+# elsewhere: `SHALE_ROSTER_ADDR` names its data plane, and `./roster.key`
+# is the deployment key its operator minted for Shale (README).
 #
-#   docker compose up -d
-#   docker compose logs init          # the first operator and admin
+#   SHALE_ROSTER_ADDR=roster.example.com:443 docker compose up -d
+#   docker compose logs init          # the CA, and the tenants roster serves
 #
 # `shale init` runs once, on first start. The configuration is inline below
 # (`configs:`), so nothing has to be copied next to this file.
@@ -26,14 +28,17 @@ services:
 
   init:
     image: ${SHALE_IMAGE:-ghcr.io/lesomnus/shale:latest}
-    command: ["--config", "/etc/shale/shale.yaml", "init", "--if-needed", "--tenant", "${SHALE_TENANT:-acme}"]
+    command: ["--config", "/etc/shale/shale.yaml", "init", "--if-needed"]
     environment:
       SHALE_DB_DSN: postgres://shale:${SHALE_DB_PASSWORD:-shale}@postgres:5432/shale?sslmode=disable
+      SHALE_ROSTER_ADDR: ${SHALE_ROSTER_ADDR:?roster's address}
       # The CP certificate names it (§34.5), so it is set at init too.
       SHALE_CONSOLE_HOST: ${SHALE_CONSOLE_HOST:-localhost}
     configs:
       - source: shale_yaml
         target: /etc/shale/shale.yaml
+    secrets:
+      - roster_key
     volumes:
       - state:/var/lib/shale
     depends_on:
@@ -45,6 +50,7 @@ services:
     command: ["--config", "/etc/shale/shale.yaml", "serve", "all"]
     environment:
       SHALE_DB_DSN: postgres://shale:${SHALE_DB_PASSWORD:-shale}@postgres:5432/shale?sslmode=disable
+      SHALE_ROSTER_ADDR: ${SHALE_ROSTER_ADDR:?roster's address}
       # What producers are told to dial for uploads: the host's address,
       # since 7410 is published there.
       SHALE_STORAGE_ADVERTISE: ${SHALE_ADVERTISE:-}
@@ -54,6 +60,8 @@ services:
     configs:
       - source: shale_yaml
         target: /etc/shale/shale.yaml
+    secrets:
+      - roster_key
     volumes:
       - state:/var/lib/shale
       - ${SHALE_SINK:-sink}:/srv/shale/sink
@@ -80,6 +88,13 @@ configs:
         migrate: true
       watch:
         broker: memory
+      auth:
+        # roster's data plane over TLS the system trusts; `ca_file` for a
+        # CA of its own, `insecure: true` for plaintext on a network that
+        # is yours alone. The key is the `roster_key` secret.
+        roster:
+          addr: $${env:SHALE_ROSTER_ADDR}
+          key: file:/run/secrets/roster_key
       server:
         addr: ":7400"
         http:
@@ -89,7 +104,7 @@ configs:
         addr: "127.0.0.1:7401"
         http:
           # Listening on every interface where the API itself does not:
-          # a person with a password, for the console (§40.4), which
+          # a person roster has, for the console (§40.4), which
           # opens at https://<host>:7402/ and names that origin here.
           addr: ":7403"
           allow_web: true
@@ -103,6 +118,10 @@ configs:
         sinks:
           - path: /srv/shale/sink
             capacity: "$${env:SINK_CAPACITY:-100GiB}"
+
+secrets:
+  roster_key:
+    file: ${SHALE_ROSTER_KEY_FILE:-./roster.key}
 
 volumes:
   postgres:

@@ -61,11 +61,7 @@ A site says who sees it, its `visibility`, one of three kinds:
   directory's word, or a link they confirmed), whose domain is one of the
   tenant's `MailDomain` rows, exactly. Somebody whose address is not
   proved, or is elsewhere, sees the sites said `EVERYBODY` and the ones
-  that name them. Where roster runs inside Shale everybody of the tenant is
-  of the company, so `COMPANY` and `EVERYBODY` show the same people: such a
-  deployment has no outsiders to tell apart, and its roster holds no
-  addresses and no mail domains
-  ([§33.1](10-security.md#331-trust-model)).
+  that name them ([§33.1](10-security.md#331-trust-model)).
 - `EVERYBODY`: every person signed in to the tenant, and the readers it
   names. A reader is a host and nobody: a kind gives it nothing.
 

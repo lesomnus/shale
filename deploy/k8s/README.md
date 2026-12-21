@@ -44,7 +44,12 @@ tutorial](../../docs/tutorial-k8s.md).
 
 4. **The database password** in `postgres.yaml`, twice.
 
-5. **Label the storage nodes:**
+5. **roster**, which Shale reaches and does not run: its address in
+   `control-config.yaml` (`auth.roster.addr`), and the deployment key its
+   operator minted for Shale in the `shale-roster` Secret. See
+   [roster](#roster) below.
+
+6. **Label the storage nodes:**
 
    ```sh
    kubectl label node <node> shale.io/storage=true
@@ -54,35 +59,15 @@ tutorial](../../docs/tutorial-k8s.md).
 
 - The `shale-init` Job runs `shale init` against PostgreSQL once it
   answers, and puts the KEK, the CA, and the CP certificate into the
-  `shale-control` Secret through its service account. The passwords of the
-  first cluster operator and the first tenant admin are not in its log:
-  a log collector would keep them for as long as it keeps logs, and a job
-  that is recreated takes its log with it. They are in a Secret of their
-  own, `shale-control-passwords`, one key per person (`<tenant>.<alias>`;
-  the annotation `shale.io/holders` says who each is), made once and never
-  overwritten. The log says where they are:
+  `shale-control` Secret through its service account. It makes nobody:
+  people are roster's. Its log says which tenants the key serves and
+  whether roster answered for the operators' tenant; delete the job
+  afterwards (`kubectl -n shale delete job shale-init`).
 
-  ```sh
-  kubectl -n shale get secret shale-control-passwords -o jsonpath='{.data.cluster\.ops}' | base64 -d
-  kubectl -n shale get secret shale-control-passwords -o jsonpath='{.data.acme\.admin}' | base64 -d
-  kubectl -n shale delete secret shale-control-passwords   # once they are kept
-  kubectl -n shale delete job shale-init                   # afterwards
-  ```
-
-  Nothing reads that Secret; `shale holder issue-password` gives somebody
-  a new password and leaves it as it is. Should the init job fail to make
-  it after the people were made, it prints the passwords in its log after
-  all, under a `WARNING`, since a rerun cannot make them again: read them
-  there, then give both people new ones. A `shale-control-passwords` left
-  from an earlier deployment stops the job before it makes anything; keep
-  what is in it and delete it.
-
-- roster, where people and tenants are (§33.1), runs inside the init job
-  and every API pod, on the `roster` database the PostgreSQL manifest makes
-  beside `shale`; nothing else reaches it. New people come from `shale
-  holder add` and get a password from `shale holder issue-password`. A
-  deployment that runs roster of its own sets `auth.roster.addr` and the
-  key roster's operator minted for Shale in `control-config.yaml` instead.
+- People and tenants are roster's (§33.1), a deployment of its own that
+  the init job and every API pod reach at `auth.roster.addr` with the key
+  in `shale-roster`; Shale keeps a row of each tenant and person it has
+  seen, and nothing of their passwords.
 
 - Both API Deployments mount that Secret as their state directory and
   come up once it exists. Several CP processes share the database: one of
@@ -93,6 +78,55 @@ tutorial](../../docs/tutorial-k8s.md).
   once (`auto_adopt: true` in `control-config.yaml`; set it to `false` and
   `shale node adopt` each one to keep the operator in the loop), and
   reports its sinks. Its state lives in `/var/lib/shale-k8s` on the host.
+
+## roster
+
+roster (§33.1) -- the tenants, their people, their passwords and what
+each may call -- is a deployment of its own, and Shale is only its
+client: `auth.roster.addr` names roster's data plane, and
+`auth.roster.key` the deployment key its operator minted for Shale, a
+file from the `shale-roster` Secret the init job and both API
+Deployments mount at `/run/shale/roster`. Without the two Shale does not
+start. At roster, its operator:
+
+1. **mints Shale a deployment key.** As itself the key lists the tenants
+   that nominated it and, with `/roster.SyncService/Watch` beside it,
+   hears who stops being in good standing, so that a suspended person's
+   keys for Shale stop at once rather than within `auth.operators.ttl`;
+   in each tenant it is answered as the holder that tenant nominated
+   (roster's `docs/apps.md`):
+
+   ```sh
+   roster --as <operator> control key add \
+     --allow /roster.NominationService/List,/roster.SyncService/Watch shale
+   ```
+
+2. **installs Shale in each tenant it serves**, which nominates the key
+   there and says what Shale may call as that tenant's holder:
+
+   ```sh
+   roster --as <operator> app install --tenant <tenant> \
+     --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List,/roster.VouchService/Verify \
+     --serves '/shale.*/*' --administer <people> \
+     shale
+   ```
+
+   `/roster.VouchService/Verify` is what checks a password
+   (`shale login --password`, the console's sign-in), and
+   `/roster.HolderService/Add`, added where wanted, lets `shale holder add`
+   make people there; a deployment that signs everybody in through a
+   company's issuer needs neither ([below](#signing-in-through-a-companys-issuer)).
+
+3. **makes the people** and gives them passwords, at roster.
+
+Then, before applying, the key goes into the Secret:
+
+```sh
+kubectl -n shale create secret generic shale-roster --from-file=key=./shale.key
+```
+
+A tenant that installs Shale later is served once Shale next asks roster
+which tenants nominated it, within a minute.
 
 ## Which disk, on which machine
 
@@ -232,6 +266,11 @@ shale --addr https://10.1.2.74:30400 --cluster-addr https://10.1.2.74:30400 \
       --config /dev/null login --password @acme/admin
 ```
 
+`@acme/admin` is a person of a tenant that installed Shale at roster, with
+the password roster has for them ([roster](#roster)); the cluster's
+operators are people of `auth.operators.tenant`, or of the `cluster`
+tenant where that is not set.
+
 The cluster API's gRPC is not exposed: operate it from inside the cluster,
 or port-forward `svc/shale-cluster` 7401 and dial `https://127.0.0.1:7401`
 (its certificate does not name `127.0.0.1`; add a name to
@@ -241,8 +280,9 @@ console.
 
 The console (§40) is at `https://10.1.2.74:30402/` — any node, with the CA
 above imported or its warning clicked through: the tenant half signs in as
-`@acme/admin`, the cluster half (hosts to adopt, devices) as `@cluster/ops`,
-both with the passwords in `shale-control-passwords`.
+a person of a tenant Shale serves, the cluster half (hosts to adopt,
+devices) as one of its operators, both with the passwords roster has for
+them.
 
 A producer outside the cluster:
 
@@ -325,32 +365,19 @@ trusts the shale CA alone.
 
 ## Signing in through a company's issuer
 
-Where people already sign in through their company's roster with Ory Hydra
-in front (§33.1), Shale runs no roster of its own and takes no password:
+Where people sign in through their company's roster with Ory Hydra in
+front (§33.1), Shale takes no password:
 
-1. **At roster**, the company's operator mints Shale a deployment key and
-   installs Shale in each tenant it serves:
+1. **At roster**, beside the key and the installation of
+   [roster](#roster) (`/roster.VouchService/Verify` left out of `--allow`):
+   `/roster.EmailService/List` and `/roster.MailDomainService/List` tell
+   who is of the company, whom a site said `COMPANY` shows its cameras: a
+   proved address at a mail domain the tenant names at roster, so the
+   tenant names its mail domains there too (a `MailDomain`, by name, with
+   the connection it routes to). Without them nobody is
+   ([§33.1](../../docs/10-security.md#331-trust-model)).
 
-   ```sh
-   roster --as <operator> control key add --allow /roster.NominationService/List shale
-   roster --as <operator> app install --tenant <tenant> \
-     --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List \
-     --serves '/shale.*/*' --administer <people> \
-     shale
-   ```
-
-   The last two tell who is of the company, whom a site said `COMPANY`
-   shows its cameras: a proved address at a mail domain the tenant names
-   at roster, so the tenant names its mail domains there too (a
-   `MailDomain`, by name, with the connection it routes to). Without them
-   nobody is ([§33.1](../../docs/10-security.md#331-trust-model)).
-
-   The key holds one method as itself -- listing the tenants that
-   nominated it, and `/roster.SyncService/Watch` beside it where apps view
-   on people's behalf, or where a person's keys for Shale are to stop the
-   moment they are suspended rather than within `auth.operators.ttl` -- and
-   is answered in each of them as
-   the holder that tenant nominated (roster's `docs/apps.md`). Then a role
+   Then a role
    **of Shale's** (`"app"` the holder `shale` of the tenant) naming
    `/shale.*/*` (all of Shale) or the services somebody looks after, bound
    to the operators or to a group of Shale's
@@ -398,17 +425,14 @@ in front (§33.1), Shale runs no roster of its own and takes no password:
    hand. The hosts' reads (`ProducerService`, `ReaderService`) are not
    among the basics: whoever looks after the hosts is given a role naming
    them.
-2. **Two Secrets** in the `shale` namespace: the key, and the console
-   client's secret, each mounted as a file in both API Deployments
-   (`/run/shale/roster/key`, `/run/shale/oidc/client-secret`).
-3. **`control-config.yaml`**: the commented `auth` block in place of the
-   embedded roster, `cluster.http.origins` naming the console's origin, and
-   an Ingress per HTTP listener: the tenant one (7402) at the console's
-   name, the cluster one (7403) at the operators' name.
-4. **`shale init --k8s-secret shale-control`** as before: it makes the CA,
-   the KEK, the CP certificate and the signing key, and nobody at roster;
-   it says whether roster answered for the operators' tenant, and which
-   tenants the key serves.
+2. **A Secret** in the `shale` namespace beside `shale-roster`: the
+   console client's secret, mounted as a file in both API Deployments
+   (`/run/shale/oidc/client-secret`).
+3. **`control-config.yaml`**: the commented `auth` block beside `roster`,
+   `cluster.http.origins` naming the console's origin, and an Ingress per
+   HTTP listener: the tenant one (7402) at the console's name, the cluster
+   one (7403) at the operators' name.
+4. **`shale init --k8s-secret shale-control`** as before.
 
 Then `https://<console>/` offers *Sign in with SSO*, and an operator's CLI
 signs in with `shale login --sso`, signs out with `shale logout` (with `client.web` and

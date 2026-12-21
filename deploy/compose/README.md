@@ -7,10 +7,19 @@ development mode, so `init` creates the CA and the process serves the
 tenant API on 7400 and the data plane on 7410 with certificates from it.
 The configuration is inline in the compose file (`configs:`).
 
+People and tenants are roster's (§33.1), which runs elsewhere: Shale is
+only its client. Its operator mints Shale a deployment key and installs
+Shale in each tenant it serves ([the k8s README's
+"roster"](../k8s/README.md#roster)); the key goes next to the compose file
+as `roster.key` (or `SHALE_ROSTER_KEY_FILE` names it), and
+`SHALE_ROSTER_ADDR` names roster's data plane:
+
 ```sh
 cd deploy/compose
+cp /path/to/shale.key roster.key
+export SHALE_ROSTER_ADDR=roster.example.com:443
 docker compose up -d
-docker compose logs init          # the first operator and admin
+docker compose logs init          # the CA, and the tenants roster serves
 docker compose logs shale         # the node joining and serving
 ```
 
@@ -27,8 +36,8 @@ container's. The CA is `state/control/ca.crt` in the volume:
 docker compose cp shale:/var/lib/shale/control/ca.crt ./ca.crt
 ```
 
-The CLI from the same image, signed in as the tenant admin with the
-password `init` printed (§33.1):
+The CLI from the same image, signed in as a person of a tenant that
+installed Shale, with the password roster has for them (§33.1):
 
 ```sh
 docker compose exec shale shale --config /etc/shale/shale.yaml \
@@ -39,7 +48,8 @@ docker compose exec shale shale --config /etc/shale/shale.yaml \
 ```
 
 The console (§40) is at `https://<host>:7402/`, with the same sign-in for
-the tenant half and the operator's (`@cluster/ops`, also in the init log)
-for the cluster half. Set `SHALE_CONSOLE_HOST=<host>` before the first
-`up`: the CP certificate names it, and the cluster listener names the
-page's origin as one it answers ([§40.4](../../docs/17-console.md#404-serving-it)).
+the tenant half and an operator's (a person of the `cluster` tenant, or
+of `auth.operators.tenant`) for the cluster half. Set
+`SHALE_CONSOLE_HOST=<host>` before the first `up`: the CP certificate
+names it, and the cluster listener names the page's origin as one it
+answers ([§40.4](../../docs/17-console.md#404-serving-it)).

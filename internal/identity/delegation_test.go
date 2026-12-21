@@ -112,25 +112,20 @@ func TestWatch(t *testing.T) {
 func TestStandingReadsNobodysData(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	s, err := Open(ctx, Config{}, t.TempDir(), nil)
-	require.NoError(t, err)
-	defer s.Close()
-	go s.Run(ctx)
+	s, r := atRoster(t)
 
-	_, _, err = s.Seed(ctx, "acme", "admin")
+	bob, err := r.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
-	bob, err := s.AddPerson(ctx, "acme", "bob", "Bob")
+	portal, err := r.AddPerson(ctx, "acme", "portal", "Portal")
 	require.NoError(t, err)
-	portal, err := s.AddPerson(ctx, "acme", "portal", "Portal")
+	_, err = r.Grant(ctx, "acme", "app", []string{"/roster.DelegationService/Exchange"}, portal.Id)
 	require.NoError(t, err)
-	_, err = s.Grant(ctx, "acme", "app", []string{"/roster.DelegationService/Exchange"}, portal.Id)
-	require.NoError(t, err)
-	tok, err := s.Exchange(ctx, "acme", "portal", []string{"/shale.DelegationService/*"})
+	tok, err := r.Exchange(ctx, "acme", "portal", []string{"/shale.DelegationService/*"})
 	require.NoError(t, err)
 	tenant := bob.Tenant
 	accessed := func() int {
 		t.Helper()
-		n, err := s.Accessed(ctx)
+		n, err := r.Accessed(ctx)
 		require.NoError(t, err)
 		return n
 	}
@@ -157,25 +152,25 @@ func TestStandingReadsNobodysData(t *testing.T) {
 	_, err = s.AppId(ctx, tenant, "rd_nobody")
 	require.ErrorIs(t, err, ErrRefused)
 
-	require.NoError(t, s.SignOutEverywhere(ctx, bob.Id))
+	require.NoError(t, r.SignOutEverywhere(ctx, bob.Id))
 	st, err := s.StandingOf(ctx, tenant, bob.Id)
 	require.NoError(t, err)
 	require.False(t, st.Invalidated.IsZero(), "signed out everywhere")
 	require.NoError(t, s.Standing(ctx, tenant, bob.Id), "signed out everywhere is still there and not suspended")
 
-	require.NoError(t, s.Suspend(ctx, bob.Id))
+	require.NoError(t, r.Suspend(ctx, bob.Id))
 	require.ErrorIs(t, s.Standing(ctx, tenant, bob.Id), ErrRefused)
 	st, err = s.StandingOf(ctx, tenant, bob.Id)
 	require.NoError(t, err)
 	require.False(t, st.Disabled.IsZero(), "suspended")
 
-	require.NoError(t, s.Suspend(ctx, portal.Id))
+	require.NoError(t, r.Suspend(ctx, portal.Id))
 	_, err = s.AppId(ctx, tenant, tok)
 	require.ErrorIs(t, err, ErrRefused, "an app suspended")
 
-	carol, err := s.AddPerson(ctx, "acme", "carol", "Carol")
+	carol, err := r.AddPerson(ctx, "acme", "carol", "Carol")
 	require.NoError(t, err)
-	require.NoError(t, s.Erase(ctx, carol.Id))
+	require.NoError(t, r.Erase(ctx, carol.Id))
 	require.ErrorIs(t, s.Standing(ctx, tenant, carol.Id), ErrNoPerson)
 	_, err = s.StandingOf(ctx, tenant, carol.Id)
 	require.ErrorIs(t, err, ErrNoPerson)

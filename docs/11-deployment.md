@@ -5,8 +5,8 @@
 ### 34.1 One binary, one command per role
 
 ```text
-shale init                        create the cluster: CA, signing key, first tenant,
-                                  first operator and tenant admin
+shale init                        create the cluster: CA, signing key, KEK; nobody,
+                                  since people are roster's (§33.1)
 shale serve control               Control Plane, tenant API     (producers, readers, tenant admins)
 shale serve cluster               Control Plane, cluster API    (Storage Nodes, cluster operators)
 shale serve storage  --cp <url>   Storage Node
@@ -82,7 +82,7 @@ that names no time format is opened with the integer one: nanoseconds
 since the epoch, which compare numerically, keep every digit and carry no
 zone. payday's driver packages register the spelling each driver knows
 (`_timefmt=unixepoch_nano` for `sqlite3`), and this deployment names none
-in its own database or in roster's beside it, so both get it. The
+in its own database, so it gets it. The
 driver's text default trims the fractional seconds, which puts `…:42Z`
 after `…:42.093Z`, and a row dated on the second slipped out of any
 window ending a few milliseconds later in that same second. A database
@@ -138,16 +138,8 @@ next start and is recognized by its hardware identity
 - Both share the PostgreSQL DB, the KEK, and the CA through Secrets. A Job
   runs `shale init --k8s-secret` once: it initializes the database and puts
   the KEK, the CA, and the CP certificate into the Secret through its
-  service account, so every CP pod mounts the same state directory. The
-  first passwords go into a second Secret, `<name>-passwords`
-  (`--k8s-password-secret`), one key per person (`<tenant>.<alias>`), and
-  not into the Job's log: a pod's output is gone with the pod and kept by
-  whatever collects logs. Init asks for it as a dry run before it makes
-  anything, so one already there (it is never overwritten) or a role that
-  does not allow it stops init with nothing lost; failing after the people
-  were made, init prints the passwords under a warning instead, since a
-  rerun cannot make them again. The log says where they are; somebody
-  reads them, then deletes that Secret, which nothing reads. Exactly
+  service account, so every CP pod mounts the same state directory. It
+  makes nobody: people are roster's. Exactly
   one CP process runs the jobs and the directives, elected through an
   advisory lock on the database ([§34.9](#349-events-and-directives)).
 - **Storage Nodes**: a DaemonSet restricted by a node selector to machines with
@@ -204,20 +196,20 @@ next start and is recognized by its hardware identity
   a public address or a TURN server (`ice`,
   [§36.1](13-configuration.md#361-configuration-reference)). A relay is
   stateless, so replicas are simply more relays for the CP to assign.
+- **roster** is a deployment of its own, and Shale runs none
+  ([§33.1](10-security.md#331-trust-model)): `auth.roster.addr` is
+  roster's data plane in the cluster, with the deployment key roster's
+  operator minted for Shale in a Secret mounted as a file. The key serves
+  the tenants that nominated it, each set up with `roster app install` at
+  roster ([`deploy/k8s`](../deploy/k8s/README.md#roster)).
 - **A company's issuer.** A deployment whose people sign in through their
-  company's roster and Hydra ([§33.1](10-security.md#331-trust-model)) runs
-  no roster of its own: `auth.roster.addr` is roster's data plane in the
-  cluster, with the deployment key roster's operator minted for it in a
-  Secret mounted as a file -- it serves the tenants that nominated it, each
-  set up with `roster app install` at roster; what people may change is
-  what roster grants them, and the cluster's operators are the people of
-  one tenant (`auth.operators`); and both HTTP listeners are relying
-  parties of the issuer (`auth.oidc`), each behind an Ingress under a name
-  of its own -- the tenant listener (7402, the console) and the cluster
-  listener (7403, the console's operator half) -- with `cluster.http.origins`
-  naming the console's origin. `shale init --k8s-secret` then makes the CA,
-  the KEK, the CP certificate and the first signing key, and the Secret
-  holding them, and **makes nobody** at roster ([§33.4](10-security.md#334-joining-and-adoption)).
+  company's roster and Hydra ([§33.1](10-security.md#331-trust-model)):
+  what people may change is what roster grants them, and the cluster's
+  operators are the people of one tenant (`auth.operators`); and both HTTP
+  listeners are relying parties of the issuer (`auth.oidc`), each behind
+  an Ingress under a name of its own -- the tenant listener (7402, the
+  console) and the cluster listener (7403, the console's operator half) --
+  with `cluster.http.origins` naming the console's origin.
   People's keys for Shale, for their scripts, are made on the console's
   *Tokens* page through roster's account app, the front door: roster's
   operator turns the terminal's sign-in on there (`account.terminal`, off
@@ -320,7 +312,7 @@ next start and is recognized by its hardware identity
 Relay, and one Satellite in one process, with SQLite and an in-memory watch
 broker.
 
-- `shale init` creates one tenant. A single organization never has to think
+- A single organization is one tenant at roster and never has to think
   about tenants: slugs omit them, and every producer, reader, and person
   belongs to that one tenant.
 - Sinks can be whole HDDs or directories
@@ -337,17 +329,16 @@ broker.
 - With one node, set spread falls back to spreading across devices
   ([§11](03-placement.md#11-placement)).
 - roster, where people and tenants are ([§33.1](10-security.md#331-trust-model)),
-  runs inside the process, on `roster.db` beside the control plane's
-  database, served on an in-process listener nothing outside can dial. It
-  has no listener of its own, so people are made through Shale: `shale
-  init` makes the first ones, `shale holder add` the rest, and `shale holder
-  issue-password` gives them a password. A deployment that already runs
-  roster names it with `auth.roster.addr` instead, and then nothing is
-  embedded.
+  is a deployment of its own even here: the process reaches it at
+  `auth.roster.addr` with the key its operator minted for Shale, and runs
+  none. People are made at roster, and given their passwords there; `shale
+  holder add` makes one through Shale where roster allows Shale
+  `/roster.HolderService/Add`.
 - `shale serve all --dev <dir>` is development mode: one directory sink,
   plaintext allowed, the multi-sink warning suppressed, the console's
   origins written down for it ([§40.4](17-console.md#404-serving-it)), and
-  the satellite on a port of loopback the system picks.
+  the satellite on a port of loopback the system picks. It reaches a
+  roster as any deployment does.
 
 ### 34.8 Containers
 

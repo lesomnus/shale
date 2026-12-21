@@ -3,20 +3,18 @@
 // The tenants and the people in them are roster's rows; Shale's are
 // anchored on the same identifiers and made on demand when a person roster
 // vouched for first arrives. A password is checked where it is held and
-// never here. roster is either a deployment of its own that this one
-// reaches over the wire, or one run inside the control plane's process on
-// its own database, the way the node and the relay are run in `serve all`
-// (§34.7).
+// never here. roster is a deployment of its own that this one reaches over
+// the wire, and only its client is linked here: Shale runs no roster of its
+// own, so people, tenants and their passwords are made at roster, by its
+// operator and the tenants' administrators.
 //
-// Whichever it is, Shale talks to it the same way: as the holder `shale`
-// in each tenant it serves, an app installed there, holding the role of
-// roster's that lets it check a password, read a person, and ask what roster
-// grants them -- which is Shale's own roles, of the app Shale (#321). On an external roster the
-// key the operator hands over says how (roster's `docs/apps.md`): a
-// deployment key is answered as the holder each tenant nominated for it, a
-// tenant key as the holder it hangs on. On the embedded one Shale writes the
-// holder and its role itself and names it on an in-process listener nothing
-// else can reach.
+// Shale talks to it as the holder `shale` in each tenant it serves, an app
+// installed there, holding the role of roster's that lets it check a
+// password, read a person, and ask what roster grants them -- which is
+// Shale's own roles, of the app Shale (#321). The key the operator hands
+// over says how (roster's `docs/apps.md`): a deployment key is answered as
+// the holder each tenant nominated for it, a tenant key as the holder it
+// hangs on.
 package identity
 
 import (
@@ -43,11 +41,9 @@ import (
 	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/payday/auth"
-	"github.com/lesomnus/payday/config"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/roster/rstr"
-	"github.com/lesomnus/roster/server/front"
 )
 
 // Config is `auth.roster` (§36.1).
@@ -56,15 +52,15 @@ type Config struct {
 	// sandbox, which makes its people's rows itself and signs them in with
 	// the plain header of development mode (wasm/main.go, #154).
 	None bool `yaml:"-"`
-	// Addr is an external roster's data plane. Empty runs one in this
-	// process, on Db.
+	// Addr is roster's data plane, which every deployment names: Shale
+	// runs no roster of its own.
 	Addr string `yaml:"addr"`
-	// Insecure dials an external roster in plaintext, for a lab.
+	// Insecure dials roster in plaintext, for a lab.
 	Insecure bool `yaml:"insecure"`
-	// CaFile pins the CA an external roster's certificate chains to; empty
-	// is the system pool.
+	// CaFile pins the CA roster's certificate chains to; empty is the
+	// system pool.
 	CaFile string `yaml:"ca_file"`
-	// Key is the one key Shale acts with on an external roster: `env:NAME`,
+	// Key is the one key Shale acts with at roster: `env:NAME`,
 	// `file:PATH`, or the key itself. Its prefix says what it is, the way
 	// roster reads it (roster's `docs/apps.md`, *One client for all three*):
 	//
@@ -86,51 +82,18 @@ type Config struct {
 	// Account is roster's account app, its front door, by its base URL as
 	// this server reaches it (`https://account.example.com`): where a
 	// person's key for Shale is made from the console, as a terminal's
-	// sign-in for one key, when roster is elsewhere (§33.1). The name it is
-	// reached by is the one roster serves the tenant at (a `Host` of the
-	// tenant's at roster), which is how the account app tells whose front
-	// door a request is; and where the person is sent to say yes is the
-	// address the account app answers (its `account.base`, or this one).
-	// Its deployment turns the terminal's sign-in on (`account.terminal`).
-	// Empty is no key made from here; listing and ending them need none.
-	// Only with Addr: where roster runs in this process, this console is
-	// its front door.
+	// sign-in for one key (§33.1). The name it is reached by is the one
+	// roster serves the tenant at (a `Host` of the tenant's at roster),
+	// which is how the account app tells whose front door a request is;
+	// and where the person is sent to say yes is the address the account
+	// app answers (its `account.base`, or this one). Its deployment turns
+	// the terminal's sign-in on (`account.terminal`). Empty is no key made
+	// from here; listing and ending them need none.
 	Account string `yaml:"account"`
-	// Db is the embedded roster's database. Empty is SQLite beside the
-	// control plane's state; a deployment with more than one control plane
-	// names one they share.
-	Db config.DbConfig `yaml:"db"`
 }
-
-// Embedded says whether roster runs in this process.
-func (c Config) Embedded() bool { return c.Addr == "" }
 
 // Agent is the alias of the holder Shale acts as in every tenant.
 const Agent = "shale"
-
-// AgentMethods is what that holder may call on the embedded roster, the
-// role of roster's `shale-app` that installing Shale there names:
-// checking a password, reading a person and the tenant, making a person,
-// asking what roster grants somebody (`auth.operators`, §33.1), and
-// introspecting an app's exchange token issued to Shale (§33.8) and a
-// person's key for Shale (§33.1).
-//
-// An external roster's holder needs less, since people are made and given
-// passwords there: `/roster.HolderService/Get`,
-// `/roster.HolderService/Reaches`, `/roster.TenantService/Get` and
-// `/payday.TokenService/Introspect` -- and `/roster.MeService/Get` for an
-// `rt_`, which is how Shale learns the key's own tenant -- and more in one
-// way: [CompanyMethods], to tell who is of the company, which the embedded
-// roster is not asked (everybody is).
-var AgentMethods = []string{
-	"/roster.VouchService/Verify",
-	"/roster.HolderService/Get",
-	"/roster.HolderService/Add",
-	"/roster.HolderService/Reaches",
-	"/roster.TenantService/Get",
-	"/roster.MeService/Get",
-	"/payday.TokenService/Introspect",
-}
 
 // The prefixes a key is read by, the way roster reads them.
 const (
@@ -165,14 +128,11 @@ var (
 	// ErrRefused is a wrong password, or nobody by that name: one answer
 	// for both, as roster gives it.
 	ErrRefused = errors.New("refused")
-	// ErrNoTenant is a tenant this deployment does not serve: no key for it
-	// on an external roster, no such tenant on the embedded one.
+	// ErrNoTenant is a tenant this deployment does not serve: roster
+	// answers for it with no key of this deployment's.
 	ErrNoTenant = errors.New("no such tenant here")
 	// ErrNoPerson is nobody by that name in a tenant this deployment serves.
 	ErrNoPerson = errors.New("no such person")
-	// ErrExternal is an operation only the embedded roster takes: on an
-	// external one it is the operator's, at roster.
-	ErrExternal = errors.New("people and tenants are made at roster, which is not this process")
 )
 
 // Locked is a refusal that says when the account opens again.
@@ -181,24 +141,18 @@ type Locked struct{ Until time.Time }
 func (e Locked) Error() string      { return "locked until " + e.Until.UTC().Format(time.RFC3339) }
 func (Locked) Is(target error) bool { return target == ErrRefused }
 
-// Store is the connection to roster, whichever kind.
+// Store is the connection to roster.
 type Store struct {
 	cfg  Config
 	log  *slog.Logger
 	conn *grpc.ClientConn
-	// key is the one key, on an external roster that was given one.
+	// key is the one key, where one was given.
 	key string
-	// keys are the tenant keys, by tenant alias, on an external roster
-	// that was given several.
+	// keys are the tenant keys, by tenant alias, where several were given.
 	keys map[string]string
 
-	// The embedded roster, nil for an external one.
-	em *embedded
 	// account is roster's account app, where one is named.
 	account *accountClient
-
-	mu     sync.Mutex
-	agents map[string]bool
 
 	// now is the clock, for the tests.
 	now func() time.Time
@@ -215,32 +169,23 @@ type Store struct {
 	aliases   map[pdid.Id]string
 }
 
-// Open connects to roster, or builds and migrates the embedded one; Run
-// serves it. `stateDir` is where the embedded database goes when Db names
-// none.
-func Open(ctx context.Context, cfg Config, stateDir string, log *slog.Logger) (*Store, error) {
+// ErrNoRoster is a configuration that names no roster: Shale runs none of
+// its own, so a deployment says where it is.
+var ErrNoRoster = errors.New("auth.roster.addr: Shale runs no roster of its own; name the roster this deployment reaches, with auth.roster.key or auth.roster.keys for what it acts with there")
+
+// Open connects to roster. Nothing is asked of it yet: a roster that is
+// not up is said by the first call that needs it.
+func Open(cfg Config, log *slog.Logger) (*Store, error) {
 	if log == nil {
 		log = slog.Default()
 	}
-	s := &Store{cfg: cfg, log: log, agents: map[string]bool{}, aliases: map[pdid.Id]string{}, now: time.Now}
-	if cfg.Embedded() && cfg.Account != "" && !cfg.None {
-		return nil, errors.New("auth.roster.account: roster runs in this process, whose front door is this console; the account app is named for a roster elsewhere (auth.roster.addr)")
+	if cfg.Addr == "" {
+		return nil, ErrNoRoster
 	}
-	if cfg.Embedded() {
-		em, err := openEmbedded(ctx, cfg, stateDir, log)
-		if err != nil {
-			return nil, err
-		}
-		s.em = em
-		s.conn, err = em.dial()
-		if err != nil {
-			em.Close()
-			return nil, err
-		}
-
-		return s, nil
+	if cfg.Key == "" && len(cfg.Keys) == 0 {
+		return nil, errors.New("auth.roster: no key -- auth.roster.key (a deployment key, rk_, or a tenant key, rt_) or auth.roster.keys (a tenant key per tenant)")
 	}
-
+	s := &Store{cfg: cfg, log: log, aliases: map[pdid.Id]string{}, now: time.Now}
 	if cfg.Account != "" {
 		a, err := newAccountClient(cfg)
 		if err != nil {
@@ -333,49 +278,19 @@ func resolveRef(ref string) (string, error) {
 	return strings.TrimSpace(ref), nil
 }
 
-// Embedded says whether roster runs in this process.
-func (s *Store) Embedded() bool { return s.em != nil }
-
-// Run serves the embedded roster until ctx ends; on an external one it
-// waits for ctx.
-func (s *Store) Run(ctx context.Context) error {
-	if s.em == nil {
-		<-ctx.Done()
-		return nil
-	}
-
-	return s.em.run(ctx)
-}
-
-// Close ends the connection and the embedded roster.
+// Close ends the connection.
 func (s *Store) Close() error {
-	if s == nil {
+	if s == nil || s.conn == nil {
 		return nil
 	}
-	var err error
-	if s.conn != nil {
-		err = s.conn.Close()
-	}
-	if s.em != nil {
-		if e := s.em.Close(); err == nil {
-			err = e
-		}
-	}
 
-	return err
+	return s.conn.Close()
 }
 
 // as is a context that calls roster as Shale's holder in a tenant: the
-// `shale` holder the embedded roster has, the holder a tenant nominated
-// for an `rk_`, or the holder a tenant key hangs on.
+// holder a tenant nominated for an `rk_`, or the holder a tenant key hangs
+// on.
 func (s *Store) as(ctx context.Context, tenant string) (context.Context, error) {
-	if s.em != nil {
-		if err := s.ensureAgent(ctx, tenant); err != nil {
-			return nil, err
-		}
-
-		return auth.PlainProvider("@" + tenant + "/" + Agent).Provide(ctx), nil
-	}
 	switch {
 	case strings.HasPrefix(s.key, prefixDeploymentKey):
 		ok, err := s.serves(ctx, tenant)
@@ -386,7 +301,7 @@ func (s *Store) as(ctx context.Context, tenant string) (context.Context, error) 
 			return nil, fmt.Errorf("%w: %s did not nominate this deployment's key", ErrNoTenant, tenant)
 		}
 
-		return s.at(ctx, front.TenantMark+tenant), nil
+		return s.at(ctx, rstr.AtTenant(tenant)), nil
 	case s.key != "":
 		own, err := s.ownTenant(ctx)
 		if err != nil {
@@ -407,12 +322,12 @@ func (s *Store) as(ctx context.Context, tenant string) (context.Context, error) 
 }
 
 // at is a context whose calls carry the deployment key and say which
-// tenant they are about: `roster-at` (roster's `server/front.HeaderAt`),
+// tenant they are about: `roster-at` ([rstr.HeaderAt]),
 // which roster answers as the holder that tenant nominated for the key.
 // Written `@` and the tenant, the way a caller with no name of its own to
 // give names one.
 func (s *Store) at(ctx context.Context, at string) context.Context {
-	return metadata.AppendToOutgoingContext(auth.BearerProvider(s.key).Provide(ctx), front.HeaderAt, at)
+	return metadata.AppendToOutgoingContext(auth.BearerProvider(s.key).Provide(ctx), rstr.HeaderAt, at)
 }
 
 // serves says whether a tenant nominated this deployment's `rk_`, asking
@@ -498,7 +413,7 @@ func (s *Store) nominations(ctx context.Context, now time.Time) error {
 	for _, id := range ids {
 		alias, ok := s.aliases[id]
 		if !ok {
-			v, err := rstr.NewTenantServiceClient(s.conn).Get(s.at(ctx, front.TenantMark+id.String()),
+			v, err := rstr.NewTenantServiceClient(s.conn).Get(s.at(ctx, rstr.AtTenant(id.String())),
 				rstr.TenantGetRequest_builder{Ref: rstr.TenantRef_builder{Id: id.Bytes()}.Build()}.Build())
 			if err != nil {
 				return fmt.Errorf("roster: tenant %s: %w", id, err)
@@ -540,29 +455,9 @@ func (s *Store) ownTenant(ctx context.Context) (string, error) {
 	return s.own, nil
 }
 
-// ensureAgent writes the `shale` holder, its role and the binding into a
-// tenant of the embedded roster, once.
-func (s *Store) ensureAgent(ctx context.Context, tenant string) error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
-	if s.agents[tenant] {
-		return nil
-	}
-	if err := s.em.agent(ctx, tenant); err != nil {
-		return err
-	}
-	s.agents[tenant] = true
-
-	return nil
-}
-
-// Tenants is what this deployment serves: on an external roster the
-// tenants that nominated its deployment key, its tenant key's own, or the
-// tenants it holds keys for; on the embedded one every tenant.
+// Tenants is what this deployment serves: the tenants that nominated its
+// deployment key, its tenant key's own, or the tenants it holds keys for.
 func (s *Store) Tenants(ctx context.Context) ([]string, error) {
-	if s.em != nil {
-		return s.em.tenants(ctx)
-	}
 	switch {
 	case strings.HasPrefix(s.key, prefixDeploymentKey):
 		s.tmu.Lock()
@@ -792,7 +687,9 @@ func (s *Store) Tenant(ctx context.Context, alias string) (id pdid.Id, name stri
 }
 
 // AddPerson makes a person in a tenant, at roster, with no way to sign in
-// yet: IssuePassword gives them one.
+// yet: a password, or an issuer's account, is roster's to give them.
+// Shale's holder there is refused it unless roster's operator allowed it
+// `/roster.HolderService/Add` (`roster app install --allow`).
 func (s *Store) AddPerson(ctx context.Context, tenant, alias, name string) (Person, error) {
 	as, err := s.as(ctx, tenant)
 	if err != nil {

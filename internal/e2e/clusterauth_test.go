@@ -19,6 +19,7 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
+	"github.com/lesomnus/shale/internal/testroster"
 )
 
 // signIn posts a password to one listener's `/session` and answers the
@@ -71,17 +72,18 @@ func plainConn(t *testing.T, addr string) *grpc.ClientConn {
 // session the tenant listener minted, an operator's included, is nobody on
 // the cluster API whatever name it is presented under.
 func TestClusterApiIsOperatorsOnly(t *testing.T) {
+	alsoServes(t, "globex")
 	c := start(t, func(c *cmd.Config) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second}
 	})
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	tenantBase, clusterBase := httpBases(t, c)
 
 	// Another tenant, with a set in it.
 	boss, _, err := id.Seed(ctx, "globex", "boss")
 	require.NoError(t, err)
-	_, err = id.Grant(ctx, "globex", identity.OperatorRole, []string{identity.Everything}, boss.Id)
+	_, err = id.Grant(ctx, "globex", testroster.OperatorRole, []string{identity.Everything}, boss.Id)
 	require.NoError(t, err)
 	globex := api.TenantRef_builder{Alias: z.Ptr("globex")}.Build()
 	theirs, err := api.NewSetServiceClient(c.dial("@globex/boss")).Add(ctx, api.SetAddRequest_builder{Tenant: globex, Alias: "vault"}.Build())

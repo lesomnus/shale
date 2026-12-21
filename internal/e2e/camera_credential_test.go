@@ -18,6 +18,7 @@ import (
 	"github.com/lesomnus/shale/internal/hostagent"
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/lesomnus/z"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
@@ -44,6 +45,7 @@ func credentialID(t *testing.T, raw []byte) string {
 }
 
 func TestCameraCredentialDurabilityAndOrdinaryRedaction(t *testing.T) {
+	alsoServes(t, "globex")
 	c := cameraControlCluster(t)
 	ctx := t.Context()
 	admin := c.dial("@acme/admin")
@@ -119,13 +121,13 @@ func TestCameraCredentialDurabilityAndOrdinaryRedaction(t *testing.T) {
 			require.False(t, bytes.Contains(row.Value, canary) || bytes.Contains(row.Patch, canary), "ordinary audit contains credential transfer data")
 		}
 	}
-	_, err = c.running.CP.Identity.AddPerson(ctx, "acme", "credential-viewer", "Viewer")
+	_, err = c.roster.AddPerson(ctx, "acme", "credential-viewer", "Viewer")
 	require.NoError(t, err)
 	_, err = api.NewCameraCredentialServiceClient(c.dial("@acme/credential-viewer")).Resolve(ctx, api.CameraCredentialResolveRequest_builder{Credential: first.GetCredential()}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	boss, _, err := c.running.CP.Identity.Seed(ctx, "globex", "boss")
+	boss, _, err := c.roster.Seed(ctx, "globex", "boss")
 	require.NoError(t, err)
-	_, err = c.running.CP.Identity.Grant(ctx, "globex", identity.OperatorRole, []string{identity.Everything}, boss.Id)
+	_, err = c.roster.Grant(ctx, "globex", testroster.OperatorRole, []string{identity.Everything}, boss.Id)
 	require.NoError(t, err)
 	_, err = api.NewCameraCredentialServiceClient(c.dial("@globex/boss")).Resolve(ctx, api.CameraCredentialResolveRequest_builder{Credential: first.GetCredential()}.Build())
 	require.Contains(t, []codes.Code{codes.NotFound, codes.PermissionDenied}, status.Code(err))
@@ -178,7 +180,7 @@ func TestCameraCredentialRecoveryWithoutOperators(t *testing.T) {
 
 	holders := api.NewHolderServiceClient(admin)
 	person := func(alias string) *api.Holder {
-		p, err := c.running.CP.Identity.AddPerson(ctx, "acme", alias, alias)
+		p, err := c.roster.AddPerson(ctx, "acme", alias, alias)
 		require.NoError(t, err)
 		_, err = api.NewHolderServiceClient(c.dial("@acme/"+alias)).Get(ctx, api.HolderGetRequest_builder{Ref: api.HolderRef_builder{Id: p.Id.Bytes()}.Build()}.Build())
 		require.NoError(t, err)

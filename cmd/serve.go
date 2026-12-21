@@ -125,8 +125,8 @@ type Server struct {
 	// init, when there is no KEK to seal them under.
 	Sessions map[Surface]*authsession.Sessions
 
-	// Identity is roster, where people and tenants are (§33.1): in this
-	// process or elsewhere, as `auth.roster` says.
+	// Identity is roster, where people and tenants are (§33.1), at the
+	// address `auth.roster` names: Shale runs none of its own.
 	Identity *identity.Store
 	// Operators is what roster grants people, when `auth.operators` says
 	// so; nil is the rule before it, the cluster tenant's people.
@@ -220,9 +220,9 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	// it is open, and not the pool alone. Each failure below closes `db`,
 	// which was everything there was to close until a broker could be
 	// closed (lesomnus/payday#323): on `postgres` it is two connections
-	// outside the pool, and they stayed; so did an embedded roster's pool
-	// where the failure came after it opened and its line closed `db`
-	// alone. Said once here rather than beside each of those lines.
+	// outside the pool, and they stayed; so did roster's connection where
+	// the failure came after it opened and its line closed `db` alone.
+	// Said once here rather than beside each of those lines.
 	var s *Server
 	built := false
 	defer func() {
@@ -275,10 +275,10 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		return nil, err
 	}
 
-	// Who people are: roster, in this process or elsewhere (§33.1), or
-	// nobody but the rows the sandbox makes itself.
+	// Who people are: roster, which runs elsewhere (§33.1), or nobody but
+	// the rows the sandbox makes itself.
 	if !c.Auth.Roster.None {
-		s.Identity, err = identity.Open(ctx, c.Auth.Roster, dir, slog.Default())
+		s.Identity, err = identity.Open(c.Auth.Roster, slog.Default())
 		if err != nil {
 			db.Close()
 			return nil, err
@@ -376,9 +376,9 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	deps.Operators, deps.Reads = s.operators(), c.Auth.Operators.GrantedReads()
 	deps.KeyRemembered = c.Auth.Operators.Ttl
 	// Who is of the company is roster's answer (§33.1): a proved address
-	// at a mail domain the tenant names there, or everybody where roster
-	// runs in this process. With no identity store, nobody: a COMPANY site
-	// shows its cameras to its members and to whoever sees every site.
+	// at a mail domain the tenant names there. With no identity store,
+	// nobody: a COMPANY site shows its cameras to its members and to
+	// whoever sees every site.
 	deps.Company = core.NoCompany{}
 	if s.Identity != nil {
 		deps.Company = identity.NewCompany(s.Identity, c.Auth.Company, slog.Default())

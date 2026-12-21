@@ -167,7 +167,7 @@ func (d delegations) AppOf(client string) (string, bool) {
 // in good standing (§33.8): signed out everywhere, suspended, erased; and
 // forgets what roster said of their keys for Shale, ending the streams
 // they opened with one (§33.1). Where roster cannot say it as it happens
-// -- the one in this process, a key not allowed the stream -- a delegation
+// -- a key not allowed the stream -- a delegation
 // lasts until it is renewed and roster is asked about the person, or until
 // it ends, and a key until roster is asked about it again
 // (`auth.operators.ttl`).

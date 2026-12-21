@@ -35,6 +35,7 @@ func cameraTLSControl(t *testing.T, options ...func(*cmd.Config)) (*cmd.Server, 
 	ctx := context.Background()
 	c := &cmd.Config{}
 	cli.ApplyDev(c, t.TempDir())
+	r := devRoster(t, c)
 	c.Control.CertFile = filepath.Join(c.StateDir("control"), cmd.CpCertFile)
 	c.Control.KeyFile = filepath.Join(c.StateDir("control"), cmd.CpKeyFile)
 	c.Server.Http.Addr = "127.0.0.1:0"
@@ -50,10 +51,12 @@ func cameraTLSControl(t *testing.T, options ...func(*cmd.Config)) (*cmd.Server, 
 	for _, option := range options {
 		option(c)
 	}
-	x.NoError(cli.Init(ctx, c, "acme", "admin", "ops", io.Discard, nil))
+	x.NoError(cli.Init(ctx, c, io.Discard))
 	s, err := cmd.Build(ctx, *c)
 	x.NoError(err)
-	t.Cleanup(func() { x.NoError(s.Close()) })
+	rosters.Store(s, r)
+	firstRows(t, s, r)
+	t.Cleanup(func() { rosters.Delete(s); x.NoError(s.Close()) })
 	x.NoError(s.Prepare(ctx))
 	g, err := s.Grpc(ctx, cmd.SurfaceTenant)
 	x.NoError(err)

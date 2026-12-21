@@ -135,7 +135,7 @@ func (f *fakeRoster) open(t *testing.T) *Store {
 func (f *fakeRoster) openWith(t *testing.T, cfg Config) *Store {
 	t.Helper()
 	cfg.Addr, cfg.Insecure = f.addr, true
-	s, err := Open(context.Background(), cfg, t.TempDir(), slog.Default())
+	s, err := Open(cfg, slog.Default())
 	require.NoError(t, err)
 	t.Cleanup(func() { s.Close() })
 

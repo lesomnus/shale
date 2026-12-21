@@ -10,7 +10,6 @@ import (
 	"github.com/lesomnus/payday/config"
 	"github.com/lesomnus/payday/watch"
 
-	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 )
 
@@ -26,14 +25,11 @@ import (
 // Asserted on `memory`, which runs wherever this does and is closed by the
 // same call: a subscription open when the server closes has ended. That the
 // `postgres` broker then lets go of its connections is payday's own test.
-// The roster this process embeds is built with no broker, so it has none
-// to give back.
 func TestClosingAServerClosesItsBroker(t *testing.T) {
 	x := require.New(t)
 	ctx := context.Background()
 
-	c := &cmd.Config{}
-	cli.ApplyDev(c, t.TempDir())
+	c := devConfig(t)
 	c.Watch = config.WatchConfig{Broker: config.BrokerMemory}
 
 	s, err := cmd.Build(ctx, *c)

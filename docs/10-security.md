@@ -67,8 +67,7 @@ holds a credential.
   elsewhere* below) is no with a line naming them. It is asked only when
   it can matter: when the person's tenant has a site said `COMPANY`, not
   erased, that a membership does not already show them; a tenant with no
-  such site has nobody's address read. Where roster runs inside Shale
-  everybody of the tenant is of the company, and roster is not asked.
+  such site has nobody's address read.
 
   **A row in no site** -- a set added without one, its sources, laminae,
   attempts and producer -- matches no site, so it is seen by whoever sees
@@ -219,12 +218,12 @@ holds a credential.
   and nobody calls them about another person: an operator ends somebody
   else's key at roster. The cluster API serves none of them.
 
-  | | roster elsewhere | roster in this process |
-  |---|---|---|
-  | **made** (`BeginKey`, `PollKey`) | a terminal's sign-in for one key at roster's account app (`auth.roster.account`, with `account.terminal` on there): Shale's server posts `/device/begin` naming the app `shale`, the key's name, methods, end and scope, and answers the caller where their browser says yes at the identity service, and a handle; `PollKey` posts `/device/poll` and answers *not yet*, *refused*, *lapsed* or the token, once; *refused* is the person's no, or their yes that roster would not make a key of (a method they do not hold at Shale, a name they already use), which roster's poll answers at once (`refused`, with `error_description`) and `PollKey` passes on in roster's sentence. Nothing is made without the person's yes at roster's front door, held there to what they hold at Shale | `ApiKeyService/Issue` as the person, in this process, answered at once by `BeginKey`: the console is roster's front door here. Held to what they hold at Shale, as roster holds it |
-  | **listed** (`ListKeys`) | `ApiKeyService/List` asked as Shale, by the caller and the app `shale`: name, methods, end, last used, made, scope; beside them what the caller holds at Shale (`HolderService/Reaches`' `everywhere`, as the tenant API's methods), which is all a key of theirs may be given, and of that what a key that carries a list of cameras may be given (`narrowed`) | the same |
-  | **ended** (`EndKey`) | read as Shale and found the caller's and for Shale (anything else is `NOT_FOUND`), then `ApiKeyService/Erase` as Shale; answers how long what was opened with it lives on, `auth.operators.ttl` | the same |
-  | **by a key** | lists and ends where its methods name `ListKeys` and `EndKey`, and begins one where they name `BeginKey` and `PollKey`, since the yes is the person's at roster's front door | lists and ends as elsewhere, and **does not begin one** |
+  | | |
+  |---|---|
+  | **made** (`BeginKey`, `PollKey`) | a terminal's sign-in for one key at roster's account app (`auth.roster.account`, with `account.terminal` on there): Shale's server posts `/device/begin` naming the app `shale`, the key's name, methods, end and scope, and answers the caller where their browser says yes at the identity service, and a handle; `PollKey` posts `/device/poll` and answers *not yet*, *refused*, *lapsed* or the token, once; *refused* is the person's no, or their yes that roster would not make a key of (a method they do not hold at Shale, a name they already use), which roster's poll answers at once (`refused`, with `error_description`) and `PollKey` passes on in roster's sentence. Nothing is made without the person's yes at roster's front door, held there to what they hold at Shale. Without `auth.roster.account`, `BeginKey` is `FAILED_PRECONDITION` saying so, and a key is made on the identity service's account page instead |
+  | **listed** (`ListKeys`) | `ApiKeyService/List` asked as Shale, by the caller and the app `shale`: name, methods, end, last used, made, scope; beside them what the caller holds at Shale (`HolderService/Reaches`' `everywhere`, as the tenant API's methods), which is all a key of theirs may be given, and of that what a key that carries a list of cameras may be given (`narrowed`) |
+  | **ended** (`EndKey`) | read as Shale and found the caller's and for Shale (anything else is `NOT_FOUND`), then `ApiKeyService/Erase` as Shale; answers how long what was opened with it lives on, `auth.operators.ttl` |
+  | **by a key** | lists and ends where its methods name `ListKeys` and `EndKey`, and begins one where they name `BeginKey` and `PollKey`, since the yes is the person's at roster's front door |
 
   **A handle** carries nothing in the clear and Shale holds nothing of the
   person's between the two calls: what the account app answered -- the
@@ -238,24 +237,17 @@ holds a credential.
   Shale's write.
 
   **Making a token needs a role of Shale's**, since a key is held to what
-  its person holds at Shale, and so, on a deployment that carries its
-  roster inside, `auth.operators`: without it no role of Shale's exists,
-  and the *Tokens* page says so and what an operator sets. With
-  `auth.operators` and its reads everybody's, everybody holds one: the
+  its person holds at Shale. With `auth.operators` and its reads
+  everybody's, everybody holds one: the
   basics, which Shale writes at roster and puts each person in the group of
   (*Everybody holds the basics*, below), so a person nobody bound anything
   makes a token of the basics, and a token made before a camera is theirs
   to see sees it once it is.
 
-  **The one thing a key is refused that its person is not** is making a
-  key where roster runs in this process. There the console is roster's
-  front door, so a person's call to `BeginKey` *is* their yes; a key
-  presenting the same call would be a second credential saying yes for
-  them with nobody asked, and a key that mints keys is as wide as its
-  person -- what it mints is held to what the person holds, not to the
-  key's own list (roster's *a key that mints keys*). Where roster is
-  elsewhere the yes is asked of the person at roster's front door whoever
-  begins it, so a key may begin one there.
+  **A key may begin a key**: the yes is asked of the person at roster's
+  front door whoever begins it, and what roster mints is held to what the
+  person holds, not to the beginning key's own list (roster's *a key that
+  mints keys*).
 
   **What roster's operator has run** for listing and ending: nothing new.
   `roster app install --serves '/shale.*/*'` binds Shale's holder
@@ -264,8 +256,8 @@ holds a credential.
   `roster-at`; the key's own `--allow` does not grow. A tenant installed
   before those verbs were among `app-administrator`'s holds one naming
   fewer, and Shale is answered `FAILED_PRECONDITION` saying so until that
-  role names them. Making one from the console where roster is elsewhere
-  needs the account app's address here and `account.terminal` there
+  role names them. Making one from the console needs the account app's
+  address here and `account.terminal` there
   ([§34](11-deployment.md)).
 
   Shale asks roster who it is as itself (`/payday.TokenService/Introspect`,
@@ -283,9 +275,8 @@ holds a credential.
   (`PERMISSION_DENIED`, *this credential is not for that*), and the gate
   decides for the person as for a session, `auth.operators` and its
   `reads` included. Nothing is closed to a key that is open to the person
-  but one: making a key where roster runs in this process (above) -- and,
-  for a key that carries a list of cameras, everything a list does not
-  confine (below).
+  but, for a key that carries a list of cameras, everything a list does
+  not confine (below).
   **A key that watches names `Get` beside `Watch`**: payday reads each row
   a stream sends as the entity's `Get` would (`/shale.SetService/Watch`
   and `/shale.SetService/Get`), so a key naming `Watch` alone opens a
@@ -296,7 +287,7 @@ holds a credential.
   and no later; never beyond the key's end; and forgotten at once for a
   person roster's sync stream says was signed out everywhere, suspended or
   erased, where Shale's key may follow it (`/roster.SyncService/Watch`;
-  the embedded roster has none, and then it is the TTL). A roster that
+  a key not allowed it has none, and then it is the TTL). A roster that
   cannot be asked is `UNAVAILABLE`, remembered for 5 s. **What is opened
   with a key ends with it**: a stream (`Watch`) is cut, `UNAUTHENTICATED`,
   at the key's end, by payday, which reads the end roster answered; when
@@ -377,20 +368,12 @@ holds a credential.
   its person ends it, or makes another with a list. Sessions, hosts, keys
   without a list and an app's delegated viewing
   ([§33.8](#338-viewing-on-a-persons-behalf)) are as they were.
-- **roster runs in the control plane's process or elsewhere.** With nothing
-  configured, `shale serve all` and `shale serve control` run roster inside
-  the process on a database of its own, reachable from that process only,
-  the way the node and the relay are run in one process ([§34.7](11-deployment.md#347-single-machine));
-  `shale init` then makes the cluster operators' tenant and the first tenant
-  there, each with its first person and a password shown once (inside
-  Kubernetes, put into a Secret of its own instead of the Job's log,
-  [§34.5](11-deployment.md#345-kubernetes)), and gives
-  people passwords through `shale holder issue-password`. With
-  `auth.roster.addr` set, roster is a deployment of its own and Shale acts on
-  it as the holder each tenant it serves gave it there, with the key its
-  operator minted for it (`auth.roster.key`): a **deployment key** (`rk_`)
-  is answered in every tenant that **nominated** it -- Shale lists the
-  key's own nominations (`NominationService.List`, which answers a key
+- **roster is a deployment of its own.** Shale runs none: it is roster's
+  client, and does not start without `auth.roster.addr` and a key. It acts
+  on roster as the holder each tenant it serves gave it there, with the key
+  its operator minted for it (`auth.roster.key`): a **deployment key**
+  (`rk_`) is answered in every tenant that **nominated** it -- Shale lists
+  the key's own nominations (`NominationService.List`, which answers a key
   about itself and nobody else; read for each nomination's tenant alone,
   not its name, so the asking is no row of roster's access record) and
   names the tenant beside every other
@@ -399,14 +382,15 @@ holds a credential.
   tenant alone. A deployment holding a tenant key from each of several
   tenants lists them by alias instead (`auth.roster.keys`). Tenants and
   people are made at roster, and a tenant this deployment has no way into
-  is one it does not serve.
+  is one it does not serve. `shale init` makes nobody; a person signs in
+  with the password roster has for them, which Shale has roster check
+  (`VouchService.Verify`, named in `roster app install --allow`), or
+  through a company's issuer, and a password is roster's to issue.
   Cluster operators are the people of the tenant `control.cluster_tenant`
   (`cluster`), which the cluster API's policy lets see every tenant, unless
-  roster says what people may change (below). A
-  deployment made before roster held its people runs `shale identity
-  migrate` once after the upgrade: its tenants and people go into the
-  embedded roster with the identifiers they have, and everyone gets a new
-  password, shown once.
+  roster says what people may change (below). A deployment whose roster ran
+  in the control plane's process moves to a roster of its own before it
+  upgrades ([§32.2](09-operations.md#322-upgrading-to-a-roster-elsewhere)).
 - **What people may change is what roster grants them.** A company that
   signs its people in through its own roster tenant has no second tenant to
   put operators in, and should not need one: roster already says who may do
@@ -467,8 +451,8 @@ holds a credential.
   methods (`BasicMethods`, `server/core/gatepolicy.go`: what a key that
   carries a list of cameras may call, and the sites) -- and anything else
   only as far as roster grants them: adopting a producer, a set, a source,
-  a retention date, a site, a person; people, site membership, the trail,
-  passwords; and **the hosts' reads**, `Get`, `List` and `Watch` of
+  a retention date, a site, a person; people, site membership, the trail;
+  and **the hosts' reads**, `Get`, `List` and `Watch` of
   `ProducerService` and `ReaderService`, which the console's *Hosts* page
   and the producers' state on *Cameras* read. Those are not the basics: a
   producer's and a reader's rows show the machine's hardware identity, its
@@ -483,11 +467,10 @@ holds a credential.
   `auth.delegation.persons: tenant` an app may view for any of them, and
   the grant decides the console alone). Hosts themselves -- a producer's,
   a reader's calls -- are unchanged. Without
-  `auth.operators` the rule is the one before it, and it is what an
-  embedded roster, `--dev` and the tests run by default: every person
-  administers their own tenant, except where an act hands somebody a
-  secret. Only a person who sees every site issues a password. **Nobody
-  recovers a camera's credential** (`CameraCredentialService.Resolve` as a
+  `auth.operators` the rule is the one before it, and it is what `--dev`
+  and the tests run by default: every person administers their own
+  tenant, except where an act hands somebody a secret. **Nobody recovers a
+  camera's credential** (`CameraCredentialService.Resolve` as a
   person), since its answer is the camera's administrator, management or
   streaming password in plaintext. That is an operator's act, and here
   nobody is named one. This holds for a site's member, a person who sees
@@ -497,7 +480,7 @@ holds a credential.
   ([camera credentials](camera-credentials.md#prepare-import-and-recover)).
   A camera worker and a producer still receive the credential their job or
   source pins. A new RPC whose answer hands a person a secret goes beside
-  these two in `TenantPolicy.May`.
+  it in `TenantPolicy.May`.
 
   **Sites, where roster says.** Whoever roster grants all of Shale sees
   every site, and nobody else does, whatever their row's `all_sites` says:
@@ -599,17 +582,7 @@ holds a credential.
   roster's to remove. Without `auth.operators` nothing of it runs: every
   person administers their tenant, and roles of Shale's decide nothing.
 
-  **With the embedded roster** Shale installs itself in each tenant as an
-  app, as `roster app install` does (roster's `cli.InstallApp`): its holder
-  `shale`, `shale-app`, a role of roster's naming what Shale asks roster,
-  and `shale-everything`, a role of Shale's naming `/shale.*/*`, both bound
-  to it. `shale init` binds the first operator `shale-operator`, a role of
-  Shale's naming `/shale.*/*`. Where `auth.operators` is set and its reads
-  are everybody's, `shale-basics` and `shale-people` are made in every
-  tenant as above, through the same calls as Shale's holder there, which
-  `install` bound `app-administrator` for itself.
-
-  **With a roster elsewhere** Shale writes no role but its own two above:
+  **At roster** Shale writes no role but its own two above:
   roster's operator installs it, at the box, once per tenant, and the
   tenant gives its people Shale's other roles. Writing the basics asks
   nothing new of the installation: `--serves '/shale.*/*'` binds Shale's
@@ -653,7 +626,9 @@ holds a credential.
       tenant: acme
       name: acme.example
       routes: entra
-  ``` `--serves` writes `shale-everything`,
+  ```
+
+  `--serves` writes `shale-everything`,
   a role of Shale's, and `--administer` names the people of the tenant who
   hold it -- all of Shale, so they administer it there, and operate the
   cluster where theirs is the operators' tenant -- and who write Shale's
@@ -809,24 +784,19 @@ business throughout.
 ```text
 shale init
   → CA, CP certificate, signing key, KEK
-  → the first tenant (the organization, in a single-organization deployment)
-  → the first cluster operator and the first tenant admin, with one-time
-    sign-in credentials
 ```
 
-That is with roster in the process. With an **external roster**
-(`auth.roster.addr`) `shale init` makes the CA, the CP certificate, the KEK
-and the first signing key -- and, with `--k8s-secret`, the Secret that
-holds them -- and **makes nobody**: no tenant, person, password or role is
-written at roster, which is the company's and already has them. It asks
+`shale init` makes the CA, the CP certificate, the KEK and the first
+signing key -- and, with `--k8s-secret`, the Secret that holds them -- and
+**makes nobody**: no tenant, person, password or role is written at
+roster, whose operator makes them there (§33.1). It asks
 roster for the tenant (the operators' tenant with `auth.operators`, the
 cluster tenant otherwise) to make its row here early and to check the key,
 and which tenants it serves, and prints what it found; a roster that does
 not answer yet is a warning rather than a failure, since nothing it made
-depends on roster, and the rows follow the first sign-in. With roster in
-the process and `auth.operators` naming the first tenant, init also grants
-the first admin all of Shale there (the role `shale-operator`, naming
-`/shale.*/*`), so the deployment begins with an operator.
+depends on roster, and the rows follow the first sign-in. The first
+operator is whom roster's operator grants all of Shale in the operators'
+tenant (`auth.operators`), or a person of the cluster tenant without it.
 
 **A host joins on its first run.** Every host runs the Shale binary and is
 given only the Control Plane's address:

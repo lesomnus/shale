@@ -23,14 +23,39 @@ needs Go, ffmpeg, and Node for the console
 ([§40.4](docs/17-console.md#404-serving-it)); a binary built without the
 console is the same deployment with that one page missing.
 
+People and tenants are [roster](https://github.com/lesomnus/roster)'s, which
+Shale reaches and does not run
+([§33.1](docs/10-security.md#331-trust-model)). In a checkout of roster
+beside this one (`../roster`), roster's own quick start, then two tenants
+with Shale installed in each -- `acme`, a customer, and `cluster`, whose
+people operate the cluster -- and the key Shale acts with there:
+
 ```sh
-cd ts && npm install && npm run build && cd ..   # the console, into web/console/dist
-go build ./cmd/shale                             # which the binary embeds
-./shale init --dev ./dev                         # CA, keys, the first tenant, two people
-./shale serve all --dev ./dev                    # both APIs, a Storage Node, a Relay, a Satellite, roster
+go build -o roster ./cmd/roster
+./roster init                                    # roster's operator, admin
+./roster serve &                                 # its data plane, plaintext on :50051
+./roster --as admin tenant add @acme             # each arrives with its admin
+./roster --as admin tenant add @cluster
+./roster --as admin control key add --allow /roster.NominationService/List,/roster.SyncService/Watch shale > shale.key
+for t in acme cluster; do
+  ./roster --as admin app install --tenant $t --serves '/shale.*/*' --administer admin \
+    --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.HolderService/Add,/roster.TenantService/Get,/roster.VouchService/Verify,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List \
+    shale
+done
+./roster --as admin vouch reset @acme/admin      # a password for the console, printed once
+./roster --as admin vouch reset @cluster/admin
 ```
 
-`init` prints two passwords once; keep them, the console asks for them.
+Then Shale, here:
+
+```sh
+export SHALE_AUTH_ROSTER_ADDR=127.0.0.1:50051 SHALE_AUTH_ROSTER_INSECURE=true SHALE_AUTH_ROSTER_KEY=file:../roster/shale.key
+cd ts && npm install && npm run build && cd ..   # the console, into web/console/dist
+go build ./cmd/shale                             # which the binary embeds
+./shale init --dev ./dev                         # CA, keys; the tenants roster serves
+./shale serve all --dev ./dev                    # both APIs, a Storage Node, a Relay, a Satellite
+```
+
 `--dev <dir>` is [§34.7](docs/11-deployment.md#347-single-machine)'s single
 machine: SQLite, plaintext on loopback, everything under `./dev`, and the
 node's one sink is `./dev/sink`. A directory is a sink like any other
@@ -52,8 +77,8 @@ where 4 MiB is seventeen seconds ([§25](docs/07-storage-node.md#25-lamina-size)
 
 ```sh
 ./shale --dev ./dev --as @acme/admin set add @acme/cam-set
-./shale --dev ./dev --as @cluster/ops upload-policy add @quick '{"version":1,"bounds":{"min_lamina":1048576,"target_lamina":4194304,"max_lamina":16777216}}'
-./shale --dev ./dev --as @cluster/ops upload-policy activate @quick
+./shale --dev ./dev --as @cluster/admin upload-policy add @quick '{"version":1,"bounds":{"min_lamina":1048576,"target_lamina":4194304,"max_lamina":16777216}}'
+./shale --dev ./dev --as @cluster/admin upload-policy activate @quick
 ./shale serve producer --demo 3 --dev ./dev      # a second terminal; the rest go in a third
 ```
 
@@ -77,9 +102,9 @@ from the console's Hosts page, or here:
 ```
 
 The console is <http://127.0.0.1:7402/>, served by the control plane itself.
-Sign in to the tenant surface as `acme` / `admin` with the password `init`
+Sign in to the tenant surface as `acme` / `admin` with the password roster
 printed; **Hosts** and **Devices** ask for the cluster one as well, `cluster`
-/ `ops` ([§40.1](docs/17-console.md#401-two-surfaces-two-sign-ins)). Within a
+/ `admin` ([§40.1](docs/17-console.md#401-two-surfaces-two-sign-ins)). Within a
 minute there is something on every page:
 
 - **Cameras** — three cards, each recording at 2.0 Mbps of its 2.0 Mbps

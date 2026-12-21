@@ -66,11 +66,6 @@ var CompanyMethods = []string{
 // keeps the answer and never the address: each is compared and dropped,
 // in no log line, no error, nothing kept. An answer is kept for Ttl, the
 // tenant's domains as long; a failure is remembered for 5 s, and is no.
-//
-// Where roster runs inside Shale everybody of the tenant is of the
-// company: a deployment with roster inside it holds no addresses and no
-// mail domains, and has no outsiders to tell apart, so COMPANY and
-// EVERYBODY show the same people. roster is not asked.
 type Company struct {
 	s   *Store
 	ttl time.Duration
@@ -110,10 +105,6 @@ func NewCompany(s *Store, cfg CompanyConfig, log *slog.Logger) *Company {
 // Of says whether holder of tenant is of the company. An answer roster
 // could not give is an error, and false.
 func (c *Company) Of(ctx context.Context, tenant, holder pdid.Id) (bool, error) {
-	if c.s.Embedded() {
-		return true, nil
-	}
-
 	k := grantKey{tenant: tenant, holder: holder}
 	now := c.Now()
 	c.mu.Lock()

@@ -20,8 +20,8 @@ import (
 	"github.com/lesomnus/shale/server/core"
 )
 
-// Everybody who signs in holds the basics (§33.1), with the roster inside
-// Shale, whose rules are roster's own: a person no role is bound to by
+// Everybody who signs in holds the basics (§33.1), with a roster on
+// loopback whose rules are roster's own: a person no role is bound to by
 // anybody, in a deployment with operators and reads everybody's, is in
 // Shale's group after their first call; what they hold at Shale, and so
 // what a token of theirs may be given, is the eighteen; a key for SetService
@@ -33,14 +33,14 @@ func TestEverybodyHoldsTheBasics(t *testing.T) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: time.Second}
 	})
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	conn := plainConn(t, c.running.TenantAddr)
 	tenantBase, _ := httpBases(t, c)
 	admin := c.dial("@acme/admin")
 
 	carol, err := id.AddPerson(ctx, "acme", "carol", "Carol")
 	require.NoError(t, err)
-	held, err := id.Reaches(ctx, carol.Tenant, carol.Id)
+	held, err := c.running.CP.Identity.Reaches(ctx, carol.Tenant, carol.Id)
 	require.NoError(t, err)
 	require.Empty(t, held, "nobody bound her anything")
 	require.NoError(t, id.SetPassword(ctx, "acme", "carol", "carol's password"))
@@ -53,17 +53,17 @@ func TestEverybodyHoldsTheBasics(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, core.BasicMethods(), listed.GetHolds())
 	require.Equal(t, core.KeyScopeMethods(), listed.GetNarrowed(), "what a list of cameras confines of them")
-	require.Empty(t, listed.GetNoneHeld())
-	held, err = id.Reaches(ctx, carol.Tenant, carol.Id)
+	held, err = c.running.CP.Identity.Reaches(ctx, carol.Tenant, carol.Id)
 	require.NoError(t, err)
 	require.ElementsMatch(t, core.BasicMethods(), held, "roster says so")
 
-	// A key, minted by roster against what she holds there.
+	// A key, minted by roster against what she holds there, as she makes
+	// one at its account page.
 	methods := []string{api.SetService_List_FullMethodName, api.SetService_Live_FullMethodName}
-	made, err := api.NewHolderServiceClient(conn).BeginKey(asCarol, api.HolderBeginKeyRequest_builder{Name: "script", Methods: methods}.Build())
+	token, _, err := id.IssueKey(ctx, "acme", "carol", "script", identity.Agent, methods, time.Time{})
 	require.NoError(t, err)
-	require.NotEmpty(t, made.GetToken())
-	_, err = api.NewHolderServiceClient(conn).BeginKey(asCarol, api.HolderBeginKeyRequest_builder{Name: "hosts", Methods: []string{api.ProducerService_List_FullMethodName}}.Build())
+	require.NotEmpty(t, token)
+	_, err = c.madeKey(asCarol, api.NewHolderServiceClient(conn), "acme", "carol", api.HolderBeginKeyRequest_builder{Name: "hosts", Methods: []string{api.ProducerService_List_FullMethodName}}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "a host's read is not hers: %v", err)
 	_, err = api.NewProducerServiceClient(conn).List(asCarol, api.ProducerListRequest_builder{}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "nor at the gate: %v", err)
@@ -72,7 +72,7 @@ func TestEverybodyHoldsTheBasics(t *testing.T) {
 
 	// The key sees what she sees: nothing yet, and a site said EVERYBODY
 	// once it is said so.
-	bearer := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+made.GetToken())
+	bearer := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
 	site := siteOf(t, ctx, admin, "hall", api.SiteVisibility_SITE_VISIBILITY_MEMBERS)
 	hall := setIn(t, ctx, admin, "hall", site)
 	sets, err := api.NewSetServiceClient(conn).List(bearer, api.SetListRequest_builder{}.Build())
@@ -190,7 +190,7 @@ func TestNoBasicsWithoutOperators(t *testing.T) {
 	c := start(t)
 	ctx := context.Background()
 	require.Nil(t, c.running.CP.Basics)
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	_, err = api.NewSetServiceClient(c.dial("@acme/bob")).List(ctx, api.SetListRequest_builder{}.Build())
 	require.NoError(t, err)

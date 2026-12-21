@@ -22,7 +22,6 @@ func TestRosterErr(t *testing.T) {
 		{status.Error(codes.PermissionDenied, "no"), codes.PermissionDenied},
 		{fmt.Errorf("roster: %w", status.Error(codes.PermissionDenied, "no")), codes.PermissionDenied},
 		{errors.New("dial tcp: refused"), codes.Unavailable},
-		{identity.ErrExternal, codes.FailedPrecondition},
 		{fmt.Errorf("%w: acme", identity.ErrNoTenant), codes.NotFound},
 	} {
 		got := rosterErr(tc.err)

@@ -7,18 +7,23 @@ import (
 	"context"
 	"crypto/rand"
 	"database/sql"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"path/filepath"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
 	"github.com/lesomnus/z"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/auth"
@@ -26,17 +31,24 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
+	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/storage"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/lesomnus/shale/internal/token"
 )
 
-// cluster is one `serve all --dev` in a temporary directory.
+// cluster is one `serve all --dev` in a temporary directory, and the
+// roster it reaches.
 type cluster struct {
 	t       *testing.T
 	cfg     *cmd.Config
 	running cli.Running
 	cancel  context.CancelFunc
 	done    chan error
+	// roster is the one auth.roster names unless an option named another:
+	// a real roster on loopback, with acme, cluster and globex, Shale
+	// installed in each (internal/testroster).
+	roster *testroster.Roster
 }
 
 func start(t *testing.T, opts ...func(*cmd.Config)) *cluster {
@@ -44,6 +56,7 @@ func start(t *testing.T, opts ...func(*cmd.Config)) *cluster {
 	dir := t.TempDir()
 	c := &cmd.Config{}
 	cli.ApplyDev(c, dir)
+	r := devRoster(t, c)
 	c.Server.Addr = "127.0.0.1:0"
 	c.Cluster.Addr = "127.0.0.1:0"
 	// The sign-in listeners too, which development mode puts on fixed
@@ -75,13 +88,31 @@ func start(t *testing.T, opts ...func(*cmd.Config)) *cluster {
 	}
 
 	ctx := context.Background()
-	require.NoError(t, cli.Init(ctx, c, "acme", "admin", "ops", io.Discard, nil))
+	// An option may have the deployment reach a roster the test made
+	// itself; then the rows are that roster's and the test's to make.
+	ours := c.Auth.Roster.Addr == r.Addr
+	if !ours {
+		r = nil
+	}
+	if ours && c.Auth.Operators.Tenant == "acme" {
+		// The first operator: acme's admin, bound all of Shale at roster,
+		// as roster's operator does for a deployment that names acme's
+		// people its operators.
+		admin, err := r.Lookup(ctx, "acme", "admin")
+		require.NoError(t, err)
+		_, err = r.Grant(ctx, "acme", testroster.OperatorRole, []string{testroster.Everything}, admin.Id)
+		require.NoError(t, err)
+	}
+	require.NoError(t, cli.Init(ctx, c, io.Discard))
 
-	cl := &cluster{t: t, cfg: c}
+	cl := &cluster{t: t, cfg: c, roster: r}
 	cl.serve()
+	if ours {
+		firstRows(t, cl.running.CP, r)
+	}
 	// The node is up once its first heartbeat registered its sink. Where
-	// roster says who operates, init granted the first admin all of Shale
-	// (§33.1).
+	// roster says who operates, an option granted somebody all of Shale
+	// there (§33.1).
 	ops := api.NewSinkServiceClient(cl.dialCluster(cl.operator()))
 	require.Eventually(t, func() bool {
 		vs, err := ops.List(ctx, api.SinkListRequest_builder{}.Build())
@@ -101,8 +132,81 @@ func start(t *testing.T, opts ...func(*cmd.Config)) *cluster {
 	return cl
 }
 
-// operator is who operates the cluster: where roster says, the admin init
-// granted all of Shale (§33.1); otherwise the cluster tenant's person.
+// alsoServed are the tenants besides acme and cluster that the roster of a
+// test serves, by test.
+var alsoServed sync.Map
+
+// alsoServes has the roster this test's deployment reaches serve tenants
+// besides acme and cluster, from the start: said before the deployment is
+// made, since a tenant that nominates Shale later is one Shale finds only
+// when it next asks roster.
+func alsoServes(t *testing.T, tenants ...string) {
+	alsoServed.Store(t, tenants)
+	t.Cleanup(func() { alsoServed.Delete(t) })
+}
+
+// devRoster is a roster of its own for a configuration, on loopback, which
+// auth.roster names (internal/testroster): Shale runs none.
+func devRoster(t *testing.T, c *cmd.Config) *testroster.Roster {
+	t.Helper()
+	var also []string
+	if v, ok := alsoServed.Load(t); ok {
+		also = v.([]string)
+	}
+	r := testroster.New(t, also...)
+	c.Auth.Roster = identity.Config{Addr: r.Addr, Insecure: true, Key: r.Key}
+
+	return r
+}
+
+// firstRows are the rows a deployment has before anybody calls, which the
+// suite was written against: acme's, with its admin as its first person,
+// who sees every site, and the cluster tenant's operator. At a deployment
+// they follow the first sign-in.
+func firstRows(t *testing.T, s *cmd.Server, r *testroster.Roster) {
+	t.Helper()
+	ctx := context.Background()
+	for _, who := range [][2]string{{"acme", "admin"}, {"cluster", "ops"}} {
+		p, err := r.Lookup(ctx, who[0], who[1])
+		require.NoError(t, err)
+		_, err = s.Provision(ctx, identity.Person(p))
+		require.NoError(t, err)
+	}
+}
+
+// rosters are the rosters of servers a test built itself, by server.
+var rosters sync.Map
+
+// rosterOf is the roster a server a test built itself reaches.
+func rosterOf(t *testing.T, s *cmd.Server) *testroster.Roster {
+	t.Helper()
+	r, ok := rosters.Load(s)
+	require.True(t, ok, "a server built with no devRoster")
+
+	return r.(*testroster.Roster)
+}
+
+// madeKey is a key for Shale as the Tokens page makes one, answered as its
+// token. BeginKey first, which refuses what Shale's rules refuse before
+// anybody is asked to say yes and otherwise says that the account app is not
+// named here; then the key minted at roster as its account page mints it once
+// the person says yes there, held to roster's rules.
+func (c *cluster) madeKey(ctx context.Context, holders api.HolderServiceClient, tenant, alias string, req *api.HolderBeginKeyRequest) (string, error) {
+	_, err := holders.BeginKey(ctx, req)
+	switch {
+	case err == nil:
+		return "", errors.New("BeginKey began a key with no account app named")
+	case status.Code(err) != codes.FailedPrecondition || !strings.Contains(status.Convert(err).Message(), "auth.roster.account"):
+		return "", err
+	}
+	token, _, err := c.roster.IssueScopedKey(ctx, tenant, alias, req.GetName(), req.GetMethods(), req.GetScope())
+
+	return token, err
+}
+
+// operator is who operates the cluster: where roster says, acme's admin,
+// whom the option granted all of Shale (§33.1); otherwise the cluster
+// tenant's person.
 func (c *cluster) operator() string {
 	if c.cfg.Auth.Operators.On() {
 		return "@acme/admin"
