@@ -113,3 +113,17 @@ func TestTheCliHoldsAListenerToADeadlineAndASize(t *testing.T) {
 	require.Error(t, err, "refused")
 	require.Less(t, len(err.Error()), int(webLimit)+1<<10, "read to the size an answer is, no further")
 }
+
+// `shale login --sso` names nobody: the issuer says who signs in, so the
+// command line does not ask for WHO (a deployment's docs say it so). A
+// password sign-in with nobody named, and no client.as, is still asked who.
+func TestLoginSsoNamesNobody(t *testing.T) {
+	isolate(t)
+	var c cmd.Config
+	_, err := run(t, &c, "client:\n  web: http://127.0.0.1:1\n  cluster_web: http://127.0.0.1:1\n", "login", "--sso", "--device")
+	require.Error(t, err, "nothing answers there")
+	require.NotContains(t, err.Error(), "WHO")
+
+	_, err = run(t, &c, "", "login", "--password", "x")
+	require.ErrorContains(t, err, "say who")
+}
