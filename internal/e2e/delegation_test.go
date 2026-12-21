@@ -22,6 +22,7 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/lesomnus/shale/internal/token"
 	"github.com/lesomnus/shale/server/core"
 )
@@ -55,7 +56,7 @@ func TestDelegatedViewing(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	id := c.running.CP.Identity
+	id := c.roster
 	admin := c.dial("@acme/admin")
 	// In a site everybody sees, so that what Bob sees is the delegation's
 	// to narrow and roster's grants to refuse.
@@ -236,8 +237,7 @@ func TestDelegatedViewing(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, id.Suspend(ctx, carol.Id))
 	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: forCarol.GetHandle(), Set: byId}.Build())
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	require.Contains(t, status.Convert(err).Message(), "good standing")
+	requireOutOfStanding(t, err)
 
 	// Somebody roster has no more is viewed for no more either.
 	dave, err := id.AddPerson(ctx, "acme", "dave", "Dave")
@@ -253,8 +253,7 @@ func TestDelegatedViewing(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, id.Erase(ctx, dave.Id))
 	_, err = ds.Live(as(rd), api.DelegationLiveRequest_builder{Handle: forDave.GetHandle(), Set: byId}.Build())
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	require.Contains(t, status.Convert(err).Message(), "good standing")
+	requireOutOfStanding(t, err)
 
 	// Ended by the app, it answers nothing more; ending it reads nobody's
 	// data at roster either.
@@ -307,7 +306,7 @@ func TestDelegatedViewingEveryPerson(t *testing.T) {
 			})
 			ctx, cancel := context.WithCancel(context.Background())
 			defer cancel()
-			id := c.running.CP.Identity
+			id := c.roster
 			admin := c.dial("@acme/admin")
 			set, _ := liveSourceAt(t, ctx, c, admin, "av.mp4", everybody(t, ctx, admin, "lobby"))
 			byId := api.SetRef_builder{Id: set.GetId()}.Build()
@@ -386,8 +385,7 @@ func TestDelegatedViewingEveryPerson(t *testing.T) {
 			require.NoError(t, err)
 			require.NoError(t, id.Suspend(ctx, carol.Id))
 			_, err = liveFor(forCarol.GetHandle())
-			require.Equal(t, codes.PermissionDenied, status.Code(err))
-			require.Contains(t, status.Convert(err).Message(), "good standing")
+			requireOutOfStanding(t, err)
 			_, err = startFor(carol.Id, true, false)
 			require.Error(t, err, "nor started for")
 
@@ -424,7 +422,7 @@ func TestDelegatedCatalog(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	id := c.running.CP.Identity
+	id := c.roster
 	admin := c.dial("@acme/admin")
 	acme := api.TenantRef_builder{Alias: z.Ptr("acme")}.Build()
 
@@ -454,7 +452,7 @@ func TestDelegatedCatalog(t *testing.T) {
 	// Two sites: Bob and Carol are members of the yard and not of the vault.
 	yard := siteOf(t, ctx, admin, "yard", api.SiteVisibility_SITE_VISIBILITY_MEMBERS)
 	vault := siteOf(t, ctx, admin, "vault", api.SiteVisibility_SITE_VISIBILITY_MEMBERS)
-	for _, who := range []identity.Person{bob, carol} {
+	for _, who := range []testroster.Person{bob, carol} {
 		// Their row here first, as a first call makes it.
 		_, err = api.NewSiteServiceClient(c.dial("@acme/"+who.Alias)).List(ctx, api.SiteListRequest_builder{}.Build())
 		require.NoError(t, err)
@@ -693,10 +691,20 @@ func TestDelegatedCatalog(t *testing.T) {
 	require.NoError(t, err)
 	require.NoError(t, id.Suspend(ctx, carol.Id))
 	_, err = catalog("portal", carols, gate, 0, "")
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
-	require.Contains(t, status.Convert(err).Message(), "good standing")
+	requireOutOfStanding(t, err)
 
 	// And nobody calls it with a session of their own.
 	_, err = api.NewDelegationServiceClient(asBob).Catalog(ctx, api.DelegationCatalogRequest_builder{Handle: kiosks}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
+}
+
+// requireOutOfStanding is a delegation refused because its person stopped
+// being in good standing at roster: said so where the call found it out by
+// asking roster, or ended already where roster's sync stream said it first
+// (followStanding), whichever came first.
+func requireOutOfStanding(t *testing.T, err error) {
+	t.Helper()
+	require.Equal(t, codes.PermissionDenied, status.Code(err), "%v", err)
+	msg := status.Convert(err).Message()
+	require.True(t, strings.Contains(msg, "good standing") || strings.Contains(msg, "was ended"), msg)
 }

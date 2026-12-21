@@ -52,9 +52,10 @@ func setSeen(ctx context.Context, conn *grpc.ClientConn, ref *api.SetRef) error 
 // grant all of Shale sees a site by its kind and by its members (§33.1):
 // a MEMBERS site they are not in and a set in no site are outside the wall
 // for every read -- a set, a source, a lamina, Live, the timeline, an
-// export; an EVERYBODY site is seen, and so is a COMPANY one, since where
-// roster runs inside Shale everybody of the tenant is of the company; a
-// membership adds a site; a kind patched and a membership added
+// export; an EVERYBODY site is seen, and a COMPANY one is not by somebody
+// roster has no address of at the tenant's mail domains
+// (TestCompanyWithAnOutsideRoster has one); a membership adds a site; a
+// kind patched and a membership added
 // are seen within the time an answer is kept, and by a key with no list
 // made before; whoever is granted all of Shale sees all of it; and a kind
 // there is none of is refused.
@@ -84,7 +85,7 @@ func TestSiteVisibilityWithOperators(t *testing.T) {
 	office := setIn(t, ctx, admin, "office", company)
 	loose := setIn(t, ctx, admin, "loose", nil)
 
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	asBob := c.dial("@acme/bob")
 
@@ -106,11 +107,11 @@ func TestSiteVisibilityWithOperators(t *testing.T) {
 	_, err = api.NewLaminaServiceClient(asBob).Export(ctx, ex)
 	require.Equal(t, codes.NotFound, status.Code(err), "an export")
 
-	// The EVERYBODY site is his, and so is the COMPANY one: roster runs
-	// inside Shale here, and everybody of the tenant is of the company. A
-	// set in no site is nobody's but whoever sees every site.
+	// The EVERYBODY site is his, and the COMPANY one is not: roster has
+	// no address of his proved at a mail domain the tenant names. A set in
+	// no site is nobody's but whoever sees every site.
 	require.NoError(t, setSeen(ctx, asBob, hall))
-	require.NoError(t, setSeen(ctx, asBob, office), "COMPANY, and everybody is of the company")
+	require.Equal(t, codes.NotFound, status.Code(setSeen(ctx, asBob, office)), "COMPANY, and he is not of the company")
 	require.Equal(t, codes.NotFound, status.Code(setSeen(ctx, asBob, loose)), "in no site")
 	sites, err := api.NewSiteServiceClient(asBob).List(ctx, api.SiteListRequest_builder{}.Build())
 	require.NoError(t, err)
@@ -118,7 +119,7 @@ func TestSiteVisibilityWithOperators(t *testing.T) {
 	for _, v := range sites.GetItems() {
 		aliases = append(aliases, v.GetAlias())
 	}
-	require.ElementsMatch(t, []string{"hall", "office"}, aliases)
+	require.ElementsMatch(t, []string{"hall"}, aliases)
 
 	// Whoever is granted all of Shale sees all of it, in no site too.
 	for _, ref := range []*api.SetRef{recorded, hall, office, loose} {
@@ -127,14 +128,14 @@ func TestSiteVisibilityWithOperators(t *testing.T) {
 
 	// A key of Bob's that carries no list, made now, sees what he sees.
 	methods := []string{api.SetService_Get_FullMethodName, api.SetService_List_FullMethodName}
-	_, err = c.running.CP.Identity.Grant(ctx, "acme", "sets", methods, bob.Id)
+	_, err = c.roster.Grant(ctx, "acme", "sets", methods, bob.Id)
 	require.NoError(t, err)
-	key, _, err := c.running.CP.Identity.IssueKey(ctx, "acme", "bob", "sets", identity.Agent, methods, time.Time{})
+	key, _, err := c.roster.IssueKey(ctx, "acme", "bob", "sets", identity.Agent, methods, time.Time{})
 	require.NoError(t, err)
 	byKey := metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+key)
 	conn := plainConn(t, c.running.TenantAddr)
 	require.NoError(t, setSeen(byKey, conn, hall))
-	require.NoError(t, setSeen(byKey, conn, office))
+	require.Equal(t, codes.NotFound, status.Code(setSeen(byKey, conn, office)))
 	require.Equal(t, codes.NotFound, status.Code(setSeen(byKey, conn, recorded)))
 
 	// A site made EVERYBODY after the key was made, and a kind patched,
@@ -145,7 +146,7 @@ func TestSiteVisibilityWithOperators(t *testing.T) {
 	annex := setIn(t, ctx, admin, "annex", annexSite)
 	require.Equal(t, codes.NotFound, status.Code(setSeen(byKey, conn, annex)))
 	_, err = api.NewSiteServiceClient(admin).Patch(ctx, api.SitePatchRequest_builder{
-		Ref: annexSite, Visibility: z.Ptr(api.SiteVisibility_SITE_VISIBILITY_COMPANY), DateUpdatedForce: z.Ptr(true),
+		Ref: annexSite, Visibility: z.Ptr(api.SiteVisibility_SITE_VISIBILITY_EVERYBODY), DateUpdatedForce: z.Ptr(true),
 	}.Build())
 	require.NoError(t, err)
 	_, err = api.NewSiteMemberServiceClient(admin).Add(ctx, api.SiteMemberAddRequest_builder{
@@ -183,7 +184,7 @@ func TestSiteVisibilityWithoutOperators(t *testing.T) {
 		require.NoError(t, setSeen(ctx, admin, ref), "the tenant's first person sees every site")
 	}
 
-	_, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	_, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	asBob := c.dial("@acme/bob")
 	require.NoError(t, setSeen(ctx, asBob, hall))

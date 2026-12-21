@@ -19,8 +19,8 @@ import (
 	"github.com/lesomnus/shale/internal/identity"
 )
 
-// A person's key for Shale (§33.1), minted at the roster in this process
-// by roster's own `ApiKeyService/Issue`, as its account page does: it
+// A person's key for Shale (§33.1), minted at the roster this deployment
+// reaches by roster's own `ApiKeyService/Issue`, as its account page does: it
 // reads as them with the methods it names and with no other, a person
 // arriving with one for the first time gets their rows, two keys of one
 // person are each held to their own, a key of roster's own and a key for
@@ -32,7 +32,7 @@ func TestPersonsKey(t *testing.T) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: standingTtl}
 	})
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	conn := plainConn(t, c.running.TenantAddr)
 	bearer := func(token string) context.Context {
 		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+token)
@@ -156,7 +156,7 @@ func TestPersonsKeyEnds(t *testing.T) {
 	defer cancel()
 	admin := c.dial("@acme/admin")
 	set, _ := liveSourceAt(t, ctx, c, admin, "av.mp4", everybody(t, ctx, admin, "lobby"))
-	id := c.running.CP.Identity
+	id := c.roster
 	conn := plainConn(t, c.running.TenantAddr)
 
 	dave, err := id.AddPerson(ctx, "acme", "dave", "Dave")
@@ -220,7 +220,7 @@ func TestPersonsKeyEndedAtRosterEndsItsStreams(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	id := c.running.CP.Identity
+	id := c.roster
 	conn := plainConn(t, c.running.TenantAddr)
 	admin := c.dial("@acme/admin")
 	set, err := api.NewSetServiceClient(admin).Add(ctx, api.SetAddRequest_builder{

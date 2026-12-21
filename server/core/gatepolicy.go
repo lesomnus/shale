@@ -469,19 +469,13 @@ func (p TenantPolicy) May(ctx context.Context, c gate.Call) error {
 			return granted(ctx, p.Operators.May, c)
 		}
 		// A person may do the rest, inside their tenant, except what
-		// hands somebody a secret (§33.1). Giving somebody a password is an
-		// administrator's act. Recovering a camera's credential hands the
-		// caller its plaintext -- the administrator, management or
-		// streaming password of a camera -- and it is an operator's: with
-		// nobody named one, nobody has it, whoever they are of the tenant.
-		// A camera worker's and a producer's delivery are decided above, by
-		// their kind.
-		switch m {
-		case api.HolderService_IssuePassword_FullMethodName:
-			if !seesEverySite(ctx) {
-				return denied(m, "only a person who sees every site issues a password")
-			}
-		case api.CameraCredentialService_Resolve_FullMethodName:
+		// hands somebody a secret (§33.1). Recovering a camera's credential
+		// hands the caller its plaintext -- the administrator, management
+		// or streaming password of a camera -- and it is an operator's:
+		// with nobody named one, nobody has it, whoever they are of the
+		// tenant. A camera worker's and a producer's delivery are decided
+		// above, by their kind.
+		if m == api.CameraCredentialService_Resolve_FullMethodName {
 			return denied(m, "recovering a camera's credential is an operator's act, and this deployment names no operators (auth.operators)")
 		}
 	default:
@@ -489,18 +483,6 @@ func (p TenantPolicy) May(ctx context.Context, c gate.Call) error {
 	}
 
 	return nil
-}
-
-// seesEverySite says whether the caller is a person with all_sites, from
-// the row the resolver put in the frame.
-func seesEverySite(ctx context.Context) bool {
-	f, ok := frame.From(ctx)
-	if !ok {
-		return false
-	}
-	row, ok := f.Row.(*api.Holder)
-
-	return ok && row.GetAllSites()
 }
 
 func (TenantPolicy) Where(_ context.Context, c gate.Call) (frame.Tenants, error) {

@@ -128,7 +128,7 @@ func NewOperators(s *Store, cfg OperatorsConfig, log *slog.Logger) (*Operators, 
 	default:
 		return nil, fmt.Errorf("auth.operators.reads: %q is neither %s nor %s", cfg.Reads, ReadsEverybody, ReadsGranted)
 	}
-	if s.em == nil && len(s.keys) > 0 {
+	if len(s.keys) > 0 {
 		if _, ok := s.keys[cfg.Tenant]; !ok {
 			return nil, fmt.Errorf("auth.operators.tenant: %s is not a tenant this deployment holds a key for (auth.roster.keys)", cfg.Tenant)
 		}

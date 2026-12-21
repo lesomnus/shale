@@ -47,7 +47,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	id := c.running.CP.Identity
+	id := c.roster
 	admin := c.dial("@acme/admin")
 	acme := api.TenantRef_builder{Alias: z.Ptr("acme")}.Build()
 
@@ -107,7 +107,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	// His row, made as at his first arrival -- seeing every site, as
 	// everybody arrives where roster says who operates -- and then held to
 	// two of them before he calls anything.
-	_, err = c.running.CP.Provision(ctx, bob)
+	_, err = c.running.CP.Provision(ctx, identity.Person(bob))
 	require.NoError(t, err)
 	_, err = api.NewHolderServiceClient(admin).Patch(ctx, api.HolderPatchRequest_builder{
 		Ref: api.HolderRef_builder{Id: bob.Id.Bytes()}.Build(), AllSites: z.Ptr(false), DateUpdatedForce: z.Ptr(true),
@@ -167,8 +167,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 		if reach != nil {
 			scope = core.ReachScope((mustPdid(t, reach.GetId())))
 		}
-		v, err := holders.BeginKey(ctx, api.HolderBeginKeyRequest_builder{Name: name, Methods: methods, Scope: scope}.Build())
-		return v.GetToken(), err
+		return c.madeKey(ctx, holders, "acme", "bob", api.HolderBeginKeyRequest_builder{Name: name, Methods: methods, Scope: scope}.Build())
 	}
 	oneKey, err := key("door", one, table)
 	require.NoError(t, err)
@@ -371,14 +370,10 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	_, err = key("wide", southern, append(slices.Clone(table), api.SourceService_Patch_FullMethodName))
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "%v", err)
 	require.Contains(t, status.Convert(err).Message(), "cannot carry "+api.SourceService_Patch_FullMethodName)
-	tenant := (mustPdid(t, door.GetTenant().GetId()))
-	wide, _, err := id.IssueKeyAs(ctx, tenant, bob.Id, identity.TerminalKey{
-		Name: "wide", Methods: []string{
-			api.SourceService_List_FullMethodName, api.SourceService_Patch_FullMethodName, api.ProducerService_List_FullMethodName,
-			api.CameraBindingService_List_FullMethodName,
-		},
-		Scope: core.ReachScope((mustPdid(t, southern.GetId()))),
-	})
+	wide, _, err := id.IssueScopedKey(ctx, "acme", "bob", "wide", []string{
+		api.SourceService_List_FullMethodName, api.SourceService_Patch_FullMethodName, api.ProducerService_List_FullMethodName,
+		api.CameraBindingService_List_FullMethodName,
+	}, core.ReachScope((mustPdid(t, southern.GetId()))))
 	require.NoError(t, err, "roster keeps what it is given")
 	require.Equal(t, []string{"gate-a", "gate-b"}, aliases(wide))
 	_, err = api.NewProducerServiceClient(conn).List(bearer(wide), api.ProducerListRequest_builder{}.Build())
@@ -394,9 +389,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	_, err = key("hers", hers, table)
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "%v", err)
 	require.Contains(t, status.Convert(err).Message(), "no list of cameras of yours")
-	borrowed, _, err := id.IssueKeyAs(ctx, tenant, bob.Id, identity.TerminalKey{
-		Name: "borrowed", Methods: table, Scope: core.ReachScope((mustPdid(t, hers.GetId()))),
-	})
+	borrowed, _, err := id.IssueScopedKey(ctx, "acme", "bob", "borrowed", table, core.ReachScope((mustPdid(t, hers.GetId()))))
 	require.NoError(t, err)
 	require.Empty(t, aliases(borrowed))
 	require.Equal(t, codes.FailedPrecondition, status.Code(getSource(borrowed, door)))

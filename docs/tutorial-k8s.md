@@ -103,22 +103,19 @@ are laid out differently gets its own label, DaemonSet and ConfigMap.
 ## 3. Apply, and watch it come up
 
 The rest of the first apply — the image, the names in `control-config.yaml`,
-the database password — is
+the database password, and roster, where people are, with the key Shale
+acts with there — is
 [the deployment's README](../deploy/k8s/README.md#before-applying).
 
 ```sh
 kubectl apply -k deploy/k8s
 kubectl -n shale get pods -w
-kubectl -n shale logs job/shale-init      # the CA fingerprint, and where the passwords are
-kubectl -n shale get secret shale-control-passwords -o jsonpath='{.data.cluster\.ops}' | base64 -d
-kubectl -n shale get secret shale-control-passwords -o jsonpath='{.data.acme\.admin}' | base64 -d
+kubectl -n shale logs job/shale-init      # the CA fingerprint, and the tenants roster serves
 ```
 
-The two passwords are in a Secret of their own and not in the log, which
-whatever collects logs would keep. Keep them and the CA fingerprint; the
-console and every producer want them. Then delete the Secret
-(`kubectl -n shale delete secret shale-control-passwords`), which nothing
-reads, and sign in from a machine that reaches a node:
+Keep the CA fingerprint; every producer wants it. People and their
+passwords are roster's ([the README's "roster"](../deploy/k8s/README.md#roster)).
+Sign in from a machine that reaches a node:
 
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
@@ -190,7 +187,7 @@ shale producer adopt @acme/<alias> '{"set":{"slug":{"alias":"cam-set","tenant":{
 
 Three patterns ffmpeg draws for itself start recording into the dataset at
 2 Mbps each. The console — `https://10.1.2.74:30402/`, the tenant half as
-`@acme/admin`, the operator half as `@cluster/ops` — shows them on Cameras,
+`@acme/admin`, the operator half as `@cluster/admin` — shows them on Cameras,
 the laminae landing on Segments, and the streams on Live. Real cameras
 replace the `--demo 3` with `producer.sources` and change nothing else.
 

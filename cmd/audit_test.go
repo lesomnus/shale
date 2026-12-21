@@ -8,7 +8,6 @@ import (
 	"github.com/lesomnus/payday/config"
 	"github.com/stretchr/testify/require"
 
-	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 )
 
@@ -20,16 +19,14 @@ func TestAuditPolicyRefusedAtBuild(t *testing.T) {
 	ctx := context.Background()
 
 	t.Run("no archive", func(t *testing.T) {
-		c := &cmd.Config{}
-		cli.ApplyDev(c, t.TempDir())
+		c := devConfig(t)
 		c.Audit.Retain = time.Hour
 		_, err := cmd.Build(ctx, *c)
 		require.ErrorContains(t, err, "audit")
 	})
 
 	t.Run("no such kind", func(t *testing.T) {
-		c := &cmd.Config{}
-		cli.ApplyDev(c, t.TempDir())
+		c := devConfig(t)
 		c.Audit.Discard = true
 		c.Audit.Retain = time.Hour
 		c.Audit.By = map[string]config.AuditKeepConfig{"segment": {Retain: time.Hour}}
@@ -38,8 +35,7 @@ func TestAuditPolicyRefusedAtBuild(t *testing.T) {
 	})
 
 	t.Run("discarded", func(t *testing.T) {
-		c := &cmd.Config{}
-		cli.ApplyDev(c, t.TempDir())
+		c := devConfig(t)
 		c.Audit.Discard = true
 		c.Audit.Retain = time.Hour
 		s, err := cmd.Build(ctx, *c)

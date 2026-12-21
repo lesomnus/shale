@@ -11,6 +11,7 @@ import (
 
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/roster/rstr"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/lesomnus/z"
 )
 
@@ -121,7 +122,7 @@ func TestOperatorsRosterUnreachable(t *testing.T) {
 	addr := l.Addr().String()
 	l.Close()
 
-	s, err := Open(context.Background(), Config{Addr: addr, Insecure: true, Keys: map[string]string{"hday": "rt_test"}}, t.TempDir(), nil)
+	s, err := Open(Config{Addr: addr, Insecure: true, Keys: map[string]string{"hday": "rt_test"}}, nil)
 	require.NoError(t, err)
 	defer s.Close()
 	o, err := NewOperators(s, OperatorsConfig{Tenant: "hday"}, nil)
@@ -133,45 +134,41 @@ func TestOperatorsRosterUnreachable(t *testing.T) {
 	require.False(t, is)
 }
 
-// The embedded roster gives the `shale` holder what asking about grants
-// needs, so `auth.operators` works on a deployment that runs roster
-// in-process: a person granted all of Shale administers and operates, and
-// stops once the binding is gone.
-func TestOperatorsEmbedded(t *testing.T) {
-	c, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	s, err := Open(c, Config{}, t.TempDir(), nil)
-	require.NoError(t, err)
-	defer s.Close()
-	go s.Run(c)
+// Against roster's own code, over the wire: the holder a tenant nominated
+// for Shale asks what roster grants, so `auth.operators` works: a person
+// granted all of Shale administers and operates, and stops once the
+// binding is gone; one who administers roster in the tenant does not.
+func TestOperatorsAtRoster(t *testing.T) {
+	c := context.Background()
+	s, r := atRoster(t)
 
-	admin, _, err := s.Seed(c, "acme", "admin")
+	boss, _, err := r.Seed(c, "acme", "boss")
 	require.NoError(t, err)
-	carol, err := s.AddPerson(c, "acme", "carol", "Carol")
+	carol, err := r.AddPerson(c, "acme", "carol", "Carol")
 	require.NoError(t, err)
 
 	o, err := NewOperators(s, OperatorsConfig{Tenant: "acme"}, nil)
 	require.NoError(t, err)
-	is, err := o.Administers(c, admin.Tenant, admin.Id)
+	is, err := o.Administers(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.False(t, is, "administering roster is not administering Shale")
 
-	b, err := s.Grant(c, "acme", OperatorRole, []string{Everything}, admin.Id)
+	b, err := r.Grant(c, "acme", testroster.OperatorRole, []string{Everything}, boss.Id)
 	require.NoError(t, err)
-	o.Forget(admin.Id)
-	is, err = o.Administers(c, admin.Tenant, admin.Id)
+	o.Forget(boss.Id)
+	is, err = o.Administers(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.True(t, is)
-	is, err = o.Operates(c, admin.Tenant, admin.Id)
+	is, err = o.Operates(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.True(t, is)
 	is, err = o.Administers(c, carol.Tenant, carol.Id)
 	require.NoError(t, err)
 	require.False(t, is)
 
-	require.NoError(t, s.Ungrant(c, b))
-	o.Forget(admin.Id)
-	is, err = o.Administers(c, admin.Tenant, admin.Id)
+	require.NoError(t, r.Ungrant(c, b))
+	o.Forget(boss.Id)
+	is, err = o.Administers(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.False(t, is)
 }
@@ -212,39 +209,40 @@ func TestById(t *testing.T) {
 // Shale's naming the delegation's methods reaches them, where one not
 // bound reaches nothing.
 func TestShalesRolesAreTheApps(t *testing.T) {
-	c, cancel := context.WithCancel(context.Background())
-	defer cancel()
-	s, err := Open(c, Config{}, t.TempDir(), nil)
-	require.NoError(t, err)
-	defer s.Close()
-	go s.Run(c)
+	c := context.Background()
+	s, r := atRoster(t)
 
-	admin, _, err := s.Seed(c, "acme", "admin")
+	boss, _, err := r.Seed(c, "acme", "boss")
 	require.NoError(t, err)
-	nobody, err := s.AddPerson(c, "acme", "nobody", "Nobody")
+	nobody, err := r.AddPerson(c, "acme", "nobody", "Nobody")
 	require.NoError(t, err)
-	portal, err := s.AddPerson(c, "acme", "portal", "Portal")
+	portal, err := r.AddPerson(c, "acme", "portal", "Portal")
 	require.NoError(t, err)
-	kiosk, err := s.AddPerson(c, "acme", "kiosk", "Kiosk")
+	kiosk, err := r.AddPerson(c, "acme", "kiosk", "Kiosk")
 	require.NoError(t, err)
 
 	o, err := NewOperators(s, OperatorsConfig{Tenant: "acme", Reads: ReadsGranted}, nil)
 	require.NoError(t, err)
 
-	// The tenant's administrator at roster holds `/roster.*/*`, which is
-	// nothing at Shale.
-	is, err := o.Operates(c, admin.Tenant, admin.Id)
+	// Somebody bound roster's everything there holds `/roster.*/*`, which
+	// is nothing at Shale.
+	is, err := o.Operates(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.False(t, is, "a role of roster's is nothing at Shale")
 
 	// Granted all of Shale: a role of the app Shale, bound to the person.
-	_, err = s.Grant(c, "acme", OperatorRole, []string{Everything}, admin.Id)
+	_, err = r.Grant(c, "acme", testroster.OperatorRole, []string{Everything}, boss.Id)
 	require.NoError(t, err)
-	o.Forget(admin.Id)
-	is, err = o.Operates(c, admin.Tenant, admin.Id)
+	o.Forget(boss.Id)
+	is, err = o.Operates(c, boss.Tenant, boss.Id)
 	require.NoError(t, err)
 	require.True(t, is)
-	app, err := s.roleApp(c, "acme", OperatorRole)
+	role, err := r.Server.Ungated.Role().Get(c, rstr.RoleGetRequest_builder{
+		Ref:    rstr.RoleRef_builder{Slug: rstr.RoleRefBySlug_builder{Alias: z.Ptr(testroster.OperatorRole), Tenant: rstr.TenantRef_builder{Alias: z.Ptr("acme")}.Build()}.Build()}.Build(),
+		Select: rstr.RoleSelect_builder{All: z.Ptr(true)}.Build(),
+	}.Build())
+	require.NoError(t, err)
+	app, err := pdid.From(role.GetApp().GetId())
 	require.NoError(t, err)
 	shale, err := s.Lookup(c, "acme", Agent)
 	require.NoError(t, err)
@@ -257,7 +255,7 @@ func TestShalesRolesAreTheApps(t *testing.T) {
 
 	// Another app bound a role of Shale's naming the delegation's methods
 	// reaches them, and one not bound does not.
-	_, err = s.Grant(c, "acme", "portal-delegation", []string{"/shale.DelegationService/Live", "/shale.DelegationService/Timeline"}, portal.Id)
+	_, err = r.Grant(c, "acme", "portal-delegation", []string{"/shale.DelegationService/Live", "/shale.DelegationService/Timeline"}, portal.Id)
 	require.NoError(t, err)
 	held, err := s.Reaches(c, portal.Tenant, portal.Id)
 	require.NoError(t, err)
@@ -266,23 +264,4 @@ func TestShalesRolesAreTheApps(t *testing.T) {
 	held, err = s.Reaches(c, kiosk.Tenant, kiosk.Id)
 	require.NoError(t, err)
 	require.Empty(t, held)
-}
-
-// roleApp is the app a role of a tenant of the embedded roster is of: its
-// `app`, the nil identifier for a role of roster's.
-func (s *Store) roleApp(ctx context.Context, tenant, role string) (pdid.Id, error) {
-	ctx, cancel := unframed(ctx)
-	defer cancel()
-	r, err := s.em.rs.Ungated.Role().Get(ctx, rstr.RoleGetRequest_builder{
-		Ref:    rstr.RoleRef_builder{Slug: rstr.RoleRefBySlug_builder{Alias: z.Ptr(role), Tenant: rstr.TenantRef_builder{Alias: z.Ptr(tenant)}.Build()}.Build()}.Build(),
-		Select: rstr.RoleSelect_builder{All: z.Ptr(true)}.Build(),
-	}.Build())
-	if err != nil {
-		return pdid.Nil, err
-	}
-	if len(r.GetApp().GetId()) == 0 {
-		return pdid.Nil, nil
-	}
-
-	return pdid.From(r.GetApp().GetId())
 }

@@ -23,7 +23,6 @@ import (
 	"google.golang.org/protobuf/types/known/durationpb"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
-	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/payday/slug"
@@ -41,16 +40,14 @@ import (
 // a person, and each is about the caller. The cluster API serves none of
 // them.
 //
-// Making one is the person's at roster. Where roster is elsewhere it is a
-// terminal's sign-in for one key at roster's account app: BeginKey begins
-// it and answers where the person's browser says yes, and a handle; PollKey
-// asks, with the handle, until roster answers. Nothing of the person's is
-// held here between the two: what the account app answered is sealed into
-// the handle, under a key of the KEK's, with the person, their tenant and a
-// digest of the credential that began it, so the device code never reaches
-// the browser in the clear and another session presenting the handle is
-// refused. Where roster runs in this process the key is minted at once as
-// the person, since this console is roster's front door there.
+// Making one is the person's at roster: a terminal's sign-in for one key at
+// roster's account app. BeginKey begins it and answers where the person's
+// browser says yes, and a handle; PollKey asks, with the handle, until
+// roster answers. Nothing of the person's is held here between the two:
+// what the account app answered is sealed into the handle, under a key of
+// the KEK's, with the person, their tenant and a digest of the credential
+// that began it, so the device code never reaches the browser in the clear
+// and another session presenting the handle is refused.
 //
 // Listing and ending are Shale's own at roster, as the app the keys are for
 // (roster's `app-administrator`): the person's keys for Shale, by their
@@ -217,7 +214,7 @@ func (s coreHolder) ownCaller(ctx context.Context) (tenant, holder pdid.Id, meth
 // BeginKey begins making the caller a key for Shale; see the top of this
 // file.
 func (s coreHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest) (*api.HolderBeginKeyResponse, error) {
-	tenant, holder, method, err := s.ownCaller(ctx)
+	tenant, holder, _, err := s.ownCaller(ctx)
 	if err != nil {
 		return nil, err
 	}
@@ -229,21 +226,6 @@ func (s coreHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest
 	// one is given only what a list confines (§33.1).
 	if err := s.keyReach(ctx, tenant, holder, k); err != nil {
 		return nil, err
-	}
-
-	if s.d.Identity.Embedded() {
-		// This console is roster's front door, so the person's yes is the
-		// call itself -- which a key cannot say for them: there is no
-		// second yes, and a key that mints keys is as wide as its person.
-		if method == auth.MethodBearer {
-			return nil, status.Error(codes.PermissionDenied, "a key does not make keys here: the identity service runs inside Shale, so making one is the person's own yes, said signed in at the console")
-		}
-		token, key, err := s.d.Identity.IssueKeyAs(ctx, tenant, holder, k)
-		if err != nil {
-			return nil, keyErr(err)
-		}
-
-		return api.HolderBeginKeyResponse_builder{Token: token, Key: holderKey(key)}.Build(), nil
 	}
 
 	cred, ok := CredentialFrom(ctx)
@@ -343,22 +325,8 @@ func (s coreHolder) ListKeys(ctx context.Context, _ *api.HolderListKeysRequest) 
 		}
 	}
 
-	b := api.HolderListKeysResponse_builder{Keys: keys, Holds: holds, Reads: reads, Narrowed: narrowed, Remembered: durationpb.New(s.remembered())}
-	if len(holds) == 0 && s.d.Identity.Embedded() && s.d.Operators == nil {
-		// Nobody here can hold a role of Shale's: they are written at the
-		// roster in this process only where operators are named (`shale
-		// init`), so asking an administrator for one is no answer.
-		b.NoneHeld = noneHeld
-	}
-
-	return b.Build(), nil
+	return api.HolderListKeysResponse_builder{Keys: keys, Holds: holds, Reads: reads, Narrowed: narrowed, Remembered: durationpb.New(s.remembered())}.Build(), nil
 }
-
-// noneHeld is why nobody holds anything a token could be given, where roster
-// runs in this process and no operators are named.
-const noneHeld = "This deployment names no operators (auth.operators), so no role of Shale's exists for anybody to hold, " +
-	"and a token can do only what its person holds. An operator sets auth.operators.tenant to the tenant whose people operate Shale, " +
-	"and gives people roles of Shale's from there."
 
 func (s coreHolder) remembered() time.Duration {
 	if s.d.KeyRemembered > 0 {

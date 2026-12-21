@@ -63,7 +63,7 @@ type Config struct {
 
 	// Client is how this binary reaches a deployment when it is the CLI.
 	Client ClientConfig `yaml:"client"`
-	// Auth is who people are (§33.1): roster, in this process or elsewhere.
+	// Auth is who people are (§33.1): roster, which runs elsewhere.
 	Auth AuthConfig `yaml:"auth"`
 	// Audit is how long the trail is kept and where what leaves it goes
 	// (§26.5): payday's policy, a window per kind of thing, applied by the

@@ -22,6 +22,7 @@ import (
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
 	"github.com/lesomnus/shale/internal/producer"
+	"github.com/lesomnus/shale/internal/testroster"
 )
 
 func cameraControlCluster(t *testing.T) *cluster {
@@ -44,6 +45,7 @@ func cameraNetwork(t *testing.T, conn *grpc.ClientConn, alias string, site *api.
 // These are native API calls through the real tenant wall and roster policy,
 // not direct calls to an ungated core or a fixture-owned database.
 func TestCameraControlScopeAndCAS(t *testing.T) {
+	alsoServes(t, "globex")
 	c := cameraControlCluster(t)
 	ctx := context.Background()
 	admin := c.dial("@acme/admin")
@@ -76,14 +78,14 @@ func TestCameraControlScopeAndCAS(t *testing.T) {
 	_, err = api.NewCameraNetworkServiceClient(c.dialCluster(c.operator())).List(ctx, api.CameraNetworkListRequest_builder{}.Build())
 	require.Contains(t, []codes.Code{codes.Unimplemented, codes.PermissionDenied}, status.Code(err), "camera authority belongs on the tenant surface")
 
-	_, err = c.running.CP.Identity.AddPerson(ctx, "acme", "camera-viewer", "Camera viewer")
+	_, err = c.roster.AddPerson(ctx, "acme", "camera-viewer", "Camera viewer")
 	require.NoError(t, err)
 	_, err = api.NewCameraNetworkServiceClient(c.dial("@acme/camera-viewer")).List(ctx, api.CameraNetworkListRequest_builder{}.Build())
 	require.Equal(t, codes.PermissionDenied, status.Code(err), "ordinary viewers do not get provisioning inventory by default")
 
-	boss, _, err := c.running.CP.Identity.Seed(ctx, "globex", "boss")
+	boss, _, err := c.roster.Seed(ctx, "globex", "boss")
 	require.NoError(t, err)
-	_, err = c.running.CP.Identity.Grant(ctx, "globex", identity.OperatorRole, []string{identity.Everything}, boss.Id)
+	_, err = c.roster.Grant(ctx, "globex", testroster.OperatorRole, []string{identity.Everything}, boss.Id)
 	require.NoError(t, err)
 	other := c.dial("@globex/boss")
 	_, err = api.NewCameraNetworkServiceClient(other).Get(ctx, api.CameraNetworkGetRequest_builder{Ref: ref}.Build())
@@ -120,9 +122,9 @@ func TestCameraControlSiteWall(t *testing.T) {
 	w := cameraNetwork(t, admin, "west-cameras", api.SiteRef_builder{Id: west.GetId()}.Build())
 	e := cameraNetwork(t, admin, "east-cameras", api.SiteRef_builder{Id: east.GetId()}.Build())
 
-	person, err := c.running.CP.Identity.AddPerson(ctx, "acme", "west-operator", "West operator")
+	person, err := c.roster.AddPerson(ctx, "acme", "west-operator", "West operator")
 	require.NoError(t, err)
-	_, err = c.running.CP.Identity.Grant(ctx, "acme", "camera-inventory-read", []string{
+	_, err = c.roster.Grant(ctx, "acme", "camera-inventory-read", []string{
 		api.HolderService_Get_FullMethodName,
 		api.CameraNetworkService_Get_FullMethodName, api.CameraNetworkService_List_FullMethodName,
 	}, person.Id)
@@ -356,9 +358,9 @@ func TestCameraControlLeaseFencingAndHandover(t *testing.T) {
 		Assignment: aref, Device: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), LogicalKey: "door", SourceAlias: "seed", Source: api.SourceRef_builder{Id: live.GetSourceId()}.Build(),
 	}.Build())
 	require.NoError(t, err)
-	other, err := c.running.CP.Identity.AddPerson(ctx, "acme", "second-executor", "Second executor")
+	other, err := c.roster.AddPerson(ctx, "acme", "second-executor", "Second executor")
 	require.NoError(t, err)
-	_, err = c.running.CP.Identity.Grant(ctx, "acme", "camera-executor", []string{identity.Everything}, other.Id)
+	_, err = c.roster.Grant(ctx, "acme", "camera-executor", []string{identity.Everything}, other.Id)
 	require.NoError(t, err)
 	clients := []api.CameraJobServiceClient{api.NewCameraJobServiceClient(admin), api.NewCameraJobServiceClient(c.dial("@acme/second-executor"))}
 	job, err := clients[0].Create(ctx, api.CameraJobCreateRequest_builder{

@@ -34774,14 +34774,6 @@ func (s guardedHolder) Watch(req *api.HolderWatchRequest, out grpc.ServerStreami
 	return s.HolderServiceServer.Watch(req, out)
 }
 
-func (s guardedHolder) IssuePassword(ctx context.Context, req *api.HolderIssuePasswordRequest) (*api.HolderIssuePasswordResponse, error) {
-	if err := gate.Direct(ctx, api.HolderService_IssuePassword_FullMethodName); err != nil {
-		return nil, err
-	}
-
-	return s.HolderServiceServer.IssuePassword(ctx, req)
-}
-
 func (s guardedHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest) (*api.HolderBeginKeyResponse, error) {
 	if err := gate.Direct(ctx, api.HolderService_BeginKey_FullMethodName); err != nil {
 		return nil, err
@@ -41844,11 +41836,6 @@ func (s interceptHolder) List(ctx context.Context, req *api.HolderListRequest) (
 func (s interceptHolder) Watch(req *api.HolderWatchRequest, out grpc.ServerStreamingServer[api.HolderWatchResponse]) error {
 	return grpcx.RunStream(s.stream, s.HolderServiceServer,
 		api.HolderService_Watch_FullMethodName, req, out, s.HolderServiceServer.Watch)
-}
-
-func (s interceptHolder) IssuePassword(ctx context.Context, req *api.HolderIssuePasswordRequest) (*api.HolderIssuePasswordResponse, error) {
-	return grpcx.RunUnary(ctx, s.unary, s.HolderServiceServer,
-		api.HolderService_IssuePassword_FullMethodName, req, s.HolderServiceServer.IssuePassword)
 }
 
 func (s interceptHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest) (*api.HolderBeginKeyResponse, error) {

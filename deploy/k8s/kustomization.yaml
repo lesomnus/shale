@@ -3,9 +3,13 @@
 #
 #   kubectl apply -k deploy/k8s
 #
-# Edit before applying: the node IPs and names in control-config.yaml (the
-# CP certificate must name what producers dial), the sink path and
-# capacity in storage-config.yaml, and the image.
+# Edit before applying: roster's address in control-config.yaml, the node
+# IPs and names there (the CP certificate must name what producers dial),
+# the sink path and capacity in storage-config.yaml, and the image. And make
+# the `shale-roster` Secret, with the deployment key roster's operator
+# minted for Shale (README, "roster"):
+#
+#   kubectl -n shale create secret generic shale-roster --from-file=key=./shale.key
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: shale

@@ -100,7 +100,7 @@ func TestTenantPolicyByWhatRosterGrants(t *testing.T) {
 		api.LaminaService_Reschedule_FullMethodName,
 		// Administration, read or written.
 		api.HolderService_Get_FullMethodName, api.HolderService_List_FullMethodName, api.HolderService_Add_FullMethodName,
-		api.HolderService_Patch_FullMethodName, api.HolderService_IssuePassword_FullMethodName,
+		api.HolderService_Patch_FullMethodName,
 		api.SiteMemberService_Get_FullMethodName, api.SiteMemberService_List_FullMethodName, api.SiteMemberService_Add_FullMethodName,
 		api.AuditService_Get_FullMethodName, api.AuditService_List_FullMethodName,
 		// Calls a producer makes, which a person does not.
@@ -219,8 +219,7 @@ func TestEverybodyCallsTheBasics(t *testing.T) {
 }
 
 // Without operators the tenant API is the rule before it: a person may do
-// anything in their tenant, only one who sees every site issues a
-// password, and nobody recovers a camera's credential
+// anything in their tenant, and nobody recovers a camera's credential
 // (TestCredentialRecoveryIsAnOperators).
 func TestTenantPolicyWithoutOperators(t *testing.T) {
 	tenant, person := pdid.New(DomTenant), pdid.New(DomHolder)
@@ -231,11 +230,6 @@ func TestTenantPolicyWithoutOperators(t *testing.T) {
 		call.Action = m
 		require.NoError(t, p.May(context.Background(), call), m)
 	}
-
-	call.Action = api.HolderService_IssuePassword_FullMethodName
-	require.Equal(t, codes.PermissionDenied, status.Code(p.May(context.Background(), call)))
-	admin := frame.New(person, tenant, frame.Grant{}).WithRow(api.Holder_builder{AllSites: true}.Build())
-	require.NoError(t, p.May(frame.Into(context.Background(), admin), call))
 }
 
 // Recovering a camera's credential hands a person its plaintext (§33.1):

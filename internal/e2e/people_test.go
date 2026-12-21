@@ -23,17 +23,17 @@ import (
 // People are roster's rows first (§33.1). One made at roster arrives here
 // with nothing and gets a row the first time a credential names them; one
 // made through `holder add` is made at roster and then here, on roster's
-// identifier; the admin issues them a password, they sign in with it, and
-// they see no site until somebody gives them one. Nobody who is not an
-// admin issues passwords, and a name roster does not know is refused.
+// identifier; roster gives them a password, they sign in with it here, and
+// they see no site until somebody gives them one. A name roster does not
+// know is refused.
 func TestPeopleFromRoster(t *testing.T) {
 	c := start(t)
 	ctx := context.Background()
 	admin := c.dial("@acme/admin")
 	holders := api.NewHolderServiceClient(admin)
 
-	// init made the admin at roster and here, as the tenant's first
-	// person, who sees every site.
+	// The admin, roster's, has a row here from their first call: the
+	// tenant's first person, who sees every site.
 	me, err := holders.Get(ctx, api.HolderGetRequest_builder{
 		Ref: api.HolderRef_builder{Slug: api.HolderRefBySlug_builder{
 			Alias: z.Ptr("admin"), Tenant: api.TenantRef_builder{Alias: z.Ptr("acme")}.Build(),
@@ -43,7 +43,7 @@ func TestPeopleFromRoster(t *testing.T) {
 	require.True(t, me.GetAllSites())
 
 	// Somebody made at roster alone is nobody here until they arrive.
-	bob, err := c.running.CP.Identity.AddPerson(ctx, "acme", "bob", "Bob")
+	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 	_, err = holders.Get(ctx, api.HolderGetRequest_builder{Ref: api.HolderRef_builder{Id: bob.Id.Bytes()}.Build()}.Build())
 	require.Equal(t, codes.NotFound, status.Code(err))
@@ -71,16 +71,8 @@ func TestPeopleFromRoster(t *testing.T) {
 	}.Build())
 	require.Equal(t, codes.InvalidArgument, status.Code(err), "an identifier of one's own is refused")
 
-	// The admin issues Carol a password, and their own; Carol may not
-	// issue one.
-	own, err := holders.IssuePassword(ctx, api.HolderIssuePasswordRequest_builder{Ref: api.HolderRef_builder{Id: me.GetId()}.Build()}.Build())
-	require.NoError(t, err)
-	require.NotEmpty(t, own.GetPassword(), "the deployment's act, not a person asking for their own")
-	issued, err := holders.IssuePassword(ctx, api.HolderIssuePasswordRequest_builder{Ref: api.HolderRef_builder{Id: carol.GetId()}.Build()}.Build())
-	require.NoError(t, err)
-	require.NotEmpty(t, issued.GetPassword())
-	_, err = api.NewHolderServiceClient(c.dial("@acme/carol")).IssuePassword(ctx, api.HolderIssuePasswordRequest_builder{Ref: api.HolderRef_builder{Id: bob.Id.Bytes()}.Build()}.Build())
-	require.Equal(t, codes.PermissionDenied, status.Code(err))
+	// Carol's password is roster's to give, and it gives her one there.
+	require.NoError(t, c.roster.SetPassword(ctx, "acme", "carol", "carol's password"))
 
 	// Carol signs in with it, and the session is hers.
 	var httpAddr string
@@ -88,7 +80,7 @@ func TestPeopleFromRoster(t *testing.T) {
 		httpAddr = c.running.CP.HttpAddr(cmd.SurfaceTenant)
 		return httpAddr != ""
 	}, 10*time.Second, 50*time.Millisecond)
-	body, _ := json.Marshal(map[string]string{"tenant": "acme", "alias": "carol", "password": issued.GetPassword()})
+	body, _ := json.Marshal(map[string]string{"tenant": "acme", "alias": "carol", "password": "carol's password"})
 	resp, err := http.Post("http://"+httpAddr+"/session", "application/json", bytes.NewReader(body))
 	require.NoError(t, err)
 	resp.Body.Close()

@@ -7,7 +7,6 @@ import (
 
 	"github.com/stretchr/testify/require"
 
-	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 )
 
@@ -19,8 +18,7 @@ import (
 // that names no format with the integer one its driver spells, and this
 // is that reaching the rows of an app that says nothing about it.
 func TestSQLiteTimesSortAsText(t *testing.T) {
-	c := &cmd.Config{}
-	cli.ApplyDev(c, t.TempDir())
+	c := devConfig(t)
 	require.NotContains(t, c.Db.Dsn, "_timefmt", "the app names no time format; the driver's default is payday's business")
 
 	ctx := context.Background()

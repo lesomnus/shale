@@ -443,22 +443,19 @@ func TestBasicsLeft(t *testing.T) {
 	require.NotNil(t, x.role(), "left")
 }
 
-// The roster inside Shale is roster's own code: the same writes as Shale's
+// Against roster's own code, over the wire: the same writes as Shale's
 // holder there make the role, the group and the binding, put a person in,
 // and roster then answers that they hold the basics; a second add of the
 // same person is roster's AlreadyExists, which is no error; two processes
 // at once leave one binding; and a role widened by somebody is brought
 // back to the list.
-func TestBasicsEmbedded(t *testing.T) {
+func TestBasicsAtRoster(t *testing.T) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
-	s, err := Open(ctx, Config{}, t.TempDir(), nil)
+	s, r := atRoster(t)
+	admin, err := r.Lookup(ctx, "acme", "admin")
 	require.NoError(t, err)
-	defer s.Close()
-	go s.Run(ctx)
-	admin, _, err := s.Seed(ctx, "acme", "admin")
-	require.NoError(t, err)
-	carol, err := s.AddPerson(ctx, "acme", "carol", "Carol")
+	carol, err := r.AddPerson(ctx, "acme", "carol", "Carol")
 	require.NoError(t, err)
 
 	log := &lockedBuffer{}

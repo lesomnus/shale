@@ -19,17 +19,16 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	HolderService_Add_FullMethodName           = "/shale.HolderService/Add"
-	HolderService_Get_FullMethodName           = "/shale.HolderService/Get"
-	HolderService_Patch_FullMethodName         = "/shale.HolderService/Patch"
-	HolderService_Erase_FullMethodName         = "/shale.HolderService/Erase"
-	HolderService_List_FullMethodName          = "/shale.HolderService/List"
-	HolderService_Watch_FullMethodName         = "/shale.HolderService/Watch"
-	HolderService_IssuePassword_FullMethodName = "/shale.HolderService/IssuePassword"
-	HolderService_BeginKey_FullMethodName      = "/shale.HolderService/BeginKey"
-	HolderService_PollKey_FullMethodName       = "/shale.HolderService/PollKey"
-	HolderService_ListKeys_FullMethodName      = "/shale.HolderService/ListKeys"
-	HolderService_EndKey_FullMethodName        = "/shale.HolderService/EndKey"
+	HolderService_Add_FullMethodName      = "/shale.HolderService/Add"
+	HolderService_Get_FullMethodName      = "/shale.HolderService/Get"
+	HolderService_Patch_FullMethodName    = "/shale.HolderService/Patch"
+	HolderService_Erase_FullMethodName    = "/shale.HolderService/Erase"
+	HolderService_List_FullMethodName     = "/shale.HolderService/List"
+	HolderService_Watch_FullMethodName    = "/shale.HolderService/Watch"
+	HolderService_BeginKey_FullMethodName = "/shale.HolderService/BeginKey"
+	HolderService_PollKey_FullMethodName  = "/shale.HolderService/PollKey"
+	HolderService_ListKeys_FullMethodName = "/shale.HolderService/ListKeys"
+	HolderService_EndKey_FullMethodName   = "/shale.HolderService/EndKey"
 )
 
 // HolderServiceClient is the client API for HolderService service.
@@ -66,19 +65,11 @@ type HolderServiceClient interface {
 	// once in that first message and once as a change that happened while it was
 	// being read -- and that is harmless, since each is the whole row.
 	Watch(ctx context.Context, in *HolderWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[HolderWatchResponse], error)
-	// IssuePassword gives a person a fresh password, replacing whatever they
-	// had, and answers it once. Only a person who sees every site may, and
-	// only where roster runs in this process; at an external roster the
-	// operator does it there.
-	IssuePassword(ctx context.Context, in *HolderIssuePasswordRequest, opts ...grpc.CallOption) (*HolderIssuePasswordResponse, error)
-	// BeginKey begins making the caller a key for Shale. Where roster is
-	// elsewhere it is a terminal's sign-in for one key at roster's account
-	// app (`auth.roster.account`): the answer is where to send the caller's
-	// browser to say yes at the identity service and a handle for PollKey,
-	// and nothing is made without that yes. Where roster runs in this
-	// process the key is made at once and answered once, since this console
-	// is roster's front door there; a call made with a key does not make
-	// one there.
+	// BeginKey begins making the caller a key for Shale: a terminal's
+	// sign-in for one key at roster's account app (`auth.roster.account`).
+	// The answer is where to send the caller's browser to say yes at the
+	// identity service and a handle for PollKey, and nothing is made without
+	// that yes.
 	BeginKey(ctx context.Context, in *HolderBeginKeyRequest, opts ...grpc.CallOption) (*HolderBeginKeyResponse, error)
 	// PollKey asks whether the key BeginKey began is made yet: not yet,
 	// refused -- by the person, or by roster after their yes, in roster's
@@ -170,16 +161,6 @@ func (c *holderServiceClient) Watch(ctx context.Context, in *HolderWatchRequest,
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HolderService_WatchClient = grpc.ServerStreamingClient[HolderWatchResponse]
 
-func (c *holderServiceClient) IssuePassword(ctx context.Context, in *HolderIssuePasswordRequest, opts ...grpc.CallOption) (*HolderIssuePasswordResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(HolderIssuePasswordResponse)
-	err := c.cc.Invoke(ctx, HolderService_IssuePassword_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *holderServiceClient) BeginKey(ctx context.Context, in *HolderBeginKeyRequest, opts ...grpc.CallOption) (*HolderBeginKeyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HolderBeginKeyResponse)
@@ -254,19 +235,11 @@ type HolderServiceServer interface {
 	// once in that first message and once as a change that happened while it was
 	// being read -- and that is harmless, since each is the whole row.
 	Watch(*HolderWatchRequest, grpc.ServerStreamingServer[HolderWatchResponse]) error
-	// IssuePassword gives a person a fresh password, replacing whatever they
-	// had, and answers it once. Only a person who sees every site may, and
-	// only where roster runs in this process; at an external roster the
-	// operator does it there.
-	IssuePassword(context.Context, *HolderIssuePasswordRequest) (*HolderIssuePasswordResponse, error)
-	// BeginKey begins making the caller a key for Shale. Where roster is
-	// elsewhere it is a terminal's sign-in for one key at roster's account
-	// app (`auth.roster.account`): the answer is where to send the caller's
-	// browser to say yes at the identity service and a handle for PollKey,
-	// and nothing is made without that yes. Where roster runs in this
-	// process the key is made at once and answered once, since this console
-	// is roster's front door there; a call made with a key does not make
-	// one there.
+	// BeginKey begins making the caller a key for Shale: a terminal's
+	// sign-in for one key at roster's account app (`auth.roster.account`).
+	// The answer is where to send the caller's browser to say yes at the
+	// identity service and a handle for PollKey, and nothing is made without
+	// that yes.
 	BeginKey(context.Context, *HolderBeginKeyRequest) (*HolderBeginKeyResponse, error)
 	// PollKey asks whether the key BeginKey began is made yet: not yet,
 	// refused -- by the person, or by roster after their yes, in roster's
@@ -306,9 +279,6 @@ func (UnimplementedHolderServiceServer) List(context.Context, *HolderListRequest
 }
 func (UnimplementedHolderServiceServer) Watch(*HolderWatchRequest, grpc.ServerStreamingServer[HolderWatchResponse]) error {
 	return status.Error(codes.Unimplemented, "method Watch not implemented")
-}
-func (UnimplementedHolderServiceServer) IssuePassword(context.Context, *HolderIssuePasswordRequest) (*HolderIssuePasswordResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method IssuePassword not implemented")
 }
 func (UnimplementedHolderServiceServer) BeginKey(context.Context, *HolderBeginKeyRequest) (*HolderBeginKeyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BeginKey not implemented")
@@ -444,24 +414,6 @@ func _HolderService_Watch_Handler(srv interface{}, stream grpc.ServerStream) err
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HolderService_WatchServer = grpc.ServerStreamingServer[HolderWatchResponse]
 
-func _HolderService_IssuePassword_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(HolderIssuePasswordRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(HolderServiceServer).IssuePassword(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: HolderService_IssuePassword_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(HolderServiceServer).IssuePassword(ctx, req.(*HolderIssuePasswordRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _HolderService_BeginKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HolderBeginKeyRequest)
 	if err := dec(in); err != nil {
@@ -560,10 +512,6 @@ var HolderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "List",
 			Handler:    _HolderService_List_Handler,
-		},
-		{
-			MethodName: "IssuePassword",
-			Handler:    _HolderService_IssuePassword_Handler,
 		},
 		{
 			MethodName: "BeginKey",

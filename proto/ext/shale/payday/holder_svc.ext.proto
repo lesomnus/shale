@@ -7,26 +7,17 @@ import "google/protobuf/timestamp.proto";
 import "shale/payday/holder.proto";
 
 // What Shale adds to the generated contract of Holder: people sign in at
-// roster (§33.1), so a password is issued there, by the deployment, and
-// shown once; and a person's keys for Shale -- API tokens for a script --
-// are roster's rows, which a person makes, sees and ends here for
-// themselves and nobody else (§33.1, *A person's key for Shale*).
+// roster (§33.1), so a password is issued there and never here; and a
+// person's keys for Shale -- API tokens for a script -- are roster's rows,
+// which a person makes, sees and ends here for themselves and nobody else
+// (§33.1, *A person's key for Shale*).
 
 service HolderService {
-  // IssuePassword gives a person a fresh password, replacing whatever they
-  // had, and answers it once. Only a person who sees every site may, and
-  // only where roster runs in this process; at an external roster the
-  // operator does it there.
-  rpc IssuePassword(HolderIssuePasswordRequest) returns (HolderIssuePasswordResponse);
-
-  // BeginKey begins making the caller a key for Shale. Where roster is
-  // elsewhere it is a terminal's sign-in for one key at roster's account
-  // app (`auth.roster.account`): the answer is where to send the caller's
-  // browser to say yes at the identity service and a handle for PollKey,
-  // and nothing is made without that yes. Where roster runs in this
-  // process the key is made at once and answered once, since this console
-  // is roster's front door there; a call made with a key does not make
-  // one there.
+  // BeginKey begins making the caller a key for Shale: a terminal's
+  // sign-in for one key at roster's account app (`auth.roster.account`).
+  // The answer is where to send the caller's browser to say yes at the
+  // identity service and a handle for PollKey, and nothing is made without
+  // that yes.
   rpc BeginKey(HolderBeginKeyRequest) returns (HolderBeginKeyResponse);
 
   // PollKey asks whether the key BeginKey began is made yet: not yet,
@@ -42,14 +33,6 @@ service HolderService {
   // else -- somebody else's key, one of roster's own or for another app,
   // one that is gone -- is NotFound.
   rpc EndKey(HolderEndKeyRequest) returns (HolderEndKeyResponse);
-}
-
-message HolderIssuePasswordRequest {
-  HolderRef ref = 1;
-}
-
-message HolderIssuePasswordResponse {
-  string password = 1 [features.field_presence = IMPLICIT];
 }
 
 // HolderKey is a key of the caller's for Shale, as roster holds it; never
@@ -91,16 +74,9 @@ message HolderBeginKeyRequest {
   string scope = 4 [features.field_presence = IMPLICIT];
 }
 
-// HolderBeginKeyResponse is one answer of two shapes, told apart by
-// `token`.
-//
-// Where roster is elsewhere `token` is empty, and `approve_at`,
-// `user_code`, `handle`, `interval` and `date_lapsed` are said: the
-// caller's browser goes to `approve_at` to say yes, and PollKey is asked
-// with `handle` every `interval` until it answers otherwise than pending.
-//
-// Where roster runs in this process `token` and `key` are said and the
-// rest is empty: the key is made, and there is nothing to poll.
+// HolderBeginKeyResponse is a key begun and not made: the caller's
+// browser goes to `approve_at` to say yes, and PollKey is asked with
+// `handle` every `interval` until it answers otherwise than pending.
 message HolderBeginKeyResponse {
   // Where the person says yes at the identity service, the code in it:
   // roster's account app's `verification_uri_complete`.
@@ -115,10 +91,10 @@ message HolderBeginKeyResponse {
   // When the code lapses unless somebody said yes.
   google.protobuf.Timestamp date_lapsed = 5;
 
-  // The key's token, this once; only where roster runs in this process.
-  string token = 6 [features.field_presence = IMPLICIT];
-  // The key, as roster holds it; only beside `token`.
-  HolderKey key = 7;
+  // The key's token and the key, answered at once where roster ran in
+  // Shale's process, which it no longer does: the token is PollKey's.
+  reserved 6, 7;
+  reserved token, key;
 }
 
 message HolderPollKeyRequest {
@@ -169,11 +145,11 @@ message HolderListKeysResponse {
   // How long a call made with a key may still be served, and a stream
   // opened with it still run, once it is ended (`auth.operators.ttl`).
   google.protobuf.Duration remembered = 4;
-  // Why `holds` is empty where that is this deployment's doing and not the
-  // person's: roster runs in this process and the deployment names no
-  // operators (`auth.operators`), so no role of Shale's exists for anybody
-  // to hold. Empty otherwise.
-  string none_held = 5 [features.field_presence = IMPLICIT];
+  // Why `holds` was empty where that was the deployment's doing, when
+  // roster could run in Shale's process: nobody there could hold a role of
+  // Shale's. An administrator binds one at roster now.
+  reserved 5;
+  reserved none_held;
   // Of `holds`, what a key that carries a list of cameras may be given:
   // the reads and views a list confines (§33.1, *A key narrowed to some
   // cameras*). A key that carries a list is refused every other method,

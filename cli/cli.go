@@ -72,7 +72,6 @@ func Cmd(c *cmd.Config) *xli.Command {
 			version,
 			cfg.NewCmdConfig(l),
 			NewCmdInit(c),
-			NewCmdIdentity(c),
 			NewCmdServe(c, l),
 			NewCmdLogin(c),
 			pdcmd.NewCmdLogout(terminalOf(c)),

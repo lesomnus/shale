@@ -45,11 +45,6 @@ spec:
                 secretKeyRef:
                   name: shale-db
                   key: SHALE_DB_DSN
-            - name: SHALE_AUTH_ROSTER_DB_DSN
-              valueFrom:
-                secretKeyRef:
-                  name: shale-db
-                  key: SHALE_AUTH_ROSTER_DB_DSN
           ports:
             - containerPort: 7401
               name: grpc
@@ -65,6 +60,9 @@ spec:
             - name: control-state
               mountPath: /var/lib/shale/control
               readOnly: true
+            - name: roster
+              mountPath: /run/shale/roster
+              readOnly: true
       volumes:
         - name: config
           configMap:
@@ -72,6 +70,11 @@ spec:
         - name: control-state
           secret:
             secretName: shale-control
+        # The deployment key roster's operator minted for Shale
+        # (auth.roster.key): README, "roster".
+        - name: roster
+          secret:
+            secretName: shale-roster
 ---
 apiVersion: v1
 kind: Service

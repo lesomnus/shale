@@ -16,6 +16,7 @@ import (
 	"github.com/lesomnus/shale/internal/hostagent"
 	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/pki"
+	"github.com/lesomnus/shale/internal/testroster"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -424,6 +425,7 @@ func TestCameraWorkerExpiredApprovedKeyRecoversThroughPublicJoinOnly(t *testing.
 func boolPtr(v bool) *bool { return &v }
 
 func TestCameraWorkerTenantAndSiteWalls(t *testing.T) {
+	alsoServes(t, "globex")
 	x := require.New(t)
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -461,9 +463,9 @@ func TestCameraWorkerTenantAndSiteWalls(t *testing.T) {
 	}
 	_, err = assignments.Assign(ctx, api.CameraAssignmentAssignRequest_builder{Ref: api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build(), ExpectedVersion: assignment.GetDateUpdated(), Network: api.CameraNetworkRef_builder{Id: assignment.GetNetwork().GetId()}.Build(), Producer: api.ProducerRef_builder{Id: assignment.GetProducer().GetId()}.Build(), WorkerSlot: "edge", WorkerId: assignment.GetProducer().GetId()}.Build())
 	x.Equal(codes.InvalidArgument, status.Code(err), "an existing Producer ID is still not a Worker ID")
-	boss, _, err := server.Identity.Seed(ctx, "globex", "boss")
+	boss, _, err := rosterOf(t, server).Seed(ctx, "globex", "boss")
 	x.NoError(err)
-	_, err = server.Identity.Grant(ctx, "globex", identity.OperatorRole, []string{identity.Everything}, boss.Id)
+	_, err = rosterOf(t, server).Grant(ctx, "globex", testroster.OperatorRole, []string{identity.Everything}, boss.Id)
 	x.NoError(err)
 	_, err = server.ProvisionTenant(ctx, "globex")
 	x.NoError(err)

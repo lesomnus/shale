@@ -48,6 +48,7 @@ func rolloverControl(t *testing.T, options ...func(*cmd.Config)) (s *cmd.Server,
 	ctx := context.Background()
 	c := &cmd.Config{}
 	cli.ApplyDev(c, t.TempDir())
+	r := devRoster(t, c)
 	c.Control.CertFile = filepath.Join(c.StateDir("control"), cmd.CpCertFile)
 	c.Control.KeyFile = filepath.Join(c.StateDir("control"), cmd.CpKeyFile)
 	c.Server.Http.Addr = "127.0.0.1:0"
@@ -64,11 +65,12 @@ func rolloverControl(t *testing.T, options ...func(*cmd.Config)) (s *cmd.Server,
 	for _, o := range options {
 		o(c)
 	}
-	x.NoError(cli.Init(ctx, c, "acme", "admin", "ops", io.Discard, nil))
+	x.NoError(cli.Init(ctx, c, io.Discard))
 	s, err := cmd.Build(ctx, *c)
 	x.NoError(err)
 	t.Cleanup(func() { s.Close() })
 	x.NoError(s.Prepare(ctx))
+	firstRows(t, s, r)
 	// The endpoints a production CP hands out: the hosts below serve TLS.
 	s.Deps.Dev = false
 

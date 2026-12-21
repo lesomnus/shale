@@ -40,19 +40,11 @@ service HolderService {
   // once in that first message and once as a change that happened while it was
   // being read -- and that is harmless, since each is the whole row.
   rpc Watch(HolderWatchRequest) returns (stream HolderWatchResponse);
-  // IssuePassword gives a person a fresh password, replacing whatever they
-  // had, and answers it once. Only a person who sees every site may, and
-  // only where roster runs in this process; at an external roster the
-  // operator does it there.
-  rpc IssuePassword(HolderIssuePasswordRequest) returns (HolderIssuePasswordResponse);
-  // BeginKey begins making the caller a key for Shale. Where roster is
-  // elsewhere it is a terminal's sign-in for one key at roster's account
-  // app (`auth.roster.account`): the answer is where to send the caller's
-  // browser to say yes at the identity service and a handle for PollKey,
-  // and nothing is made without that yes. Where roster runs in this
-  // process the key is made at once and answered once, since this console
-  // is roster's front door there; a call made with a key does not make
-  // one there.
+  // BeginKey begins making the caller a key for Shale: a terminal's
+  // sign-in for one key at roster's account app (`auth.roster.account`).
+  // The answer is where to send the caller's browser to say yes at the
+  // identity service and a handle for PollKey, and nothing is made without
+  // that yes.
   rpc BeginKey(HolderBeginKeyRequest) returns (HolderBeginKeyResponse);
   // PollKey asks whether the key BeginKey began is made yet: not yet,
   // refused -- by the person, or by roster after their yes, in roster's
@@ -243,14 +235,6 @@ message HolderWatchItem {
   string action = 3 [features.field_presence = IMPLICIT];
 }
 
-message HolderIssuePasswordRequest {
-  HolderRef ref = 1;
-}
-
-message HolderIssuePasswordResponse {
-  string password = 1 [features.field_presence = IMPLICIT];
-}
-
 message HolderBeginKeyRequest {
   // What the key is called, in the spelling roster keeps a name in:
   // small letters, digits and single hyphens, beginning with a letter.
@@ -268,16 +252,9 @@ message HolderBeginKeyRequest {
   string scope = 4 [features.field_presence = IMPLICIT];
 }
 
-// HolderBeginKeyResponse is one answer of two shapes, told apart by
-// `token`.
-//
-// Where roster is elsewhere `token` is empty, and `approve_at`,
-// `user_code`, `handle`, `interval` and `date_lapsed` are said: the
-// caller's browser goes to `approve_at` to say yes, and PollKey is asked
-// with `handle` every `interval` until it answers otherwise than pending.
-//
-// Where roster runs in this process `token` and `key` are said and the
-// rest is empty: the key is made, and there is nothing to poll.
+// HolderBeginKeyResponse is a key begun and not made: the caller's
+// browser goes to `approve_at` to say yes, and PollKey is asked with
+// `handle` every `interval` until it answers otherwise than pending.
 message HolderBeginKeyResponse {
   // Where the person says yes at the identity service, the code in it:
   // roster's account app's `verification_uri_complete`.
@@ -292,32 +269,10 @@ message HolderBeginKeyResponse {
   // When the code lapses unless somebody said yes.
   google.protobuf.Timestamp date_lapsed = 5;
 
-  // The key's token, this once; only where roster runs in this process.
-  string token = 6 [features.field_presence = IMPLICIT];
-  // The key, as roster holds it; only beside `token`.
-  HolderKey key = 7;
-}
-
-// HolderKey is a key of the caller's for Shale, as roster holds it; never
-// its token, which is answered once, when it is made.
-message HolderKey {
-  // roster's identifier of the key: what EndKey takes.
-  bytes id = 1 [features.field_presence = IMPLICIT];
-  // What the person called it.
-  string name = 2 [features.field_presence = IMPLICIT];
-  // The methods of Shale's it may call, in full.
-  repeated string methods = 3;
-  // When it stops working; unset is a key that does not.
-  google.protobuf.Timestamp date_expired = 4;
-  // When it was last used; unset is never.
-  google.protobuf.Timestamp date_used = 5;
-  // When it was made.
-  google.protobuf.Timestamp date_created = 6;
-  // The list of cameras it reaches (a Reach, §33.1), by the identifier
-  // roster keeps on it (`ApiKey.scope`): the list's identifier, written as
-  // a UUID. Empty is a key that reaches what its person reaches. The list
-  // may since have been erased, and then the key reaches nothing.
-  string scope = 7 [features.field_presence = IMPLICIT];
+  // The key's token and the key, answered at once where roster ran in
+  // Shale's process, which it no longer does: the token is PollKey's.
+  reserved 6, 7;
+  reserved token, key;
 }
 
 message HolderPollKeyRequest {
@@ -368,16 +323,38 @@ message HolderListKeysResponse {
   // How long a call made with a key may still be served, and a stream
   // opened with it still run, once it is ended (`auth.operators.ttl`).
   google.protobuf.Duration remembered = 4;
-  // Why `holds` is empty where that is this deployment's doing and not the
-  // person's: roster runs in this process and the deployment names no
-  // operators (`auth.operators`), so no role of Shale's exists for anybody
-  // to hold. Empty otherwise.
-  string none_held = 5 [features.field_presence = IMPLICIT];
+  // Why `holds` was empty where that was the deployment's doing, when
+  // roster could run in Shale's process: nobody there could hold a role of
+  // Shale's. An administrator binds one at roster now.
+  reserved 5;
+  reserved none_held;
   // Of `holds`, what a key that carries a list of cameras may be given:
   // the reads and views a list confines (§33.1, *A key narrowed to some
   // cameras*). A key that carries a list is refused every other method,
   // whatever it names.
   repeated string narrowed = 6;
+}
+
+// HolderKey is a key of the caller's for Shale, as roster holds it; never
+// its token, which is answered once, when it is made.
+message HolderKey {
+  // roster's identifier of the key: what EndKey takes.
+  bytes id = 1 [features.field_presence = IMPLICIT];
+  // What the person called it.
+  string name = 2 [features.field_presence = IMPLICIT];
+  // The methods of Shale's it may call, in full.
+  repeated string methods = 3;
+  // When it stops working; unset is a key that does not.
+  google.protobuf.Timestamp date_expired = 4;
+  // When it was last used; unset is never.
+  google.protobuf.Timestamp date_used = 5;
+  // When it was made.
+  google.protobuf.Timestamp date_created = 6;
+  // The list of cameras it reaches (a Reach, §33.1), by the identifier
+  // roster keeps on it (`ApiKey.scope`): the list's identifier, written as
+  // a UUID. Empty is a key that reaches what its person reaches. The list
+  // may since have been erased, and then the key reaches nothing.
+  string scope = 7 [features.field_presence = IMPLICIT];
 }
 
 message HolderEndKeyRequest {

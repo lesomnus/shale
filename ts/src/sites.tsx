@@ -8,8 +8,7 @@
  * change is seen within the ten seconds Shale keeps a person's sites.
  *
  * Whether the person may write a site is what they hold at Shale, as the
- * Tokens page reads it (`HolderService.ListKeys`): where roster runs inside
- * Shale and names no operators everybody may. A person is added to a site
+ * Tokens page reads it (`HolderService.ListKeys`). A person is added to a site
  * by the alias they are known by, since a person cannot list people
  * without a grant to; somebody Shale has never seen sign in is not found.
  *
@@ -72,7 +71,7 @@ const KINDS: ReadonlyArray<{ v: SiteVisibility; name: string; line: string }> = 
 	{
 		v: SiteVisibility.COMPANY,
 		name: "The company's people",
-		line: "The company's people see its cameras -- whoever has a proved address at a mail domain the tenant names at its identity service, or everybody signed in where that runs inside Shale -- and the people and readers it names.",
+		line: "The company's people see its cameras -- whoever has a proved address at a mail domain the tenant names at its identity service -- and the people and readers it names.",
 	},
 	{
 		v: SiteVisibility.EVERYBODY,
@@ -103,18 +102,15 @@ const PLACE = '/shale.SetService/Place'
 type May = { kind: boolean; members: boolean; place: boolean; why: string | null }
 
 /**
- * mayOf reads what the person holds at Shale: a method held, or nobody
- * holding any role of Shale's because nobody is named an operator, where
- * every person of the tenant may write a site.
+ * mayOf reads what the person holds at Shale: a method held.
  */
 function mayOf(v: HolderListKeysResponse | undefined, err: unknown): May {
 	if (v === undefined) {
 		return { kind: false, members: false, place: false, why: err === undefined ? null : `Shale could not say what you hold, so nothing here can be changed: ${said(err)}` }
 	}
-	const everybody = v.holds.length === 0 && v.noneHeld !== ''
-	const kind = everybody || v.holds.includes(PATCH)
-	const members = everybody || (v.holds.includes(MEMBER_ADD) && v.holds.includes(MEMBER_ERASE))
-	const place = everybody || v.holds.includes(PLACE)
+	const kind = v.holds.includes(PATCH)
+	const members = v.holds.includes(MEMBER_ADD) && v.holds.includes(MEMBER_ERASE)
+	const place = v.holds.includes(PLACE)
 	const why =
 		kind && members
 			? null

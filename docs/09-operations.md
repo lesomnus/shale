@@ -449,14 +449,12 @@ stays, for other tokens to carry.
 
 ```bash
 # processes (§34.1)
-shale init [--tenant t] [--admin a] [--operator o]   # CA, signing key, first tenant, first operator and admin
+shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1)
 shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session
 shale login --sso [--device|--no-browser]  # sign in through the issuer (§33.1); keeps the login, operators only
 shale logout                               # forgets the issuer's login
-shale holder issue-password <holder>       # a fresh password, shown once; roster in this process only
-shale identity migrate                     # once, after upgrading a deployment that predates roster (§33.1); another roster: §32.1
 
 # Every entity has the generated verbs the schema declares: get|ls|watch|add|
 # patch|erase. Flags come before arguments. A custom verb takes a REF where
@@ -562,45 +560,44 @@ and then Shale is installed in the tenant as on any roster
   whom roster grants all of Shale. What they may
   do at Shale is what roster grants the new holder
   ([§33.1](10-security.md#331-trust-model)).
-- `shale identity migrate` writes a deployment's tenants and people into
-  the roster in this process with their identifiers; it does not reach a
-  roster elsewhere.
 
-### 32.2 Upgrading past roster's v0.2.0 freeze, with roster in this process
+### 32.2 Upgrading to a roster elsewhere
 
-roster keeps nothing for an earlier roster until it is released, and the
-roster this build links reads no database an earlier one made. A
-deployment whose roster runs in the control plane's process (no
-`auth.roster.addr`) cannot carry its `roster.db` across: this build
-refuses to start on it, with roster's own words about its columns and
-then Shale's, naming this section. Shale's own database is read as it
-was. What it takes:
+Shale runs no roster in its own process any more: `auth.roster.addr` and a
+key (`auth.roster.key` or `auth.roster.keys`) are required, and a
+configuration without them, or with `auth.roster.db`, is refused at start
+([§33.1](10-security.md#331-trust-model)). A deployment whose roster ran
+in the control plane's process (no `auth.roster.addr`) moves to a roster of
+its own before it upgrades:
 
-```sh
-mv /var/lib/shale/control/roster.db /var/lib/shale/control/roster.db.before   # and its -wal and -shm
-shale identity migrate      # every tenant and person of Shale's, under their identifiers; a password each, printed once
-shale serve …
-```
+1. **Stand roster up** as its own deployment (roster's documentation), and
+   keep the database Shale's roster kept -- `roster.db` in the control
+   plane's state directory, or the database `auth.roster.db` named. It is
+   roster's own, of the version this deployment last linked: what roster's
+   operator carries across from it is roster's to say.
+2. **Make the tenants and the people again there, under the identifiers
+   this deployment has them by** ([§32.1](#321-moving-to-another-roster)):
+   `shale tenant ls` and `shale holder ls` print them.
+3. **Install Shale in each tenant and mint it a deployment key**
+   ([§33.1](10-security.md#331-trust-model)), and give people passwords
+   there, or sign them in through a company's issuer.
+4. **Set `auth.roster`** -- `addr` and the key -- and drop `auth.roster.db`;
+   then upgrade.
 
-`identity migrate` makes again, from Shale's own rows, each tenant (its
-identifier, alias and name) and each person (identifier, alias, name),
-binds whoever sees every site to the role that administers the tenant at
-roster, and issues every person a new password. Nothing else of the old
-file comes across:
+Nothing of the old roster comes across unless roster's operator carries
+it: the passwords, what was bound there (the operators' role,
+`auth.operators`, and any role or binding a tenant administrator wrote),
+people roster had and Shale had not met, and whatever else it kept of
+anybody -- addresses, second factors, keys, its own trail and access
+record. Shale's holder in each tenant, its role and the binding are
+written again on their own the first time Shale asks roster anything
+there.
 
-- **the passwords**: every person signs in with the one printed;
-- **what roster bound** besides that one role: the operators' role
-  (`auth.operators`) and any role or binding a tenant administrator wrote
-  there, which are written again;
-- **people roster had and Shale had not met** (nobody who never signed in
-  has a row here), who are made again at roster;
-- whatever else that roster kept of anybody: addresses, second factors,
-  keys, and its own trail and access record.
-
-Shale's holder in each tenant, its role and the binding are written again
-on their own the first time Shale asks roster anything there. Where
-`auth.roster.db` names a database of its own, it is that database which is
-moved aside or emptied.
+With it go `shale holder issue-password` and `shale identity migrate` --
+a password is roster's to issue, and a tenant and its people roster's
+operator's to write -- and `shale init`'s `--tenant`, `--admin` and
+`--operator`: `shale init` makes nobody, so drop them from wherever it
+runs.
 
 ### 32.3 Upgrading to sites that say who sees them
 
@@ -632,15 +629,14 @@ What to do, so that nobody loses a camera they should keep:
   everybody signed in should see, `COMPANY` for the company's people, and
   `MEMBERS`, which every site starts as, for one only the people it names
   see (who is of the company: [§7](02-data-model.md#7-source-set-zone-epoch)).
-- **For `COMPANY`, at a roster elsewhere**, roster's operator adds
+- **For `COMPANY`**, roster's operator adds
   `/roster.EmailService/List` and `/roster.MailDomainService/List` to what
   Shale may call in the tenant (`roster app install --allow`, beside the
   methods named there already, [§33.1](10-security.md#331-trust-model)),
   and the tenant names its mail domains at roster (a `MailDomain`, by
   name, with the connection it routes to). Until both are so, nobody is of
   the company, a `COMPANY` site is seen by the people it names, and the
-  log says which methods are missing. Where roster runs inside Shale,
-  everybody of the tenant is of the company and nothing is added.
+  log says which methods are missing.
 - **Cameras in no site** are not shown to anybody else by any kind. A
   deployment that added its cameras before it used sites has every set in
   no site, so after the upgrade: **make the sites** (`site add`), **say

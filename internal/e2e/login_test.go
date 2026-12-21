@@ -30,9 +30,9 @@ func TestSignIn(t *testing.T) {
 	c := start(t)
 	ctx := context.Background()
 
-	// The admin's password is whatever init printed; the test gives them
-	// one it knows at roster, as the deployment would.
-	require.NoError(t, c.running.CP.Identity.SetPassword(ctx, "acme", "admin", "correct horse battery"))
+	// People's passwords are roster's: the test gives the admin one it
+	// knows there, as roster's operator would.
+	require.NoError(t, c.roster.SetPassword(ctx, "acme", "admin", "correct horse battery"))
 
 	// The HTTP listener beside the tenant API.
 	var httpAddr string

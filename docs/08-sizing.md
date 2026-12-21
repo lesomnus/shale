@@ -175,9 +175,8 @@ audit:
   schema declares personal (a person's alias, name, description and
   labels) or secret is on the trail as a value at no level.
 - `by:` sets a kind apart, keyed by the word the schema registered
-  (`lamina`, `set`, `source`, `holder`, `tenant`, `sink`, …). `site` is a
-  word roster registers too, so in this process it answers nobody and is
-  written as its number, `d19`. The kind worth setting apart is `lamina`:
+  (`lamina`, `set`, `source`, `holder`, `tenant`, `sink`, `site`, …). The
+  kind worth setting apart is `lamina`:
   a bulk reschedule ([§20.3](06-retention-gc.md#203-rescheduling)) writes a
   row per lamina it changes, and the #73 drill left 184,000 of them for
   48,000 laminae, against a few hundred rows for everything else people

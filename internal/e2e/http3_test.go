@@ -57,6 +57,7 @@ func startTLS(t *testing.T) *tlsCluster {
 	dir := t.TempDir()
 	c := &cmd.Config{}
 	cli.ApplyDev(c, dir)
+	r := devRoster(t, c)
 	c.Server.Http.Addr = "127.0.0.1:0"
 	c.Cluster.Http.Addr = "127.0.0.1:0"
 	c.Control.CertFile = filepath.Join(c.StateDir("control"), cmd.CpCertFile)
@@ -70,10 +71,11 @@ func startTLS(t *testing.T) *tlsCluster {
 		require.NoError(t, err)
 		db.Close()
 	}
-	require.NoError(t, cli.Init(ctx, c, "acme", "admin", "ops", io.Discard, nil))
+	require.NoError(t, cli.Init(ctx, c, io.Discard))
 	s, err := cmd.Build(ctx, *c)
 	require.NoError(t, err)
 	require.NoError(t, s.Prepare(ctx))
+	firstRows(t, s, r)
 	// The endpoints it hands out are the nodes' TLS, as outside
 	// development mode; who may call is still development mode's.
 	s.Deps.Dev = false
@@ -86,7 +88,6 @@ func startTLS(t *testing.T) *tlsCluster {
 	var wg sync.WaitGroup
 	for _, run := range []func() error{
 		func() error { return spin.Run(runCtx, slices.Values(s.Spin)) },
-		func() error { return s.Identity.Run(runCtx) },
 		func() error { return s.Serve(runCtx, cmd.SurfaceTenant, tl) },
 		func() error { return s.Serve(runCtx, cmd.SurfaceCluster, cl) },
 	} {

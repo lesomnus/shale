@@ -147,6 +147,7 @@ func TestCameraPolicyImmutableTemplatesAndActivationCAS(t *testing.T) {
 }
 
 func TestCameraPolicyTemplateScopeAndMixedSiteSelectors(t *testing.T) {
+	alsoServes(t, "globex")
 	server, _, admin, ctx := cameraPolicyControl(t)
 	west, east := cameraPolicySite(t, ctx, admin, "west"), cameraPolicySite(t, ctx, admin, "east")
 	westSet := cameraPolicySet(t, ctx, admin, "west-set", west)
@@ -200,7 +201,7 @@ func TestCameraPolicyTemplateScopeAndMixedSiteSelectors(t *testing.T) {
 	require.Equal(t, codes.PermissionDenied, status.Code(err))
 	_, err = policies.Create(ctx, cameraPolicyCreateRequest(westNetwork, specific, "correct-site", "1"))
 	require.NoError(t, err)
-	_, _, err = server.Identity.Seed(ctx, "globex", "boss")
+	_, _, err = rosterOf(t, server).Seed(ctx, "globex", "boss")
 	require.NoError(t, err)
 	foreignTenant, err := server.ProvisionTenant(ctx, "globex")
 	require.NoError(t, err)
@@ -266,7 +267,7 @@ func TestCameraPolicyManagementAndTemplateReadPermissions(t *testing.T) {
 		err := admin.Invoke(ctx, method, &emptypb.Empty{}, &emptypb.Empty{})
 		require.Equal(t, codes.Unimplemented, status.Code(err), method)
 	}
-	_, err = server.Identity.AddPerson(ctx, "acme", "policy-viewer", "Policy viewer")
+	_, err = rosterOf(t, server).AddPerson(ctx, "acme", "policy-viewer", "Policy viewer")
 	require.NoError(t, err)
 	viewer := cameraTLSPrincipal(t, server, cp, "@acme/policy-viewer")
 	_, worker, _ := cameraWorkerMachine(t, ctx, server, cp, admin, "policy-worker", nil)

@@ -33,7 +33,7 @@ func TestSessionEndsWithItsPersonsStanding(t *testing.T) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: standingTtl}
 	})
 	ctx := context.Background()
-	id := c.running.CP.Identity
+	id := c.roster
 	tenantBase, clusterBase := httpBases(t, c)
 	tenantConn, clusterConn := plainConn(t, c.running.TenantAddr), plainConn(t, c.running.ClusterAddr)
 	as := func(name, value string) context.Context {
@@ -114,7 +114,7 @@ func TestSessionEndsWithItsPersonsStanding(t *testing.T) {
 func TestSsoSessionEndsWithItsPersonsStanding(t *testing.T) {
 	c, idp, tenant, _ := ssoCluster(t)
 	ctx := context.Background()
-	dave, err := c.running.CP.Identity.AddPerson(ctx, "acme", "dave", "Dave")
+	dave, err := c.roster.AddPerson(ctx, "acme", "dave", "Dave")
 	require.NoError(t, err)
 
 	idp.SignInAs(dave.Id.String())
@@ -129,7 +129,7 @@ func TestSsoSessionEndsWithItsPersonsStanding(t *testing.T) {
 	}
 	require.NoError(t, list())
 
-	require.NoError(t, c.running.CP.Identity.Suspend(ctx, dave.Id))
+	require.NoError(t, c.roster.Suspend(ctx, dave.Id))
 	require.Eventually(t, func() bool { return status.Code(list()) == codes.Unauthenticated }, standingTtl+standingSlack, 50*time.Millisecond)
 	resp, _ := get(t, asDave, tenant+"/session")
 	require.Equal(t, http.StatusUnauthorized, resp.StatusCode)
@@ -156,7 +156,7 @@ func TestCliTokenEndsWithItsPersonsStanding(t *testing.T) {
 	before := accessToken(t, idp, cliClient, admin.Id.String(), shaleApi)
 	require.NoError(t, list(before))
 
-	require.NoError(t, c.running.CP.Identity.SignOutEverywhere(ctx, admin.Id))
+	require.NoError(t, c.roster.SignOutEverywhere(ctx, admin.Id))
 	require.Eventually(t, func() bool { return status.Code(list(before)) == codes.Unauthenticated }, standingTtl+standingSlack, 50*time.Millisecond)
 
 	// A sign-in after it, a second on: `auth_time` is in seconds.

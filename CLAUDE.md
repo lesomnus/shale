@@ -122,7 +122,8 @@ is decided.
 ## Running
 
 ```sh
-go run ./cmd/shale init          # the first tenant, and somebody in it
+export SHALE_AUTH_ROSTER_ADDR=127.0.0.1:50051 SHALE_AUTH_ROSTER_INSECURE=true SHALE_AUTH_ROSTER_KEY=file:<shale.key>
+go run ./cmd/shale init          # CA and keys; people are roster's (README, Quick start)
 go run ./cmd/shale serve
 go run ./cmd/shale config env    # every variable this can be told through
 
@@ -205,7 +206,11 @@ holds a password. Two consequences for a change:
 - Development mode (`--dev <dir>`) is plaintext with the plain header; the
   e2e harness in `internal/e2e` starts `serve all --dev` in-process: both
   APIs, a node, a relay and a satellite (§41.10), each on a port the
-  system picks, the node and the satellite in `cli.Running`. A test that
+  system picks, the node and the satellite in `cli.Running`. Shale runs no
+  roster, in development or in tests: each test reaches a real roster on
+  loopback, `internal/testroster`, which makes `acme` (its `admin`) and
+  `cluster` (`ops`), Shale's deployment key and the people a test adds
+  (`c.roster`); `alsoServes` adds tenants before the deployment starts. A test that
   starts satellites of its own leaves that one out (`noBuiltInSatellite`).
 - `ts/` is the console (§40): Vite + React over payday's client layer,
   `ts/gen` from `pd gen --ts`, payday's TypeScript package from npm, at

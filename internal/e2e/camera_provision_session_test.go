@@ -74,8 +74,8 @@ func TestCameraProvisionerUsesCPSession(t *testing.T) {
 	}
 
 	const password = "camera provision session fixture"
-	require.NoError(t, c.running.CP.Identity.SetPassword(ctx, "acme", "admin", password))
-	require.NoError(t, c.running.CP.Identity.SetPassword(ctx, "cluster", "ops", password))
+	require.NoError(t, c.roster.SetPassword(ctx, "acme", "admin", password))
+	require.NoError(t, c.roster.SetPassword(ctx, "cluster", "ops", password))
 	tenantBase, clusterBase := httpBases(t, c)
 	code, value := signIn(t, tenantBase, "acme", "admin", password)
 	require.Equal(t, http.StatusNoContent, code)
