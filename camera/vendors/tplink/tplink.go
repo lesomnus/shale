@@ -41,7 +41,7 @@ const (
 )
 
 // ProfileC320V120 identifies the EasyCam C320 HW1.0 firmware 1.2.0 Build251020,
-// qualified for the first-password protocol and image frequency only. One
+// qualified for the first-password protocol, image frequency and smart codec. One
 // qualified build needs no shared pin, and ProfileC420Known does not cover it.
 const ProfileC320V120 = "easycam-c320-hw1-1.2.0-251020"
 

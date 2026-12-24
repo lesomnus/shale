@@ -24,7 +24,7 @@ local plaintext credential provider is silently substituted. The normal host CA
 pinning behavior applies; configuring `ca_hash` verifies first contact.
 
 Run the Worker, compare its printed hardware/key fingerprint with the pending CP
-row, then approve it using `shale camera-worker adopt @<alias>` (or the
+row (`shale camera-worker pending`), then approve it using `shale camera-worker adopt @<alias>` (or the
 `CameraWorkerService.Adopt` RPC). Adopt can select a site. That approved site is
 fixed for this identity; a site-less Worker can serve only site-less assignments.
 Use a replacement identity for another site. A new key needs explicit operator
@@ -42,7 +42,9 @@ path, so a lost renewal response can recover the CP's already-issued certificate
 Generated Add/Patch/Erase are closed. Operators revoke with
 `CameraWorkerService.Revoke` and its expected version.
 
-Assign the adopted Worker ID through `CameraAssignmentService.Assign`, together
+Assign the adopted Worker through `CameraAssignmentService.Assign`
+(`shale camera-assignment assign`; the whole flow is
+[enrolling a camera through an edge](camera-policy.md#enrolling-a-camera-through-an-edge)), together
 with the intended network, Producer and routing label. The CP verifies adoption
 and exact tenant/site equality. `worker_slot` remains an operator label, not an
 identity. Changing the Worker increments the assignment generation. Producer

@@ -7894,15 +7894,16 @@ func (b0 CameraAssignmentWatchItem_builder) Build() *CameraAssignmentWatchItem {
 }
 
 type CameraAssignmentAssignRequest struct {
-	state                      protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref             *CameraAssignmentRef   `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Network         *CameraNetworkRef      `protobuf:"bytes,2,opt,name=network"`
-	xxx_hidden_Producer        *ProducerRef           `protobuf:"bytes,3,opt,name=producer"`
-	xxx_hidden_WorkerSlot      string                 `protobuf:"bytes,4,opt,name=worker_slot,json=workerSlot"`
-	xxx_hidden_WorkerId        []byte                 `protobuf:"bytes,5,opt,name=worker_id,json=workerId"`
-	xxx_hidden_ExpectedVersion *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expected_version,json=expectedVersion"`
-	unknownFields              protoimpl.UnknownFields
-	sizeCache                  protoimpl.SizeCache
+	state                                  protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref                         *CameraAssignmentRef   `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Network                     *CameraNetworkRef      `protobuf:"bytes,2,opt,name=network"`
+	xxx_hidden_Producer                    *ProducerRef           `protobuf:"bytes,3,opt,name=producer"`
+	xxx_hidden_WorkerSlot                  string                 `protobuf:"bytes,4,opt,name=worker_slot,json=workerSlot"`
+	xxx_hidden_WorkerId                    []byte                 `protobuf:"bytes,5,opt,name=worker_id,json=workerId"`
+	xxx_hidden_ExpectedVersion             *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=expected_version,json=expectedVersion"`
+	xxx_hidden_AcknowledgeUnmanagedSources bool                   `protobuf:"varint,7,opt,name=acknowledge_unmanaged_sources,json=acknowledgeUnmanagedSources"`
+	unknownFields                          protoimpl.UnknownFields
+	sizeCache                              protoimpl.SizeCache
 }
 
 func (x *CameraAssignmentAssignRequest) Reset() {
@@ -7972,6 +7973,13 @@ func (x *CameraAssignmentAssignRequest) GetExpectedVersion() *timestamppb.Timest
 	return nil
 }
 
+func (x *CameraAssignmentAssignRequest) GetAcknowledgeUnmanagedSources() bool {
+	if x != nil {
+		return x.xxx_hidden_AcknowledgeUnmanagedSources
+	}
+	return false
+}
+
 func (x *CameraAssignmentAssignRequest) SetRef(v *CameraAssignmentRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -7997,6 +8005,10 @@ func (x *CameraAssignmentAssignRequest) SetWorkerId(v []byte) {
 
 func (x *CameraAssignmentAssignRequest) SetExpectedVersion(v *timestamppb.Timestamp) {
 	x.xxx_hidden_ExpectedVersion = v
+}
+
+func (x *CameraAssignmentAssignRequest) SetAcknowledgeUnmanagedSources(v bool) {
+	x.xxx_hidden_AcknowledgeUnmanagedSources = v
 }
 
 func (x *CameraAssignmentAssignRequest) HasRef() bool {
@@ -8052,6 +8064,11 @@ type CameraAssignmentAssignRequest_builder struct {
 	WorkerSlot      string
 	WorkerId        []byte
 	ExpectedVersion *timestamppb.Timestamp
+	// A set's first assignment makes it camera-managed for good: its Producer
+	// takes Sources from the CP catalog alone, and what a configuration defines
+	// there stops. A set that has Sources no camera is bound to is refused
+	// unless this says the caller knows. Not read for an existing assignment.
+	AcknowledgeUnmanagedSources bool
 }
 
 func (b0 CameraAssignmentAssignRequest_builder) Build() *CameraAssignmentAssignRequest {
@@ -8064,6 +8081,7 @@ func (b0 CameraAssignmentAssignRequest_builder) Build() *CameraAssignmentAssignR
 	x.xxx_hidden_WorkerSlot = b.WorkerSlot
 	x.xxx_hidden_WorkerId = b.WorkerId
 	x.xxx_hidden_ExpectedVersion = b.ExpectedVersion
+	x.xxx_hidden_AcknowledgeUnmanagedSources = b.AcknowledgeUnmanagedSources
 	return m0
 }
 
@@ -16513,7 +16531,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x19CameraAssignmentWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12-\n" +
 	"\x05value\x18\x02 \x01(\v2\x17.shale.CameraAssignmentR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xc3\x02\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\x8e\x03\n" +
 	"\x1dCameraAssignmentAssignRequest\x12,\n" +
 	"\x03ref\x18\x01 \x01(\v2\x1a.shale.CameraAssignmentRefR\x03ref\x121\n" +
 	"\anetwork\x18\x02 \x01(\v2\x17.shale.CameraNetworkRefR\anetwork\x12.\n" +
@@ -16521,7 +16539,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\vworker_slot\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\n" +
 	"workerSlot\x12\"\n" +
 	"\tworker_id\x18\x05 \x01(\fB\x05\xaa\x01\x02\b\x02R\bworkerId\x12E\n" +
-	"\x10expected_version\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\"O\n" +
+	"\x10expected_version\x18\x06 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12I\n" +
+	"\x1dacknowledge_unmanaged_sources\x18\a \x01(\bB\x05\xaa\x01\x02\b\x02R\x1backnowledgeUnmanagedSources\"O\n" +
 	"\x1fCameraAssignmentSnapshotRequest\x12,\n" +
 	"\x03ref\x18\x01 \x01(\v2\x1a.shale.CameraAssignmentRefR\x03ref\"\xa7\x01\n" +
 	"\x15CameraCatalogSnapshot\x127\n" +

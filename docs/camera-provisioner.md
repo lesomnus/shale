@@ -174,7 +174,7 @@ rules:
     fallbacks:
       - preserve: [initialization.power_line_frequency]
         video: {fps: 25}
-  - id: c320-frequency
+  - id: c320-video
     scope:
       tenant_id: 00000000-0000-0000-0000-000000000001
     match:
@@ -185,13 +185,15 @@ rules:
     settings:
       initialization:
         power_line_frequency: 60
+        smart_codec: "off"
+    required: [initialization.smart_codec]
     fallbacks:
       - preserve: [initialization.power_line_frequency]
         video: {fps: 25}
 ```
 
-The C320 rule names no `smart_codec`, `time_sync` or `firmware`: that camera is
-[qualified for the frequency alone](#first-time-tp-link-activation).
+The C320 rule names no `time_sync` or `firmware`: that camera is
+[qualified for neither](#first-time-tp-link-activation).
 
 Scope selectors require a tenant; optional site, Set, Producer and network fields
 narrow a rule further. Device matching supports inventory `device_id`,
@@ -228,6 +230,13 @@ An optional fallback can use `preserve: [initialization.smart_codec]`; this is
 refused when that field is required. A selected fallback records the requested
 and effective mode in the structured warning. Hardware and firmware support is
 adapter-specific; an unsupported explicit mode is not silently ignored.
+
+On the qualified EasyCam builds this setting, not `video.gop`, decides how often a key
+frame comes: with it `"off"` every 60 frames, 2 s at 30 fps, and with it `"on"`, as
+the cameras come, up to 360 frames, 12 s. The cameras accept and read back another
+`gop` without following it. A camera that lowers its own frame rate in the dark
+spaces the same 60 frames further apart
+([measurements](https://github.com/lesomnus/shale/blob/main/camera/vendors/tplink/PROTOCOL.md#key-frames-and-smart-codec-2026-12-25)).
 
 ### Time sync
 
@@ -461,7 +470,7 @@ hardware 1.0:
 | EasyCam C420, `1.2.2 Build260624` | `easycam-c420-hw1-1.2.2-260624` | frequency, smart codec, time sync, firmware upgrade |
 | EasyCam C420, `1.2.0 Build251020` | `easycam-c420-hw1-1.2.0-251020` | frequency, firmware upgrade |
 | EasyCam C420, either of the two | `easycam-c420-hw1-known-v1` | as the build it turns out to have |
-| EasyCam C320, `1.2.0 Build251020` | `easycam-c320-hw1-1.2.0-251020` | frequency |
+| EasyCam C320, `1.2.0 Build251020` | `easycam-c320-hw1-1.2.0-251020` | frequency, smart codec |
 
 A pin covers its own model alone. Time sync and firmware upgrades also need the
 managed camera worker, and [automatic first trust](camera-first-enrollment-trust.md)

@@ -86,6 +86,36 @@ Network edits cannot exclude existing device endpoints or published capture
 inputs. Snapshot also validates published inputs against the current network;
 a failed validation or CP read is an error, never a successful empty catalog.
 
+### A managed set stays managed
+
+A set's first assignment makes it camera-managed: its Producer takes its Sources
+from the CP catalog alone, `SetService/Negotiate` is refused, and only a Source
+with an admitted camera binding is allocated for. Sources the Producer's own
+configuration defined there (`producer.sources`, `producer.demo`) stop.
+
+So `Assign` refuses the first assignment of a set that has Sources no camera is
+bound to, with `FAILED_PRECONDITION` naming them, and writes nothing. The caller
+either uses another set (with its own Producer), or says
+`acknowledge_unmanaged_sources` (`shale camera-assignment assign
+--acknowledge-unmanaged-sources`). A Source that is about to be imported by
+`Bind` is unmanaged until then, so that path acknowledges too. An assignment
+that already exists is answered or changed without the field.
+
+It is for good. No operation ends an assignment, and the check that a set is
+managed counts every assignment it ever had, an erased one included. Reading
+only live ones would not give the set back:
+
+- A binding keeps its Source for good, so that no capture without an epoch is
+  taken for the camera's. The set would hold Sources that refuse every
+  allocation, and the set's prefetch fails with them.
+- A stopped capture's epoch has five minutes to upload what it holds, authorized
+  through its assignment. Without that row those recordings are refused.
+- `Negotiate` agrees a profile for every member of the set, the ones whose
+  limits the catalog fixed included.
+
+The Sources and recordings of a managed set stay readable. To record by a
+configuration again, adopt a Producer for another set.
+
 ## Durable jobs and fencing
 
 Create binds a tenant-scoped `request_key` to canonical immutable inputs. An

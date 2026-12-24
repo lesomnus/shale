@@ -221,8 +221,8 @@ transmuxed, and the page holds no player library.
   (`export.enabled`), the page asks `LaminaService.Export` for the range
   and the browser downloads the file the Control Plane streams, which
   starts at once and holds none of it in the page
-  ([Streaming MP4 downloads](mp4-export.md)); a range the export refuses
-  fails as a download. Elsewhere the page joins the same file itself and
+  ([Streaming MP4 downloads](mp4-export.md)). The page asks first whether
+  it will (`check=1`), so a refusal is said on the page. Elsewhere the page joins the same file itself and
   downloads it. What `timestampOffset` does in play is written into the
   file: every fragment's `tfdt` is moved to where its lamina sits on the
   wall clock, the first sample at zero, so a lamina of another encoder
@@ -235,9 +235,12 @@ transmuxed, and the page holds no player library.
   sample's) and how long it is (`mehd`, which an `empty_moov` leaves out;
   the durations in `mvhd`, `tkhd` and `mdhd` are of the samples in `moov`,
   none, and stay 0). A range across a change of the encoder's
-  configuration (another codec, profile or picture size) would need two
-  init segments in one track, which is not a portable MP4, so the export
-  refuses it and says where the change is: the two sides export apart.
+  frame rate or bitrate alone is one file. One across any other change of
+  its configuration (another codec, profile or picture size) would need two
+  sample entries in one track, which players do not read, so the page says
+  that the settings changed and offers the parts, *up to* the change and
+  *from* it, each a file of its own ([A change of the encoder within the
+  range](mp4-export.md#a-change-of-the-encoder-within-the-range)).
   The media comes in one Range request per lamina, its whole span, which
   the node streams in its read chunks; playback instead asks a megabyte at
   a time ahead of the playhead.
@@ -270,5 +273,8 @@ two minutes back plays, ten seconds ago comes from the relay, live takes
 over, and a range downloads as an MP4 ffprobe reads whole.
 `test/export.mjs` joins recordings ffmpeg makes on the spot, with no
 deployment: an encoder restart, a gap, one session cut in two with a late
-`date_started`, a range from the middle, and a changed picture size; ffprobe
-reads the decode times and Chromium plays the files through.
+`date_started`, a range from the middle, a changed frame rate and a changed
+picture size; ffprobe reads the decode times and Chromium plays the files
+through. `test/export-parts.mjs` drives the page itself over a change of the
+picture size, its APIs answered by the test: both sides are offered and
+download, by the Control Plane and by the page.
