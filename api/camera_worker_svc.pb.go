@@ -3838,6 +3838,7 @@ type CameraWorkerPollRequest struct {
 	state                    protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_AfterRevision string                 `protobuf:"bytes,1,opt,name=after_revision,json=afterRevision"`
 	xxx_hidden_WaitSeconds   int64                  `protobuf:"varint,2,opt,name=wait_seconds,json=waitSeconds"`
+	xxx_hidden_Reconcile     bool                   `protobuf:"varint,3,opt,name=reconcile"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -3881,6 +3882,13 @@ func (x *CameraWorkerPollRequest) GetWaitSeconds() int64 {
 	return 0
 }
 
+func (x *CameraWorkerPollRequest) GetReconcile() bool {
+	if x != nil {
+		return x.xxx_hidden_Reconcile
+	}
+	return false
+}
+
 func (x *CameraWorkerPollRequest) SetAfterRevision(v string) {
 	x.xxx_hidden_AfterRevision = v
 }
@@ -3889,11 +3897,18 @@ func (x *CameraWorkerPollRequest) SetWaitSeconds(v int64) {
 	x.xxx_hidden_WaitSeconds = v
 }
 
+func (x *CameraWorkerPollRequest) SetReconcile(v bool) {
+	x.xxx_hidden_Reconcile = v
+}
+
 type CameraWorkerPollRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	AfterRevision string
 	WaitSeconds   int64
+	// The Worker runs reconciliation jobs (docs/camera-policy.md). One that does
+	// not say so is not shown any: it would run them as enrollments.
+	Reconcile bool
 }
 
 func (b0 CameraWorkerPollRequest_builder) Build() *CameraWorkerPollRequest {
@@ -3902,6 +3917,7 @@ func (b0 CameraWorkerPollRequest_builder) Build() *CameraWorkerPollRequest {
 	_, _ = b, x
 	x.xxx_hidden_AfterRevision = b.AfterRevision
 	x.xxx_hidden_WaitSeconds = b.WaitSeconds
+	x.xxx_hidden_Reconcile = b.Reconcile
 	return m0
 }
 
@@ -4638,10 +4654,11 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x11renew_certificate\x18\x01 \x01(\bB\x05\xaa\x01\x02\b\x02R\x10renewCertificate\"\x8c\x01\n" +
 	"\x19CameraWorkerRevokeRequest\x12(\n" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.CameraWorkerRefR\x03ref\x12E\n" +
-	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\"q\n" +
+	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\"\x96\x01\n" +
 	"\x17CameraWorkerPollRequest\x12,\n" +
 	"\x0eafter_revision\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\rafterRevision\x12(\n" +
-	"\fwait_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\vwaitSeconds\"\xab\x01\n" +
+	"\fwait_seconds\x18\x02 \x01(\x03B\x05\xaa\x01\x02\b\x02R\vwaitSeconds\x12#\n" +
+	"\treconcile\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\treconcile\"\xab\x01\n" +
 	"\x18CameraWorkerPollResponse\x12!\n" +
 	"\brevision\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\brevision\x12?\n" +
 	"\vassignments\x18\x02 \x03(\v2\x1d.shale.CameraWorkerAssignmentR\vassignments\x12+\n" +

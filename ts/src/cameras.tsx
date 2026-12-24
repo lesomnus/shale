@@ -27,6 +27,7 @@ import {
 	type CameraClockObservation,
 	type CameraDevice,
 	type CameraJob,
+	type CameraMediaHealth,
 	type CameraObservedEndpoint,
 	type CameraTransportCandidate,
 } from '../gen/shale/camera_pb.js'
@@ -344,27 +345,30 @@ function Sets(): ReactNode {
 	)
 }
 
+/** SourceCamera is a source's camera, and what the binding says of its media. */
+type SourceCamera = { device: CameraDevice; media: CameraMediaHealth | undefined }
+
 /**
  * useSourceDevices maps each source a camera binding records to its camera
  * device, by the source's hex. Reading them is a camera grant at roster, so a
  * person without one gets an empty map and sees no clock rather than an error.
  */
-function useSourceDevices(filter: { tenant: { key: { case: 'alias'; value: string } } }): Map<string, CameraDevice> {
+function useSourceDevices(filter: { tenant: { key: { case: 'alias'; value: string } } }): Map<string, SourceCamera> {
 	const devices = usePolled(CameraDeviceService.method.list, { filters: [filter], size: 500 }, 15000)
 	const bindings = usePolled(CameraBindingService.method.list, { filters: [filter], size: 500 }, 15000)
-	const out = new Map<string, CameraDevice>()
+	const out = new Map<string, SourceCamera>()
 	if (devices.data === undefined || bindings.data === undefined) return out
 	const byDevice = new Map(devices.data.items.map((d) => [hex(d.id), d]))
 	for (const b of bindings.data.items) {
 		const d = byDevice.get(hex(b.device?.id))
-		if (d !== undefined && b.source !== undefined) out.set(hex(b.source.id), d)
+		if (d !== undefined && b.source !== undefined) out.set(hex(b.source.id), { device: d, media: b.media })
 	}
 
 	return out
 }
 
 /** SetBlock is a set and its cameras; `producers` is null where the person may not read them. */
-function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<string, CameraDevice> }): ReactNode {
+function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<string, SourceCamera> }): ReactNode {
 	const v = props.set
 	const sources = usePolled(SourceService.method.list, { filters: [{ set: byId(v.id) }], size: 200 }, 10000)
 	const hidden = props.producers === null
@@ -438,7 +442,8 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 								producerUp={hidden ? null : alive}
 								wait={waiting.has(hex(src.id)) ? wait : undefined}
 								autoRaise={v.autoRaise}
-								device={props.devices.get(hex(src.id))}
+								device={props.devices.get(hex(src.id))?.device}
+								media={props.devices.get(hex(src.id))?.media}
 							/>
 						))}
 				</div>
@@ -455,6 +460,7 @@ function Camera(props: {
 	wait: AdmissionWait | undefined
 	autoRaise: boolean
 	device: CameraDevice | undefined
+	media: CameraMediaHealth | undefined
 }): ReactNode {
 	const s = props.source
 	const r = props.report
@@ -512,6 +518,12 @@ function Camera(props: {
 						<CameraClock clock={props.device.clock} />
 					</>
 				)}
+				{props.media !== undefined && props.media.dateEnded === undefined && (
+					<>
+						<dt>media</dt>
+						<CameraMedia media={props.media} />
+					</>
+				)}
 				{r !== undefined && (r.captureRestarts > 0n || r.earlyCuts > 0n) && (
 					<>
 						<dt>trouble</dt>
@@ -561,6 +573,38 @@ function Camera(props: {
 				)}
 			</dl>
 		</div>
+	)
+}
+
+/** What came of a drift, where the words of the code are not plain. */
+const RECONCILED: Record<string, string> = {
+	report_only: 'reported only',
+	scheduled: 'reading its settings',
+	repaired: 'settings put back',
+	configuration_matches: 'the camera is set as published: look at its light',
+	configuration_unmanaged: 'it is set otherwise in what its preset leaves alone',
+}
+
+/**
+ * CameraMedia is a camera whose media has not been its published profile for a
+ * while, and what was done about it (docs/camera-policy.md, "Reconciling
+ * drift").
+ */
+function CameraMedia(props: { media: CameraMediaHealth }): ReactNode {
+	const m = props.media
+	const got = m.measured?.profile
+	const code = m.reconcile?.code ?? ''
+	return (
+		<dd className="warn">
+			{m.state === 'mismatch' ? `not as published: ${m.fields.join(', ')}` : m.state}
+			{got !== undefined && m.expected !== undefined && m.fields.includes('fps') && ` · ${got.fps.toFixed(1)} of ${m.expected.fps} fps`}
+			<span className="dim">
+				{' '}
+				· since <Ago at={m.dateBegan} />
+				{code !== '' && ` · ${RECONCILED[code] ?? code.replaceAll('_', ' ')}`}
+				{m.reconcile?.exhausted === true && ' · not tried again'}
+			</span>
+		</dd>
 	)
 }
 

@@ -42,6 +42,9 @@ func mismatchWarnings(warnings []camera.PresetWarning, err error) []camera.Prese
 // resolution than the camera read back is not one to publish under a lower
 // setting. A run that journaled its publication keeps what it declared.
 func (e *Engine) nextAfterMismatch(ctx context.Context, r *Run, err error) (bool, error) {
+	if e.Reconcile != nil {
+		return false, nil // a repair puts back the published profile, not another
+	}
 	var mismatch *camera.MediaMismatchError
 	if !r.Request.UsePreset || r.Preset == nil || r.DeploymentProfile != nil || r.Binding.DeploymentID != "" || !errors.As(err, &mismatch) || !mismatch.RatesOnly() {
 		return false, nil

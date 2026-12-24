@@ -37,6 +37,7 @@ type CameraEnrollmentPolicy struct {
 	xxx_hidden_DeviceTlsIdentities *[]*CameraDeviceTLSIdentity `protobuf:"bytes,8,rep,name=device_tls_identities,json=deviceTlsIdentities"`
 	xxx_hidden_TrustNewFactoryTls  bool                        `protobuf:"varint,9,opt,name=trust_new_factory_tls,json=trustNewFactoryTls"`
 	xxx_hidden_TlsVerification     string                      `protobuf:"bytes,10,opt,name=tls_verification,json=tlsVerification"`
+	xxx_hidden_Reconcile           *CameraReconcilePolicy      `protobuf:"bytes,11,opt,name=reconcile"`
 	unknownFields                  protoimpl.UnknownFields
 	sizeCache                      protoimpl.SizeCache
 }
@@ -140,6 +141,13 @@ func (x *CameraEnrollmentPolicy) GetTlsVerification() string {
 	return ""
 }
 
+func (x *CameraEnrollmentPolicy) GetReconcile() *CameraReconcilePolicy {
+	if x != nil {
+		return x.xxx_hidden_Reconcile
+	}
+	return nil
+}
+
 func (x *CameraEnrollmentPolicy) SetAutomatic(v bool) {
 	x.xxx_hidden_Automatic = v
 }
@@ -180,6 +188,10 @@ func (x *CameraEnrollmentPolicy) SetTlsVerification(v string) {
 	x.xxx_hidden_TlsVerification = v
 }
 
+func (x *CameraEnrollmentPolicy) SetReconcile(v *CameraReconcilePolicy) {
+	x.xxx_hidden_Reconcile = v
+}
+
 func (x *CameraEnrollmentPolicy) HasBootstrap() bool {
 	if x == nil {
 		return false
@@ -187,8 +199,19 @@ func (x *CameraEnrollmentPolicy) HasBootstrap() bool {
 	return x.xxx_hidden_Bootstrap != nil
 }
 
+func (x *CameraEnrollmentPolicy) HasReconcile() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Reconcile != nil
+}
+
 func (x *CameraEnrollmentPolicy) ClearBootstrap() {
 	x.xxx_hidden_Bootstrap = nil
+}
+
+func (x *CameraEnrollmentPolicy) ClearReconcile() {
+	x.xxx_hidden_Reconcile = nil
 }
 
 type CameraEnrollmentPolicy_builder struct {
@@ -218,6 +241,11 @@ type CameraEnrollmentPolicy_builder struct {
 	// whose key is unverified. It needs an explicit HTTPS bootstrap and excludes
 	// device_tls_identities and trust_new_factory_tls.
 	TlsVerification string
+	// Present lets this CP make jobs that put back the camera settings of a
+	// recording camera whose media drifted, on this network while this policy is
+	// its active one (docs/camera-policy.md, "Reconciling drift"). Absent, a
+	// drift is only reported.
+	Reconcile *CameraReconcilePolicy
 }
 
 func (b0 CameraEnrollmentPolicy_builder) Build() *CameraEnrollmentPolicy {
@@ -234,6 +262,83 @@ func (b0 CameraEnrollmentPolicy_builder) Build() *CameraEnrollmentPolicy {
 	x.xxx_hidden_DeviceTlsIdentities = &b.DeviceTlsIdentities
 	x.xxx_hidden_TrustNewFactoryTls = b.TrustNewFactoryTls
 	x.xxx_hidden_TlsVerification = b.TlsVerification
+	x.xxx_hidden_Reconcile = b.Reconcile
+	return m0
+}
+
+// Bounds of reconciliation. Zero is the default.
+type CameraReconcilePolicy struct {
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_MaxAttempts  int32                  `protobuf:"varint,1,opt,name=max_attempts,json=maxAttempts"`
+	xxx_hidden_RetrySeconds int32                  `protobuf:"varint,2,opt,name=retry_seconds,json=retrySeconds"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
+}
+
+func (x *CameraReconcilePolicy) Reset() {
+	*x = CameraReconcilePolicy{}
+	mi := &file_shale_camera_policy_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CameraReconcilePolicy) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CameraReconcilePolicy) ProtoMessage() {}
+
+func (x *CameraReconcilePolicy) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_camera_policy_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *CameraReconcilePolicy) GetMaxAttempts() int32 {
+	if x != nil {
+		return x.xxx_hidden_MaxAttempts
+	}
+	return 0
+}
+
+func (x *CameraReconcilePolicy) GetRetrySeconds() int32 {
+	if x != nil {
+		return x.xxx_hidden_RetrySeconds
+	}
+	return 0
+}
+
+func (x *CameraReconcilePolicy) SetMaxAttempts(v int32) {
+	x.xxx_hidden_MaxAttempts = v
+}
+
+func (x *CameraReconcilePolicy) SetRetrySeconds(v int32) {
+	x.xxx_hidden_RetrySeconds = v
+}
+
+type CameraReconcilePolicy_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// Attempts in one episode of drift, and writes to one camera in a day: 1 to
+	// 10, 4 by default.
+	MaxAttempts int32
+	// The wait after the first attempt, four times as long after each one: 60 to
+	// 86400 seconds, 900 by default.
+	RetrySeconds int32
+}
+
+func (b0 CameraReconcilePolicy_builder) Build() *CameraReconcilePolicy {
+	m0 := &CameraReconcilePolicy{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_MaxAttempts = b.MaxAttempts
+	x.xxx_hidden_RetrySeconds = b.RetrySeconds
 	return m0
 }
 
@@ -261,7 +366,7 @@ type CameraPolicy struct {
 
 func (x *CameraPolicy) Reset() {
 	*x = CameraPolicy{}
-	mi := &file_shale_camera_policy_proto_msgTypes[1]
+	mi := &file_shale_camera_policy_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -273,7 +378,7 @@ func (x *CameraPolicy) String() string {
 func (*CameraPolicy) ProtoMessage() {}
 
 func (x *CameraPolicy) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_camera_policy_proto_msgTypes[1]
+	mi := &file_shale_camera_policy_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -586,7 +691,7 @@ var File_shale_camera_policy_proto protoreflect.FileDescriptor
 
 const file_shale_camera_policy_proto_rawDesc = "" +
 	"\n" +
-	"\x19shale/camera_policy.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x19shale/payday/tenant.proto\x1a\x10shale/site.proto\x1a\x12shale/camera.proto\x1a\x19shale/camera_preset.proto\x1a\x1cshale/camera_bootstrap.proto\"\xef\x03\n" +
+	"\x19shale/camera_policy.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x19shale/payday/tenant.proto\x1a\x10shale/site.proto\x1a\x12shale/camera.proto\x1a\x19shale/camera_preset.proto\x1a\x1cshale/camera_bootstrap.proto\"\xab\x04\n" +
 	"\x16CameraEnrollmentPolicy\x12\x1c\n" +
 	"\tautomatic\x18\x01 \x01(\bR\tautomatic\x12)\n" +
 	"\x10allow_activation\x18\x02 \x01(\bR\x0fallowActivation\x12\x1f\n" +
@@ -599,7 +704,11 @@ const file_shale_camera_policy_proto_rawDesc = "" +
 	"\x15device_tls_identities\x18\b \x03(\v2\x1e.shale.CameraDeviceTLSIdentityR\x13deviceTlsIdentities\x121\n" +
 	"\x15trust_new_factory_tls\x18\t \x01(\bR\x12trustNewFactoryTls\x12)\n" +
 	"\x10tls_verification\x18\n" +
-	" \x01(\tR\x0ftlsVerification\"\xd2\a\n" +
+	" \x01(\tR\x0ftlsVerification\x12:\n" +
+	"\treconcile\x18\v \x01(\v2\x1c.shale.CameraReconcilePolicyR\treconcile\"_\n" +
+	"\x15CameraReconcilePolicy\x12!\n" +
+	"\fmax_attempts\x18\x01 \x01(\x05R\vmaxAttempts\x12#\n" +
+	"\rretry_seconds\x18\x02 \x01(\x05R\fretrySeconds\"\xd2\a\n" +
 	"\fCameraPolicy\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -645,38 +754,40 @@ const file_shale_camera_policy_proto_rawDesc = "" +
 	"\x04site\x1a\t\n" +
 	"\anetwork 2(\xf4\x03:\x00B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
-var file_shale_camera_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_shale_camera_policy_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_shale_camera_policy_proto_goTypes = []any{
 	(*CameraEnrollmentPolicy)(nil),  // 0: shale.CameraEnrollmentPolicy
-	(*CameraPolicy)(nil),            // 1: shale.CameraPolicy
-	nil,                             // 2: shale.CameraPolicy.LabelsEntry
-	(*CameraPresetMatch)(nil),       // 3: shale.CameraPresetMatch
-	(*CameraBootstrapProfile)(nil),  // 4: shale.CameraBootstrapProfile
-	(*CameraDeviceTLSIdentity)(nil), // 5: shale.CameraDeviceTLSIdentity
-	(*Tenant)(nil),                  // 6: shale.Tenant
-	(*Site)(nil),                    // 7: shale.Site
-	(*CameraNetwork)(nil),           // 8: shale.CameraNetwork
-	(*CameraPreset)(nil),            // 9: shale.CameraPreset
-	(*timestamppb.Timestamp)(nil),   // 10: google.protobuf.Timestamp
+	(*CameraReconcilePolicy)(nil),   // 1: shale.CameraReconcilePolicy
+	(*CameraPolicy)(nil),            // 2: shale.CameraPolicy
+	nil,                             // 3: shale.CameraPolicy.LabelsEntry
+	(*CameraPresetMatch)(nil),       // 4: shale.CameraPresetMatch
+	(*CameraBootstrapProfile)(nil),  // 5: shale.CameraBootstrapProfile
+	(*CameraDeviceTLSIdentity)(nil), // 6: shale.CameraDeviceTLSIdentity
+	(*Tenant)(nil),                  // 7: shale.Tenant
+	(*Site)(nil),                    // 8: shale.Site
+	(*CameraNetwork)(nil),           // 9: shale.CameraNetwork
+	(*CameraPreset)(nil),            // 10: shale.CameraPreset
+	(*timestamppb.Timestamp)(nil),   // 11: google.protobuf.Timestamp
 }
 var file_shale_camera_policy_proto_depIdxs = []int32{
-	3,  // 0: shale.CameraEnrollmentPolicy.eligible:type_name -> shale.CameraPresetMatch
-	4,  // 1: shale.CameraEnrollmentPolicy.bootstrap:type_name -> shale.CameraBootstrapProfile
-	5,  // 2: shale.CameraEnrollmentPolicy.device_tls_identities:type_name -> shale.CameraDeviceTLSIdentity
-	6,  // 3: shale.CameraPolicy.tenant:type_name -> shale.Tenant
-	7,  // 4: shale.CameraPolicy.site:type_name -> shale.Site
-	2,  // 5: shale.CameraPolicy.labels:type_name -> shale.CameraPolicy.LabelsEntry
-	8,  // 6: shale.CameraPolicy.network:type_name -> shale.CameraNetwork
-	9,  // 7: shale.CameraPolicy.preset:type_name -> shale.CameraPreset
-	0,  // 8: shale.CameraPolicy.enrollment:type_name -> shale.CameraEnrollmentPolicy
-	10, // 9: shale.CameraPolicy.date_updated:type_name -> google.protobuf.Timestamp
-	10, // 10: shale.CameraPolicy.date_erased:type_name -> google.protobuf.Timestamp
-	10, // 11: shale.CameraPolicy.date_created:type_name -> google.protobuf.Timestamp
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	4,  // 0: shale.CameraEnrollmentPolicy.eligible:type_name -> shale.CameraPresetMatch
+	5,  // 1: shale.CameraEnrollmentPolicy.bootstrap:type_name -> shale.CameraBootstrapProfile
+	6,  // 2: shale.CameraEnrollmentPolicy.device_tls_identities:type_name -> shale.CameraDeviceTLSIdentity
+	1,  // 3: shale.CameraEnrollmentPolicy.reconcile:type_name -> shale.CameraReconcilePolicy
+	7,  // 4: shale.CameraPolicy.tenant:type_name -> shale.Tenant
+	8,  // 5: shale.CameraPolicy.site:type_name -> shale.Site
+	3,  // 6: shale.CameraPolicy.labels:type_name -> shale.CameraPolicy.LabelsEntry
+	9,  // 7: shale.CameraPolicy.network:type_name -> shale.CameraNetwork
+	10, // 8: shale.CameraPolicy.preset:type_name -> shale.CameraPreset
+	0,  // 9: shale.CameraPolicy.enrollment:type_name -> shale.CameraEnrollmentPolicy
+	11, // 10: shale.CameraPolicy.date_updated:type_name -> google.protobuf.Timestamp
+	11, // 11: shale.CameraPolicy.date_erased:type_name -> google.protobuf.Timestamp
+	11, // 12: shale.CameraPolicy.date_created:type_name -> google.protobuf.Timestamp
+	13, // [13:13] is the sub-list for method output_type
+	13, // [13:13] is the sub-list for method input_type
+	13, // [13:13] is the sub-list for extension type_name
+	13, // [13:13] is the sub-list for extension extendee
+	0,  // [0:13] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_policy_proto_init() }
@@ -695,7 +806,7 @@ func file_shale_camera_policy_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_camera_policy_proto_rawDesc), len(file_shale_camera_policy_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -202,6 +202,9 @@ func (s Core) cameraProgress(ctx context.Context, j *api.CameraJob, a *api.Camer
 	if err := cameraProgressPlan(run, candidate, previous); err != nil {
 		return nil, err
 	}
+	if err := cameraReconcileProgress(j, run); err != nil {
+		return nil, err
+	}
 	if err := cameraProgressTimeSync(run, candidate, previous, n.GetCidrs()); err != nil {
 		return nil, err
 	}

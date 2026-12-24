@@ -80,6 +80,23 @@ func (s coreCameraWorker) Poll(ctx context.Context, r *api.CameraWorkerPollReque
 					if err != nil {
 						return err
 					}
+					// First: one whose time is over is settled here, whether or not
+					// it waits for its next execution.
+					if cameraReconciles(j) {
+						code, stage, err := c.cameraReconcileEnd(ctx, j, a, b)
+						if err != nil {
+							return err
+						}
+						if code != "" {
+							if err := c.cameraSettleReconcile(ctx, j, b, code, stage); err != nil {
+								return err
+							}
+							continue
+						}
+						if !r.GetReconcile() {
+							continue
+						}
+					}
 					// Absent, not marked: the CP's clock alone says when a failed
 					// job is due, and its return wakes the waiting poll.
 					if cameraJobDue(j, c.d.now()) != nil {
@@ -126,6 +143,9 @@ func (s Core) cameraWorkerWork(ctx context.Context, r *api.CameraWorkerCheckJobR
 		return nil, err
 	}
 	if err := s.cameraLease(j, a, d, mustId(w.GetId()), r.GetLeaseGeneration(), r.GetAssignmentGeneration()); err != nil {
+		return nil, err
+	}
+	if err := s.cameraReconcileCurrent(ctx, j, a, b); err != nil {
 		return nil, err
 	}
 	n, err := s.Next().CameraNetwork().Get(ctx, api.CameraNetworkGetRequest_builder{Ref: api.CameraNetworkRef_builder{Id: a.GetNetwork().GetId()}.Build()}.Build())

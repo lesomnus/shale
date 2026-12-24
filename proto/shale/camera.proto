@@ -174,6 +174,58 @@ message CameraApplyState {
   CameraApplication applied = 2;
 }
 
+// What the Producer's sustained measurement of the current capture says of the
+// published profile (docs/producer-lifecycle.md, "Media health"). It is an
+// observation: it never authorizes a capture, live or a camera write.
+message CameraMediaHealth {
+  // "mismatch": the media differs from the profile in `fields`.
+  // "unproven": video arrives, but never a complete proof window.
+  // "unacknowledged": the media conforms and this CP refuses its proof.
+  // "conforming": the episode is over; the rest is left as it was.
+  string state = 1;
+  // Of codec, resolution, fps, bitrate and keyframe_interval.
+  repeated string fields = 2;
+  CameraCaptureProfile expected = 3;
+  // Absent when there was no complete window to measure.
+  CameraRuntimeMedia measured = 4;
+  int64 spec_revision = 5;
+  string capture_epoch = 6;
+  // This CP's times of the episode: repeated reports move only
+  // date_observed, and a conforming one sets date_ended.
+  google.protobuf.Timestamp date_began = 7;
+  google.protobuf.Timestamp date_observed = 8;
+  google.protobuf.Timestamp date_ended = 9;
+  CameraReconcileState reconcile = 10;
+}
+// What was done about a mismatch, and why nothing is
+// (docs/camera-policy.md, "Reconciling drift").
+message CameraReconcileState {
+  // The latest decision or the latest attempt's outcome.
+  string code = 1;
+  bytes job_id = 2;
+  // What the camera said it was set to when it was last read, before any
+  // write. Absent until it was read.
+  CameraCaptureProfile readback = 3;
+  // Attempts in this episode.
+  int32 attempts = 4;
+  // When the next one may be made. Absent when none is planned.
+  google.protobuf.Timestamp date_next = 5;
+  // This episode has had all its attempts, or an operator canceled one:
+  // nothing more is tried in it.
+  bool exhausted = 6;
+  // The attempts of the last day, of any episode, which are what bounds them
+  // across episodes.
+  repeated CameraReconcileAttempt recent = 7;
+}
+message CameraReconcileAttempt {
+  google.protobuf.Timestamp date_attempted = 1;
+  bytes job_id = 2;
+  // "scheduled" until the job is settled.
+  string code = 3;
+  // A write to the camera was started.
+  bool wrote = 4;
+  int64 published_revision = 5;
+}
 message CameraIdentityEvidence {
   string manufacturer = 1;
   string model = 2;
@@ -243,6 +295,21 @@ message CameraJobInputs {
   // The pinned policy's tls_verification, exactly; "skip" only from a policy
   // that says so, and never together with device_tls_identity.
   string tls_verification = 11;
+  // Present only on a job this CP made itself to put back a camera whose
+  // media drifted (docs/camera-policy.md, "Reconciling drift"). No caller may
+  // set it.
+  CameraReconcileInputs reconcile = 12;
+}
+// What a reconciliation puts back, and what it was made for. The settings are
+// those the published specification was made with, so they stay the answer
+// whatever the preset's rules would resolve to now.
+message CameraReconcileInputs {
+  CameraPresetSettings settings = 1;
+  // The published profile. The job publishes this one again or nothing.
+  CameraCaptureProfile profile = 2;
+  int64 spec_revision = 3;
+  string capture_epoch = 4;
+  int64 assignment_generation = 5;
 }
 message CameraJobObservation {
   CameraCaptureProfile effective = 1;
@@ -432,6 +499,9 @@ message CameraBinding {
   // desired publication or collection re-enable cannot reuse an old admission.
   int64 admitted_spec_revision = 23;
   int64 admitted_assignment_generation = 24;
+  // The latest episode of the published profile and the measured media
+  // differing, kept once it is over. Absent when there never was one.
+  CameraMediaHealth media = 25;
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true default: ""}];

@@ -33789,6 +33789,14 @@ func (s guardedCameraAssignment) Applied(ctx context.Context, req *api.CameraApp
 	return s.CameraAssignmentServiceServer.Applied(ctx, req)
 }
 
+func (s guardedCameraAssignment) ReportMedia(ctx context.Context, req *api.CameraReportMediaRequest) (*api.CameraMediaHealth, error) {
+	if err := gate.Direct(ctx, api.CameraAssignmentService_ReportMedia_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraAssignmentServiceServer.ReportMedia(ctx, req)
+}
+
 // guardedCameraBinding enforces method declarations on in-process calls too.
 type guardedCameraBinding struct{ api.CameraBindingServiceServer }
 
@@ -41155,6 +41163,11 @@ func (s interceptCameraAssignment) BeginApply(ctx context.Context, req *api.Came
 func (s interceptCameraAssignment) Applied(ctx context.Context, req *api.CameraAppliedRequest) (*api.CameraApplication, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.CameraAssignmentServiceServer,
 		api.CameraAssignmentService_Applied_FullMethodName, req, s.CameraAssignmentServiceServer.Applied)
+}
+
+func (s interceptCameraAssignment) ReportMedia(ctx context.Context, req *api.CameraReportMediaRequest) (*api.CameraMediaHealth, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraAssignmentServiceServer,
+		api.CameraAssignmentService_ReportMedia_FullMethodName, req, s.CameraAssignmentServiceServer.ReportMedia)
 }
 
 func (s Intercept) CameraBinding() api.CameraBindingServiceServer {

@@ -151,6 +151,14 @@ stopped: resume and reconcile the same pinned job first. SetCollect(false) cance
 cannot silently reenable collection. Stopping collection never erases the Source
 or its recordings.
 
+A job the CP made itself to [reconcile drift](camera-policy.md#reconciling-drift)
+gives way to one somebody asks for. Creating theirs, or handing the assignment
+over, settles it CANCELED with `superseded` in the same transaction, after which
+its Worker's CheckJob and Publish are refused. A write it had already sent may
+still be under way, so its lease keeps its expiry and Claim of the next job waits
+for that. A binding has at most one such job, and none while any other is
+unfinished: it is made in the Producer's report, under the assignment's lock.
+
 ### Failed executions
 
 A Worker whose execution failed reports it with `retry_after_ms`. The report
@@ -188,6 +196,25 @@ Producer alone, so a camera that records goes on recording; a specification
 this job already published stays published. A canceled job cannot be resumed and
 discovery does not enroll its camera again by itself: use
 `shale camera-policy enroll`. A Worker may call neither.
+
+#### Reconciliation jobs
+
+A job with `inputs.reconcile` has [bounds of its own](camera-policy.md#reconciling-drift),
+and those govern it, not the count above:
+
+- What a camera or its media answered (a refused credential, a changed TLS key,
+  unsupported settings, `media_mismatch` and the other media codes) ends it
+  FAILED at once, before its publication. It is not tried again; the episode's
+  attempts and waits decide when there is another job.
+- An execution that was cut off, and a published repair that waits for its
+  capture, are tried again under `retry` as above, with a delay of a minute at
+  most. That job is never parked: it ends 30 minutes after it was made. However
+  often it was executed, it is one attempt.
+- Cancel settles it CANCELED with `canceled`, and its episode gets no other
+  (`exhausted`). Its lease keeps its expiry, as when it is superseded, and Claim
+  of the next job waits for that. What it had published stays published.
+- Resume offers a waiting one at once and extends nothing. It is refused for one
+  that is finished, or that its fences or its time already ended.
 
 ## Publication, snapshots and readiness
 
@@ -231,6 +258,12 @@ complete event log. A successful empty snapshot is distinct from failure.
   publication; a Live URL or a packet counter alone is insufficient evidence.
 - A fresh assigned Producer heartbeat showing that Source ingesting.
 - A new complete committed lamina whose start and commit are after publication.
+
+What the running capture's media says of the published profile afterwards is in
+`CameraBinding.media`, from the assigned Producer's `ReportMedia`
+([media health](producer-lifecycle.md#media-health)). It is an observation: it
+changes neither the desired specification nor the application, and does not
+undo ACTIVE.
 
 For #194, applied/live observations are typed acknowledgements from an authorized
 operator. They are not independently obtained Producer-runtime acknowledgements.

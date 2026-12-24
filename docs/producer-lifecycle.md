@@ -110,6 +110,44 @@ epoch. Publication, a fetched URL, worker-reported applied_revision, or a late
 old commit cannot substitute for this chain. The storage test uses incarnation
 lineage and its starting watermark, not only wall-clock commit time after ACK.
 
+## Media health
+
+Applied is asked once per capture; how the capture goes on is observed apart
+from it, before and after. The read loop compares every window its closing
+keyframe completed with the published profile, with the tolerances of the proof
+(`source.CompareMedia`), and settles on a state once it has lasted a minute. A
+shorter deviation, startup, or a pause of ten seconds starts the minute over.
+
+| State | What it says |
+| --- | --- |
+| `mismatch` | every complete window for a minute differed in one or more of `codec`, `resolution`, `fps`, `bitrate` and `keyframe_interval` |
+| `unproven` | video arrives, but no window has been complete for a minute, as without keyframes: nothing is known of its profile |
+| `unacknowledged` | the media conforms, and the CP has not taken its proof |
+| `conforming` | the media conforms and the capture is applied |
+
+A camera that cannot be reached, refuses the credential or stops sending has no
+media to observe. That is the heartbeat's `SourceReport`: `input_up` and the
+source's `error`.
+
+The state is logged when it changes and reported to the CP with
+`CameraAssignment.ReportMedia`: `conforming` once a ticket, the others again
+every five minutes while they last. A report names the exact ticket, as Applied
+does, and the CP refuses one of any other; it compares the measurement with the
+published profile itself. `CameraBinding.media` keeps the latest episode: the
+state, the fields, the expected and the measured profile, the specification
+revision and capture epoch, and when it began, was last observed and ended.
+Repeated reports are one episode. A new one begins when the state, the
+specification or the fields change, or when a cadence below the profile becomes
+one above it. The keyframe interval and the bitrate follow the cadence, so
+beside another field they do not make an episode a new one.
+
+A difference is not repaired here. The Producer never restarts, reconnects or
+reconfigures a capture because of its media: the capture goes on, is recorded,
+and stays live if it was applied. A camera that halves its cadence in a dark
+room and returns with the light is on its profile again by itself. Whether the
+camera's settings are to blame is the camera Worker's to find out, and only
+where the policy allows it (docs/camera-policy.md, "Reconciling drift").
+
 ## Upload drain and loss
 
 The lifecycle cancels capture and joins its read owner before draining. Only

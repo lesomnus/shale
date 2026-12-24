@@ -2525,6 +2525,9 @@ func (st CameraBindingServiceServer) create(ctx context.Context, req *api.Camera
 	}
 	q.SetAdmittedSpecRevision(req.GetAdmittedSpecRevision())
 	q.SetAdmittedAssignmentGeneration(req.GetAdmittedAssignmentGeneration())
+	if req.HasMedia() {
+		q.SetMedia(req.GetMedia())
+	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
 		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
@@ -2705,6 +2708,9 @@ func CameraBindingSelectedFields(m *api.CameraBindingSelect) []string {
 	if m.GetAdmittedAssignmentGeneration() {
 		vs = append(vs, entCameraBinding.FieldAdmittedAssignmentGeneration)
 	}
+	if m.GetMedia() {
+		vs = append(vs, entCameraBinding.FieldMedia)
+	}
 	if m.GetDateUpdated() {
 		vs = append(vs, entCameraBinding.FieldDateUpdated)
 	}
@@ -2864,7 +2870,7 @@ func CameraBindingGetKey(ctx context.Context, db *ent.Client, ref *api.CameraBin
 var cameraBindingOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraBinding")
 
 var cameraBindingPatchColumns = entpatch.Columns{
-	1: entCameraBinding.FieldId, 2: entCameraBinding.TenantColumn, 3: entCameraBinding.SiteColumn, 4: entCameraBinding.FieldAlias, 5: entCameraBinding.FieldName, 6: entCameraBinding.FieldDesc, 7: entCameraBinding.FieldLabels, 8: entCameraBinding.AssignmentColumn, 9: entCameraBinding.DeviceColumn, 10: entCameraBinding.SourceColumn, 11: entCameraBinding.FieldLogicalKey, 12: entCameraBinding.FieldSourceAlias, 16: entCameraBinding.FieldDesired, 17: entCameraBinding.FieldObserved, 18: entCameraBinding.FieldAppliedRevision, 19: entCameraBinding.FieldCollect, 20: entCameraBinding.FieldStartingApplication, 21: entCameraBinding.FieldAppliedApplication, 22: entCameraBinding.FieldPreviousApplications, 23: entCameraBinding.FieldAdmittedSpecRevision, 24: entCameraBinding.FieldAdmittedAssignmentGeneration, 13: entCameraBinding.FieldDateUpdated, 14: entCameraBinding.FieldDateErased, 15: entCameraBinding.FieldDateCreated}
+	1: entCameraBinding.FieldId, 2: entCameraBinding.TenantColumn, 3: entCameraBinding.SiteColumn, 4: entCameraBinding.FieldAlias, 5: entCameraBinding.FieldName, 6: entCameraBinding.FieldDesc, 7: entCameraBinding.FieldLabels, 8: entCameraBinding.AssignmentColumn, 9: entCameraBinding.DeviceColumn, 10: entCameraBinding.SourceColumn, 11: entCameraBinding.FieldLogicalKey, 12: entCameraBinding.FieldSourceAlias, 16: entCameraBinding.FieldDesired, 17: entCameraBinding.FieldObserved, 18: entCameraBinding.FieldAppliedRevision, 19: entCameraBinding.FieldCollect, 20: entCameraBinding.FieldStartingApplication, 21: entCameraBinding.FieldAppliedApplication, 22: entCameraBinding.FieldPreviousApplications, 23: entCameraBinding.FieldAdmittedSpecRevision, 24: entCameraBinding.FieldAdmittedAssignmentGeneration, 25: entCameraBinding.FieldMedia, 13: entCameraBinding.FieldDateUpdated, 14: entCameraBinding.FieldDateErased, 15: entCameraBinding.FieldDateCreated}
 
 func (s CameraBindingServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraBindingRef) (uuid.UUID, error) {
 	if ref.HasId() {

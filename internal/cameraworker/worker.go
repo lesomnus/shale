@@ -43,6 +43,9 @@ type Config struct {
 	RetryInterval     time.Duration
 	LeaseSeconds      int64
 	Executor          Executor
+	// Reconcile says that Executor runs the CP's reconciliation jobs too, as
+	// Provisioner does. A Worker that does not say so is given none.
+	Reconcile bool
 	// Discovery is opt-in. The composition root supplies its LAN transport;
 	// assignments and network intent always come from the authenticated CP.
 	Discoverer          camera.Discoverer
@@ -299,6 +302,7 @@ func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 	// not busy-loop against a job whose pinned inputs have not changed. A zero
 	// time is until then; another is when the job may be claimed again.
 	yielded := map[string]time.Time{}
+	reconcile := w.cfg.Reconcile
 	defer func() {
 		if stop != nil {
 			stop()
@@ -327,7 +331,13 @@ func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 			active = nil
 		default:
 		}
-		snapshot, err := client.Poll(ctx, api.CameraWorkerPollRequest_builder{AfterRevision: revision, WaitSeconds: 5}.Build())
+		snapshot, err := client.Poll(ctx, api.CameraWorkerPollRequest_builder{AfterRevision: revision, WaitSeconds: 5, Reconcile: reconcile}.Build())
+		if reconcile && status.Code(err) == codes.InvalidArgument {
+			// A CP older than reconciliation refuses the field, and has no such
+			// jobs to give.
+			reconcile = false
+			continue
+		}
 		if err != nil {
 			return err
 		}

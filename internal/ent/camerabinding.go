@@ -55,6 +55,8 @@ type CameraBinding struct {
 	AdmittedSpecRevision int64 `json:"admitted_spec_revision,omitempty"`
 	// AdmittedAssignmentGeneration holds the value of the "admitted_assignment_generation" field.
 	AdmittedAssignmentGeneration int64 `json:"admitted_assignment_generation,omitempty"`
+	// Media holds the value of the "media" field.
+	Media *api.CameraMediaHealth `json:"media,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -178,6 +180,8 @@ func (*CameraBinding) scanValues(columns []string) ([]any, error) {
 			values[i] = entcamerabinding.ValueScanner.AppliedApplication.ScanValue()
 		case entcamerabinding.FieldPreviousApplications:
 			values[i] = entcamerabinding.ValueScanner.PreviousApplications.ScanValue()
+		case entcamerabinding.FieldMedia:
+			values[i] = entcamerabinding.ValueScanner.Media.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -290,6 +294,12 @@ func (_m *CameraBinding) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field admitted_assignment_generation", values[i])
 			} else if value.Valid {
 				_m.AdmittedAssignmentGeneration = value.Int64
+			}
+		case entcamerabinding.FieldMedia:
+			if value, err := entcamerabinding.ValueScanner.Media.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Media = value
 			}
 		case entcamerabinding.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -445,6 +455,9 @@ func (_m *CameraBinding) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("admitted_assignment_generation=")
 	builder.WriteString(fmt.Sprintf("%v", _m.AdmittedAssignmentGeneration))
+	builder.WriteString(", ")
+	builder.WriteString("media=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Media))
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

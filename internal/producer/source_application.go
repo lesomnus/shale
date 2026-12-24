@@ -90,6 +90,7 @@ func (p *Producer) beginSourceAttempt(ctx context.Context, s *source) error {
 	s.proofNotified = false
 	s.acknowledged = false
 	s.attemptEnded = false
+	s.media = mediaWatch{}
 	s.stopReason = ""
 	s.secBytes = [60]int64{}
 	s.secFrames = [60]int64{}
@@ -165,45 +166,53 @@ func (p *Producer) appliedProofs(ctx context.Context, s *source) {
 		if p.sourceByAlias(s.cfg.Alias) != s {
 			continue
 		}
-		s.applicationMu.Lock()
-		s.mu.Lock()
-		if s.proof == nil || s.attemptEnded || s.acknowledged {
-			s.mu.Unlock()
-			s.applicationMu.Unlock()
-			continue
-		}
-		proof := *s.proof
-		if proof.UsedCredentialRef != nil {
-			ref := *proof.UsedCredentialRef
-			proof.UsedCredentialRef = &ref
-		}
-		notify := !s.proofNotified
-		s.proofNotified = true
-		s.mu.Unlock()
-		if notify && p.cfg.ApplyObserver != nil {
-			call, cancel := context.WithTimeout(ctx, 5*time.Second)
-			p.cfg.ApplyObserver.Applied(call, proof)
-			cancel()
-		}
-		s.applicationMu.Unlock()
+		p.acknowledgeProof(ctx, s)
 		if ctx.Err() != nil {
 			return
 		}
-		err := p.applicationController(proof.Scope).Acknowledge(ctx, proof)
-		if err != nil {
-			p.log.Warn("capture acknowledgment waiting", "source", s.cfg.Alias, "code", status.Code(err).String())
-			continue
-		}
-		s.mu.Lock()
-		if s.ticket.Epoch == proof.Epoch && !s.attemptEnded {
-			s.acknowledged = true
-			select {
-			case p.heartbeatWake <- struct{}{}:
-			default:
-			}
-		}
-		s.mu.Unlock()
+		p.reportMedia(ctx, s)
 	}
+}
+
+func (p *Producer) acknowledgeProof(ctx context.Context, s *source) {
+	s.applicationMu.Lock()
+	s.mu.Lock()
+	if s.proof == nil || s.attemptEnded || s.acknowledged {
+		s.mu.Unlock()
+		s.applicationMu.Unlock()
+		return
+	}
+	proof := *s.proof
+	if proof.UsedCredentialRef != nil {
+		ref := *proof.UsedCredentialRef
+		proof.UsedCredentialRef = &ref
+	}
+	notify := !s.proofNotified
+	s.proofNotified = true
+	s.mu.Unlock()
+	if notify && p.cfg.ApplyObserver != nil {
+		call, cancel := context.WithTimeout(ctx, 5*time.Second)
+		p.cfg.ApplyObserver.Applied(call, proof)
+		cancel()
+	}
+	s.applicationMu.Unlock()
+	if ctx.Err() != nil {
+		return
+	}
+	err := p.applicationController(proof.Scope).Acknowledge(ctx, proof)
+	if err != nil {
+		p.log.Warn("capture acknowledgment waiting", "source", s.cfg.Alias, "code", status.Code(err).String())
+		return
+	}
+	s.mu.Lock()
+	if s.ticket.Epoch == proof.Epoch && !s.attemptEnded {
+		s.acknowledged = true
+		select {
+		case p.heartbeatWake <- struct{}{}:
+		default:
+		}
+	}
+	s.mu.Unlock()
 }
 
 const (
@@ -250,6 +259,7 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 		return
 	}
 	now := p.now()
+	p.watchVideo(s, progress.ticket.Epoch, now)
 	contiguous := progress.armed && f.Ticks == progress.nextTick
 	if !contiguous && !f.IDR {
 		return
@@ -260,7 +270,9 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 		if progress.covers(proofWindow, v.Timescale) {
 			// This keyframe ends the window's last GOP, which may be the
 			// only one whose length the window can tell.
-			p.proveApplication(s, progress, v)
+			media := progress.media(v)
+			p.proveApplication(s, progress, v, media)
+			p.watchWindow(s, progress.ticket.Epoch, media)
 			contiguous = false
 		}
 	}
@@ -277,14 +289,13 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 	progress.bytes += f.VideoBytes
 	progress.last = now
 	if progress.covers(proofMinimum, v.Timescale) {
-		p.proveApplication(s, progress, v)
+		p.proveApplication(s, progress, v, progress.media(v))
 	}
 }
 
-// proveApplication offers the window as the capture's proof if it conforms to
-// the exact desired profile and the capture is still the current one.
-func (p *Producer) proveApplication(s *source, progress *captureProgress, v *fmp4.Track) {
-	seconds := float64(progress.ticks) / float64(v.Timescale)
+// media is what the window measured.
+func (w *captureProgress) media(v *fmp4.Track) catalog.MediaProgress {
+	seconds := float64(w.ticks) / float64(v.Timescale)
 	codec := ""
 	switch v.Entry {
 	case "avc1", "avc3":
@@ -292,7 +303,12 @@ func (p *Producer) proveApplication(s *source, progress *captureProgress, v *fmp
 	case "hvc1", "hev1":
 		codec = "h265"
 	}
-	media := catalog.MediaProgress{Codec: codec, Width: v.Width, Height: v.Height, FPS: float64(progress.frames) / seconds, Bitrate: int64(float64(progress.bytes) * 8 / seconds), FirstMediaAt: progress.first, LastMediaAt: progress.last, Frames: progress.frames, Keyframes: progress.keys, KeyframeInterval: progress.keyInterval}
+	return catalog.MediaProgress{Codec: codec, Width: v.Width, Height: v.Height, FPS: float64(w.frames) / seconds, Bitrate: int64(float64(w.bytes) * 8 / seconds), FirstMediaAt: w.first, LastMediaAt: w.last, Frames: w.frames, Keyframes: w.keys, KeyframeInterval: w.keyInterval}
+}
+
+// proveApplication offers the window as the capture's proof if it conforms to
+// the exact desired profile and the capture is still the current one.
+func (p *Producer) proveApplication(s *source, progress *captureProgress, v *fmp4.Track, media catalog.MediaProgress) {
 	if len(v.ParamSets()) == 0 || catalog.CheckMedia(s.spec.Profile, media) != nil {
 		return
 	}

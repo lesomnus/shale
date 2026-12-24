@@ -35,11 +35,19 @@ func cameraReportedFailure(r *api.CameraJobReportRequest) error {
 // cameraRetryAfter counts one more failed execution. The CP keeps the count
 // and its own clock says when the next may start; the Worker only proposes the
 // delay its configuration asks for.
-func cameraRetryAfter(prior *api.CameraJobRetry, code string, delay time.Duration, now time.Time) *api.CameraJobRetry {
-	v := api.CameraJobRetry_builder{Failures: prior.GetFailures() + 1, Code: code, DateFailed: timestamppb.New(now)}.Build()
-	if v.GetFailures() >= cameraJobMaxFailures {
+//
+// A reconciliation is never parked: its own time (cameraReconcileLimit) ends
+// it, and its episode's attempts, of which it is one however often it was
+// executed, bound the next. So the delay only paces one that was cut off or
+// waits for its published capture, and stays short beside that time.
+func cameraRetryAfter(j *api.CameraJob, code string, delay time.Duration, now time.Time) *api.CameraJobRetry {
+	v := api.CameraJobRetry_builder{Failures: j.GetRetry().GetFailures() + 1, Code: code, DateFailed: timestamppb.New(now)}.Build()
+	switch {
+	case cameraReconciles(j):
+		v.SetDateNext(timestamppb.New(now.Add(min(delay, cameraReconcileMaxDelay))))
+	case v.GetFailures() >= cameraJobMaxFailures:
 		v.SetParked(true)
-	} else {
+	default:
 		v.SetDateNext(timestamppb.New(now.Add(delay)))
 	}
 	return v
@@ -56,16 +64,23 @@ func cameraJobDue(j *api.CameraJob, now time.Time) error {
 	return nil
 }
 
+// cameraOperated is the job an operator decides about, with its locked rows.
+type cameraOperated struct {
+	job        *api.CameraJob
+	assignment *api.CameraAssignment
+	binding    *api.CameraBinding
+}
+
 // operate runs one operator decision about an unfinished job under the locks
 // every camera operation takes, and answers the row as a read gives it.
-func (s coreCameraJob) operate(ctx context.Context, ref *api.CameraJobRef, version *timestamppb.Timestamp, change func(*api.CameraJob, time.Time) (*api.CameraJobPatchRequest, error)) (*api.CameraJob, error) {
+func (s coreCameraJob) operate(ctx context.Context, ref *api.CameraJobRef, version *timestamppb.Timestamp, change func(context.Context, Core, cameraOperated) (*api.CameraJobPatchRequest, error)) (*api.CameraJob, error) {
 	if _, err := cameraOperator(ctx); err != nil {
 		return nil, err
 	}
 	var out *api.CameraJob
 	err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
 		c := New(nx, s.d)
-		j, _, _, _, err := c.cameraJobRows(ctx, ref)
+		j, a, b, _, err := c.cameraJobRows(ctx, ref)
 		if err != nil {
 			return err
 		}
@@ -74,19 +89,17 @@ func (s coreCameraJob) operate(ctx context.Context, ref *api.CameraJobRef, versi
 				return err
 			}
 		}
-		patch, err := change(j, c.d.now())
+		patch, err := change(ctx, c, cameraOperated{j, a, b})
 		if err != nil {
 			return err
 		}
-		if patch == nil {
-			out = j
-			return nil
-		}
 		id := api.CameraJobRef_builder{Id: j.GetId()}.Build()
-		patch.SetRef(id)
-		patch.SetDateUpdated(j.GetDateUpdated())
-		if _, err := nx.CameraJob().Patch(ctx, patch); err != nil {
-			return err
+		if patch != nil {
+			patch.SetRef(id)
+			patch.SetDateUpdated(j.GetDateUpdated())
+			if _, err := nx.CameraJob().Patch(ctx, patch); err != nil {
+				return err
+			}
 		}
 		out, err = nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: id}.Build())
 		return err
@@ -101,30 +114,46 @@ func (s coreCameraJob) operate(ctx context.Context, ref *api.CameraJobRef, versi
 // executes it before its next device step, report or publication. Unlike
 // SetCollect it touches neither the binding nor the catalog: what the Producer
 // records now, it goes on recording.
+//
+// A reconciliation keeps its lease's expiry instead, as when it is superseded:
+// Claim holds the camera from the next job until then (cameraCutLease). Its
+// episode gets no other, or the CP would make the canceled repair again.
 func (s coreCameraJob) Cancel(ctx context.Context, r *api.CameraJobCancelRequest) (*api.CameraJob, error) {
 	if err := cameraMessage(r); err != nil {
 		return nil, err
 	}
-	return s.operate(ctx, r.GetRef(), r.GetExpectedVersion(), func(j *api.CameraJob, now time.Time) (*api.CameraJobPatchRequest, error) {
+	return s.operate(ctx, r.GetRef(), r.GetExpectedVersion(), func(ctx context.Context, c Core, v cameraOperated) (*api.CameraJobPatchRequest, error) {
+		j := v.job
 		if j.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED {
 			return nil, nil
 		}
 		if cameraTerminalStage(j.GetStage()) {
 			return nil, failed("a finished enrollment job cannot be canceled")
 		}
-		return api.CameraJobPatchRequest_builder{Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), DateLeaseExpired: timestamppb.New(now)}.Build(), nil
+		if cameraReconciles(j) {
+			return nil, c.cameraCancelReconcile(ctx, j, v.binding)
+		}
+		return api.CameraJobPatchRequest_builder{Stage: z.Ptr(api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED), DateLeaseExpired: timestamppb.New(c.d.now())}.Build(), nil
 	})
 }
 
 // Resume forgets a job's failures, so its Worker is offered it at once. The
-// job keeps its pinned inputs, checkpoint, stage and selected alternative.
+// job keeps its pinned inputs, checkpoint, stage and selected alternative. A
+// reconciliation also keeps its time and its fences, which this does not extend.
 func (s coreCameraJob) Resume(ctx context.Context, r *api.CameraJobResumeRequest) (*api.CameraJob, error) {
 	if err := cameraMessage(r); err != nil {
 		return nil, err
 	}
-	return s.operate(ctx, r.GetRef(), r.GetExpectedVersion(), func(j *api.CameraJob, _ time.Time) (*api.CameraJobPatchRequest, error) {
+	return s.operate(ctx, r.GetRef(), r.GetExpectedVersion(), func(ctx context.Context, c Core, v cameraOperated) (*api.CameraJobPatchRequest, error) {
+		j := v.job
 		if cameraTerminalStage(j.GetStage()) {
+			if cameraReconciles(j) {
+				return nil, failed("a finished reconciliation cannot be resumed; the control plane makes the next one, or enroll the binding again")
+			}
 			return nil, failed("a finished enrollment job cannot be resumed; enroll the binding again")
+		}
+		if err := c.cameraReconcileCurrent(ctx, j, v.assignment, v.binding); err != nil {
+			return nil, err
 		}
 		if j.GetRetry() == nil {
 			return nil, nil

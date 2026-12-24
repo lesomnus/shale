@@ -155,24 +155,57 @@ func cameraCatalogProfile(p *api.CameraCaptureProfile) catalog.Profile {
 	return catalog.Profile{Codec: p.GetCodec(), Width: int(p.GetWidth()), Height: int(p.GetHeight()), FPS: p.GetFps(), MaxBitrate: p.GetMaxBitrateBps(), KeyframeInterval: time.Duration(p.GetKeyframeIntervalMs()) * time.Millisecond}
 }
 
+func cameraTicket(sequence int64, epoch string) error {
+	if sequence < 1 || len(epoch) != 32 {
+		return invalid("application", "valid capture ticket is required")
+	}
+	if _, err := hex.DecodeString(epoch); err != nil {
+		return invalid("application", "invalid capture epoch")
+	}
+	return nil
+}
+
+func cameraRuntimeMedia(m *api.CameraRuntimeMedia) error {
+	if err := cameraProfile(m.GetProfile(), true); err != nil {
+		return err
+	}
+	if m.GetProfile().GetKeyframeIntervalMs() > time.Minute.Milliseconds() {
+		return invalid("media", "keyframe observation exceeds bounded capture window")
+	}
+	if m.GetDateFirstMedia() == nil || m.GetDateLastMedia() == nil || m.GetDateFirstMedia().CheckValid() != nil || m.GetDateLastMedia().CheckValid() != nil {
+		return invalid("media", "valid capture progress dates are required")
+	}
+	return nil
+}
+
+// cameraCurrentTicket holds a report of a capture to the ticket that is
+// starting or running now: one of an earlier capture says nothing.
+func cameraCurrentTicket(starting *api.CameraApplication, a *api.CameraAssignment, target *api.CameraApplyTarget, sequence int64, epoch string) error {
+	if starting.GetDateDrainCutoff() != nil {
+		return status.Error(codes.Aborted, "capture starting intent has ended")
+	}
+	if starting.GetSequence() != sequence || starting.GetCaptureEpoch() != epoch || !proto.Equal(starting.GetTarget(), target) || !bytes.Equal(starting.GetProducerId(), a.GetProducer().GetId()) {
+		return status.Error(codes.Aborted, "capture starting ticket was superseded")
+	}
+	return nil
+}
+
+func cameraFreshProgress(progress catalog.MediaProgress, starting *api.CameraApplication, now time.Time) error {
+	if progress.FirstMediaAt.Before(starting.GetDateStarted().AsTime().Add(-5*time.Second)) || progress.LastMediaAt.After(now.Add(5*time.Second)) || progress.LastMediaAt.Before(now.Add(-time.Minute)) {
+		return invalid("media", "capture evidence is outside its current starting window")
+	}
+	return nil
+}
+
 func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedRequest) (*api.CameraApplication, error) {
 	if err := cameraMessage(r); err != nil {
 		return nil, err
 	}
-	if r.GetSequence() < 1 || len(r.GetCaptureEpoch()) != 32 {
-		return nil, invalid("application", "valid capture ticket is required")
-	}
-	if _, err := hex.DecodeString(r.GetCaptureEpoch()); err != nil {
-		return nil, invalid("application", "invalid capture epoch")
-	}
-	if err := cameraProfile(r.GetMedia().GetProfile(), true); err != nil {
+	if err := cameraTicket(r.GetSequence(), r.GetCaptureEpoch()); err != nil {
 		return nil, err
 	}
-	if r.GetMedia().GetProfile().GetKeyframeIntervalMs() > time.Minute.Milliseconds() {
-		return nil, invalid("media", "keyframe observation exceeds bounded capture window")
-	}
-	if r.GetMedia().GetDateFirstMedia() == nil || r.GetMedia().GetDateLastMedia() == nil || r.GetMedia().GetDateFirstMedia().CheckValid() != nil || r.GetMedia().GetDateLastMedia().CheckValid() != nil {
-		return nil, invalid("media", "valid capture progress dates are required")
+	if err := cameraRuntimeMedia(r.GetMedia()); err != nil {
+		return nil, err
 	}
 	if err := cameraCredential(r.GetUsedCredential(), "streaming"); err != nil {
 		return nil, err
@@ -180,11 +213,8 @@ func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedR
 	var out *api.CameraApplication
 	err := s.producerApplicationTx(ctx, r.GetTarget(), func(ctx context.Context, nx api.Server, a *api.CameraAssignment, b *api.CameraBinding) error {
 		starting := b.GetStartingApplication()
-		if starting.GetDateDrainCutoff() != nil {
-			return status.Error(codes.Aborted, "capture starting intent has ended")
-		}
-		if starting.GetSequence() != r.GetSequence() || starting.GetCaptureEpoch() != r.GetCaptureEpoch() || !proto.Equal(starting.GetTarget(), r.GetTarget()) || !bytes.Equal(starting.GetProducerId(), a.GetProducer().GetId()) {
-			return status.Error(codes.Aborted, "capture starting ticket was superseded")
+		if err := cameraCurrentTicket(starting, a, r.GetTarget(), r.GetSequence(), r.GetCaptureEpoch()); err != nil {
+			return err
 		}
 		if applied := b.GetAppliedApplication(); applied.GetSequence() == r.GetSequence() && applied.GetCaptureEpoch() == r.GetCaptureEpoch() {
 			out = applied
@@ -195,8 +225,8 @@ func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedR
 		}
 		progress := cameraRuntimeProgress(r.GetMedia())
 		now := s.d.now()
-		if progress.FirstMediaAt.Before(starting.GetDateStarted().AsTime().Add(-5*time.Second)) || progress.LastMediaAt.After(now.Add(5*time.Second)) || progress.LastMediaAt.Before(now.Add(-time.Minute)) {
-			return invalid("media", "capture evidence is outside its current starting window")
+		if err := cameraFreshProgress(progress, starting, now); err != nil {
+			return err
 		}
 		if err := catalog.CheckMedia(cameraCatalogProfile(b.GetDesired().GetProfile()), progress); err != nil {
 			return failed("observed capture does not satisfy its exact published profile")

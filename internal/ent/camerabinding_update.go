@@ -228,6 +228,18 @@ func (_u *CameraBindingUpdate) AddAdmittedAssignmentGeneration(v int64) *CameraB
 	return _u
 }
 
+// SetMedia sets the "media" field.
+func (_u *CameraBindingUpdate) SetMedia(v *api.CameraMediaHealth) *CameraBindingUpdate {
+	_u.mutation.SetMedia(v)
+	return _u
+}
+
+// ClearMedia clears the value of the "media" field.
+func (_u *CameraBindingUpdate) ClearMedia() *CameraBindingUpdate {
+	_u.mutation.ClearMedia()
+	return _u
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_u *CameraBindingUpdate) SetDateUpdated(v time.Time) *CameraBindingUpdate {
 	_u.mutation.SetDateUpdated(v)
@@ -474,6 +486,22 @@ func (_u *CameraBindingUpdate) sqlSave(ctx context.Context) (_node int, err erro
 	if value, ok := _u.mutation.AddedAdmittedAssignmentGeneration(); ok {
 		_spec.AddField(entcamerabinding.FieldAdmittedAssignmentGeneration, field.TypeInt64, value)
 	}
+	if value, ok := _u.mutation.Media(); ok {
+		vv, err := entcamerabinding.ValueScanner.Media.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entcamerabinding.FieldMedia, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcamerabinding.FieldMedia); ok {
+		_spec.SetField(entcamerabinding.FieldMedia, field.TypeJson, e)
+	}
+	if _u.mutation.MediaCleared() {
+		_spec.ClearField(entcamerabinding.FieldMedia, field.TypeJson)
+	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerabinding.FieldDateUpdated, field.TypeTime, value)
 	}
@@ -708,6 +736,18 @@ func (_u *CameraBindingUpdateOne) SetNillableAdmittedAssignmentGeneration(v *int
 // AddAdmittedAssignmentGeneration adds value to the "admitted_assignment_generation" field.
 func (_u *CameraBindingUpdateOne) AddAdmittedAssignmentGeneration(v int64) *CameraBindingUpdateOne {
 	_u.mutation.AddAdmittedAssignmentGeneration(v)
+	return _u
+}
+
+// SetMedia sets the "media" field.
+func (_u *CameraBindingUpdateOne) SetMedia(v *api.CameraMediaHealth) *CameraBindingUpdateOne {
+	_u.mutation.SetMedia(v)
+	return _u
+}
+
+// ClearMedia clears the value of the "media" field.
+func (_u *CameraBindingUpdateOne) ClearMedia() *CameraBindingUpdateOne {
+	_u.mutation.ClearMedia()
 	return _u
 }
 
@@ -986,6 +1026,22 @@ func (_u *CameraBindingUpdateOne) sqlSave(ctx context.Context) (_node *CameraBin
 	}
 	if value, ok := _u.mutation.AddedAdmittedAssignmentGeneration(); ok {
 		_spec.AddField(entcamerabinding.FieldAdmittedAssignmentGeneration, field.TypeInt64, value)
+	}
+	if value, ok := _u.mutation.Media(); ok {
+		vv, err := entcamerabinding.ValueScanner.Media.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entcamerabinding.FieldMedia, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcamerabinding.FieldMedia); ok {
+		_spec.SetField(entcamerabinding.FieldMedia, field.TypeJson, e)
+	}
+	if _u.mutation.MediaCleared() {
+		_spec.ClearField(entcamerabinding.FieldMedia, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerabinding.FieldDateUpdated, field.TypeTime, value)

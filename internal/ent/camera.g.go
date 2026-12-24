@@ -221,6 +221,9 @@ func (e *CameraBinding) Proto() *api.CameraBinding {
 	x.SetPreviousApplications(e.PreviousApplications)
 	x.SetAdmittedSpecRevision(e.AdmittedSpecRevision)
 	x.SetAdmittedAssignmentGeneration(e.AdmittedAssignmentGeneration)
+	if e.Media != nil {
+		x.SetMedia(e.Media)
+	}
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	if e.DateErased != nil {
 		x.SetDateErased(timestamppb.New(*e.DateErased))

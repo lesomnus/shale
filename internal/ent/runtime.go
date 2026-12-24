@@ -74,6 +74,9 @@ func init() {
 	// camerabindingDescPreviousApplications is the schema descriptor for previous_applications field.
 	camerabindingDescPreviousApplications := camerabindingFields[13].Descriptor()
 	entcamerabinding.ValueScanner.PreviousApplications = camerabindingDescPreviousApplications.ValueScanner.(field.TypeValueScanner[[]*api.CameraApplication])
+	// camerabindingDescMedia is the schema descriptor for media field.
+	camerabindingDescMedia := camerabindingFields[16].Descriptor()
+	entcamerabinding.ValueScanner.Media = camerabindingDescMedia.ValueScanner.(field.TypeValueScanner[*api.CameraMediaHealth])
 	cameracredentialversionFields := schema.CameraCredentialVersion{}.Fields()
 	_ = cameracredentialversionFields
 	// cameracredentialversionDescLegacy is the schema descriptor for legacy field.
