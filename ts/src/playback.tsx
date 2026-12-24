@@ -25,7 +25,7 @@ import type { LiveSource } from '../gen/shale/set_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
 import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
-import { Changed, join, joins, type Piece } from './export.js'
+import { Apart, admit, join, joins, split, type Part, type Piece } from './export.js'
 import { firstFragment, fragmentTime, indexSize, parseIndex, parseInit, type Bytes, type Init, type Key } from './fmp4.js'
 import { useLive, useWhep, type Status } from './live.js'
 import { PickSet, gapClass, unhex } from './segments.js'
@@ -106,6 +106,9 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 	const [mark, setMark] = useState<{ a: number | undefined; b: number | undefined }>({ a: undefined, b: undefined })
 	const [exporting, setExporting] = useState<string | undefined>(undefined)
 	const [exported, setExported] = useState<string | undefined>(undefined)
+	const [refused, setRefused] = useState<string | undefined>(undefined)
+	// The files a range across a change of the encoder downloads as.
+	const [parts, setParts] = useState<Part[]>([])
 	const exportLink = useCall(LaminaService.method.export)
 	const strip = tl.data?.sources[0]
 	const laminae = strip?.laminae ?? []
@@ -158,49 +161,59 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 		if (el.paused) void el.play().catch(() => {})
 		else el.pause()
 	}
-	const doExport = async (): Promise<void> => {
-		if (mark.a === undefined || mark.b === undefined) return
-		const [a, b] = mark.a < mark.b ? [mark.a, mark.b] : [mark.b, mark.a]
+	const doExport = async (a: number, b: number): Promise<void> => {
 		setExporting('preparing')
 		setExported(undefined)
+		setRefused(undefined)
+		try {
+			await exportFile(a, b)
+		} catch (err) {
+			if (err instanceof Apart && err.parts.length > 0) setParts(err.parts)
+			else setRefused(`the export failed: ${(err instanceof Error ? err.message : String(err)).slice(0, 300)}`)
+		} finally {
+			setExporting(undefined)
+		}
+	}
+	const exportFile = async (a: number, b: number): Promise<void> => {
+		let url: string | undefined
 		try {
 			// The Control Plane streams the file as an ordinary download, which
 			// starts at once and holds none of it in the page (mp4-export.md).
-			const out = await exportLink.call({ source: byId(props.source.id), dateFrom: timestampFromMs(a), dateTo: timestampFromMs(b) })
+			url = (await exportLink.call({ source: byId(props.source.id), dateFrom: timestampFromMs(a), dateTo: timestampFromMs(b) })).url
+		} catch (err) {
+			// Where exports are not enabled the page joins the file itself.
+			if (!(err instanceof ConnectError && err.code === Code.FailedPrecondition)) throw err
+		}
+		if (url !== undefined) {
+			await admit(url)
 			const link = document.createElement('a')
-			link.href = out.url
+			link.href = url
 			link.rel = 'noreferrer'
 			link.click()
 			setExported('downloading: see the browser\'s downloads')
-			setExporting(undefined)
 			return
-		} catch (err) {
-			// Where exports are not enabled the page joins the file itself.
-			if (!(err instanceof ConnectError && err.code === Code.FailedPrecondition)) {
-				setExporting(`failed: ${String(err).slice(0, 80)}`)
-				return
-			}
 		}
 		setExporting('fetching')
-		try {
-			const began = performance.now()
-			const { bytes, timing } = await exportRange(laminae, a, b, (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
-			const name = `${props.source.alias}-${new Date(a).toISOString().replace(/[:.]/g, '-')}-${Math.round((b - a) / 1000)}s.mp4`
-			const joined = performance.now()
-			const url = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
-			timing.assemble_ms += performance.now() - joined
-			timing.total_ms = performance.now() - began
-			setExported(describe(timing))
-			report(timing)
-			const link = document.createElement('a')
-			link.href = url
-			link.download = name
-			link.click()
-			setTimeout(() => URL.revokeObjectURL(url), 60_000)
-			setExporting(undefined)
-		} catch (err) {
-			setExporting(`failed: ${String(err).slice(0, 80)}`)
-		}
+		const began = performance.now()
+		const { bytes, timing } = await exportRange(laminae, a, b, (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
+		const name = `${props.source.alias}-${new Date(a).toISOString().replace(/[:.]/g, '-')}-${Math.round((b - a) / 1000)}s.mp4`
+		const joined = performance.now()
+		const blob = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
+		timing.assemble_ms += performance.now() - joined
+		timing.total_ms = performance.now() - began
+		setExported(describe(timing))
+		report(timing)
+		const link = document.createElement('a')
+		link.href = blob
+		link.download = name
+		link.click()
+		setTimeout(() => URL.revokeObjectURL(blob), 60_000)
+	}
+	const exportMarked = (): void => {
+		if (mark.a === undefined || mark.b === undefined) return
+		setParts([])
+		// The playhead falls between milliseconds, which a Timestamp is not made of.
+		void doExport(Math.floor(Math.min(mark.a, mark.b)), Math.ceil(Math.max(mark.a, mark.b)))
 	}
 	const now = Date.now()
 	const at = head === undefined ? undefined : new Date(head)
@@ -254,13 +267,37 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 				<span className="mono dim">
 					{mark.a !== undefined ? new Date(mark.a).toLocaleTimeString() : '…'} – {mark.b !== undefined ? new Date(mark.b).toLocaleTimeString() : '…'}
 				</span>
-				<button className="primary" onClick={() => void doExport()} disabled={mark.a === undefined || mark.b === undefined || exporting !== undefined || sandbox}>
+				<button className="primary" onClick={exportMarked} disabled={mark.a === undefined || mark.b === undefined || exporting !== undefined || sandbox}>
 					{exporting ?? 'download MP4'}
 				</button>
 			</div>
+			{parts.length > 0 && <Parts parts={parts} busy={exporting !== undefined} onPick={(p) => void doExport(p.from, p.to)} />}
 			{exported !== undefined && <p className="mono dim">{exported}</p>}
+			{refused !== undefined && <p className="bad">{refused}</p>}
 			{tl.state === 'error' && <Err error={tl.error} />}
 			{sandbox && <p className="dim">The sandbox has no bytes to play: the axis is real, the video is not.</p>}
+		</div>
+	)
+}
+
+/** Parts offers a range across a change of the encoder as the files it does download as. */
+function Parts(props: { parts: Part[]; busy: boolean; onPick: (p: Part) => void }): ReactNode {
+	const time = (ms: number): string => new Date(ms).toLocaleTimeString()
+	const last = props.parts.length - 1
+	const label = (p: Part, i: number): string => {
+		if (last === 0) return `${time(p.from)} – ${time(p.to)}`
+		if (i === 0) return `up to ${time(p.to)}`
+		return i === last ? `from ${time(p.from)}` : `${time(p.from)} – ${time(p.to)}`
+	}
+
+	return (
+		<div className="controls parts">
+			<span>The camera's video settings changed in this range. Download each side as its own file:</span>
+			{props.parts.map((p, i) => (
+				<button key={p.from} onClick={() => props.onPick(p)} disabled={props.busy}>
+					{label(p, i)}
+				</button>
+			))}
 		</div>
 	)
 }
@@ -860,13 +897,12 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, prog
 		.filter((l) => l.available && l.end > a && l.start < b)
 		.sort((x, y) => x.start - y.start)
 	if (rows.length === 0) throw new Error('nothing stored in that range')
-	const changed = (i: number): Error => new Error(`the camera's encoder changed at ${new Date(rows[i]!.start).toLocaleTimeString()}; export up to there and from there separately`)
 	// Every lamina's init segment first: a change refuses the range before its megabytes come.
 	const began = performance.now()
 	// A few at a time: the node's read sessions are few and shared by all.
 	const metas = await mapLimit(rows, 4, metaOf)
-	const i = metas.findIndex((m) => !joins(metas[0]!.init.bytes, m.init.bytes))
-	if (i >= 0) throw changed(i)
+	const inits = rows.map((l, i) => ({ init: metas[i]!.init.bytes, start: l.start, end: l.end }))
+	if (inits.some((l) => !joins(inits[0]!.init, l.init))) throw new Apart(split(inits, a, b))
 	const fetching = performance.now()
 	const spent: Spent = { requests: 0, firstByte: 0, body: 0 }
 	for (const [j, l] of rows.entries()) {
@@ -894,12 +930,7 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, prog
 	}
 
 	const fetched = performance.now()
-	let bytes: Bytes
-	try {
-		bytes = join(pieces).bytes
-	} catch (err) {
-		throw err instanceof Changed ? changed(err.piece) : err
-	}
+	const { bytes } = join(pieces)
 	const timing: ExportTiming = {
 		laminae: rows.length,
 		requests: spent.requests,
