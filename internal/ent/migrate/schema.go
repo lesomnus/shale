@@ -1401,6 +1401,8 @@ var (
 		{Name: "version", Type: field.TypeString},
 		{Name: "live", Type: field.TypeInt32, Nullable: true, Default: 0},
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "unfed", Type: field.TypeInt32, Nullable: true, Default: 0},
+		{Name: "relay_pinned", Type: field.TypeBool, Nullable: true, Default: false},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "site_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "set_id", Type: field.TypeUuid, Nullable: true},
@@ -1415,31 +1417,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "producer_tenant_tenant",
-				Columns:    []*schema.Column{ProducerColumns[20]},
+				Columns:    []*schema.Column{ProducerColumns[22]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "producer_site_site",
-				Columns:    []*schema.Column{ProducerColumns[21]},
+				Columns:    []*schema.Column{ProducerColumns[23]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_set_set",
-				Columns:    []*schema.Column{ProducerColumns[22]},
+				Columns:    []*schema.Column{ProducerColumns[24]},
 				RefColumns: []*schema.Column{SetColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_relay_relay",
-				Columns:    []*schema.Column{ProducerColumns[23]},
+				Columns:    []*schema.Column{ProducerColumns[25]},
 				RefColumns: []*schema.Column{RelayColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_satellite_satellite",
-				Columns:    []*schema.Column{ProducerColumns[24]},
+				Columns:    []*schema.Column{ProducerColumns[26]},
 				RefColumns: []*schema.Column{SatelliteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1448,12 +1450,12 @@ var (
 			{
 				Name:    "producer_page",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[20], ProducerColumns[11], ProducerColumns[0]},
+				Columns: []*schema.Column{ProducerColumns[22], ProducerColumns[11], ProducerColumns[0]},
 			},
 			{
 				Name:    "producer_slug",
 				Unique:  true,
-				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[20]},
+				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[22]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -1461,7 +1463,7 @@ var (
 			{
 				Name:    "producer_hardware",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[20]},
+				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[22]},
 			},
 		},
 	}
@@ -1653,6 +1655,7 @@ var (
 		{Name: "version", Type: field.TypeString},
 		{Name: "upload_address", Type: field.TypeString},
 		{Name: "status", Type: field.TypeJson, Nullable: true},
+		{Name: "relay_selector", Type: field.TypeJson, Nullable: true},
 	}
 	// SatelliteTable holds the schema information for the "satellite" table.
 	SatelliteTable = &schema.Table{

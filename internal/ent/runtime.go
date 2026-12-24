@@ -194,6 +194,14 @@ func init() {
 	producerDescCaHash := producerFields[19].Descriptor()
 	// entproducer.DefaultCaHash holds the default value on creation for the ca_hash field.
 	entproducer.DefaultCaHash = producerDescCaHash.Default.(string)
+	// producerDescUnfed is the schema descriptor for unfed field.
+	producerDescUnfed := producerFields[20].Descriptor()
+	// entproducer.DefaultUnfed holds the default value on creation for the unfed field.
+	entproducer.DefaultUnfed = producerDescUnfed.Default.(int32)
+	// producerDescRelayPinned is the schema descriptor for relay_pinned field.
+	producerDescRelayPinned := producerFields[21].Descriptor()
+	// entproducer.DefaultRelayPinned holds the default value on creation for the relay_pinned field.
+	entproducer.DefaultRelayPinned = producerDescRelayPinned.Default.(bool)
 	reachFields := schema.Reach{}.Fields()
 	_ = reachFields
 	// reachDescCameras is the schema descriptor for cameras field.

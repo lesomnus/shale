@@ -170,7 +170,8 @@ never reused.
   entities**, and on the state and identity fields of hosts. State there
   changes only through the custom RPCs below, each of which means one thing.
   `Patch` on a producer, a relay or a satellite changes its alias, name, and labels,
-  and a producer's live policy ([§39.3](16-relay.md#393-from-the-producer));
+  a producer's live policy ([§39.3](16-relay.md#393-from-the-producer)) and a
+  satellite's `relay_selector` ([§41.2](18-satellite.md#412-assignment));
   the rest of a host's row is refused.
 
 Key fields, beyond payday's `id`, `tenant`, `alias`, and `date_*`:
@@ -196,7 +197,9 @@ Producer         set, site (copied from the set), hardware_id, hostname,
                  state (pending | adopted | erased), certificate serial,
                  date_adopted, date_seen, relay (assigned, §39.2),
                  live (always | on_demand, §39.3), satellite (assigned,
-                 §41.2), the path its uploads take (status.upload, §41.5)
+                 §41.2), the path its uploads take (status.upload, §41.5),
+                 unfed (why its satellite does not feed its relay, §41.8),
+                 relay_pinned (an operator chose the relay, §39.2)
 Reader           hardware_id, hostname, state, certificate serial,
                  date_adopted, date_seen; sites through SiteMember
 Delegation       holder (the person), app (its holder at roster), client_id,
@@ -216,11 +219,13 @@ Node             alias, hardware_id, hostname, state, reported interfaces and
 Relay            alias, labels, hardware_id, hostname, state, reported
                  interfaces and IPs, certificate serial, last heartbeat,
                  attached producers, active sources, viewers, egress (§39)
-Satellite        alias, labels, hardware_id, hostname, state, reported
-                 interfaces and IPs, upload address, certificate serial,
+Satellite        alias, labels, relay_selector (labels, §41.2),
+                 hardware_id, hostname, state, reported interfaces and
+                 IPs, upload address, certificate serial,
                  last heartbeat, known key IDs, CA bundle hash, the
                  in-flight pool and its budget, uploads, producers,
-                 forwarded bytes, refusals (§41)
+                 forwarded bytes, refusals, the producers it does not feed
+                 and why (status.unfed, §41.8) (§41)
 Device           node, hardware ID, slot, health, SMART summary, failure score,
                  quarantine (state, date, reason, history)
 Sink             node, device, path, capacity, free, pressure, capabilities,

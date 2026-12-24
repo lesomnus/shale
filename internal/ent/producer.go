@@ -63,6 +63,10 @@ type Producer struct {
 	Live int32 `json:"live,omitempty"`
 	// CaHash holds the value of the "ca_hash" field.
 	CaHash string `json:"ca_hash,omitempty"`
+	// Unfed holds the value of the "unfed" field.
+	Unfed int32 `json:"unfed,omitempty"`
+	// RelayPinned holds the value of the "relay_pinned" field.
+	RelayPinned bool `json:"relay_pinned,omitempty"`
 	// TenantId holds the value of the "tenant_id" field.
 	TenantId uuid.UUID `json:"tenant_id,omitempty"`
 	// SiteId holds the value of the "site_id" field.
@@ -158,7 +162,9 @@ func (*Producer) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case entproducer.FieldLabels:
 			values[i] = new([]byte)
-		case entproducer.FieldState, entproducer.FieldLive:
+		case entproducer.FieldRelayPinned:
+			values[i] = new(sql.NullBool)
+		case entproducer.FieldState, entproducer.FieldLive, entproducer.FieldUnfed:
 			values[i] = new(sql.NullInt64)
 		case entproducer.FieldAlias, entproducer.FieldName, entproducer.FieldDesc, entproducer.FieldHardwareId, entproducer.FieldHostname, entproducer.FieldCertSerial, entproducer.FieldVersion, entproducer.FieldCaHash:
 			values[i] = new(sql.NullString)
@@ -312,6 +318,18 @@ func (_m *Producer) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field ca_hash", values[i])
 			} else if value.Valid {
 				_m.CaHash = value.String
+			}
+		case entproducer.FieldUnfed:
+			if value, ok := values[i].(*sql.NullInt64); !ok {
+				return fmt.Errorf("unexpected type %T for field unfed", values[i])
+			} else if value.Valid {
+				_m.Unfed = int32(value.Int64)
+			}
+		case entproducer.FieldRelayPinned:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field relay_pinned", values[i])
+			} else if value.Valid {
+				_m.RelayPinned = value.Bool
 			}
 		case entproducer.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -468,6 +486,12 @@ func (_m *Producer) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("ca_hash=")
 	builder.WriteString(_m.CaHash)
+	builder.WriteString(", ")
+	builder.WriteString("unfed=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Unfed))
+	builder.WriteString(", ")
+	builder.WriteString("relay_pinned=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RelayPinned))
 	builder.WriteString(", ")
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantId))

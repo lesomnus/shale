@@ -251,8 +251,9 @@ func (s coreSatellite) Adopt(ctx context.Context, req *api.SatelliteAdoptRequest
 	return s.adoptSatellite(ctx, s.Next(), v, strings.TrimSpace(req.GetAlias()))
 }
 
-// Patch is an operator's for the alias, the name, the description and the
-// labels its sites select it by (§41.2); the rest of the row is the
+// Patch is an operator's for the alias, the name, the description, the
+// labels its sites select it by and the relay_selector that says which
+// relays it can reach (§41.2); the rest of the row is the
 // system's, written by the join, adoption and the heartbeat.
 func (s coreSatellite) Patch(ctx context.Context, req *api.SatellitePatchRequest) (*api.Satellite, error) {
 	if _, err := actor(ctx); err != nil {
@@ -262,7 +263,7 @@ func (s coreSatellite) Patch(ctx context.Context, req *api.SatellitePatchRequest
 		req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() || req.HasDateSeen() || req.HasDateSeenNull() ||
 		req.HasDateCertExpired() || req.HasDateCertExpiredNull() || len(req.GetKeyIds()) > 0 || req.HasCaHash() || req.HasVersion() ||
 		req.HasUploadAddress() || req.HasStatus() || req.HasStatusNull() || len(req.GetInterfaces()) > 0 {
-		return nil, status.Error(codes.PermissionDenied, "a satellite's alias, name, desc and labels are an operator's to patch; the rest of the row is the system's")
+		return nil, status.Error(codes.PermissionDenied, "a satellite's alias, name, desc, labels and relay_selector are an operator's to patch; the rest of the row is the system's")
 	}
 
 	return s.SatelliteServiceServer.Patch(ctx, req)
@@ -327,6 +328,12 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 		st = &api.SatelliteStatus{}
 	}
 	st.SetDateReported(timestamppb.New(now))
+	unfed, err := s.satelliteUnfed(ctx, v, st.GetUnfed(), now)
+	if err != nil {
+		// What is said of the live is not worth the heartbeat.
+		s.d.log().Warn("satellite unfed", "satellite", v.GetAlias(), "err", err.Error())
+	}
+	st.SetUnfed(unfed)
 	patch := api.SatellitePatchRequest_builder{
 		Ref:              api.SatelliteRef_builder{Id: v.GetId()}.Build(),
 		DateSeen:         timestamppb.New(now),
@@ -367,6 +374,112 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 	return resp.Build(), nil
 }
 
+// maxUnfedError bounds what a satellite says of a relay it cannot connect
+// to, in bytes, as its row keeps it.
+const maxUnfedError = 256
+
+// satelliteUnfed are the producers that hand a satellite live it does not
+// feed their relays, and why (§41.8): the relay is not one its
+// relay_selector says it reaches, or it reported that it cannot connect to
+// it. It is kept on the satellite's row, and the reason on each producer's,
+// which is written only when it changed. What the satellite reports of a
+// producer it does not serve, or of a relay the producer has left, is
+// dropped.
+func (s Core) satelliteUnfed(ctx context.Context, sat *api.Satellite, reported []*api.Unfed, now time.Time) ([]*api.Unfed, error) {
+	ps, err := s.ent(ctx).Producer.Query().
+		Where(producer.SatelliteIdEQ(mustId(sat.GetId()).Uuid()), producer.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED)), producer.DateErasedIsNil()).
+		All(ctx)
+	if err != nil {
+		return nil, err
+	}
+	about := func(vs []*api.Unfed, p *ent.Producer, reason api.UnfedReason) *api.Unfed {
+		for _, v := range vs {
+			if v.GetReason() == reason && bytes.Equal(v.GetProducerId(), p.Id[:]) && bytes.Equal(v.GetRelayId(), p.RelayId[:]) {
+				return v
+			}
+		}
+
+		return nil
+	}
+	relays := map[[16]byte]*ent.Relay{}
+	var out []*api.Unfed
+	for _, p := range ps {
+		var u *api.Unfed
+		up := p.Status.GetUpload()
+		if !isZero(p.RelayId) && len(up.GetLiveSources()) > 0 && bytes.Equal(up.GetSatelliteId(), sat.GetId()) {
+			r, ok := relays[p.RelayId]
+			if !ok {
+				if r, err = s.ent(ctx).Relay.Get(ctx, p.RelayId); err != nil && !ent.IsNotFound(err) {
+					return nil, err
+				}
+				relays[p.RelayId] = r
+			}
+			const unreachable, unconnected = api.UnfedReason_UNFED_REASON_RELAY_UNREACHABLE, api.UnfedReason_UNFED_REASON_RELAY_UNCONNECTED
+			said := about(reported, p, unconnected)
+			switch {
+			case r == nil:
+			case !matches(r.Labels, sat.GetRelaySelector()):
+				since := timestamppb.New(now)
+				if last := about(sat.GetStatus().GetUnfed(), p, unreachable); last.GetDateSince() != nil {
+					since = last.GetDateSince()
+				}
+				u = api.Unfed_builder{ProducerId: p.Id[:], RelayId: p.RelayId[:], Reason: unreachable, DateSince: since}.Build()
+			case said != nil:
+				since := timestamppb.New(now)
+				if v := said.GetDateSince(); v.IsValid() && v.AsTime().Before(now) {
+					since = v
+				}
+				why := said.GetError()
+				if len(why) > maxUnfedError {
+					why = strings.ToValidUTF8(why[:maxUnfedError], "")
+				}
+				u = api.Unfed_builder{ProducerId: p.Id[:], RelayId: p.RelayId[:], Reason: unconnected, Error: why, DateSince: since}.Build()
+			}
+		}
+		if u != nil {
+			out = append(out, u)
+		}
+		if err := s.recordUnfed(ctx, sat, p, relays[p.RelayId], u); err != nil {
+			return nil, err
+		}
+	}
+
+	return out, nil
+}
+
+// recordUnfed keeps on a producer's row why its satellite does not feed its
+// relay, when that changed. The row is written as it was read: one that
+// moved meanwhile, to another satellite perhaps, is left to the next
+// heartbeat.
+func (s Core) recordUnfed(ctx context.Context, sat *api.Satellite, p *ent.Producer, r *ent.Relay, u *api.Unfed) error {
+	if p.Unfed == int32(u.GetReason()) {
+		return nil
+	}
+	_, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
+		Ref:         api.ProducerRef_builder{Id: p.Id[:]}.Build(),
+		Unfed:       z.Ptr(u.GetReason()),
+		DateUpdated: timestamppb.New(p.DateUpdated),
+	}.Build())
+	if moved(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	if u == nil {
+		s.d.log().Info("nothing keeps the satellite from feeding the producer's relay now", "producer", p.Alias, "satellite", sat.GetAlias())
+		return nil
+	}
+	s.d.log().Warn("the satellite does not feed the producer's relay: the producer's uplink carries live twice", "producer", p.Alias, "satellite", sat.GetAlias(), "relay", r.Alias, "reason", unfedReason(u.GetReason()), "err", u.GetError())
+
+	return nil
+}
+
+// unfedReason is a reason as the log and the metrics name it.
+func unfedReason(v api.UnfedReason) string {
+	return strings.ToLower(strings.TrimPrefix(v.String(), "UNFED_REASON_"))
+}
+
 // satelliteProducers are the producers a satellite serves (§41.3): the
 // adopted ones assigned to it, each with the serial of the certificate its
 // row records, which is the one it may present.
@@ -377,11 +490,15 @@ func (s Core) satelliteProducers(ctx context.Context, id pdid.Id) ([]*api.Satell
 	if err != nil {
 		return nil, err
 	}
+	reachable, err := s.relaySelectorOf(ctx, id.Uuid())
+	if err != nil {
+		return nil, err
+	}
 	out := make([]*api.SatelliteProducer, 0, len(ps))
 	now := s.d.now()
 	for _, p := range ps {
 		v := api.SatelliteProducer_builder{ProducerId: pdid.Id(p.Id).Bytes(), CertSerial: p.CertSerial}
-		ra, err := s.satelliteFeed(ctx, id, p, now)
+		ra, err := s.satelliteFeed(ctx, id, reachable, p, now)
 		if err != nil {
 			s.d.log().Warn("satellite feed", "producer", p.Alias, "err", err.Error())
 		}
@@ -400,10 +517,11 @@ const SatelliteFeedTokenTTL = 10 * time.Minute
 // satelliteFeed is the relay a satellite feeds a producer's live to, with a
 // feed token for the sources the producer hands it (§41.8): those of its
 // last heartbeat's report that its publish token names, when the report
-// names this satellite. Nil when it hands none, or its relay is down or
-// predates satellites, which then never see one: the producer's own stream
+// names this satellite. Nil when it hands none, or its relay is down,
+// predates satellites, or is not one the satellite's relay_selector says it
+// reaches (§41.2), which then never sees one: the producer's own stream
 // feeds every source, as before.
-func (s Core) satelliteFeed(ctx context.Context, sat pdid.Id, p *ent.Producer, now time.Time) (*api.RelayAssignment, error) {
+func (s Core) satelliteFeed(ctx context.Context, sat pdid.Id, reachable map[string]string, p *ent.Producer, now time.Time) (*api.RelayAssignment, error) {
 	up := p.Status.GetUpload()
 	if len(up.GetLiveSources()) == 0 || !bytes.Equal(up.GetSatelliteId(), sat.Bytes()) || isZero(p.RelayId) || isZero(p.SetId) {
 		return nil, nil
@@ -416,6 +534,9 @@ func (s Core) satelliteFeed(ctx context.Context, sat pdid.Id, p *ent.Producer, n
 		return nil, err
 	}
 	if !relayAlive(r, now, s.d.relayDownAfter()) || !r.Status.GetSatelliteFeeders() || r.IngestAddress == "" {
+		return nil, nil
+	}
+	if !matches(r.Labels, reachable) {
 		return nil, nil
 	}
 	members, err := s.ownMembers(ctx, p.SetId[:])
@@ -554,6 +675,8 @@ func (s coreSatellite) Assign(ctx context.Context, req *api.SatelliteAssignReque
 	if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 		Ref:              api.ProducerRef_builder{Id: p.GetId()}.Build(),
 		Satellite:        api.SatelliteRef_builder{Id: v.GetId()}.Build(),
+		RelayPinned:      z.Ptr(false),
+		Unfed:            z.Ptr(api.UnfedReason_UNFED_REASON_UNSPECIFIED),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -581,6 +704,8 @@ func (s Core) satelliteAssignment(ctx context.Context, producerId pdid.Id, set *
 			if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 				Ref:              api.ProducerRef_builder{Id: producerId.Bytes()}.Build(),
 				SatelliteNull:    z.Ptr(true),
+				RelayPinned:      z.Ptr(false),
+				Unfed:            z.Ptr(api.UnfedReason_UNFED_REASON_UNSPECIFIED),
 				DateUpdatedForce: z.Ptr(true),
 			}.Build()); err != nil {
 				return nil, err
@@ -608,6 +733,8 @@ func (s Core) satelliteAssignment(ctx context.Context, producerId pdid.Id, set *
 				if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 					Ref:              api.ProducerRef_builder{Id: producerId.Bytes()}.Build(),
 					SatelliteNull:    z.Ptr(true),
+					RelayPinned:      z.Ptr(false),
+					Unfed:            z.Ptr(api.UnfedReason_UNFED_REASON_UNSPECIFIED),
 					DateUpdatedForce: z.Ptr(true),
 				}.Build()); err != nil {
 					return nil, err
@@ -620,6 +747,8 @@ func (s Core) satelliteAssignment(ctx context.Context, producerId pdid.Id, set *
 		if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 			Ref:              api.ProducerRef_builder{Id: producerId.Bytes()}.Build(),
 			Satellite:        api.SatelliteRef_builder{Id: chosen.Id[:]}.Build(),
+			RelayPinned:      z.Ptr(false),
+			Unfed:            z.Ptr(api.UnfedReason_UNFED_REASON_UNSPECIFIED),
 			DateUpdatedForce: z.Ptr(true),
 		}.Build()); err != nil {
 			return nil, err

@@ -331,6 +331,53 @@ func (_u *ProducerUpdate) ClearCaHash() *ProducerUpdate {
 	return _u
 }
 
+// SetUnfed sets the "unfed" field.
+func (_u *ProducerUpdate) SetUnfed(v int32) *ProducerUpdate {
+	_u.mutation.ResetUnfed()
+	_u.mutation.SetUnfed(v)
+	return _u
+}
+
+// SetNillableUnfed sets the "unfed" field if the given value is not nil.
+func (_u *ProducerUpdate) SetNillableUnfed(v *int32) *ProducerUpdate {
+	if v != nil {
+		_u.SetUnfed(*v)
+	}
+	return _u
+}
+
+// AddUnfed adds value to the "unfed" field.
+func (_u *ProducerUpdate) AddUnfed(v int32) *ProducerUpdate {
+	_u.mutation.AddUnfed(v)
+	return _u
+}
+
+// ClearUnfed clears the value of the "unfed" field.
+func (_u *ProducerUpdate) ClearUnfed() *ProducerUpdate {
+	_u.mutation.ClearUnfed()
+	return _u
+}
+
+// SetRelayPinned sets the "relay_pinned" field.
+func (_u *ProducerUpdate) SetRelayPinned(v bool) *ProducerUpdate {
+	_u.mutation.SetRelayPinned(v)
+	return _u
+}
+
+// SetNillableRelayPinned sets the "relay_pinned" field if the given value is not nil.
+func (_u *ProducerUpdate) SetNillableRelayPinned(v *bool) *ProducerUpdate {
+	if v != nil {
+		_u.SetRelayPinned(*v)
+	}
+	return _u
+}
+
+// ClearRelayPinned clears the value of the "relay_pinned" field.
+func (_u *ProducerUpdate) ClearRelayPinned() *ProducerUpdate {
+	_u.mutation.ClearRelayPinned()
+	return _u
+}
+
 // SetSiteId sets the "site_id" field.
 func (_u *ProducerUpdate) SetSiteId(v uuid.UUID) *ProducerUpdate {
 	_u.mutation.SetSiteId(v)
@@ -670,6 +717,27 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entproducer.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Unfed(); ok {
+		_spec.SetField(entproducer.FieldUnfed, field.TypeInt32, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldUnfed); ok {
+		_spec.SetField(entproducer.FieldUnfed, field.TypeInt32, e)
+	}
+	if value, ok := _u.mutation.AddedUnfed(); ok {
+		_spec.AddField(entproducer.FieldUnfed, field.TypeInt32, value)
+	}
+	if _u.mutation.UnfedCleared() {
+		_spec.ClearField(entproducer.FieldUnfed, field.TypeInt32)
+	}
+	if value, ok := _u.mutation.RelayPinned(); ok {
+		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldRelayPinned); ok {
+		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, e)
+	}
+	if _u.mutation.RelayPinnedCleared() {
+		_spec.ClearField(entproducer.FieldRelayPinned, field.TypeBool)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1105,6 +1173,53 @@ func (_u *ProducerUpdateOne) ClearCaHash() *ProducerUpdateOne {
 	return _u
 }
 
+// SetUnfed sets the "unfed" field.
+func (_u *ProducerUpdateOne) SetUnfed(v int32) *ProducerUpdateOne {
+	_u.mutation.ResetUnfed()
+	_u.mutation.SetUnfed(v)
+	return _u
+}
+
+// SetNillableUnfed sets the "unfed" field if the given value is not nil.
+func (_u *ProducerUpdateOne) SetNillableUnfed(v *int32) *ProducerUpdateOne {
+	if v != nil {
+		_u.SetUnfed(*v)
+	}
+	return _u
+}
+
+// AddUnfed adds value to the "unfed" field.
+func (_u *ProducerUpdateOne) AddUnfed(v int32) *ProducerUpdateOne {
+	_u.mutation.AddUnfed(v)
+	return _u
+}
+
+// ClearUnfed clears the value of the "unfed" field.
+func (_u *ProducerUpdateOne) ClearUnfed() *ProducerUpdateOne {
+	_u.mutation.ClearUnfed()
+	return _u
+}
+
+// SetRelayPinned sets the "relay_pinned" field.
+func (_u *ProducerUpdateOne) SetRelayPinned(v bool) *ProducerUpdateOne {
+	_u.mutation.SetRelayPinned(v)
+	return _u
+}
+
+// SetNillableRelayPinned sets the "relay_pinned" field if the given value is not nil.
+func (_u *ProducerUpdateOne) SetNillableRelayPinned(v *bool) *ProducerUpdateOne {
+	if v != nil {
+		_u.SetRelayPinned(*v)
+	}
+	return _u
+}
+
+// ClearRelayPinned clears the value of the "relay_pinned" field.
+func (_u *ProducerUpdateOne) ClearRelayPinned() *ProducerUpdateOne {
+	_u.mutation.ClearRelayPinned()
+	return _u
+}
+
 // SetSiteId sets the "site_id" field.
 func (_u *ProducerUpdateOne) SetSiteId(v uuid.UUID) *ProducerUpdateOne {
 	_u.mutation.SetSiteId(v)
@@ -1474,6 +1589,27 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entproducer.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Unfed(); ok {
+		_spec.SetField(entproducer.FieldUnfed, field.TypeInt32, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldUnfed); ok {
+		_spec.SetField(entproducer.FieldUnfed, field.TypeInt32, e)
+	}
+	if value, ok := _u.mutation.AddedUnfed(); ok {
+		_spec.AddField(entproducer.FieldUnfed, field.TypeInt32, value)
+	}
+	if _u.mutation.UnfedCleared() {
+		_spec.ClearField(entproducer.FieldUnfed, field.TypeInt32)
+	}
+	if value, ok := _u.mutation.RelayPinned(); ok {
+		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldRelayPinned); ok {
+		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, e)
+	}
+	if _u.mutation.RelayPinnedCleared() {
+		_spec.ClearField(entproducer.FieldRelayPinned, field.TypeBool)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{

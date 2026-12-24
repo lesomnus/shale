@@ -199,6 +199,34 @@ func (_c *ProducerCreate) SetNillableCaHash(v *string) *ProducerCreate {
 	return _c
 }
 
+// SetUnfed sets the "unfed" field.
+func (_c *ProducerCreate) SetUnfed(v int32) *ProducerCreate {
+	_c.mutation.SetUnfed(v)
+	return _c
+}
+
+// SetNillableUnfed sets the "unfed" field if the given value is not nil.
+func (_c *ProducerCreate) SetNillableUnfed(v *int32) *ProducerCreate {
+	if v != nil {
+		_c.SetUnfed(*v)
+	}
+	return _c
+}
+
+// SetRelayPinned sets the "relay_pinned" field.
+func (_c *ProducerCreate) SetRelayPinned(v bool) *ProducerCreate {
+	_c.mutation.SetRelayPinned(v)
+	return _c
+}
+
+// SetNillableRelayPinned sets the "relay_pinned" field if the given value is not nil.
+func (_c *ProducerCreate) SetNillableRelayPinned(v *bool) *ProducerCreate {
+	if v != nil {
+		_c.SetRelayPinned(*v)
+	}
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *ProducerCreate) SetTenantId(v uuid.UUID) *ProducerCreate {
 	_c.mutation.SetTenantId(v)
@@ -337,6 +365,18 @@ func (_c *ProducerCreate) defaults() {
 		if _, ok := _c.mutation.FieldExpr(entproducer.FieldCaHash); !ok {
 			v := entproducer.DefaultCaHash
 			_c.mutation.SetCaHash(v)
+		}
+	}
+	if _, ok := _c.mutation.Unfed(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entproducer.FieldUnfed); !ok {
+			v := entproducer.DefaultUnfed
+			_c.mutation.SetUnfed(v)
+		}
+	}
+	if _, ok := _c.mutation.RelayPinned(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entproducer.FieldRelayPinned); !ok {
+			v := entproducer.DefaultRelayPinned
+			_c.mutation.SetRelayPinned(v)
 		}
 	}
 }
@@ -522,6 +562,14 @@ func (_c *ProducerCreate) createSpec() (*Producer, *sqlgraph.CreateSpec, error) 
 	if value, ok := _c.mutation.CaHash(); ok {
 		_spec.SetField(entproducer.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
+	}
+	if value, ok := _c.mutation.Unfed(); ok {
+		_spec.SetField(entproducer.FieldUnfed, field.TypeInt32, value)
+		_node.Unfed = value
+	}
+	if value, ok := _c.mutation.RelayPinned(); ok {
+		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, value)
+		_node.RelayPinned = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

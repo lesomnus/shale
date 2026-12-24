@@ -400,6 +400,58 @@ func (x Pressure) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// UnfedReason is why a satellite does not feed a producer's relay the live
+// the producer hands it (§41.8). The producer's own stream feeds the relay
+// meanwhile: live is not lost, and the producer's uplink carries it twice.
+type UnfedReason int32
+
+const (
+	UnfedReason_UNFED_REASON_UNSPECIFIED UnfedReason = 0
+	// The producer's relay does not carry the labels of the satellite's
+	// relay_selector: no live relay matches both it and the site's, or an
+	// operator moved the producer to this one.
+	UnfedReason_UNFED_REASON_RELAY_UNREACHABLE UnfedReason = 1
+	// The relay is one the selector allows, and the satellite's stream to it
+	// has not come up: the selector says more than the network does.
+	UnfedReason_UNFED_REASON_RELAY_UNCONNECTED UnfedReason = 2
+)
+
+// Enum value maps for UnfedReason.
+var (
+	UnfedReason_name = map[int32]string{
+		0: "UNFED_REASON_UNSPECIFIED",
+		1: "UNFED_REASON_RELAY_UNREACHABLE",
+		2: "UNFED_REASON_RELAY_UNCONNECTED",
+	}
+	UnfedReason_value = map[string]int32{
+		"UNFED_REASON_UNSPECIFIED":       0,
+		"UNFED_REASON_RELAY_UNREACHABLE": 1,
+		"UNFED_REASON_RELAY_UNCONNECTED": 2,
+	}
+)
+
+func (x UnfedReason) Enum() *UnfedReason {
+	p := new(UnfedReason)
+	*p = x
+	return p
+}
+
+func (x UnfedReason) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (UnfedReason) Descriptor() protoreflect.EnumDescriptor {
+	return file_shale_common_proto_enumTypes[7].Descriptor()
+}
+
+func (UnfedReason) Type() protoreflect.EnumType {
+	return &file_shale_common_proto_enumTypes[7]
+}
+
+func (x UnfedReason) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 // RecordState is the upload state a lamina file's xattr records (§23.1).
 type RecordState int32
 
@@ -434,11 +486,11 @@ func (x RecordState) String() string {
 }
 
 func (RecordState) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[7].Descriptor()
+	return file_shale_common_proto_enumTypes[8].Descriptor()
 }
 
 func (RecordState) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[7]
+	return &file_shale_common_proto_enumTypes[8]
 }
 
 func (x RecordState) Number() protoreflect.EnumNumber {
@@ -496,11 +548,11 @@ func (x TokenOp) String() string {
 }
 
 func (TokenOp) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[8].Descriptor()
+	return file_shale_common_proto_enumTypes[9].Descriptor()
 }
 
 func (TokenOp) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[8]
+	return &file_shale_common_proto_enumTypes[9]
 }
 
 func (x TokenOp) Number() protoreflect.EnumNumber {
@@ -547,11 +599,11 @@ func (x MissingReason) String() string {
 }
 
 func (MissingReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[9].Descriptor()
+	return file_shale_common_proto_enumTypes[10].Descriptor()
 }
 
 func (MissingReason) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[9]
+	return &file_shale_common_proto_enumTypes[10]
 }
 
 func (x MissingReason) Number() protoreflect.EnumNumber {
@@ -4308,6 +4360,7 @@ type SatelliteStatus struct {
 	xxx_hidden_GivenUp        int64                  `protobuf:"varint,19,opt,name=given_up,json=givenUp"`
 	xxx_hidden_Passed         int64                  `protobuf:"varint,20,opt,name=passed"`
 	xxx_hidden_Accept         bool                   `protobuf:"varint,21,opt,name=accept"`
+	xxx_hidden_Unfed          *[]*Unfed              `protobuf:"bytes,22,rep,name=unfed"`
 	unknownFields             protoimpl.UnknownFields
 	sizeCache                 protoimpl.SizeCache
 }
@@ -4486,6 +4539,15 @@ func (x *SatelliteStatus) GetAccept() bool {
 	return false
 }
 
+func (x *SatelliteStatus) GetUnfed() []*Unfed {
+	if x != nil {
+		if x.xxx_hidden_Unfed != nil {
+			return *x.xxx_hidden_Unfed
+		}
+	}
+	return nil
+}
+
 func (x *SatelliteStatus) SetDateReported(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateReported = v
 }
@@ -4570,6 +4632,10 @@ func (x *SatelliteStatus) SetAccept(v bool) {
 	x.xxx_hidden_Accept = v
 }
 
+func (x *SatelliteStatus) SetUnfed(v []*Unfed) {
+	x.xxx_hidden_Unfed = &v
+}
+
 func (x *SatelliteStatus) HasDateReported() bool {
 	if x == nil {
 		return false
@@ -4638,6 +4704,10 @@ type SatelliteStatus_builder struct {
 	Passed        int64
 	// Whether it takes `retain: accepted` at all (`satellite.accept`).
 	Accept bool
+	// The producers that hand it live it does not feed their relays, and why
+	// (§41.8). The satellite reports those whose relay it cannot connect to;
+	// the CP adds those whose relay its relay_selector does not match.
+	Unfed []*Unfed
 }
 
 func (b0 SatelliteStatus_builder) Build() *SatelliteStatus {
@@ -4665,6 +4735,139 @@ func (b0 SatelliteStatus_builder) Build() *SatelliteStatus {
 	x.xxx_hidden_GivenUp = b.GivenUp
 	x.xxx_hidden_Passed = b.Passed
 	x.xxx_hidden_Accept = b.Accept
+	x.xxx_hidden_Unfed = &b.Unfed
+	return m0
+}
+
+// Unfed is one producer whose live a satellite does not feed (§41.8).
+type Unfed struct {
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_ProducerId []byte                 `protobuf:"bytes,1,opt,name=producer_id,json=producerId"`
+	xxx_hidden_RelayId    []byte                 `protobuf:"bytes,2,opt,name=relay_id,json=relayId"`
+	xxx_hidden_Reason     UnfedReason            `protobuf:"varint,3,opt,name=reason,enum=shale.UnfedReason"`
+	xxx_hidden_Error      string                 `protobuf:"bytes,4,opt,name=error"`
+	xxx_hidden_DateSince  *timestamppb.Timestamp `protobuf:"bytes,5,opt,name=date_since,json=dateSince"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
+}
+
+func (x *Unfed) Reset() {
+	*x = Unfed{}
+	mi := &file_shale_common_proto_msgTypes[24]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Unfed) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Unfed) ProtoMessage() {}
+
+func (x *Unfed) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_common_proto_msgTypes[24]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *Unfed) GetProducerId() []byte {
+	if x != nil {
+		return x.xxx_hidden_ProducerId
+	}
+	return nil
+}
+
+func (x *Unfed) GetRelayId() []byte {
+	if x != nil {
+		return x.xxx_hidden_RelayId
+	}
+	return nil
+}
+
+func (x *Unfed) GetReason() UnfedReason {
+	if x != nil {
+		return x.xxx_hidden_Reason
+	}
+	return UnfedReason_UNFED_REASON_UNSPECIFIED
+}
+
+func (x *Unfed) GetError() string {
+	if x != nil {
+		return x.xxx_hidden_Error
+	}
+	return ""
+}
+
+func (x *Unfed) GetDateSince() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_DateSince
+	}
+	return nil
+}
+
+func (x *Unfed) SetProducerId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_ProducerId = v
+}
+
+func (x *Unfed) SetRelayId(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_RelayId = v
+}
+
+func (x *Unfed) SetReason(v UnfedReason) {
+	x.xxx_hidden_Reason = v
+}
+
+func (x *Unfed) SetError(v string) {
+	x.xxx_hidden_Error = v
+}
+
+func (x *Unfed) SetDateSince(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateSince = v
+}
+
+func (x *Unfed) HasDateSince() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DateSince != nil
+}
+
+func (x *Unfed) ClearDateSince() {
+	x.xxx_hidden_DateSince = nil
+}
+
+type Unfed_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	ProducerId []byte
+	RelayId    []byte
+	Reason     UnfedReason
+	// What the last attempt to connect failed with; RELAY_UNCONNECTED only.
+	Error     string
+	DateSince *timestamppb.Timestamp
+}
+
+func (b0 Unfed_builder) Build() *Unfed {
+	m0 := &Unfed{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_ProducerId = b.ProducerId
+	x.xxx_hidden_RelayId = b.RelayId
+	x.xxx_hidden_Reason = b.Reason
+	x.xxx_hidden_Error = b.Error
+	x.xxx_hidden_DateSince = b.DateSince
 	return m0
 }
 
@@ -4682,7 +4885,7 @@ type RetainedShare struct {
 
 func (x *RetainedShare) Reset() {
 	*x = RetainedShare{}
-	mi := &file_shale_common_proto_msgTypes[24]
+	mi := &file_shale_common_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4694,7 +4897,7 @@ func (x *RetainedShare) String() string {
 func (*RetainedShare) ProtoMessage() {}
 
 func (x *RetainedShare) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[24]
+	mi := &file_shale_common_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4792,7 +4995,7 @@ type Handoff struct {
 
 func (x *Handoff) Reset() {
 	*x = Handoff{}
-	mi := &file_shale_common_proto_msgTypes[25]
+	mi := &file_shale_common_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4804,7 +5007,7 @@ func (x *Handoff) String() string {
 func (*Handoff) ProtoMessage() {}
 
 func (x *Handoff) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[25]
+	mi := &file_shale_common_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4939,7 +5142,7 @@ type LaminaRecord struct {
 
 func (x *LaminaRecord) Reset() {
 	*x = LaminaRecord{}
-	mi := &file_shale_common_proto_msgTypes[26]
+	mi := &file_shale_common_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4951,7 +5154,7 @@ func (x *LaminaRecord) String() string {
 func (*LaminaRecord) ProtoMessage() {}
 
 func (x *LaminaRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[26]
+	mi := &file_shale_common_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5283,7 +5486,7 @@ type CaptureEpochGrant struct {
 
 func (x *CaptureEpochGrant) Reset() {
 	*x = CaptureEpochGrant{}
-	mi := &file_shale_common_proto_msgTypes[27]
+	mi := &file_shale_common_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5295,7 +5498,7 @@ func (x *CaptureEpochGrant) String() string {
 func (*CaptureEpochGrant) ProtoMessage() {}
 
 func (x *CaptureEpochGrant) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[27]
+	mi := &file_shale_common_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5396,7 +5599,7 @@ type TokenClaims struct {
 
 func (x *TokenClaims) Reset() {
 	*x = TokenClaims{}
-	mi := &file_shale_common_proto_msgTypes[28]
+	mi := &file_shale_common_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5408,7 +5611,7 @@ func (x *TokenClaims) String() string {
 func (*TokenClaims) ProtoMessage() {}
 
 func (x *TokenClaims) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[28]
+	mi := &file_shale_common_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5876,7 +6079,7 @@ type LaminaStored struct {
 
 func (x *LaminaStored) Reset() {
 	*x = LaminaStored{}
-	mi := &file_shale_common_proto_msgTypes[29]
+	mi := &file_shale_common_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5888,7 +6091,7 @@ func (x *LaminaStored) String() string {
 func (*LaminaStored) ProtoMessage() {}
 
 func (x *LaminaStored) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[29]
+	mi := &file_shale_common_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6144,7 +6347,7 @@ type LaminaDeleted struct {
 
 func (x *LaminaDeleted) Reset() {
 	*x = LaminaDeleted{}
-	mi := &file_shale_common_proto_msgTypes[30]
+	mi := &file_shale_common_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6156,7 +6359,7 @@ func (x *LaminaDeleted) String() string {
 func (*LaminaDeleted) ProtoMessage() {}
 
 func (x *LaminaDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[30]
+	mi := &file_shale_common_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6291,7 +6494,7 @@ type LaminaMissing struct {
 
 func (x *LaminaMissing) Reset() {
 	*x = LaminaMissing{}
-	mi := &file_shale_common_proto_msgTypes[31]
+	mi := &file_shale_common_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6303,7 +6506,7 @@ func (x *LaminaMissing) String() string {
 func (*LaminaMissing) ProtoMessage() {}
 
 func (x *LaminaMissing) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[31]
+	mi := &file_shale_common_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6434,7 +6637,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_shale_common_proto_msgTypes[32]
+	mi := &file_shale_common_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6446,7 +6649,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[32]
+	mi := &file_shale_common_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6611,7 +6814,7 @@ func (b0 Event_builder) Build() *Event {
 type case_Event_Event protoreflect.FieldNumber
 
 func (x case_Event_Event) String() string {
-	md := file_shale_common_proto_msgTypes[32].Descriptor()
+	md := file_shale_common_proto_msgTypes[33].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -6652,7 +6855,7 @@ type KeyEntry struct {
 
 func (x *KeyEntry) Reset() {
 	*x = KeyEntry{}
-	mi := &file_shale_common_proto_msgTypes[33]
+	mi := &file_shale_common_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6664,7 +6867,7 @@ func (x *KeyEntry) String() string {
 func (*KeyEntry) ProtoMessage() {}
 
 func (x *KeyEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[33]
+	mi := &file_shale_common_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6963,7 +7166,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"\frewind_bytes\x18\t \x01(\x03R\vrewindBytes\x12#\n" +
 	"\rrewind_budget\x18\n" +
 	" \x01(\x03R\frewindBudget\x12+\n" +
-	"\x11satellite_feeders\x18\v \x01(\bR\x10satelliteFeeders\"\xf1\x05\n" +
+	"\x11satellite_feeders\x18\v \x01(\bR\x10satelliteFeeders\"\x95\x06\n" +
 	"\x0fSatelliteStatus\x12?\n" +
 	"\rdate_reported\x18\x01 \x01(\v2\x1a.google.protobuf.TimestampR\fdateReported\x12&\n" +
 	"\x0fin_flight_bytes\x18\x02 \x01(\x03R\rinFlightBytes\x12(\n" +
@@ -6987,7 +7190,16 @@ const file_shale_common_proto_rawDesc = "" +
 	"\tdelivered\x18\x12 \x01(\x03R\tdelivered\x12\x19\n" +
 	"\bgiven_up\x18\x13 \x01(\x03R\agivenUp\x12\x16\n" +
 	"\x06passed\x18\x14 \x01(\x03R\x06passed\x12\x16\n" +
-	"\x06accept\x18\x15 \x01(\bR\x06accept\"v\n" +
+	"\x06accept\x18\x15 \x01(\bR\x06accept\x12\"\n" +
+	"\x05unfed\x18\x16 \x03(\v2\f.shale.UnfedR\x05unfed\"\xc0\x01\n" +
+	"\x05Unfed\x12\x1f\n" +
+	"\vproducer_id\x18\x01 \x01(\fR\n" +
+	"producerId\x12\x19\n" +
+	"\brelay_id\x18\x02 \x01(\fR\arelayId\x12*\n" +
+	"\x06reason\x18\x03 \x01(\x0e2\x12.shale.UnfedReasonR\x06reason\x12\x14\n" +
+	"\x05error\x18\x04 \x01(\tR\x05error\x129\n" +
+	"\n" +
+	"date_since\x18\x05 \x01(\v2\x1a.google.protobuf.TimestampR\tdateSince\"v\n" +
 	"\rRetainedShare\x12\x1f\n" +
 	"\vproducer_id\x18\x01 \x01(\fR\n" +
 	"producerId\x12\x14\n" +
@@ -7150,7 +7362,11 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x14PRESSURE_UNSPECIFIED\x10\x00\x12\x13\n" +
 	"\x0fPRESSURE_NORMAL\x10\x01\x12\x14\n" +
 	"\x10PRESSURE_RECLAIM\x10\x02\x12\x15\n" +
-	"\x11PRESSURE_CRITICAL\x10\x03*]\n" +
+	"\x11PRESSURE_CRITICAL\x10\x03*s\n" +
+	"\vUnfedReason\x12\x1c\n" +
+	"\x18UNFED_REASON_UNSPECIFIED\x10\x00\x12\"\n" +
+	"\x1eUNFED_REASON_RELAY_UNREACHABLE\x10\x01\x12\"\n" +
+	"\x1eUNFED_REASON_RELAY_UNCONNECTED\x10\x02*]\n" +
 	"\vRecordState\x12\x1c\n" +
 	"\x18RECORD_STATE_UNSPECIFIED\x10\x00\x12\x15\n" +
 	"\x11RECORD_STATE_OPEN\x10\x01\x12\x19\n" +
@@ -7169,8 +7385,8 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x16MISSING_REASON_DAMAGED\x10\x02\x12\x1c\n" +
 	"\x18MISSING_REASON_ABANDONED\x10\x03B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
-var file_shale_common_proto_enumTypes = make([]protoimpl.EnumInfo, 10)
-var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 34)
+var file_shale_common_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
+var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
 var file_shale_common_proto_goTypes = []any{
 	(UploadMode)(0),               // 0: shale.UploadMode
 	(RaiseLimit)(0),               // 1: shale.RaiseLimit
@@ -7179,112 +7395,117 @@ var file_shale_common_proto_goTypes = []any{
 	(HardwareIdKind)(0),           // 4: shale.HardwareIdKind
 	(AdmissionWaitReason)(0),      // 5: shale.AdmissionWaitReason
 	(Pressure)(0),                 // 6: shale.Pressure
-	(RecordState)(0),              // 7: shale.RecordState
-	(TokenOp)(0),                  // 8: shale.TokenOp
-	(MissingReason)(0),            // 9: shale.MissingReason
-	(*LinkProfile)(nil),           // 10: shale.LinkProfile
-	(*SegmentProfile)(nil),        // 11: shale.SegmentProfile
-	(*ObservedRate)(nil),          // 12: shale.ObservedRate
-	(*Starvation)(nil),            // 13: shale.Starvation
-	(*RaiseBlocked)(nil),          // 14: shale.RaiseBlocked
-	(*Endpoint)(nil),              // 15: shale.Endpoint
-	(*Candidate)(nil),             // 16: shale.Candidate
-	(*Allocation)(nil),            // 17: shale.Allocation
-	(*RelayAssignment)(nil),       // 18: shale.RelayAssignment
-	(*SatelliteAssignment)(nil),   // 19: shale.SatelliteAssignment
-	(*UploadReport)(nil),          // 20: shale.UploadReport
-	(*HostJoin)(nil),              // 21: shale.HostJoin
-	(*HostInterface)(nil),         // 22: shale.HostInterface
-	(*HostLoad)(nil),              // 23: shale.HostLoad
-	(*SourceReport)(nil),          // 24: shale.SourceReport
-	(*ProducerStatus)(nil),        // 25: shale.ProducerStatus
-	(*AdmissionWait)(nil),         // 26: shale.AdmissionWait
-	(*SinkCapabilities)(nil),      // 27: shale.SinkCapabilities
-	(*SinkReport)(nil),            // 28: shale.SinkReport
-	(*SmartSummary)(nil),          // 29: shale.SmartSummary
-	(*DeviceReport)(nil),          // 30: shale.DeviceReport
-	(*NodeStatus)(nil),            // 31: shale.NodeStatus
-	(*RelayStatus)(nil),           // 32: shale.RelayStatus
-	(*SatelliteStatus)(nil),       // 33: shale.SatelliteStatus
-	(*RetainedShare)(nil),         // 34: shale.RetainedShare
-	(*Handoff)(nil),               // 35: shale.Handoff
-	(*LaminaRecord)(nil),          // 36: shale.LaminaRecord
-	(*CaptureEpochGrant)(nil),     // 37: shale.CaptureEpochGrant
-	(*TokenClaims)(nil),           // 38: shale.TokenClaims
-	(*LaminaStored)(nil),          // 39: shale.LaminaStored
-	(*LaminaDeleted)(nil),         // 40: shale.LaminaDeleted
-	(*LaminaMissing)(nil),         // 41: shale.LaminaMissing
-	(*Event)(nil),                 // 42: shale.Event
-	(*KeyEntry)(nil),              // 43: shale.KeyEntry
-	(*timestamppb.Timestamp)(nil), // 44: google.protobuf.Timestamp
+	(UnfedReason)(0),              // 7: shale.UnfedReason
+	(RecordState)(0),              // 8: shale.RecordState
+	(TokenOp)(0),                  // 9: shale.TokenOp
+	(MissingReason)(0),            // 10: shale.MissingReason
+	(*LinkProfile)(nil),           // 11: shale.LinkProfile
+	(*SegmentProfile)(nil),        // 12: shale.SegmentProfile
+	(*ObservedRate)(nil),          // 13: shale.ObservedRate
+	(*Starvation)(nil),            // 14: shale.Starvation
+	(*RaiseBlocked)(nil),          // 15: shale.RaiseBlocked
+	(*Endpoint)(nil),              // 16: shale.Endpoint
+	(*Candidate)(nil),             // 17: shale.Candidate
+	(*Allocation)(nil),            // 18: shale.Allocation
+	(*RelayAssignment)(nil),       // 19: shale.RelayAssignment
+	(*SatelliteAssignment)(nil),   // 20: shale.SatelliteAssignment
+	(*UploadReport)(nil),          // 21: shale.UploadReport
+	(*HostJoin)(nil),              // 22: shale.HostJoin
+	(*HostInterface)(nil),         // 23: shale.HostInterface
+	(*HostLoad)(nil),              // 24: shale.HostLoad
+	(*SourceReport)(nil),          // 25: shale.SourceReport
+	(*ProducerStatus)(nil),        // 26: shale.ProducerStatus
+	(*AdmissionWait)(nil),         // 27: shale.AdmissionWait
+	(*SinkCapabilities)(nil),      // 28: shale.SinkCapabilities
+	(*SinkReport)(nil),            // 29: shale.SinkReport
+	(*SmartSummary)(nil),          // 30: shale.SmartSummary
+	(*DeviceReport)(nil),          // 31: shale.DeviceReport
+	(*NodeStatus)(nil),            // 32: shale.NodeStatus
+	(*RelayStatus)(nil),           // 33: shale.RelayStatus
+	(*SatelliteStatus)(nil),       // 34: shale.SatelliteStatus
+	(*Unfed)(nil),                 // 35: shale.Unfed
+	(*RetainedShare)(nil),         // 36: shale.RetainedShare
+	(*Handoff)(nil),               // 37: shale.Handoff
+	(*LaminaRecord)(nil),          // 38: shale.LaminaRecord
+	(*CaptureEpochGrant)(nil),     // 39: shale.CaptureEpochGrant
+	(*TokenClaims)(nil),           // 40: shale.TokenClaims
+	(*LaminaStored)(nil),          // 41: shale.LaminaStored
+	(*LaminaDeleted)(nil),         // 42: shale.LaminaDeleted
+	(*LaminaMissing)(nil),         // 43: shale.LaminaMissing
+	(*Event)(nil),                 // 44: shale.Event
+	(*KeyEntry)(nil),              // 45: shale.KeyEntry
+	(*timestamppb.Timestamp)(nil), // 46: google.protobuf.Timestamp
 }
 var file_shale_common_proto_depIdxs = []int32{
 	0,  // 0: shale.LinkProfile.mode:type_name -> shale.UploadMode
-	44, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
-	44, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
-	44, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
-	14, // 4: shale.Starvation.blocked:type_name -> shale.RaiseBlocked
+	46, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
+	46, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
+	46, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
+	15, // 4: shale.Starvation.blocked:type_name -> shale.RaiseBlocked
 	1,  // 5: shale.RaiseBlocked.limit:type_name -> shale.RaiseLimit
-	44, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
-	15, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
-	44, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
-	16, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
-	44, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
-	11, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
-	10, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
-	15, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
-	44, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	46, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
+	16, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
+	46, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
+	17, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
+	46, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
+	12, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
+	11, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
+	16, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
+	46, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	3,  // 15: shale.RelayAssignment.live:type_name -> shale.LivePolicy
-	15, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
-	44, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	16, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
+	46, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	4,  // 18: shale.HostJoin.hardware_id_kind:type_name -> shale.HardwareIdKind
-	44, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
+	46, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
 	2,  // 20: shale.SourceReport.rate_control:type_name -> shale.RateControl
-	24, // 21: shale.ProducerStatus.sources:type_name -> shale.SourceReport
-	23, // 22: shale.ProducerStatus.load:type_name -> shale.HostLoad
-	44, // 23: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
-	26, // 24: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
-	20, // 25: shale.ProducerStatus.upload:type_name -> shale.UploadReport
+	25, // 21: shale.ProducerStatus.sources:type_name -> shale.SourceReport
+	24, // 22: shale.ProducerStatus.load:type_name -> shale.HostLoad
+	46, // 23: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
+	27, // 24: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
+	21, // 25: shale.ProducerStatus.upload:type_name -> shale.UploadReport
 	5,  // 26: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
-	44, // 27: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
+	46, // 27: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
 	6,  // 28: shale.SinkReport.pressure:type_name -> shale.Pressure
-	27, // 29: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
-	44, // 30: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
-	44, // 31: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
-	29, // 32: shale.DeviceReport.smart:type_name -> shale.SmartSummary
-	44, // 33: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
-	44, // 34: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
-	23, // 35: shale.RelayStatus.load:type_name -> shale.HostLoad
-	44, // 36: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
-	23, // 37: shale.SatelliteStatus.load:type_name -> shale.HostLoad
-	34, // 38: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
-	17, // 39: shale.Handoff.allocation:type_name -> shale.Allocation
-	7,  // 40: shale.LaminaRecord.state:type_name -> shale.RecordState
-	0,  // 41: shale.LaminaRecord.mode:type_name -> shale.UploadMode
-	44, // 42: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
-	44, // 43: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
-	8,  // 44: shale.TokenClaims.op:type_name -> shale.TokenOp
-	36, // 45: shale.TokenClaims.record:type_name -> shale.LaminaRecord
-	0,  // 46: shale.TokenClaims.mode:type_name -> shale.UploadMode
-	3,  // 47: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	44, // 48: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
-	44, // 49: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
-	37, // 50: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
-	44, // 51: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
-	44, // 52: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
-	44, // 53: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
-	36, // 54: shale.LaminaStored.record:type_name -> shale.LaminaRecord
-	44, // 55: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
-	9,  // 56: shale.LaminaMissing.reason:type_name -> shale.MissingReason
-	44, // 57: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
-	39, // 58: shale.Event.stored:type_name -> shale.LaminaStored
-	40, // 59: shale.Event.deleted:type_name -> shale.LaminaDeleted
-	41, // 60: shale.Event.missing:type_name -> shale.LaminaMissing
-	61, // [61:61] is the sub-list for method output_type
-	61, // [61:61] is the sub-list for method input_type
-	61, // [61:61] is the sub-list for extension type_name
-	61, // [61:61] is the sub-list for extension extendee
-	0,  // [0:61] is the sub-list for field type_name
+	28, // 29: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
+	46, // 30: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
+	46, // 31: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
+	30, // 32: shale.DeviceReport.smart:type_name -> shale.SmartSummary
+	46, // 33: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
+	46, // 34: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
+	24, // 35: shale.RelayStatus.load:type_name -> shale.HostLoad
+	46, // 36: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
+	24, // 37: shale.SatelliteStatus.load:type_name -> shale.HostLoad
+	36, // 38: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
+	35, // 39: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
+	7,  // 40: shale.Unfed.reason:type_name -> shale.UnfedReason
+	46, // 41: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
+	18, // 42: shale.Handoff.allocation:type_name -> shale.Allocation
+	8,  // 43: shale.LaminaRecord.state:type_name -> shale.RecordState
+	0,  // 44: shale.LaminaRecord.mode:type_name -> shale.UploadMode
+	46, // 45: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
+	46, // 46: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
+	9,  // 47: shale.TokenClaims.op:type_name -> shale.TokenOp
+	38, // 48: shale.TokenClaims.record:type_name -> shale.LaminaRecord
+	0,  // 49: shale.TokenClaims.mode:type_name -> shale.UploadMode
+	3,  // 50: shale.TokenClaims.live:type_name -> shale.LivePolicy
+	46, // 51: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	46, // 52: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
+	39, // 53: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
+	46, // 54: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
+	46, // 55: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
+	46, // 56: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
+	38, // 57: shale.LaminaStored.record:type_name -> shale.LaminaRecord
+	46, // 58: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
+	10, // 59: shale.LaminaMissing.reason:type_name -> shale.MissingReason
+	46, // 60: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
+	41, // 61: shale.Event.stored:type_name -> shale.LaminaStored
+	42, // 62: shale.Event.deleted:type_name -> shale.LaminaDeleted
+	43, // 63: shale.Event.missing:type_name -> shale.LaminaMissing
+	64, // [64:64] is the sub-list for method output_type
+	64, // [64:64] is the sub-list for method input_type
+	64, // [64:64] is the sub-list for extension type_name
+	64, // [64:64] is the sub-list for extension extendee
+	0,  // [0:64] is the sub-list for field type_name
 }
 
 func init() { file_shale_common_proto_init() }
@@ -7292,7 +7513,7 @@ func file_shale_common_proto_init() {
 	if File_shale_common_proto != nil {
 		return
 	}
-	file_shale_common_proto_msgTypes[32].OneofWrappers = []any{
+	file_shale_common_proto_msgTypes[33].OneofWrappers = []any{
 		(*event_Stored)(nil),
 		(*event_Deleted)(nil),
 		(*event_Missing)(nil),
@@ -7302,8 +7523,8 @@ func file_shale_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_common_proto_rawDesc), len(file_shale_common_proto_rawDesc)),
-			NumEnums:      10,
-			NumMessages:   34,
+			NumEnums:      11,
+			NumMessages:   35,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

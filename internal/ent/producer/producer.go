@@ -52,6 +52,10 @@ const (
 	FieldLive = "live"
 	// FieldCaHash holds the string denoting the ca_hash field in the database.
 	FieldCaHash = "ca_hash"
+	// FieldUnfed holds the string denoting the unfed field in the database.
+	FieldUnfed = "unfed"
+	// FieldRelayPinned holds the string denoting the relay_pinned field in the database.
+	FieldRelayPinned = "relay_pinned"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// FieldSiteId holds the string denoting the site_id field in the database.
@@ -133,6 +137,8 @@ var Columns = []string{
 	FieldVersion,
 	FieldLive,
 	FieldCaHash,
+	FieldUnfed,
+	FieldRelayPinned,
 	FieldTenantId,
 	FieldSiteId,
 	FieldSetId,
@@ -155,6 +161,10 @@ var (
 	DefaultLive int32
 	// DefaultCaHash holds the default value on creation for the "ca_hash" field.
 	DefaultCaHash string
+	// DefaultUnfed holds the default value on creation for the "unfed" field.
+	DefaultUnfed int32
+	// DefaultRelayPinned holds the default value on creation for the "relay_pinned" field.
+	DefaultRelayPinned bool
 	// ValueScanner of all Producer fields.
 	ValueScanner struct {
 		Join   field.TypeValueScanner[*api.HostJoin]
@@ -248,6 +258,16 @@ func ByLive(opts ...sql.OrderTermOption) OrderOption {
 // ByCaHash orders the results by the ca_hash field.
 func ByCaHash(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCaHash, opts...).ToFunc()
+}
+
+// ByUnfed orders the results by the unfed field.
+func ByUnfed(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldUnfed, opts...).ToFunc()
+}
+
+// ByRelayPinned orders the results by the relay_pinned field.
+func ByRelayPinned(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldRelayPinned, opts...).ToFunc()
 }
 
 // ByTenantId orders the results by the tenant_id field.

@@ -674,3 +674,21 @@ satellite's upload listener on TCP; the satellite dials the nodes' data
 planes, so a site whose producers could not reach the nodes needs only the
 satellite to. `shale satellite ls` shows each one's last heartbeat: its
 in-flight pool, the requests passing through, and the producers it serves.
+
+**Several relays, not all of which the satellite reaches.** The satellite
+feeds each producer's live to the producer's relay, so tell the CP which
+relays it can reach: label the relays, and name the labels on the satellite
+([§41.2](18-satellite.md#412-assignment)). Without a `relay_selector` the CP
+takes every relay to be reachable.
+
+```sh
+shale relay patch <relay> '{"labels":{"net":"lobby"},"date_updated":"..."}'
+shale satellite patch <alias> '{"relay_selector":{"net":"lobby"},"date_updated":"..."}'
+shale satellite get -o json <alias> | jq .status.unfed           # producers it does not feed, and why
+shale producer get -o json @acme/<producer> | jq '{satellite, relay, unfed}'
+```
+
+A satellite that does not feed a producer's relay costs that producer's
+uplink its live a second time and nothing else, so look for it after a
+change: `unfed`, on both rows, says whether no relay matches or the stream
+does not connect ([§41.8](18-satellite.md#418-live-fan-out)).

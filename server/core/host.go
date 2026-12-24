@@ -422,7 +422,7 @@ func (s coreProducer) Patch(ctx context.Context, req *api.ProducerPatchRequest) 
 		req.HasState() || req.HasCertSerial() || req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() ||
 		req.HasDateSeen() || req.HasDateSeenNull() || req.HasDateCertExpired() || req.HasDateCertExpiredNull() ||
 		req.HasRelay() || req.HasRelayNull() || req.HasSatellite() || req.HasSatelliteNull() || req.HasStatus() || req.HasStatusNull() ||
-		req.HasVersion() || req.HasCaHash() {
+		req.HasVersion() || req.HasCaHash() || req.HasUnfed() || req.HasRelayPinned() {
 		return nil, status.Error(codes.PermissionDenied, "a producer's alias, name, desc, labels and live are a person's to patch; the rest of the row is the system's")
 	}
 
@@ -598,18 +598,19 @@ func (s coreProducer) Heartbeat(ctx context.Context, req *api.ProducerHeartbeatR
 	if len(p.GetSet().GetId()) > 0 {
 		if set, err := s.own(ctx).Set().Get(ctx, api.SetGetRequest_builder{Ref: api.SetRef_builder{Id: p.GetSet().GetId()}.Build()}.Build()); err == nil {
 			resp.ProfileVersion = set.GetProfileVersion()
-			if ra, err := s.relayAssignment(ctx, f.Actor, set); err == nil && ra != nil {
-				resp.Relay = ra
-			}
-			// A producer that does not ask for a satellite, and has none to
+			// The satellite first: the relay is one it can reach (§41.2). A
+			// producer that does not ask for a satellite, and has none to
 			// let go, costs nothing here: every producer before satellites,
-			// and every one on `direct` (§41.2).
+			// and every one on `direct`.
 			if wants := wantsSatellite(req.GetUpload()); wants || len(p.GetSatellite().GetId()) > 0 {
 				if sa, err := s.satelliteAssignment(ctx, f.Actor, set, wants); err != nil {
 					s.d.log().Warn("satellite assignment", "producer", p.GetAlias(), "err", err.Error())
 				} else if sa != nil {
 					resp.Satellite = sa
 				}
+			}
+			if ra, err := s.relayAssignment(ctx, f.Actor, set); err == nil && ra != nil {
+				resp.Relay = ra
 			}
 		}
 	}
@@ -1794,6 +1795,7 @@ func (s coreRelay) Assign(ctx context.Context, req *api.RelayAssignRequest) (*ap
 	if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 		Ref:              api.ProducerRef_builder{Id: p.GetId()}.Build(),
 		Relay:            api.RelayRef_builder{Id: r.GetId()}.Build(),
+		RelayPinned:      z.Ptr(true),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err

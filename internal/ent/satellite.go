@@ -61,8 +61,10 @@ type Satellite struct {
 	// UploadAddress holds the value of the "upload_address" field.
 	UploadAddress string `json:"upload_address,omitempty"`
 	// Status holds the value of the "status" field.
-	Status       *api.SatelliteStatus `json:"status,omitempty"`
-	selectValues sql.SelectValues
+	Status *api.SatelliteStatus `json:"status,omitempty"`
+	// RelaySelector holds the value of the "relay_selector" field.
+	RelaySelector map[string]string `json:"relay_selector,omitempty"`
+	selectValues  sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -70,7 +72,7 @@ func (*Satellite) scanValues(columns []string) ([]any, error) {
 	values := make([]any, len(columns))
 	for i := range columns {
 		switch columns[i] {
-		case entsatellite.FieldLabels, entsatellite.FieldKeyIds:
+		case entsatellite.FieldLabels, entsatellite.FieldKeyIds, entsatellite.FieldRelaySelector:
 			values[i] = new([]byte)
 		case entsatellite.FieldState:
 			values[i] = new(sql.NullInt64)
@@ -241,6 +243,14 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 			} else {
 				_m.Status = value
 			}
+		case entsatellite.FieldRelaySelector:
+			if value, ok := values[i].(*[]byte); !ok {
+				return fmt.Errorf("unexpected type %T for field relay_selector", values[i])
+			} else if value != nil && len(*value) > 0 {
+				if err := json.Unmarshal(*value, &_m.RelaySelector); err != nil {
+					return fmt.Errorf("unmarshal field relay_selector: %w", err)
+				}
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -347,6 +357,9 @@ func (_m *Satellite) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("relay_selector=")
+	builder.WriteString(fmt.Sprintf("%v", _m.RelaySelector))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -37,6 +37,7 @@ type Metrics struct {
 	// Control plane: certificates, relays, directives, reconciliation, rows.
 	CertsDue          metric.Int64Gauge
 	ProducersPerRelay metric.Int64Gauge
+	ProducersUnfed    metric.Int64Gauge
 	Reassignments     metric.Int64Counter
 	DatesUnsynced     metric.Int64Gauge
 	ReconcileLag      metric.Int64Gauge
@@ -76,6 +77,7 @@ func NewMetrics(ctx context.Context) *Metrics {
 
 		CertsDue:          o.Int64Gauge("shale.cp.certs_due", metric.WithDescription("host certificates expiring within thirty days, by kind")),
 		ProducersPerRelay: o.Int64Gauge("shale.cp.producers_per_relay", metric.WithDescription("adopted producers assigned to the relay")),
+		ProducersUnfed:    o.Int64Gauge("shale.cp.producers_unfed", metric.WithDescription("producers whose satellite does not feed their relay the live they hand it, by reason")),
 		Reassignments:     o.Int64Counter("shale.cp.relay_reassignments", metric.WithDescription("producers moved to another relay")),
 		DatesUnsynced:     o.Int64Gauge("shale.cp.laminae_dates_unsynced", metric.WithDescription("laminae whose rescheduled dates the node has not confirmed: directives pending")),
 		ReconcileLag:      o.Int64Gauge("shale.cp.reconcile_lag_s", metric.WithDescription("seconds since the sink was last reconciled"), metric.WithUnit("s")),

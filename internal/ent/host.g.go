@@ -127,6 +127,7 @@ func (e *Satellite) Proto() *api.Satellite {
 	if e.Status != nil {
 		x.SetStatus(e.Status)
 	}
+	x.SetRelaySelector(e.RelaySelector)
 	return x
 }
 func (e *Producer) Proto() *api.Producer {
@@ -198,6 +199,8 @@ func (e *Producer) Proto() *api.Producer {
 		r.SetId(v[:])
 		x.SetSatellite(r)
 	}
+	x.SetUnfed(api.UnfedReason(e.Unfed))
+	x.SetRelayPinned(e.RelayPinned)
 	return x
 }
 func (e *Reader) Proto() *api.Reader {
