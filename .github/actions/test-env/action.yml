@@ -1,0 +1,46 @@
+name: test environment
+description: What a job that runs the Go tests needs - Go, ffmpeg and a TMPDIR with user xattrs.
+
+inputs:
+  cache:
+    description: As in ../go.
+    required: true
+  save:
+    description: As in ../go.
+    default: 'false'
+
+runs:
+  using: composite
+  steps:
+    - uses: ./.github/actions/go
+      with:
+        cache: ${{ inputs.cache }}
+        save: ${{ inputs.save }}
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+      with:
+        path: ${{ runner.temp }}/shale-ffmpeg
+        key: shale-ci-ffmpeg-btbn-n8.1.3-linux64-41e9c565594c3906
+    - name: ffmpeg
+      # The producer's live helper and its audio fallback run ffmpeg
+      # (§38.3, §38.7), and so do the capture tests, which read the
+      # process's stderr beside its stream; the tests that need it skip
+      # without it. A pinned static build, not apt: when the runner could
+      # not resolve the Ubuntu mirrors, apt spent an hour per job trying
+      # every package on each. fetch-tool.sh bounds the download, its
+      # retries included.
+      shell: bash
+      env:
+        GH_TOKEN: ${{ github.token }}
+      run: sh .github/scripts/ffmpeg.sh "$RUNNER_TEMP/shale-ffmpeg"
+    - name: a TMPDIR with user xattrs
+      # The e2e harness writes directory sinks, whose records are user
+      # xattrs (§23.1): an ext4 image on a loop device has them wherever
+      # the runner's kernel stands on tmpfs. What the go command builds goes
+      # beside it: race-built, the test binaries outgrow its two gigabytes.
+      shell: bash
+      run: |
+        fallocate -l 2G /tmp/shale.img && mkfs.ext4 -q -F /tmp/shale.img
+        sudo mkdir -p /mnt/shale-tmp && sudo mount -o loop,user_xattr /tmp/shale.img /mnt/shale-tmp
+        sudo chmod 1777 /mnt/shale-tmp
+        echo "TMPDIR=/mnt/shale-tmp" >> "$GITHUB_ENV"
+        echo "GOTMPDIR=$RUNNER_TEMP" >> "$GITHUB_ENV"
