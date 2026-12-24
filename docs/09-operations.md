@@ -1041,11 +1041,10 @@ control plane, every host, the `shale` command and roster move together**,
 the consoles by a reload:
 
 - **A producer or an edge of the build before** lists its set's sources as
-  it starts, by a filter this control plane reads as a site: it finds none,
-  tries to register the ones it has, and is refused. One that is running
-  goes on recording until it starts again, so upgrade it before it does. A
-  producer of this build does not start against a control plane of the
-  build before either.
+  it starts, by a filter this control plane reads as a site, and does not get
+  them, so it does not start recording. One that is running goes on until
+  it starts again, so upgrade it before it does. A producer of this build
+  does not start against a control plane of the build before either.
 - **A roster of the build before** does not read which app a list of
   somebody's keys is for, and answers the keys of every app.
 
