@@ -13,9 +13,9 @@ import (
 func TestUploadAgeRemainsObservableDuringLiveWrite(t *testing.T) {
 	now := time.Now().Truncate(time.Millisecond)
 	sink := &Sink{Id: pdid.New(DomSink)}
-	d := &DataPlane{uploads: map[string]*upload{}}
-	d.adoptOpen(sink, []OpenFile{{Key: "live-recording", Record: api.LaminaRecord_builder{DateStartedMs: now.Add(-7 * time.Second).UnixMilli()}.Build(), Modified: now}})
-	u := d.uploads[d.uploadKey(sink, "live-recording")]
+	u := newUpload(sink, "live-recording")
+	u.setRecord(api.LaminaRecord_builder{DateStartedMs: now.Add(-7 * time.Second).UnixMilli()}.Build())
+	d := &DataPlane{uploads: map[string]*upload{"live-recording": u}}
 	// HTTP PUT owns this lock throughout a potentially unbounded live upload.
 	// Heartbeat age metrics still have to finish while that body is arriving.
 	u.mu.Lock()
@@ -33,7 +33,7 @@ func TestUploadAgeRemainsObservableDuringLiveWrite(t *testing.T) {
 func TestUploadAgeConcurrentRecordReplacement(t *testing.T) {
 	now := time.Now().Truncate(time.Millisecond)
 	sink := &Sink{Id: pdid.New(DomSink)}
-	u := &upload{sink: sink}
+	u := newUpload(sink, "live")
 	u.setRecord(api.LaminaRecord_builder{DateStartedMs: now.Add(-time.Second).UnixMilli()}.Build())
 	d := &DataPlane{uploads: map[string]*upload{"live": u}}
 	var writer sync.WaitGroup

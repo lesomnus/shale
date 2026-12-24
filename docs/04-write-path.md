@@ -214,7 +214,9 @@ HEAD /laminae/<key>
   reported offset until a later response covers them.
 - **One writer per key.** A new `PUT` on a key with a request still open ends
   the older request first, flushing its aligned prefix as on a disconnect.
-  Two connections never append to one file at once.
+  Two connections never append to one file at once. A request still waiting
+  for the one before it when a newer one arrives is answered at once, `503`
+  with the offset on the device by then; none of its body was taken.
 - The only upload state is the file itself: its xattr says `open` or
   `complete`, and its size is the offset. There is no part list and no
   separate "complete" call.
