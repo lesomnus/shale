@@ -3,6 +3,7 @@ package source
 import (
 	"context"
 	"math"
+	"slices"
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
@@ -174,11 +175,24 @@ func CompareMedia(want Profile, got MediaProgress) ([]string, error) {
 	return out, nil
 }
 
-// CheckMedia requires observed facts for every declared capture constraint.
+// CheckMedia says whether the observed media is a capture of the declared
+// profile. It requires observed facts for every declared constraint, and refuses
+// each difference CompareMedia names but one: a cadence below the declared one.
+// A camera lengthens its exposure in the dark and is still the camera that was
+// published, so its capture is applied, and that it delivers less is its media
+// health's to say. Its keyframes are as many frames apart as in the light, so
+// their interval is held to the declared one at the declared cadence.
 func CheckMedia(want Profile, got MediaProgress) error {
 	fields, err := CompareMedia(want, got)
 	if err != nil {
 		return err
+	}
+	if slices.Contains(fields, FieldFPS) && got.FPS < want.FPS {
+		got.KeyframeInterval = time.Duration(float64(got.KeyframeInterval) * got.FPS / want.FPS)
+		want.FPS = 0
+		if fields, err = CompareMedia(want, got); err != nil {
+			return err
+		}
 	}
 	if len(fields) != 0 {
 		return ErrConflict

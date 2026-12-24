@@ -73,14 +73,43 @@ func TestReconcileDoesNotWriteWhatWasNotPublished(t *testing.T) {
 
 func TestReconcilePublishesOnlyMediaItsCaptureWouldMeet(t *testing.T) {
 	q, d, p, e := reconcileFixture(t, 30, 25)
-	e.Verifier = slowVerifier{fps: 19.9}
+	e.Verifier = slowVerifier{fps: 27}
 	r, err := e.Execute(t.Context(), q, true)
 	require.ErrorIs(t, err, camera.ErrMediaMismatch)
 	require.Equal(t, "media_mismatch", provision.Code(err))
 	require.Equal(t, provision.Failed, r.Stage)
-	require.Equal(t, []camera.PresetWarning{mismatchWarning(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "19.9"})}, r.Warnings, "said as an enrollment says it")
+	require.Equal(t, []camera.PresetWarning{mismatchWarning(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "27"})}, r.Warnings, "said as an enrollment says it")
 	require.Equal(t, 1, d.writes)
 	require.Empty(t, p.last.Profile.Codec, "the running capture is not replaced")
+}
+
+// The settings that somebody changed are put back in the dark too, and the
+// scene is told apart from them.
+func TestReconcileRepairsInTheDark(t *testing.T) {
+	q, d, p, e := reconcileFixture(t, 30, 25)
+	e.Verifier = slowVerifier{fps: 19.9}
+	r, err := e.Execute(t.Context(), q, true)
+	require.NoError(t, err)
+	require.Equal(t, provision.Active, r.Stage)
+	require.Equal(t, 1, d.writes)
+	require.InDelta(t, 25, p.last.Profile.FPS, 0)
+	require.Len(t, r.Warnings, 1)
+	require.Equal(t, provision.CodeMediaRateReduced, r.Warnings[0].Code)
+}
+
+// A repair that waited for its capture plans again over what it wrote.
+func TestReconcileKeepsWhatItFound(t *testing.T) {
+	q, d, p, e := reconcileFixture(t, 30, 25)
+	p.notReady = true
+	_, err := e.Execute(t.Context(), q, true)
+	require.ErrorIs(t, err, provision.ErrNotReady)
+	p.notReady = false
+	r, err := e.Execute(t.Context(), q, true)
+	require.NoError(t, err)
+	require.Equal(t, 1, d.writes)
+	require.InDelta(t, 25, r.Plan.Before.FPS, 0)
+	require.InDelta(t, 30, r.Found.FPS, 0)
+	require.Empty(t, r.Found.StreamURI)
 }
 
 func TestReconcileNeverTakesAnAlternative(t *testing.T) {
@@ -98,7 +127,7 @@ func TestReconcileNeverTakesAnAlternative(t *testing.T) {
 		var probed []float64
 		e.Verifier = measured(func(q camera.MediaRequest) error {
 			if probed = append(probed, q.Desired.FPS); q.Desired.FPS == 25 {
-				return mismatch(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "15"})
+				return mismatch(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "50"})
 			}
 			return nil
 		})

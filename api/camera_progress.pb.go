@@ -4391,6 +4391,7 @@ type CameraProvisionState struct {
 	xxx_hidden_Firmware            *CameraProvisionFirmware           `protobuf:"bytes,25,opt,name=firmware"`
 	xxx_hidden_ChangedTlsIdentity  *CameraDeviceTLSIdentity           `protobuf:"bytes,26,opt,name=changed_tls_identity,json=changedTlsIdentity"`
 	xxx_hidden_TimeSync            *CameraProvisionTimeSync           `protobuf:"bytes,27,opt,name=time_sync,json=timeSync"`
+	xxx_hidden_Found               *CameraProvisionMediaProfile       `protobuf:"bytes,28,opt,name=found"`
 	unknownFields                  protoimpl.UnknownFields
 	sizeCache                      protoimpl.SizeCache
 }
@@ -4609,6 +4610,13 @@ func (x *CameraProvisionState) GetTimeSync() *CameraProvisionTimeSync {
 	return nil
 }
 
+func (x *CameraProvisionState) GetFound() *CameraProvisionMediaProfile {
+	if x != nil {
+		return x.xxx_hidden_Found
+	}
+	return nil
+}
+
 func (x *CameraProvisionState) SetSchemaVersion(v uint32) {
 	x.xxx_hidden_SchemaVersion = v
 }
@@ -4715,6 +4723,10 @@ func (x *CameraProvisionState) SetChangedTlsIdentity(v *CameraDeviceTLSIdentity)
 
 func (x *CameraProvisionState) SetTimeSync(v *CameraProvisionTimeSync) {
 	x.xxx_hidden_TimeSync = v
+}
+
+func (x *CameraProvisionState) SetFound(v *CameraProvisionMediaProfile) {
+	x.xxx_hidden_Found = v
 }
 
 func (x *CameraProvisionState) HasRequest() bool {
@@ -4864,6 +4876,13 @@ func (x *CameraProvisionState) HasTimeSync() bool {
 	return x.xxx_hidden_TimeSync != nil
 }
 
+func (x *CameraProvisionState) HasFound() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Found != nil
+}
+
 func (x *CameraProvisionState) ClearRequest() {
 	x.xxx_hidden_Request = nil
 }
@@ -4948,6 +4967,10 @@ func (x *CameraProvisionState) ClearTimeSync() {
 	x.xxx_hidden_TimeSync = nil
 }
 
+func (x *CameraProvisionState) ClearFound() {
+	x.xxx_hidden_Found = nil
+}
+
 type CameraProvisionState_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -4981,6 +5004,9 @@ type CameraProvisionState_builder struct {
 	// approve (CameraPolicy.ApproveTLS), never trust by itself.
 	ChangedTlsIdentity *CameraDeviceTLSIdentity
 	TimeSync           *CameraProvisionTimeSync
+	// What a reconciliation's camera was set to when the job first read it. The
+	// plan of a later execution reads what the job itself wrote.
+	Found *CameraProvisionMediaProfile
 }
 
 func (b0 CameraProvisionState_builder) Build() *CameraProvisionState {
@@ -5014,6 +5040,7 @@ func (b0 CameraProvisionState_builder) Build() *CameraProvisionState {
 	x.xxx_hidden_Firmware = b.Firmware
 	x.xxx_hidden_ChangedTlsIdentity = b.ChangedTlsIdentity
 	x.xxx_hidden_TimeSync = b.TimeSync
+	x.xxx_hidden_Found = b.Found
 	return m0
 }
 
@@ -5247,7 +5274,7 @@ const file_shale_camera_progress_proto_rawDesc = "" +
 	"\x02to\x18\x02 \x01(\tR\x02to\x12!\n" +
 	"\fimage_sha256\x18\x03 \x01(\tR\vimageSha256\x12\x1a\n" +
 	"\bcomplete\x18\x04 \x01(\bR\bcomplete\x12A\n" +
-	"\ftls_identity\x18\x05 \x01(\v2\x1e.shale.CameraDeviceTLSIdentityR\vtlsIdentity\"\xdf\f\n" +
+	"\ftls_identity\x18\x05 \x01(\v2\x1e.shale.CameraDeviceTLSIdentityR\vtlsIdentity\"\x99\r\n" +
 	"\x14CameraProvisionState\x12%\n" +
 	"\x0eschema_version\x18\x01 \x01(\rR\rschemaVersion\x127\n" +
 	"\arequest\x18\x02 \x01(\v2\x1d.shale.CameraProvisionRequestR\arequest\x12\x14\n" +
@@ -5279,7 +5306,8 @@ const file_shale_camera_progress_proto_rawDesc = "" +
 	"\x12deployment_profile\x18\x18 \x01(\v2\".shale.CameraProvisionMediaProfileR\x11deploymentProfile\x12:\n" +
 	"\bfirmware\x18\x19 \x01(\v2\x1e.shale.CameraProvisionFirmwareR\bfirmware\x12P\n" +
 	"\x14changed_tls_identity\x18\x1a \x01(\v2\x1e.shale.CameraDeviceTLSIdentityR\x12changedTlsIdentity\x12;\n" +
-	"\ttime_sync\x18\x1b \x01(\v2\x1e.shale.CameraProvisionTimeSyncR\btimeSyncB$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
+	"\ttime_sync\x18\x1b \x01(\v2\x1e.shale.CameraProvisionTimeSyncR\btimeSync\x128\n" +
+	"\x05found\x18\x1c \x01(\v2\".shale.CameraProvisionMediaProfileR\x05foundB$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_shale_camera_progress_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_shale_camera_progress_proto_goTypes = []any{
@@ -5404,11 +5432,12 @@ var file_shale_camera_progress_proto_depIdxs = []int32{
 	35, // 71: shale.CameraProvisionState.firmware:type_name -> shale.CameraProvisionFirmware
 	41, // 72: shale.CameraProvisionState.changed_tls_identity:type_name -> shale.CameraDeviceTLSIdentity
 	32, // 73: shale.CameraProvisionState.time_sync:type_name -> shale.CameraProvisionTimeSync
-	74, // [74:74] is the sub-list for method output_type
-	74, // [74:74] is the sub-list for method input_type
-	74, // [74:74] is the sub-list for extension type_name
-	74, // [74:74] is the sub-list for extension extendee
-	0,  // [0:74] is the sub-list for field type_name
+	15, // 74: shale.CameraProvisionState.found:type_name -> shale.CameraProvisionMediaProfile
+	75, // [75:75] is the sub-list for method output_type
+	75, // [75:75] is the sub-list for method input_type
+	75, // [75:75] is the sub-list for extension type_name
+	75, // [75:75] is the sub-list for extension extendee
+	0,  // [0:75] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_progress_proto_init() }

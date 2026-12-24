@@ -83,6 +83,9 @@ func (s Core) cameraProgress(ctx context.Context, j *api.CameraJob, a *api.Camer
 		if old.Binding.DeploymentID != "" && old.Binding.DeploymentID != run.Binding.DeploymentID || old.DeploymentProfile != nil && !reflect.DeepEqual(old.DeploymentProfile, run.DeploymentProfile) {
 			return nil, failed("a pending camera publication intent cannot change or be cleared")
 		}
+		if old.Found != nil && !reflect.DeepEqual(old.Found, run.Found) {
+			return nil, failed("what a reconciliation first read of its camera cannot change")
+		}
 		if j.GetDatePublished() != nil && old.CandidateIndex != run.CandidateIndex {
 			return nil, failed("a published camera job cannot select another candidate")
 		}
@@ -134,6 +137,9 @@ func (s Core) cameraProgress(ctx context.Context, j *api.CameraJob, a *api.Camer
 	}
 	if previous != nil && (run.CandidateIndex < previous.CandidateIndex || previous.Effective != nil && run.Effective == nil) {
 		return nil, failed("a selected camera candidate cannot move backwards or be cleared")
+	}
+	if run.Found != nil && !cameraReconciles(j) {
+		return nil, invalid("progress.found", "only a reconciliation records what it found")
 	}
 	if run.Preset == nil {
 		if j.GetPinnedPreset() != nil || previous != nil && previous.Preset != nil || run.Effective != nil || run.Plan != nil || run.InitializationPlan != nil || run.Initialized != nil || run.TimeSync != nil || run.Verified != nil || run.DeploymentProfile != nil || run.CandidateIndex != 0 {
@@ -575,5 +581,12 @@ func cameraProgressMedia(run provision.Run, candidate camera.PresetSettings, obs
 }
 
 func cameraProgressActualMatches(actual camera.MediaProfile, reported *api.CameraCaptureProfile) bool {
-	return reported != nil && actual.Codec == reported.GetCodec() && actual.Width == int(reported.GetWidth()) && actual.Height == int(reported.GetHeight()) && math.Abs(actual.FPS-reported.GetFps()) <= math.Max(0.5, reported.GetFps()*0.05)
+	return reported != nil && actual.Codec == reported.GetCodec() && actual.Width == int(reported.GetWidth()) && actual.Height == int(reported.GetHeight()) && cameraCadenceMatches(actual.FPS, reported.GetFps())
+}
+
+// cameraCadenceMatches says whether a measured cadence is of a capture declared
+// at another. A camera set as declared may deliver less, as in a dark room
+// (docs/camera-provisioner.md, "A camera that delivers less"), and never more.
+func cameraCadenceMatches(actual, declared float64) bool {
+	return actual > 0 && actual <= declared+math.Max(0.5, declared*0.05)
 }

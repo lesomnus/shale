@@ -57,6 +57,7 @@ const (
 	reconcileUnpinned    = "configuration_unpinned"
 	reconcileUnavailable = "unavailable"
 	reconcileRateLimited = "rate_limited"
+	reconcileWaiting     = "waiting"
 	reconcileSuperseded  = "superseded"
 	reconcileWithdrawn   = "policy_withdrawn"
 	reconcileTimeout     = "timeout"
@@ -256,6 +257,10 @@ func cameraReconcileOutcome(m *api.CameraMediaHealth, j *api.CameraJob) *api.Cam
 	out := proto.Clone(m).(*api.CameraMediaHealth)
 	state := out.GetReconcile()
 	attempt := state.GetRecent()[i]
+	if !bytes.Equal(state.GetJobId(), j.GetId()) {
+		// The episode it was made in may have ended before it did.
+		state = out.GetEnded().GetReconcile()
+	}
 	code := j.GetObserved().GetCode()
 	switch {
 	case j.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE:
@@ -268,7 +273,13 @@ func cameraReconcileOutcome(m *api.CameraMediaHealth, j *api.CameraJob) *api.Cam
 	attempt.SetPublishedRevision(j.GetPublishedRevision())
 	if bytes.Equal(state.GetJobId(), j.GetId()) {
 		state.SetCode(code)
-		if p := j.GetObserved().GetProgress().GetPlan().GetBefore(); p != nil {
+		// What the job first read: a later execution of one that wrote reads
+		// what it wrote. A Worker older than `found` tells only the last.
+		p := j.GetObserved().GetProgress().GetFound()
+		if p == nil {
+			p = j.GetObserved().GetProgress().GetPlan().GetBefore()
+		}
+		if p != nil {
 			readback := api.CameraCaptureProfile_builder{Codec: p.GetCodec(), Width: p.GetWidth(), Height: p.GetHeight(), Fps: p.GetFps(), MaxBitrateBps: p.GetBitrate()}.Build()
 			if p.GetGop() > 0 && p.GetFps() > 0 {
 				readback.SetKeyframeIntervalMs(int64(float64(p.GetGop()) * 1000 / p.GetFps()))
@@ -373,8 +384,15 @@ func (s Core) cameraReconcile(ctx context.Context, a *api.CameraAssignment, b *a
 	next, limited := cameraReconcileNext(state, limit, retry, now)
 	if next.After(now) {
 		state.SetDateNext(timestamppb.New(next))
-		if limited || state.GetCode() == "" {
+		if limited {
 			return say(reconcileRateLimited)
+		}
+		switch state.GetCode() {
+		case "", reconcileRateLimited, reconcileReportOnly, reconcileJobActive, reconcileUnassigned, reconcileUnpinned, reconcileUnavailable:
+			// Nothing was tried in this episode, or what kept it from being
+			// tried is over: only the policy's wait is left. The outcome of an
+			// attempt stays said instead, beside when the next is due.
+			return say(reconcileWaiting)
 		}
 		return nil
 	}

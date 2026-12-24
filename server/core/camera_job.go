@@ -3,7 +3,6 @@ package core
 import (
 	"bytes"
 	"context"
-	"math"
 	"strings"
 	"time"
 
@@ -545,7 +544,7 @@ func (s coreCameraJob) Publish(ctx context.Context, r *api.CameraJobPublishReque
 	}
 	actual := r.GetObserved().GetVerified().GetProfile()
 	desired := spec.GetProfile()
-	if actual.GetCodec() != desired.GetCodec() || actual.GetWidth() != desired.GetWidth() || actual.GetHeight() != desired.GetHeight() || math.Abs(actual.GetFps()-desired.GetFps()) > math.Max(0.5, desired.GetFps()*0.05) {
+	if actual.GetCodec() != desired.GetCodec() || actual.GetWidth() != desired.GetWidth() || actual.GetHeight() != desired.GetHeight() || !cameraCadenceMatches(actual.GetFps(), desired.GetFps()) {
 		return nil, invalid("verified", "actual media does not match the capture specification")
 	}
 	if len(spec.GetLabels()) > 32 || len(spec.GetZone()) > 128 || len(spec.GetName()) > 256 {

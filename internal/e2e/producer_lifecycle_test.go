@@ -555,7 +555,7 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	require.NoError(t, err)
 	a := sourceCatalogAssignment(t, admin, network, host)
 	cam := cameratest.ServeRTSPCamera(t, cameratest.RTSPOptions{Profile: cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 160, Height: 90, FPS: 10, Bitrate: 128_000, GOP: 10}})
-	cam.Drift(5)
+	cam.Drift(15)
 	profile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 160, Height: 90, Fps: 10, MaxBitrateBps: 1_000_000, KeyframeIntervalMs: 1000}.Build()
 	b := lifecycleBind(t, admin, a, "drifting", cam.URL())
 	lifecyclePublish(t, admin, a, b, nil, cam.URL(), profile, nil, "drifting-first")
@@ -565,8 +565,9 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 		return v
 	}
 	require.Eventually(t, func() bool { return cam.Sessions() == 1 }, 20*time.Second, 100*time.Millisecond)
-	// At half the cadence, one mean over the whole capture would need more
-	// than three minutes at the right one to conform again: the test's bound.
+	// At half as many frames again, one mean over the whole capture would need
+	// more than three minutes at the right cadence to conform again: the test's
+	// bound.
 	time.Sleep(20 * time.Second)
 	drifted := get()
 	epoch := drifted.GetStartingApplication().GetCaptureEpoch()
@@ -583,7 +584,8 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	lifecycleLive(t, admin, b)
 	lifecycleCommitted(t, admin, b)
 	require.Eventually(t, func() bool { return get().GetMedia().GetState() == "conforming" }, 40*time.Second, 200*time.Millisecond)
-	require.NotNil(t, get().GetMedia().GetDateEnded())
+	require.Equal(t, "mismatch", get().GetMedia().GetEnded().GetState())
+	require.NotNil(t, get().GetMedia().GetEnded().GetDateEnded())
 
 	// It drifts once more after it was acknowledged: that is seen too, and
 	// nothing but the binding's media health comes of it.

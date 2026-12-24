@@ -17,29 +17,43 @@ import (
 	"github.com/lesomnus/shale/internal/producer"
 	"github.com/lesomnus/shale/provision"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
 	"google.golang.org/protobuf/proto"
 )
 
-// A managed camera's settings are changed behind the control plane's back, and
-// are put back: one job, one write, the same Source, live and recording again.
-// Then a dark scene slows the same camera with its settings as they were: it is
-// read, and neither written nor reconnected. Then both at once: the settings are
-// put back, and the job fails with what was measured, without a retry, an
-// alternative or a publication (docs/camera-policy.md, "Reconciling drift").
-func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
+// managedCamera is one synthetic camera that an edge enrolled by a policy that
+// lets the control plane put its settings back.
+type managedCamera struct {
+	t        *testing.T
+	ctx      context.Context
+	admin    *grpc.ClientConn
+	media    *cameratest.RTSPCamera
+	onvif    *cameratest.ONVIFCamera
+	enrolled *api.CameraJob
+}
+
+// enrollManagedCamera enrolls a camera set to found under a preset that asks for
+// approved, or else for each of alternatives. most, when not zero, is all its
+// light lets it deliver.
+func enrollManagedCamera(t *testing.T, ctx context.Context, found, approved cameramodel.MediaProfile, alternatives []float64, most float64) *managedCamera {
+	t.Helper()
 	_, _ = exportPlaybackTools(t)
 	c := start(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 9*time.Minute)
-	defer cancel()
 	admin := c.dial("@acme/admin")
 	smallLaminae(t, ctx, c)
 	set := sourceCatalogSet(t, admin, "reconcile")
-	approved := cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 320, Height: 180, FPS: 10, Bitrate: 1_000_000, GOP: 10}
-	changed := approved
-	changed.FPS, changed.GOP = 15, 15
+	modes := []cameramodel.MediaProfile{found, approved}
+	var candidates []*api.CameraPresetSettings
+	for _, fps := range alternatives {
+		mode := approved
+		mode.FPS = fps
+		modes = append(modes, mode)
+		candidates = append(candidates, api.CameraPresetSettings_builder{Video: api.CameraPresetVideo_builder{Fps: fps}.Build()}.Build())
+	}
 	const username, password = "fixture-manager", "fixture-password"
-	media := cameratest.ServeRTSPCamera(t, cameratest.RTSPOptions{Profile: approved, Username: username, Password: password})
-	onvif := cameratest.ServeONVIFWithOptions(t, media.Profile(), cameratest.ONVIFOptions{Media: media, Modes: []cameramodel.MediaProfile{approved, changed}, Identity: cameratest.CameraIdentity{Manufacturer: "Synthetic", Model: "Reconcile", Serial: "reconcile-camera", DiscoveryID: "urn:uuid:00000000-0000-4000-8000-000000000364"}})
+	media := cameratest.ServeRTSPCamera(t, cameratest.RTSPOptions{Profile: found, Username: username, Password: password})
+	media.Dim(most)
+	onvif := cameratest.ServeONVIFWithOptions(t, media.Profile(), cameratest.ONVIFOptions{Media: media, Modes: modes, Identity: cameratest.CameraIdentity{Manufacturer: "Synthetic", Model: "Reconcile", Serial: "reconcile-camera", DiscoveryID: "urn:uuid:00000000-0000-4000-8000-000000000364"}})
 	onvif.RequireCredentials(username, password)
 	target := onvif.ServeProbe(t, "127.0.0.1:0")
 	state, logs := t.TempDir(), &lifecycleLog{}
@@ -83,10 +97,13 @@ func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
 	_, err = api.NewCameraAssignmentServiceClient(admin).Assign(ctx, api.CameraAssignmentAssignRequest_builder{Network: api.CameraNetworkRef_builder{Id: network.GetId()}.Build(), Producer: api.ProducerRef_builder{Id: host.GetId()}.Build(), WorkerSlot: "reconcile", WorkerId: worker.GetId()}.Build())
 	require.NoError(t, err)
 	rule := api.CameraPresetRule_builder{Id: "main", Scope: api.CameraPresetScope_builder{TenantId: cameraPolicyID(t, set.GetTenant().GetId())}.Build(), Settings: api.CameraPresetSettings_builder{Video: api.CameraPresetVideo_builder{Codec: "h264", Width: int32(approved.Width), Height: int32(approved.Height), Fps: approved.FPS, BitrateBps: approved.Bitrate, GopFrames: int32(approved.GOP)}.Build(), Preserve: []string{cameramodel.PresetFieldProfile}}.Build()}.Build()
+	if len(candidates) > 0 {
+		rule.SetAlternatives(api.CameraPresetAlternatives_builder{Candidates: candidates}.Build())
+	}
 	preset, err := api.NewCameraPresetServiceClient(admin).Create(ctx, cameraPolicyPresetRequest("reconcile-main", "1", rule))
 	require.NoError(t, err)
 	create := cameraPolicyCreateRequest(network, preset, "reconcile", "1")
-	create.GetEnrollment().SetReconcile(api.CameraReconcilePolicy_builder{MaxAttempts: 2, RetrySeconds: 60}.Build())
+	create.GetEnrollment().SetReconcile(api.CameraReconcilePolicy_builder{MaxAttempts: 3, RetrySeconds: 60}.Build())
 	policies := api.NewCameraPolicyServiceClient(admin)
 	policy, err := policies.Create(ctx, create)
 	require.NoError(t, err)
@@ -106,61 +123,115 @@ func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
 	_, err = api.NewCameraCredentialServiceClient(admin).Import(ctx, api.CameraCredentialImportRequest_builder{Device: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), Purpose: "management", IntentKey: "installed", Access: "configure", Material: material}.Build())
 	require.NoError(t, err)
 
-	jobs := api.NewCameraJobServiceClient(admin)
-	list := func() []*api.CameraJob {
-		rows, err := jobs.List(ctx, api.CameraJobListRequest_builder{}.Build())
-		require.NoError(t, err)
-		return rows.GetItems()
-	}
+	x := &managedCamera{t: t, ctx: ctx, admin: admin, media: media, onvif: onvif}
 	t.Cleanup(func() {
 		if !t.Failed() {
 			return
 		}
 		call, cancel := context.WithTimeout(context.Background(), time.Second)
 		defer cancel()
-		if rows, err := jobs.List(call, api.CameraJobListRequest_builder{}.Build()); err == nil {
+		if rows, err := api.NewCameraJobServiceClient(admin).List(call, api.CameraJobListRequest_builder{}.Build()); err == nil {
 			for _, j := range rows.GetItems() {
 				t.Logf("job %s stage=%v code=%s progress=%s", j.GetRequestKey(), j.GetStage(), j.GetObserved().GetCode(), j.GetObserved().GetProgress().GetStage())
 			}
 		}
 	})
 	require.Eventually(t, func() bool {
-		rows := list()
+		rows := x.jobs()
 		return len(rows) == 1 && rows[0].GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE
 	}, 100*time.Second, 200*time.Millisecond, "enrolled")
-	enrolled := list()[0]
-	bindings := api.NewCameraBindingServiceClient(admin)
-	binding := func() *api.CameraBinding {
-		b, err := bindings.Get(ctx, api.CameraBindingGetRequest_builder{Ref: api.CameraBindingRef_builder{Id: enrolled.GetBinding().GetId()}.Build()}.Build())
-		require.NoError(t, err)
-		return b
-	}
-	settles := func(d time.Duration, code string) *api.CameraBinding {
-		t.Helper()
-		var b *api.CameraBinding
-		if !assertEventually(d, func() bool { b = binding(); return b.GetMedia().GetReconcile().GetCode() == code }) {
-			t.Fatalf("media never came to %q: %v", code, b.GetMedia())
+	x.enrolled = x.jobs()[0]
+	return x
+}
+
+func (x *managedCamera) jobs() []*api.CameraJob {
+	x.t.Helper()
+	rows, err := api.NewCameraJobServiceClient(x.admin).List(x.ctx, api.CameraJobListRequest_builder{}.Build())
+	require.NoError(x.t, err)
+	return rows.GetItems()
+}
+
+func (x *managedCamera) job(id []byte) *api.CameraJob {
+	x.t.Helper()
+	j, err := api.NewCameraJobServiceClient(x.admin).Get(x.ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: id}.Build()}.Build())
+	require.NoError(x.t, err)
+	return j
+}
+
+func (x *managedCamera) binding() *api.CameraBinding {
+	x.t.Helper()
+	b, err := api.NewCameraBindingServiceClient(x.admin).Get(x.ctx, api.CameraBindingGetRequest_builder{Ref: api.CameraBindingRef_builder{Id: x.enrolled.GetBinding().GetId()}.Build()}.Build())
+	require.NoError(x.t, err)
+	return b
+}
+
+func (x *managedCamera) writes() int {
+	n, _ := x.onvif.Writes()
+	return n
+}
+
+// settles waits for the current episode, or the one that just ended, to come to
+// code, and answers the binding with that episode.
+func (x *managedCamera) settles(d time.Duration, code string) (*api.CameraBinding, *api.CameraMediaHealth) {
+	x.t.Helper()
+	var b *api.CameraBinding
+	var episode *api.CameraMediaHealth
+	if !assertEventually(d, func() bool {
+		b = x.binding()
+		if episode = b.GetMedia(); episode.GetEnded() != nil {
+			episode = episode.GetEnded()
 		}
-		return b
+		return episode.GetReconcile().GetCode() == code
+	}) {
+		x.t.Fatalf("media never came to %q: %v", code, b.GetMedia())
 	}
-	before := binding()
+	return b, episode
+}
+
+func (x *managedCamera) conforms() {
+	x.t.Helper()
+	require.True(x.t, assertEventually(time.Minute, func() bool { return x.binding().GetMedia().GetState() == "conforming" }), "conforming")
+}
+
+// watched decodes the camera's live video of its applied capture.
+func (x *managedCamera) watched(b *api.CameraBinding) {
+	x.t.Helper()
+	live := lifecycleLive(x.t, x.admin, b)
+	_, err := mediaprobe.Probe(x.ctx, mediaprobe.Options{}, mediaprobe.Endpoint{URL: live.GetWhepUrl(), Token: live.GetViewToken(), ExpectedEpoch: b.GetAppliedApplication().GetCaptureEpoch()})
+	require.NoError(x.t, err, "live")
+}
+
+// A managed camera's settings are changed behind the control plane's back, and
+// are put back: one job, one write, the same Source, live and recording again.
+// Then a dark scene slows the same camera with its settings as they were: it is
+// read, and neither written nor reconnected. Then both at once: the settings are
+// put back and published, and the next look finds that only the scene is left
+// (docs/camera-policy.md, "Reconciling drift").
+func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 9*time.Minute)
+	defer cancel()
+	approved := cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 320, Height: 180, FPS: 10, Bitrate: 1_000_000, GOP: 10}
+	changed := approved
+	changed.FPS, changed.GOP = 15, 15
+	x := enrollManagedCamera(t, ctx, approved, approved, nil, 0)
+	admin, media, onvif, enrolled := x.admin, x.media, x.onvif, x.enrolled
+	before := x.binding()
 	first := lifecycleCommitted(t, admin, before)
-	written, _ := onvif.Writes()
+	written := x.writes()
 
 	// Somebody sets the camera to 15 fps in its own app.
 	require.NoError(t, media.SetProfile(ctx, changed))
 	onvif.SetVideo(media.Profile())
 	media.Disconnect()
-	after := settles(2*time.Minute, "repaired")
-	now, activations := onvif.Writes()
-	require.Equal(t, written+1, now, "one write")
+	after, episode := x.settles(2*time.Minute, "repaired")
+	_, activations := onvif.Writes()
+	require.Equal(t, written+1, x.writes(), "one write")
 	require.Zero(t, activations)
 	require.InDelta(t, approved.FPS, media.Profile().FPS, 0)
-	require.InDelta(t, changed.FPS, after.GetMedia().GetReconcile().GetReadback().GetFps(), 0, "what it had been set to")
+	require.InDelta(t, changed.FPS, episode.GetReconcile().GetReadback().GetFps(), 0, "what it had been set to")
 	require.True(t, after.GetMedia().GetReconcile().GetRecent()[0].GetWrote())
-	require.Len(t, list(), 2, "one job")
-	repair, err := jobs.Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: after.GetMedia().GetReconcile().GetJobId()}.Build()}.Build())
-	require.NoError(t, err)
+	require.Len(t, x.jobs(), 2, "one job")
+	repair := x.job(episode.GetReconcile().GetJobId())
 	require.True(t, proto.Equal(enrolled.GetInputs().GetManagementCredential(), repair.GetInputs().GetManagementCredential()))
 	require.Equal(t, repair.GetPublishedRevision(), after.GetDesired().GetRevision())
 	require.Greater(t, repair.GetObserved().GetLiveDecodedFrames(), int64(1), "its own live frames were decoded")
@@ -174,59 +245,92 @@ func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
 	require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, kept.GetState(), "what was recorded before stays")
 
 	// The lights go out: fewer frames, and the settings as they were.
-	written, _ = onvif.Writes()
+	x.conforms()
+	require.Empty(t, x.binding().GetMedia().GetFields())
+	require.Empty(t, x.binding().GetMedia().GetReconcile().GetCode())
 	connections := media.Connections()
-	media.Drift(6)
-	dark := settles(2*time.Minute, provision.ConfigurationMatches)
-	require.Equal(t, "mismatch", dark.GetMedia().GetState())
-	require.Contains(t, dark.GetMedia().GetFields(), "fps")
-	require.InDelta(t, approved.FPS, dark.GetMedia().GetReconcile().GetReadback().GetFps(), 0)
-	require.InDelta(t, 6, dark.GetMedia().GetMeasured().GetProfile().GetFps(), 0.6)
-	now, _ = onvif.Writes()
-	require.Equal(t, written, now, "a camera that is set right is not written")
+	written = x.writes()
+	media.Dim(6)
+	dark, episode := x.settles(2*time.Minute, provision.ConfigurationMatches)
+	require.Equal(t, "mismatch", episode.GetState())
+	require.Contains(t, episode.GetFields(), "fps")
+	require.InDelta(t, approved.FPS, episode.GetReconcile().GetReadback().GetFps(), 0)
+	require.InDelta(t, 6, episode.GetMeasured().GetProfile().GetFps(), 0.6)
+	require.Equal(t, written, x.writes(), "a camera that is set right is not written")
 	require.Equal(t, connections, media.Connections(), "nor is its capture cut")
 	require.Equal(t, after.GetAppliedApplication().GetCaptureEpoch(), dark.GetAppliedApplication().GetCaptureEpoch())
 	require.Equal(t, after.GetDesired().GetRevision(), dark.GetDesired().GetRevision())
-	live := lifecycleLive(t, admin, dark)
-	_, err = mediaprobe.Probe(ctx, mediaprobe.Options{}, mediaprobe.Endpoint{URL: live.GetWhepUrl(), Token: live.GetViewToken(), ExpectedEpoch: dark.GetAppliedApplication().GetCaptureEpoch()})
-	require.NoError(t, err, "it is live in the dark")
+	x.watched(dark)
 
-	media.Drift(approved.FPS)
-	require.True(t, assertEventually(time.Minute, func() bool { return binding().GetMedia().GetState() == "conforming" }), "and ends with the lights on")
-	require.Len(t, list(), 3)
+	media.Dim(0)
+	x.conforms()
+	require.Len(t, x.jobs(), 3)
 
 	// Somebody changes the settings again, and it is dark as well.
-	written, _ = onvif.Writes()
 	require.NoError(t, media.SetProfile(ctx, changed))
 	onvif.SetVideo(media.Profile())
-	light, dim := context.WithCancel(ctx)
-	defer dim()
-	go func() {
-		// Whatever the camera is set to, it delivers no more than this.
-		for light.Err() == nil {
-			media.Drift(6)
-			time.Sleep(10 * time.Millisecond)
-		}
-	}()
+	media.Dim(6)
 	media.Disconnect()
-	failed := settles(4*time.Minute, "media_mismatch")
-	require.Len(t, list(), 4)
-	attempt, err := jobs.Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: failed.GetMedia().GetReconcile().GetJobId()}.Build()}.Build())
-	require.NoError(t, err)
-	require.Equal(t, api.CameraJobStage_CAMERA_JOB_STAGE_FAILED, attempt.GetStage())
-	require.Nil(t, attempt.GetRetry(), "its episode's attempts bound it, not a back-off")
-	require.Zero(t, attempt.GetPublishedRevision())
+	again, episode := x.settles(4*time.Minute, "repaired")
+	attempt := x.job(episode.GetReconcile().GetJobId())
+	require.Equal(t, api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE, attempt.GetStage())
+	require.InDelta(t, changed.FPS, episode.GetReconcile().GetReadback().GetFps(), 0)
 	require.Zero(t, attempt.GetObserved().GetProgress().GetCandidateIndex())
-	said := map[string]string{}
-	for _, w := range attempt.GetObserved().GetWarnings() {
-		require.Equal(t, "media_mismatch", w.GetCode())
-		said[w.GetField()] = w.GetRequested()
-	}
-	require.Equal(t, "10", said[cameramodel.PresetFieldFPS])
-	now, _ = onvif.Writes()
-	require.Equal(t, written+1, now, "the write stands")
+	require.Len(t, attempt.GetObserved().GetWarnings(), 1)
+	warning := attempt.GetObserved().GetWarnings()[0]
+	require.Equal(t, provision.CodeMediaRateReduced, warning.GetCode())
+	require.Equal(t, "10", warning.GetRequested())
+	require.Equal(t, written+1, x.writes())
 	require.InDelta(t, approved.FPS, media.Profile().FPS, 0)
-	require.Equal(t, dark.GetDesired().GetRevision(), failed.GetDesired().GetRevision(), "and nothing is published")
+	require.InDelta(t, approved.FPS, again.GetDesired().GetProfile().GetFps(), 0)
+	require.Equal(t, attempt.GetPublishedRevision(), again.GetDesired().GetRevision())
+	x.watched(again)
+	x.settles(3*time.Minute, provision.ConfigurationMatches)
+	require.Equal(t, written+1, x.writes(), "what is left is the scene's")
+}
+
+// A camera enrolled in the dark delivers 20 of the 30 fps it is set to. It is
+// published as asked, not stepped down for good, and is live and recorded; its
+// health says what it delivers until the light is back (#397).
+func TestCameraEnrolledInTheDarkKeepsTheRequestedRate(t *testing.T) {
+	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
+	defer cancel()
+	approved := cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 320, Height: 180, FPS: 30, Bitrate: 1_000_000, GOP: 30}
+	found := approved
+	found.FPS = 15
+	x := enrollManagedCamera(t, ctx, found, approved, []float64{25, 15}, 20)
+	require.Zero(t, x.enrolled.GetObserved().GetProgress().GetCandidateIndex())
+	require.Len(t, x.enrolled.GetObserved().GetWarnings(), 1)
+	warning := x.enrolled.GetObserved().GetWarnings()[0]
+	require.Equal(t, provision.CodeMediaRateReduced, warning.GetCode())
+	require.Equal(t, cameramodel.PresetFieldFPS, warning.GetField())
+	require.Equal(t, "30", warning.GetRequested())
+	require.Equal(t, 1, x.writes())
+	require.InDelta(t, 30, x.media.Profile().FPS, 0)
+	b := x.binding()
+	require.InDelta(t, 30, b.GetDesired().GetProfile().GetFps(), 0)
+	require.InDelta(t, 20, b.GetAppliedApplication().GetMedia().GetProfile().GetFps(), 2)
+	x.watched(b)
+	lifecycleCommitted(t, x.admin, b)
+	connections := x.media.Connections()
+
+	dark, episode := x.settles(2*time.Minute, provision.ConfigurationMatches)
+	require.Equal(t, "mismatch", dark.GetMedia().GetState())
+	require.Contains(t, episode.GetFields(), "fps")
+	require.InDelta(t, 30, episode.GetExpected().GetFps(), 0)
+	require.InDelta(t, 20, episode.GetMeasured().GetProfile().GetFps(), 2)
+	require.Equal(t, 1, x.writes(), "it was read and not written")
+	jobs := len(x.jobs())
+
+	x.media.Dim(0)
+	x.conforms()
+	light := x.binding()
+	require.InDelta(t, 30, light.GetMedia().GetMeasured().GetProfile().GetFps(), 1.5)
+	require.Len(t, x.jobs(), jobs, "by itself")
+	require.Equal(t, 1, x.writes())
+	require.Equal(t, connections, x.media.Connections())
+	require.Equal(t, b.GetAppliedApplication().GetCaptureEpoch(), light.GetAppliedApplication().GetCaptureEpoch())
+	require.Equal(t, b.GetDesired().GetRevision(), light.GetDesired().GetRevision())
 }
 
 func assertEventually(d time.Duration, f func() bool) bool {

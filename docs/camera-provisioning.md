@@ -94,8 +94,11 @@ fallback patches. Zero patch fields inherit the requested setting. An explicit
 `preserve` list instead leaves those fields on the device unchanged. Required
 fields cannot be changed or preserved by an alternative. Alternatives are
 bounded and explicitly configured. An unsupported setting selects the next one,
-and so does a rate (frame rate, bitrate, keyframe interval) the camera reads
-back but measurably does not deliver. An authentication, identity, transport or
+and so does a rate (frame rate, bitrate, keyframe interval) measured above the one
+the camera reads back. A frame rate below it does not: the settings asked for are
+published with a `media_rate_reduced` warning
+([a camera that delivers less](camera-provisioner.md#a-camera-that-delivers-less)).
+An authentication, identity, transport or
 uncertain-write failure, or media of another codec or resolution, does not
 authorize a downgrade.
 

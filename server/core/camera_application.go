@@ -229,7 +229,7 @@ func (s coreCameraAssignment) Applied(ctx context.Context, r *api.CameraAppliedR
 			return err
 		}
 		if err := catalog.CheckMedia(cameraCatalogProfile(b.GetDesired().GetProfile()), progress); err != nil {
-			return failed("observed capture does not satisfy its exact published profile")
+			return failed("observed capture is not of its published profile")
 		}
 		applied := proto.Clone(starting).(*api.CameraApplication)
 		applied.SetDateApplied(timestamppb.New(now))

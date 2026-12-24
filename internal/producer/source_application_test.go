@@ -241,3 +241,24 @@ func TestApplicationProofRefusesStaleEpoch(t *testing.T) {
 		})
 	}
 }
+
+// A camera slowed by a dark scene is the camera that was published: its capture
+// is acknowledged, live and recorded, and its health says what it delivers
+// (#397). With the light back the same capture conforms.
+func TestApplicationProofInTheDark(t *testing.T) {
+	x := newMediaFixture(t)
+	x.video(20*time.Second, 15, 50)
+	x.p.acknowledgeProof(t.Context(), x.s)
+	require.Len(t, x.cp.acknowledged(), 1)
+	got := x.cp.acknowledged()[0].Media
+	require.InDelta(t, 15, got.FPS, 0.01)
+	require.Greater(t, got.KeyframeInterval, 3*time.Second, "50 frames, as in the light")
+	require.True(t, x.s.acknowledged)
+
+	x.run(80*time.Second, 15, 50)
+	require.Equal(t, []catalog.MediaState{catalog.MediaMismatch}, x.states())
+	x.run(80*time.Second, 25, 50)
+	require.Equal(t, []catalog.MediaState{catalog.MediaMismatch, catalog.MediaConforming}, x.states())
+	require.Zero(t, x.cp.begun, "no reconnect")
+	require.Len(t, x.cp.acknowledged(), 1)
+}

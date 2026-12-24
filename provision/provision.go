@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net"
 	"slices"
 	"strings"
@@ -122,6 +121,10 @@ type Run struct {
 	// because it differed from the pin. It is cleared once the pinned key
 	// answers again; only an operator's approval makes it a pin.
 	ChangedTLSIdentity *camera.DeviceTLSIdentity `json:"changed_tls_identity,omitempty"`
+	// Found is what a reconciliation's camera was set to when the run first
+	// read it. Plan.Before is what the last execution read, which after a
+	// write is what the run itself wrote.
+	Found *camera.MediaProfile `json:"found,omitempty"`
 }
 
 // PinnedTLSIdentity is the key this run's device steps pin: the request's, or
@@ -449,8 +452,8 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 		verified camera.VerifiedState
 		sref     camera.CredentialRef
 	)
-	// Once per candidate: a rate the camera reads back and does not deliver
-	// tries the next listed alternative (media_check.go).
+	// Once per candidate: a rate above the one the camera reads back tries the
+	// next listed alternative (media_check.go).
 	for {
 		var configured bool
 		readback, desired, configured, err = e.configure(ctx, &out, inspection, resolved, lease, apply)
@@ -495,6 +498,11 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 		inspection = readback
 	}
 	out.Warnings = mismatchWarnings(out.Warnings, nil)
+	if verified.Complete {
+		// configure ended with the camera reading back the settings asked for,
+		// so fewer frames are what it delivers now, not what it can.
+		out.Warnings = rateWarning(out.Warnings, profile.FPS, verified.Profile.FPS)
+	}
 	if e.Reconcile != nil && verified.Complete {
 		if err = e.Reconcile.verified(verified.Profile); err != nil {
 			return out, err
@@ -636,6 +644,8 @@ func samePhysicalDevice(a, b camera.DeviceHint) bool {
 	return (a.Serial == "" || a.Serial == b.Serial) && (a.Hardware == "" || a.Hardware == b.Hardware)
 }
 
+// verifiedMatches says whether the measured media is of a camera set as reported
+// and wanted. Fewer frames are a warning, not a refusal (rateWarning).
 func verifiedMatches(reported, actual camera.MediaProfile, w camera.DesiredState) bool {
 	codec := func(s string) string {
 		s = strings.ToLower(s)
@@ -653,10 +663,10 @@ func verifiedMatches(reported, actual camera.MediaProfile, w camera.DesiredState
 	if reported.Token != "" && actual.Token != reported.Token {
 		return false
 	}
-	if reported.Codec != "" && codec(actual.Codec) != codec(reported.Codec) || reported.Width > 0 && actual.Width != reported.Width || reported.Height > 0 && actual.Height != reported.Height || reported.FPS > 0 && math.Abs(actual.FPS-reported.FPS) > reported.FPS*.15 {
+	if reported.Codec != "" && codec(actual.Codec) != codec(reported.Codec) || reported.Width > 0 && actual.Width != reported.Width || reported.Height > 0 && actual.Height != reported.Height || reported.FPS > 0 && actual.FPS > reported.FPS*1.15 {
 		return false
 	}
-	if w.Codec != "" && codec(actual.Codec) != codec(w.Codec) || w.Width > 0 && w.Width != actual.Width || w.Height > 0 && w.Height != actual.Height || w.FPS > 0 && math.Abs(actual.FPS-w.FPS) > w.FPS*.15 || w.Bitrate > 0 && actual.Bitrate > w.Bitrate*13/10 || w.GOP > 0 && (actual.GOP <= 0 || actual.GOP > w.GOP+2) {
+	if w.Codec != "" && codec(actual.Codec) != codec(w.Codec) || w.Width > 0 && w.Width != actual.Width || w.Height > 0 && w.Height != actual.Height || w.FPS > 0 && actual.FPS > w.FPS*1.15 || w.Bitrate > 0 && actual.Bitrate > w.Bitrate*13/10 || w.GOP > 0 && (actual.GOP <= 0 || actual.GOP > w.GOP+2) {
 		return false
 	}
 	return true

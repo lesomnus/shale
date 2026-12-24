@@ -18,43 +18,43 @@ import (
 	"google.golang.org/protobuf/proto"
 )
 
-// dimDevice accepts any frame rate and delivers no more than its light allows.
-type dimDevice struct {
+// racingDevice accepts any frame rate and delivers no fewer frames than least.
+type racingDevice struct {
 	*checkpointDevice
-	light sync.Mutex
-	most  float64
+	mu    sync.Mutex
+	least float64
 }
 
-func (d *dimDevice) allow(fps float64) { d.light.Lock(); defer d.light.Unlock(); d.most = fps }
+func (d *racingDevice) slow(fps float64) { d.mu.Lock(); defer d.mu.Unlock(); d.least = fps }
 
-func (d *dimDevice) Verify(ctx context.Context, r cameramodel.MediaRequest) (cameramodel.VerifiedState, error) {
-	d.light.Lock()
-	most := d.most
-	d.light.Unlock()
-	if r.Desired.FPS*.85 > most {
-		return cameramodel.VerifiedState{}, &cameramodel.MediaMismatchError{Differences: []cameramodel.MediaDifference{{Field: cameramodel.PresetFieldFPS, Expected: strconv.FormatFloat(r.Desired.FPS, 'f', -1, 64), Measured: strconv.FormatFloat(most, 'f', -1, 64)}}}
+func (d *racingDevice) Verify(ctx context.Context, r cameramodel.MediaRequest) (cameramodel.VerifiedState, error) {
+	d.mu.Lock()
+	least := d.least
+	d.mu.Unlock()
+	if r.Desired.FPS*1.15 < least {
+		return cameramodel.VerifiedState{}, &cameramodel.MediaMismatchError{Differences: []cameramodel.MediaDifference{{Field: cameramodel.PresetFieldFPS, Expected: strconv.FormatFloat(r.Desired.FPS, 'f', -1, 64), Measured: strconv.FormatFloat(least, 'f', -1, 64)}}}
 	}
 	return d.checkpointDevice.Verify(ctx, r)
 }
 
-// A camera whose measured rate is too low (#387): every alternative is tried
+// A camera whose measured rate is above what it is set to (#387): every alternative is tried
 // in order, the job records what was measured and backs off without ending its
 // Worker's session, a later try publishes the alternative with a warning, and
 // canceling the job then leaves what was published in place.
 func TestCameraJobMeasuredMismatchFallsBackBacksOffAndCancels(t *testing.T) {
 	server, cp, admin, ctx := cameraPolicyControl(t)
-	worker, _, agent := cameraWorkerMachine(t, ctx, server, cp, admin, "dim-worker", nil)
+	worker, _, agent := cameraWorkerMachine(t, ctx, server, cp, admin, "racing-worker", nil)
 	rule := cameraPolicyRule("defaults", api.CameraPresetScope_builder{TenantId: cameraPolicyID(t, worker.GetTenant().GetId())}.Build())
 	video := rule.GetSettings().GetVideo()
 	video.SetWidth(640)
 	video.SetHeight(360)
 	video.SetFps(30)
-	preset, err := api.NewCameraPresetServiceClient(admin).Create(ctx, cameraPolicyPresetRequest("dim-preset", "1", rule))
+	preset, err := api.NewCameraPresetServiceClient(admin).Create(ctx, cameraPolicyPresetRequest("racing-preset", "1", rule))
 	require.NoError(t, err)
 	ref := func(purpose string) *api.CameraCredentialReference {
-		return api.CameraCredentialReference_builder{Provider: "fixture", Id: "dim-" + purpose, Version: "original", Purpose: purpose}.Build()
+		return api.CameraCredentialReference_builder{Provider: "fixture", Id: "racing-" + purpose, Version: "original", Purpose: purpose}.Build()
 	}
-	job := cameraWorkerJob(t, ctx, server, cp, admin, worker, "dim", nil, api.CameraJobInputs_builder{Preset: api.CameraRevisionReference_builder{Id: cameraPolicyID(t, preset.GetId()), Revision: preset.GetRevision()}.Build(), ManagementCredential: ref("management"), StreamingCredential: ref("streaming")}.Build())
+	job := cameraWorkerJob(t, ctx, server, cp, admin, worker, "racing", nil, api.CameraJobInputs_builder{Preset: api.CameraRevisionReference_builder{Id: cameraPolicyID(t, preset.GetId()), Revision: preset.GetRevision()}.Build(), ManagementCredential: ref("management"), StreamingCredential: ref("streaming")}.Build())
 	bindingRef := api.CameraBindingRef_builder{Id: job.GetBinding().GetId()}.Build()
 	binding := func() *api.CameraBinding {
 		v, err := api.NewCameraBindingServiceClient(admin).Get(ctx, api.CameraBindingGetRequest_builder{Ref: bindingRef}.Build())
@@ -66,8 +66,8 @@ func TestCameraJobMeasuredMismatchFallsBackBacksOffAndCancels(t *testing.T) {
 	_, err = api.NewCameraDeviceServiceClient(admin).Observe(ctx, api.CameraDeviceObserveRequest_builder{Ref: api.CameraDeviceRef_builder{Id: device.GetId()}.Build(), ExpectedVersion: device.GetDateUpdated(), Endpoints: []*api.CameraObservedEndpoint{api.CameraObservedEndpoint_builder{Uri: "http://192.0.2.20/onvif/device_service"}.Build()}}.Build())
 	require.NoError(t, err)
 
-	d := &dimDevice{most: 5, checkpointDevice: &checkpointDevice{frequency: 60, profile: cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 640, Height: 360, FPS: 30, Bitrate: 2_000_000, GOP: 30, StreamURI: "rtsp://192.0.2.20/stream"}}}
-	runtime, err := cameraworker.New(cameraworker.Config{StateDir: agent.Store.Dir, Cp: cp, Tenant: "acme", HardwareID: "dim-worker", CaHash: pki.Fingerprint(server.CA.Cert), HeartbeatInterval: 100 * time.Millisecond, RetryInterval: 100 * time.Millisecond, LeaseSeconds: 30, Log: agent.Log, Executor: cameraworker.Provisioner{
+	d := &racingDevice{least: 60, checkpointDevice: &checkpointDevice{frequency: 60, profile: cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 640, Height: 360, FPS: 30, Bitrate: 2_000_000, GOP: 30, StreamURI: "rtsp://192.0.2.20/stream"}}}
+	runtime, err := cameraworker.New(cameraworker.Config{StateDir: agent.Store.Dir, Cp: cp, Tenant: "acme", HardwareID: "racing-worker", CaHash: pki.Fingerprint(server.CA.Cert), HeartbeatInterval: 100 * time.Millisecond, RetryInterval: 100 * time.Millisecond, LeaseSeconds: 30, Log: agent.Log, Executor: cameraworker.Provisioner{
 		Devices: cameraworker.LeasedDevices{Inspector: d, Configurator: d, Initializer: d, Verifier: d},
 		Auth:    func(*cameraworker.Execution) cameramodel.AuthProvider { return checkpointAuth{} },
 		Publisher: func(e *cameraworker.Execution) provision.SourcePublisher {
@@ -106,20 +106,20 @@ func TestCameraJobMeasuredMismatchFallsBackBacksOffAndCancels(t *testing.T) {
 		}
 	}
 
-	dark := until(func(j *api.CameraJob) bool { return j.GetRetry().GetFailures() >= 2 })
-	require.Equal(t, "media_mismatch", dark.GetRetry().GetCode())
-	require.False(t, dark.GetRetry().GetParked())
-	require.Equal(t, int32(1), dark.GetObserved().GetProgress().GetCandidateIndex())
+	racing := until(func(j *api.CameraJob) bool { return j.GetRetry().GetFailures() >= 2 })
+	require.Equal(t, "media_mismatch", racing.GetRetry().GetCode())
+	require.False(t, racing.GetRetry().GetParked())
+	require.Equal(t, int32(1), racing.GetObserved().GetProgress().GetCandidateIndex())
 	said := map[string][2]string{}
-	for _, w := range dark.GetObserved().GetWarnings() {
+	for _, w := range racing.GetObserved().GetWarnings() {
 		if w.GetField() == cameramodel.PresetFieldFPS {
 			said[w.GetCode()] = [2]string{w.GetRequested(), w.GetApplied()}
 		}
 	}
-	require.Equal(t, map[string][2]string{"preset_adjusted": {"30", "15"}, "media_mismatch": {"15", "5"}}, said)
-	require.Nil(t, dark.GetDatePublished())
+	require.Equal(t, map[string][2]string{"preset_adjusted": {"30", "15"}, "media_mismatch": {"15", "60"}}, said)
+	require.Nil(t, racing.GetDatePublished())
 
-	d.allow(19.94)
+	d.slow(15)
 	published := until(func(j *api.CameraJob) bool {
 		return j.GetDatePublished() != nil && j.GetRetry().GetCode() == "media_not_ready"
 	})
