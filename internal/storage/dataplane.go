@@ -85,20 +85,24 @@ var DefaultLimits = Limits{
 
 // upload is one open upload the node tracks in RAM: the file is the only
 // durable state, this is bookkeeping for the abandon rule and admission.
+//
+// mu is the writer's: a request holds it for as long as it is open, and it
+// guards every field but newest, which a request that does not hold it yet
+// needs, and dataStartedMs. Whoever gets mu knows no request is writing.
 type upload struct {
-	mu       sync.Mutex
-	key      string
-	sink     *Sink
-	actor    pdid.Id
-	claims   *api.TokenClaims
-	record   *api.LaminaRecord
-	last     time.Time
-	inflight bool
-	hint     int64
-	started  *time.Time
-	// cancel ends the request writing now, for the one that supersedes it
-	// (§12.2: one writer per key); guarded by DataPlane.mu.
-	cancel func()
+	mu      sync.Mutex
+	key     string
+	sink    *Sink
+	actor   pdid.Id
+	claims  *api.TokenClaims
+	record  *api.LaminaRecord
+	last    time.Time
+	hint    int64
+	started *time.Time
+	// newest is the latest request to arrive that is still open, writing or
+	// waiting for mu, for the next one to supersede (§12.2: one writer per
+	// key); guarded by DataPlane.mu.
+	newest *putRequest
 	// crc is the CRC32C of the bytes up to crcAt, when the record asks for
 	// one (§30); crcAt of -1 means it has to be recomputed from the file.
 	crc   uint32
@@ -107,6 +111,40 @@ type upload struct {
 	// dataStartedMs is the heartbeat snapshot. An upload holds mu throughout
 	// live I/O, so metrics must neither read record unsafely nor wait for mu.
 	dataStartedMs atomic.Int64
+}
+
+// errSuperseded ends a request whose key a newer one took (§12.2).
+var errSuperseded = errors.New("a newer request took the key")
+
+// putRequest is one open PUT, as the request that supersedes it sees it.
+type putRequest struct {
+	rc *http.ResponseController
+
+	// mu makes supersede and arm exclusive, so that arming the idle timeout
+	// never undoes the deadline that ended the request.
+	mu         sync.Mutex
+	superseded bool
+}
+
+// supersede ends the request: the read it is in, or else its next one.
+func (q *putRequest) supersede() {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	q.superseded = true
+	q.rc.SetReadDeadline(time.Now())
+}
+
+// arm gives the next read of the body its idle timeout, unless the request
+// is superseded.
+func (q *putRequest) arm(idle time.Duration) error {
+	q.mu.Lock()
+	defer q.mu.Unlock()
+	if q.superseded {
+		return errSuperseded
+	}
+	q.rc.SetReadDeadline(time.Now().Add(idle))
+
+	return nil
 }
 
 // setRecord is called under mu, or before publishing a newly adopted upload.
@@ -353,7 +391,11 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	}
 
 	// One writer per key: a new request ends the older one, which flushes
-	// its aligned prefix as on a disconnect, and takes its place (§12.2).
+	// its aligned prefix as on a disconnect, and takes its place (§12.2). It
+	// is known as the newest before it waits for the older one, so the next
+	// ends it wherever it is by then, and the newest never waits for a
+	// body.
+	req := &putRequest{rc: http.NewResponseController(w)}
 	uk := d.uploadKey(sink, key)
 	d.mu.Lock()
 	u, ok := d.uploads[uk]
@@ -361,19 +403,25 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		u = &upload{key: key, sink: sink, actor: actor, claims: c}
 		d.uploads[uk] = u
 	}
-	if u.inflight && u.cancel != nil {
-		u.cancel()
+	if u.newest != nil {
+		u.newest.supersede()
 	}
+	u.newest = req
 	d.mu.Unlock()
+	defer func() {
+		// Once this returns the connection may carry another request, which
+		// a late supersede would end instead.
+		d.mu.Lock()
+		if u.newest == req {
+			u.newest = nil
+		}
+		d.mu.Unlock()
+	}()
 
 	u.mu.Lock()
 	defer u.mu.Unlock()
 	u.last = time.Now()
-	u.inflight = true
-	defer func() {
-		u.inflight = false
-		u.last = time.Now()
-	}()
+	defer func() { u.last = time.Now() }()
 
 	// What is on disk already.
 	f, err := os.OpenFile(path, os.O_RDWR, 0)
@@ -492,15 +540,6 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	if idle <= 0 || idle > d.limits.IdleTimeoutMax {
 		idle = d.limits.IdleTimeoutMax
 	}
-	rc := http.NewResponseController(w)
-	d.mu.Lock()
-	u.cancel = func() { rc.SetReadDeadline(time.Now()) }
-	d.mu.Unlock()
-	defer func() {
-		d.mu.Lock()
-		u.cancel = nil
-		d.mu.Unlock()
-	}()
 	df, err := openData(path, sink.Caps.GetOdirect() && !d.limits.Buffered)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -535,7 +574,10 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			written += int64(n)
 			continue
 		}
-		rc.SetReadDeadline(time.Now().Add(idle))
+		if err := req.arm(idle); err != nil {
+			readErr = err
+			break
+		}
 		n, err := r.Body.Read(space)
 		if n > 0 {
 			if maxLen > 0 && received+int64(n) > maxLen {
@@ -590,8 +632,9 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		return
 	}
 	if readErr != nil {
-		// A broken connection, or the node stopping under the request: the
-		// aligned prefix reaches the device, the rest is dropped and
+		// A broken connection, a newer request on the key, or the node
+		// stopping under the request: the aligned prefix reaches the
+		// device, the rest is dropped and
 		// re-sent; the upload stays resumable. The checksum covered the
 		// dropped tail: recomputed on resume. The answer says so, with the
 		// offset to resume from: a handler that returned without one would
@@ -1232,7 +1275,7 @@ func (d *DataPlane) sweepAbandoned(ctx context.Context) {
 		if !u.mu.TryLock() {
 			continue
 		}
-		if u.inflight || u.record == nil {
+		if u.record == nil {
 			u.mu.Unlock()
 			continue
 		}
