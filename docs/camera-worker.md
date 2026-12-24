@@ -105,7 +105,7 @@ A job that fails does not end the session. The Worker reports the failure's code
 and asks for a delay that starts at `retry_interval` and doubles with each
 failure in a row up to one hour (a longer `retry_interval` is kept as it is).
 The CP counts the failures and does not offer the job again before then; after
-16 it parks the job ([failed executions](camera-control-plane.md#failed-executions)).
+16 it parks the job (`docs/camera-control-plane.md`, "Failed executions").
 The Worker logs `camera job failed` with the job, code and count, never the
 device's own error text. `camera worker connection stopped` is only about its
 session with the CP, which it opens again after `retry_interval`.
