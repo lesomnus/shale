@@ -206,18 +206,38 @@ func (p *Producer) appliedProofs(ctx context.Context, s *source) {
 	}
 }
 
+const (
+	// proofMinimum is the least video a proof is made of, and proofArrival
+	// the least time over which it arrived.
+	proofMinimum = 2 * time.Second
+	proofArrival = 500 * time.Millisecond
+	// proofWindow is the video after which the next keyframe closes the
+	// window and opens another, whether or not the closed one conformed.
+	proofWindow = 5 * time.Second
+)
+
+// captureProgress is one proof window: contiguous video that begins at an
+// IDR. Nothing measured in one window is carried into the next.
 type captureProgress struct {
-	ticket                       catalog.ApplyTicket
-	first, last                  time.Time
-	firstTick, nextTick, lastKey int64
-	ticks, frames, bytes, keys   int64
-	keyInterval                  time.Duration
-	armed                        bool
+	ticket                     catalog.ApplyTicket
+	first, last                time.Time
+	nextTick, lastKey          int64
+	ticks, frames, bytes, keys int64
+	keyInterval                time.Duration
+	armed                      bool
+}
+
+// covers says the window holds at least d of video, over enough arrival time
+// to be evidence.
+func (w *captureProgress) covers(d time.Duration, timescale uint32) bool {
+	return float64(w.ticks) >= d.Seconds()*float64(timescale) && w.last.Sub(w.first) >= proofArrival
 }
 
 // observeApplication consumes only this read loop's parsed video. It never
 // reads a desired profile as observed dimensions or uses a previous loop's
-// counters. Unknown/mismatched samples remain unacknowledged.
+// counters. Unknown/mismatched samples remain unacknowledged, and leave with
+// their window: a capture that returns to its profile is proven by the media
+// it returned with, however long it was off it.
 func (p *Producer) observeApplication(s *source, progress *captureProgress, f *Frame, init *fmp4.Init) {
 	if progress.ticket.Epoch == "" || init == nil || s.spec == nil {
 		return
@@ -229,17 +249,25 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 		}
 		return
 	}
-	if !progress.armed || f.Ticks != progress.nextTick {
-		if !f.IDR {
-			return
+	now := p.now()
+	contiguous := progress.armed && f.Ticks == progress.nextTick
+	if !contiguous && !f.IDR {
+		return
+	}
+	if contiguous && f.IDR {
+		gap := time.Duration(f.Ticks-progress.lastKey) * time.Second / time.Duration(v.Timescale)
+		progress.keyInterval = max(progress.keyInterval, gap)
+		if progress.covers(proofWindow, v.Timescale) {
+			// This keyframe ends the window's last GOP, which may be the
+			// only one whose length the window can tell.
+			p.proveApplication(s, progress, v)
+			contiguous = false
 		}
-		*progress = captureProgress{ticket: progress.ticket, armed: true, first: time.Now(), firstTick: f.Ticks, lastKey: f.Ticks}
+	}
+	if !contiguous {
+		*progress = captureProgress{ticket: progress.ticket, armed: true, first: now}
 	}
 	if f.IDR {
-		if progress.keys > 0 {
-			gap := time.Duration(f.Ticks-progress.lastKey) * time.Second / time.Duration(v.Timescale)
-			progress.keyInterval = max(progress.keyInterval, gap)
-		}
 		progress.lastKey = f.Ticks
 		progress.keys++
 	}
@@ -247,11 +275,16 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 	progress.ticks += f.VideoTicks
 	progress.frames += int64(f.Frames)
 	progress.bytes += f.VideoBytes
-	progress.last = time.Now()
-	seconds := float64(progress.ticks) / float64(v.Timescale)
-	if seconds < 2 || progress.last.Sub(progress.first) < 500*time.Millisecond {
-		return
+	progress.last = now
+	if progress.covers(proofMinimum, v.Timescale) {
+		p.proveApplication(s, progress, v)
 	}
+}
+
+// proveApplication offers the window as the capture's proof if it conforms to
+// the exact desired profile and the capture is still the current one.
+func (p *Producer) proveApplication(s *source, progress *captureProgress, v *fmp4.Track) {
+	seconds := float64(progress.ticks) / float64(v.Timescale)
 	codec := ""
 	switch v.Entry {
 	case "avc1", "avc3":
@@ -277,8 +310,4 @@ func (p *Producer) observeApplication(s *source, progress *captureProgress, f *F
 		}
 	}
 	s.mu.Unlock()
-	// Keep a fresh bounded window when the CP has not received an ACK yet.
-	if seconds > 5 && f.IDR {
-		*progress = captureProgress{ticket: progress.ticket}
-	}
 }
