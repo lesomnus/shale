@@ -50,7 +50,7 @@ authorized CP workflow, never additional edge policy or password files.
 [Enrolling a camera through an edge](camera-policy.md#enrolling-a-camera-through-an-edge)
 walks through the operator's commands. A set the Producer's configuration defined
 sources in is made camera-managed only when the operator acknowledges it, and
-[for good](camera-control-plane.md#a-managed-set-stays-managed).
+[for good](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md#a-managed-set-stays-managed).
 
 Configure and activate the [central enrollment policy and preset](camera-policy.md)
 for the assigned camera network, including its interface and allowed CIDRs.
