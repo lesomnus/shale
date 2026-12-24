@@ -1,24 +1,48 @@
 name: ci
 
+# Not for a change to prose alone. Two files that look like it are not: the
+# operations guide is held to the schema by a test (cli,
+# TestRenamedColumnsGoBack), and a README under proto/ is generated. The
+# guides the Debian package carries are camera-lan's to check.
 on:
   push:
     branches: [main]
+    paths: ['**', '!docs/**', '!**.md', 'docs/09-operations.md', 'proto/**']
   pull_request:
+    paths: ['**', '!docs/**', '!**.md', 'docs/09-operations.md', 'proto/**']
 
 permissions:
   contents: read
 
+# A pull request's new push ends the run of the one before. On main every
+# run is a group of its own, so each commit there is tested to the end.
+concurrency:
+  group: ci-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+# test, postgres and race run in parts, side by side: `packages`, and
+# internal/e2e in shards. That package is most of the time there is, over
+# two hundred tests that start a deployment each, one after another since
+# some set the environment, and wait more than they compute. e2e_shard.py
+# deals them out, so a test that is added needs nothing here; another shard
+# is another entry, in the form K/N, and test_e2e_shard.py holds each list
+# to being whole. CLAUDE.md has the same for a machine of one's own.
 jobs:
-  test:
+  # What needs no test to run: that the tree is generated, builds everywhere
+  # it is built for, and vets.
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - name: the scripts' own checks
+        # Download integrity, and that no test falls between the shards.
+        run: |
+          python3 .github/scripts/test_fetch_tool.py
+          python3 .github/scripts/test_e2e_shard.py
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
-          cache: true
-      - name: download integrity checks
-        run: python3 .github/scripts/test_fetch_tool.py
+          cache: checks
+          save: true
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         with:
           path: ${{ runner.temp }}/shale-ci-tools
@@ -55,109 +79,101 @@ jobs:
         run: GOOS=js GOARCH=wasm go build -tags grpcnotrace -o /dev/null ./wasm
       - name: vet
         run: go vet ./...
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/shale-ffmpeg
-          key: shale-ci-ffmpeg-btbn-n8.1.3-linux64-41e9c565594c3906
-      - name: ffmpeg
-        # The producer's live helper and its audio fallback run ffmpeg
-        # (§38.3, §38.7); the tests that need it skip without it. A pinned
-        # static build, not apt: when the runner could not resolve the Ubuntu
-        # mirrors, apt spent an hour per job trying every package on each.
-        timeout-minutes: 10
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh .github/scripts/ffmpeg.sh "$RUNNER_TEMP/shale-ffmpeg"
-      - name: test
-        # The e2e harness writes directory sinks, whose records are user
-        # xattrs (§23.1): an ext4 image on a loop device has them wherever
-        # the runner's kernel stands on tmpfs.
-        run: |
-          fallocate -l 2G /tmp/shale.img && mkfs.ext4 -q -F /tmp/shale.img
-          sudo mkdir -p /mnt/shale-tmp && sudo mount -o loop,user_xattr /tmp/shale.img /mnt/shale-tmp
-          sudo chmod 1777 /mnt/shale-tmp
-          TMPDIR=/mnt/shale-tmp go test ./... -count=1 -timeout 45m
-  # The tests whose goroutines meet, under the race detector. The test job
-  # cannot see a race, since a test checks what it ends with: the producer's
-  # heartbeat, stall watch and negotiations shared a source with its capture
-  # loop without a lock through every run of it, and -race failed every
-  # end-to-end test that runs a producer on its first run.
-  #
-  # Every package but internal/e2e: internal/producer's own tests run its
-  # loops at once against a fake control plane, its uploader for several
-  # sources at once, and its relay stream ended while it sends. And of
-  # internal/e2e, whose seventeen minutes would make this the slowest job,
-  # the tests that run a producer against the whole stack, but the drills
-  # that spend a minute or more waiting out a restart, a failover or an
-  # outage. These wait more than they compute, so the detector hardly
-  # slows them, but there are many: about twenty-five minutes, beside the
-  # test job, under a limit of forty.
-  race:
+  # Everything on SQLite.
+  test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [packages, 1/4, 2/4, 3/4, 4/4]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: ./.github/actions/test-env
         with:
-          go-version-file: go.mod
-          cache: true
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/shale-ffmpeg
-          key: shale-ci-ffmpeg-btbn-n8.1.3-linux64-41e9c565594c3906
-      - name: ffmpeg
-        # The capture tests, which read the process's stderr beside its
-        # stream, and the live helper's. The same pinned build as the test job.
-        timeout-minutes: 10
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh .github/scripts/ffmpeg.sh "$RUNNER_TEMP/shale-ffmpeg"
-      - name: test
-        # The sinks' user xattrs, as in the test job; the test binaries are
-        # built beside it, since race-built they outgrow its two gigabytes.
+          cache: test
+          save: ${{ matrix.part == 'packages' }}
+      - name: build e2e
+        # In `packages` too, which runs none of it: that part saves the
+        # build cache the shards and postgres read.
+        run: go test -c -o "$RUNNER_TEMP/e2e.test" ./internal/e2e
+      - name: packages
+        if: matrix.part == 'packages'
+        run: go test -count=1 -timeout 20m $(go list ./... | grep -v '/internal/e2e$')
+      - name: e2e
+        if: matrix.part != 'packages'
         run: |
-          fallocate -l 2G /tmp/shale.img && mkfs.ext4 -q -F /tmp/shale.img
-          sudo mkdir -p /mnt/shale-tmp && sudo mount -o loop,user_xattr /tmp/shale.img /mnt/shale-tmp
-          sudo chmod 1777 /mnt/shale-tmp
-          export TMPDIR=/mnt/shale-tmp GOTMPDIR=$RUNNER_TEMP
-          go test -race -count=1 -timeout 20m $(go list ./... | grep -v '/internal/e2e$')
-          e2e='ProducerRecords|PushedSources|DarkSkip|ProducerDown'
-          e2e+='|Live|LiveAlways|LiveNack|LivePacing|LiveWall'
-          e2e+='|RelayRestart|ControlPlaneDownWhileWatching'
-          e2e+='|DelegatedViewing|DelegatedViewingEveryPerson'
-          e2e+='|CameraProvisioningRecordsAndResumes|CameraDerivedCeilingsRecord|CameraControl.*'
-          e2e+='|CameraWorker.*|CameraCredential.*|CameraPolicy.*|CameraTransport.*'
-          e2e+='|SourceCatalog.*|ProducerLifecycle.*|ProducerHistorical.*|ProducerApplication.*|ProducerManaged.*|LiveEpoch.*'
-          e2e+='|Edge.*|Qualification.*|ReaderAgent.*'
-          e2e+='|CaRollover.*|HTTP3.*'
-          e2e+='|SatelliteUpload|SatelliteUploadOverTLS|SatelliteDiesMidUpload|SatelliteAutoFallsBack'
-          e2e+='|SatelliteLive|SatelliteLiveAcrossLaminae|SatelliteLiveFallsBack|SatelliteLiveHelperStaysOnProducer|SatelliteLiveOverTLS'
-          e2e+='|SatelliteAccepted|SatelliteAcceptedPassedThrough|SatelliteAcceptedLost|SatelliteAcceptedFeedsLive|SatelliteDelegatedCalls'
-          e2e+='|SatelliteServeAll'
-          go test -race -count=1 -timeout 45m -run "^Test($e2e)\$" ./internal/e2e/
+          run=$(python3 .github/scripts/e2e_shard.py ${{ matrix.part }} "$RUNNER_TEMP/e2e.test")
+          cd internal/e2e && "$RUNNER_TEMP/e2e.test" -test.timeout 30m -test.run "$run"
+  # The same tests under the race detector. The test job cannot see a race,
+  # since a test checks what it ends with: the producer's heartbeat, stall
+  # watch and negotiations shared a source with its capture loop without a
+  # lock through every run of it, and -race failed every end-to-end test
+  # that runs a producer on its first run.
+  #
+  # Of the packages, internal/producer's own tests run its loops at once
+  # against a fake control plane, its uploader for several sources at once,
+  # and its relay stream ended while it sends. Of internal/e2e it is every
+  # test but one, since they wait more than they compute. TestLiveFanOut
+  # does not: it holds a hundred viewers on one relay to the camera's four
+  # megabits each, and race-built it brings them half of that on sixteen idle
+  # cores and a tenth on four. Its rate is the test job's to check.
+  #
+  # The others take about half as long again as without the detector, so
+  # this has six shards to the other jobs' four and ends when they do. With
+  # them a pull request is twenty jobs over all workflows, which is as many
+  # as GitHub runs at once for a free account.
+  race:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [packages, 1/6, 2/6, 3/6, 4/6, 5/6, 6/6]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/test-env
+        with:
+          cache: race
+          save: ${{ matrix.part == 'packages' }}
+      - name: build e2e
+        # In `packages` too, for the cache, as in the test job.
+        run: go test -race -c -o "$RUNNER_TEMP/e2e.test" ./internal/e2e
+      - name: packages
+        if: matrix.part == 'packages'
+        run: go test -race -count=1 -timeout 20m $(go list ./... | grep -v '/internal/e2e$')
+      - name: e2e
+        if: matrix.part != 'packages'
+        run: |
+          run=$(python3 .github/scripts/e2e_shard.py ${{ matrix.part }} "$RUNNER_TEMP/e2e.test")
+          cd internal/e2e && "$RUNNER_TEMP/e2e.test" -test.timeout 30m -test.run "$run" -test.skip '^TestLiveFanOut$'
   # The end-to-end tests on PostgreSQL, the database the deployments run on
   # (deploy/k8s, the same image), where the others run on SQLite: a row
   # lock that exists only there (FOR SHARE), a statement the two plan
   # differently, a migration, the LISTEN/NOTIFY broker and the leader
   # lease. The whole of internal/e2e, since every control plane its tests
   # start takes SHALE_E2E_DB_DSN (start, startTLS, rolloverControl,
-  # cameraTLSControl), and so will a test added that starts one; and cli,
-  # whose concurrent migration runs only on PostgreSQL. About as long as the
-  # e2e package takes in the test job, and beside it.
+  # cameraTLSControl), and so will a test added that starts one; and of the
+  # packages cli, whose concurrent migration runs only on PostgreSQL, and
+  # server/core.
   #
-  # One database for all of it: each control plane the harness starts
-  # empties the schema first (drop schema public cascade), so the tests are
-  # kept apart by running one at a time, which they do, none being
-  # parallel, and the two packages one after the other, never at once.
+  # One database for a part: each control plane the harness starts empties
+  # the schema first (drop schema public cascade), so the tests on one
+  # database are kept apart by running one at a time, which they do, none
+  # being parallel, and the two packages one after the other, never at
+  # once. A shard has a runner, and so a PostgreSQL, of its own.
   #
-  # PostgreSQL runs with the hundred connections its image allows, and that
-  # is a test of its own: a server that is closed gives back its pool and
-  # its broker's two connections (the postgres broker of payday, watchpg,
-  # can be closed since lesomnus/payday#323, and Server.Close closes it),
-  # so the suite, which builds a server for each `init` and each `serve
-  # all` of every test, never holds more than a few at once. One that kept
-  # them reached the hundred a third of the way in, and every test after
-  # it failed with "too many clients": if that comes back, something built
-  # in a test is not closed, and raising the limit hides it.
+  # PostgreSQL runs a shard with thirty connections where its image allows
+  # a hundred, and that is a test of its own: a server that is closed gives
+  # back its pool and its broker's two connections (the postgres broker of
+  # payday, watchpg, can be closed since lesomnus/payday#323, and
+  # Server.Close closes it), so the suite, which builds a server for each
+  # `init` and each `serve all` of every test, never holds more than a few
+  # at once. When they were kept, the whole suite reached the hundred a
+  # third of the way in, some seventy-five tests, and every test after it
+  # failed with "too many clients"; a shard has fewer tests than that, and
+  # with the hundred would end before it got there. If it comes back,
+  # something built in a test is not closed, and raising the limit hides it.
+  # The packages have the hundred: cli's test of concurrent migrations opens
+  # dozens of servers on purpose and closes them when it ends.
   #
   # It is started here and not as a service so that it initializes while
   # the rest is set up.
@@ -168,29 +184,23 @@ jobs:
   # TCP only once it is the server that stays.
   postgres:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [packages, 1/4, 2/4, 3/4, 4/4]
+    env:
+      SHALE_E2E_DB_DSN: postgres://shale:shale@localhost:5432/shale_e2e?sslmode=disable
     steps:
       - name: postgresql
         # Started first, so it initializes while the rest is set up.
         run: |
           docker run -d --name shale-postgres -p 5432:5432 \
             -e POSTGRES_USER=shale -e POSTGRES_PASSWORD=shale -e POSTGRES_DB=shale_e2e \
-            postgres:17-alpine
+            postgres:17-alpine -c max_connections=${{ matrix.part == 'packages' && 100 || 30 }}
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: ./.github/actions/test-env
         with:
-          go-version-file: go.mod
-          cache: true
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
-        with:
-          path: ${{ runner.temp }}/shale-ffmpeg
-          key: shale-ci-ffmpeg-btbn-n8.1.3-linux64-41e9c565594c3906
-      - name: ffmpeg
-        # The producer's tests, which write under concurrency, skip without
-        # it. The same pinned build as the test job.
-        timeout-minutes: 10
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: sh .github/scripts/ffmpeg.sh "$RUNNER_TEMP/shale-ffmpeg"
+          cache: test
       - name: postgresql is ready
         timeout-minutes: 2
         run: |
@@ -202,36 +212,35 @@ jobs:
             sleep 1
           done
           docker exec shale-postgres psql -U shale -d shale_e2e -Atc 'show max_connections'
-      - name: test
-        # The sinks' user xattrs, as in the test job.
-        env:
-          SHALE_E2E_DB_DSN: postgres://shale:shale@localhost:5432/shale_e2e?sslmode=disable
+      - name: packages
+        if: matrix.part == 'packages'
         run: |
-          fallocate -l 2G /tmp/shale.img && mkfs.ext4 -q -F /tmp/shale.img
-          sudo mkdir -p /mnt/shale-tmp && sudo mount -o loop,user_xattr /tmp/shale.img /mnt/shale-tmp
-          sudo chmod 1777 /mnt/shale-tmp
-          export TMPDIR=/mnt/shale-tmp
           go test -count=1 -timeout 10m ./cli
           # The core's own tests that have a PostgreSQL case (a row held for
           # update, a set placed while it is allocated for): they skip
           # without the variable, so this is the one place they run.
           go test -count=1 -timeout 20m ./server/core
-          go test -count=1 -timeout 60m ./internal/e2e
+      - name: e2e
+        if: matrix.part != 'packages'
+        run: |
+          go test -c -o "$RUNNER_TEMP/e2e.test" ./internal/e2e
+          run=$(python3 .github/scripts/e2e_shard.py ${{ matrix.part }} "$RUNNER_TEMP/e2e.test")
+          cd internal/e2e && "$RUNNER_TEMP/e2e.test" -test.timeout 30m -test.run "$run"
       - name: postgresql's log
         if: failure()
         run: docker logs --tail 200 shale-postgres
   package:
     runs-on: ubuntu-latest
-    needs: test
+    needs: [checks, test]
     strategy:
       matrix:
         arch: [amd64, arm64]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
-      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+      - uses: ./.github/actions/go
         with:
-          go-version-file: go.mod
-          cache: true
+          cache: package-${{ matrix.arch }}
+          save: true
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
         with:
           node-version: 26

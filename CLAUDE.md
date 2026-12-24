@@ -130,23 +130,58 @@ go run ./cmd/shale config env    # every variable this can be told through
 cd ts && npm install && npm run dev
 ```
 
-## Testing on PostgreSQL
+## Testing
+
+`go test ./...` is everything on SQLite, and most of its half hour is
+`internal/e2e`: over two hundred tests one after another, which wait more
+than they compute. So that package is run in shards, by CI and here. Each
+test starts its own deployment on ports the system picks, so four processes
+do not meet:
+
+```sh
+go test -c -o /tmp/e2e.test ./internal/e2e    # or with -race
+for k in 1 2 3 4; do
+  run=$(python3 .github/scripts/e2e_shard.py $k/4 /tmp/e2e.test) &&
+    (cd internal/e2e && exec /tmp/e2e.test -test.timeout 45m -test.run "$run") > /tmp/e2e-$k.log 2>&1 &
+done; wait
+tail -qn 1 /tmp/e2e-?.log                     # four times PASS, or read the log
+go test $(go list ./... | grep -v '/internal/e2e$')
+```
+
+CI (`.github/workflows/ci.yml`) runs all of it three times, side by side:
+`test` on SQLite, `race` on SQLite under the race detector and `postgres`,
+each as a job for the other packages and four or six for the shards of
+`internal/e2e`. `TestLiveFanOut` is not run with `-race`, which it is too slow
+for (`-test.skip '^TestLiveFanOut$'`). `checks` has what needs no test (`pd gen --check`, the console, the builds, vet). It does
+not run for a change to `docs/` or `*.md` alone.
+
+### On PostgreSQL
 
 CI's `postgres` job runs `cli`, `server/core` and `internal/e2e` on
-PostgreSQL 17, beside `test` and `race` on SQLite. A change that touches a
-query, a lock, a migration or the scopes passes it too; the same here, on a
-database that holds nothing else, one package at a time (each control plane
-the harness starts empties it first). The server's default hundred
-connections are enough, and are meant to be: a server a test builds gives
-back its pool and its watch broker's connections when it is closed, and
-"too many clients" part way through means one does not.
+PostgreSQL 17. A change that touches a query, a lock, a migration or the
+scopes passes it too; the same here, on databases that hold nothing else.
+**One process to a database**: each control plane the harness starts empties
+it first, so the packages go one at a time and each shard has its own. The
+server's default hundred connections are enough for the four together, and
+are meant to be: a server a test builds gives back its pool and its watch
+broker's connections when it is closed, and "too many clients" part way
+through means one does not.
 
 ```sh
 docker run -d --rm --name shale-e2e-pg -p 5432:5432 -e POSTGRES_USER=shale \
   -e POSTGRES_PASSWORD=shale -e POSTGRES_DB=shale_e2e \
   postgres:17-alpine
 SHALE_E2E_DB_DSN='postgres://shale:shale@localhost:5432/shale_e2e?sslmode=disable' \
-  go test -p 1 -count=1 ./cli ./server/core ./internal/e2e
+  go test -p 1 -count=1 ./cli ./server/core
+
+go test -c -o /tmp/e2e.test ./internal/e2e
+for k in 1 2 3 4; do
+  docker exec shale-e2e-pg createdb -U shale shale_e2e_$k
+  run=$(python3 .github/scripts/e2e_shard.py $k/4 /tmp/e2e.test) &&
+    (cd internal/e2e && SHALE_E2E_DB_DSN="postgres://shale:shale@localhost:5432/shale_e2e_$k?sslmode=disable" \
+      exec /tmp/e2e.test -test.timeout 45m -test.run "$run") > /tmp/e2e-$k.log 2>&1 &
+done; wait
+tail -qn 1 /tmp/e2e-?.log
 ```
 
 ## `auth.Plain` is not for production

@@ -9,10 +9,18 @@ name: k8s
 on:
   push:
     branches: [main]
+    paths-ignore: ['docs/**', '**.md']
   pull_request:
+    paths-ignore: ['docs/**', '**.md']
 
 permissions:
   contents: read
+
+# As in ci.yml: a pull request's new push ends the run of the one before,
+# and on main every commit is run to the end.
+concurrency:
+  group: k8s-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
 
 jobs:
   kind:
