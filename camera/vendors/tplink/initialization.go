@@ -17,7 +17,20 @@ import (
 	"github.com/lesomnus/shale/camera"
 )
 
-const frequencyPlanRevision = "tplink/c420/image-frequency-v1"
+const (
+	frequencyPlanRevision     = "tplink/c420/image-frequency-v1"
+	frequencyPlanRevisionC320 = "tplink/c320/image-frequency-v1"
+)
+
+// frequencyRevision is the plan revision of the qualified model at hint. The
+// exchange is one; a plan made for one model is not applied to the other.
+func frequencyRevision(hint camera.DeviceHint) string {
+	if modelOf(hint) == modelC320 {
+		return frequencyPlanRevisionC320
+	}
+	return frequencyPlanRevision
+}
+
 const smartCodecPlanRevision = "tplink/c420/video-initialization-v1"
 
 var _ camera.DeviceInitializer = (*Driver)(nil)
@@ -72,7 +85,7 @@ func (d *Driver) PlanInitialization(ctx context.Context, hint camera.DeviceHint,
 	if err != nil {
 		return camera.InitializationPlan{}, err
 	}
-	plan := camera.InitializationPlan{Before: before, After: desired, Revision: frequencyPlanRevision, VideoMainBefore: video}
+	plan := camera.InitializationPlan{Before: before, After: desired, Revision: frequencyRevision(hint), VideoMainBefore: video}
 	if desired.SmartCodec != "" {
 		plan.Revision = smartCodecPlanRevision
 	}
@@ -109,7 +122,7 @@ func (d *Driver) ApplyInitialization(ctx context.Context, hint camera.DeviceHint
 	} else if plan.Before.SmartCodec != "" || plan.VideoMainBefore != nil {
 		return camera.DeviceSettings{}, camera.ErrInvalid
 	}
-	wantRevision := frequencyPlanRevision
+	wantRevision := frequencyRevision(hint)
 	if plan.After.SmartCodec != "" {
 		wantRevision = smartCodecPlanRevision
 	}
@@ -196,7 +209,7 @@ func (d *Driver) initializationTarget(hint camera.DeviceHint) error {
 	// A compatibility pin can select an anonymous activation exchange. Image
 	// writes additionally require the authenticated device's exact known identity.
 	profile := deviceProfile(hint)
-	if profile == "" || (d.CompatibilityProfile != "" && d.CompatibilityProfile != ProfileC420Known && d.CompatibilityProfile != profile) {
+	if profile == "" || !pinCovers(d.CompatibilityProfile, profile) {
 		return camera.ErrUnsupported
 	}
 	ep, err := d.endpoint()

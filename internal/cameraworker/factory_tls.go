@@ -37,6 +37,7 @@ func factoryTLSPlanScope(v *api.CameraWorkerAssignment, worker []byte, observed 
 	if b.GetWebScheme() != "https" || b.GetWebPort() != 443 {
 		return camera.ErrForbidden
 	}
+	// As server/core's cameraFactoryTLSPolicy: the C420 pins alone.
 	switch b.GetCompatibilityProfile() {
 	case tplink.ProfileC420Known, tplink.ProfileC420V120, tplink.ProfileC420V122:
 	default:

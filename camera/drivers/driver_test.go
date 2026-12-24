@@ -60,6 +60,14 @@ func fixtureCamera(t *testing.T) *cameratest.ONVIFCamera {
 	return c
 }
 
+// fixtureC320 answers as the qualified C320 build does.
+func fixtureC320(t *testing.T) *cameratest.ONVIFCamera {
+	t.Helper()
+	c := cameratest.ServeONVIFWithOptions(t, camera.MediaProfile{Codec: "h265", Width: 1920, Height: 1080, FPS: 25, Bitrate: 4_096_000, GOP: 25, StreamURI: "rtsp://127.0.0.1/main"}, cameratest.ONVIFOptions{Identity: cameratest.CameraIdentity{Model: "EasyCam C320", Firmware: "1.2.0 Build 251020 Rel.55235n"}})
+	c.RequireCredentials("admin", fixturePassword)
+	return c
+}
+
 func configureVideo(t *testing.T, d *Driver, c *cameratest.ONVIFCamera, hint camera.DeviceHint, pinned bool) {
 	t.Helper()
 	ctx := context.Background()
@@ -68,14 +76,18 @@ func configureVideo(t *testing.T, d *Driver, c *cameratest.ONVIFCamera, hint cam
 	if err != nil {
 		t.Fatal(err)
 	}
-	if inspection.Device.Firmware != "1.2.2 Build260624 Rel.39352n" || !knownAuthenticated(inspection.Device) {
+	if want := c.Hint(""); inspection.Device.Model != want.Model || inspection.Device.Firmware != want.Firmware || !knownAuthenticated(inspection.Device) {
 		t.Fatalf("missing authenticated identity: %+v", inspection.Device)
 	}
 	if len(inspection.Current.Profiles) != 1 {
 		t.Fatalf("profiles: %+v", inspection.Current.Profiles)
 	}
 	profile := inspection.Current.Profiles[0]
-	vendorEvidence := slices.ContainsFunc(profile.Evidence, func(e camera.Evidence) bool { return e.Source == "tplink/c420/media2-preferred" })
+	source := "tplink/c420/media2-preferred"
+	if inspection.Device.Model == "EasyCam C320" {
+		source = "tplink/c320/media2-preferred"
+	}
+	vendorEvidence := slices.ContainsFunc(profile.Evidence, func(e camera.Evidence) bool { return e.Source == source })
 	if vendorEvidence != pinned {
 		t.Fatalf("vendor evidence selected=%v, explicit pin=%v", vendorEvidence, pinned)
 	}
@@ -123,16 +135,19 @@ func TestWithoutBootstrapUsesONVIFOnly(t *testing.T) {
 	}
 }
 
-func TestPinnedC420ActivationAndAuthenticatedConfiguration(t *testing.T) {
-	for _, profile := range []string{tplink.ProfileC420V122, tplink.ProfileC420V120, tplink.ProfileC420Known} {
+func TestPinnedActivationAndAuthenticatedConfiguration(t *testing.T) {
+	for _, profile := range []string{tplink.ProfileC420V122, tplink.ProfileC420V120, tplink.ProfileC420Known, tplink.ProfileC320V120} {
 		t.Run(profile, func(t *testing.T) {
 			c := fixtureCamera(t)
+			if profile == tplink.ProfileC320V120 {
+				c = fixtureC320(t)
+			}
 			c.SetUnactivated(true)
 			bootstrap := bootstrapFor(t, c.WebURL)
 			bootstrap.CompatibilityProfile = profile
 			d := scopedDriver(t, bootstrap)
 			// A fresh endpoint has no vendor identity until authenticated inspection.
-			hint := camera.DeviceHint{ID: "fresh-c420", Endpoints: c.Hint("").Endpoints}
+			hint := camera.DeviceHint{ID: "fresh-camera", Endpoints: c.Hint("").Endpoints}
 			state, err := d.Activation(context.Background(), hint)
 			if err != nil || state != camera.ActivationRequired {
 				t.Fatalf("activation=%s: %v", state, err)

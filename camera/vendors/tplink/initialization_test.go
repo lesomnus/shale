@@ -43,6 +43,7 @@ type initializationFixture struct {
 	challengeOuter            int
 	passwordType              string
 	emptyNonce                bool
+	model                     string
 	firmware                  string
 	videoFPS                  int
 	videoWrites               int
@@ -68,7 +69,7 @@ func newInitializationFixture(t *testing.T) *initializationFixture {
 	if err != nil {
 		t.Fatal(err)
 	}
-	f := &initializationFixture{key: key, frequency: "50hz", password: "frequency fixture secret +:/?", currentKind: "2", challengeCode: -40401, challengeStatus: 401, challengeOuter: -40401, passwordType: "md5", firmware: "1.2.2 Build260624", videoFPS: 25, retiredConnections: map[string]bool{}}
+	f := &initializationFixture{key: key, frequency: "50hz", password: "frequency fixture secret +:/?", currentKind: "2", challengeCode: -40401, challengeStatus: 401, challengeOuter: -40401, passwordType: "md5", model: "EasyCam C420", firmware: "1.2.2 Build260624", videoFPS: 25, retiredConnections: map[string]bool{}}
 	f.server = httptest.NewServer(http.HandlerFunc(f.serve))
 	t.Cleanup(f.server.Close)
 	return f
@@ -240,7 +241,7 @@ func (f *initializationFixture) serveONVIF(w http.ResponseWriter, r *http.Reques
 	switch {
 	case strings.Contains(request, "<t:GetDeviceInformation>"):
 		op = "GetDeviceInformation"
-		response = "<Manufacturer>TP-Link</Manufacturer><Model>EasyCam C420</Model><FirmwareVersion>" + f.firmware + "</FirmwareVersion><HardwareId>1.0</HardwareId>"
+		response = "<Manufacturer>TP-Link</Manufacturer><Model>" + f.model + "</Model><FirmwareVersion>" + f.firmware + "</FirmwareVersion><HardwareId>1.0</HardwareId>"
 	case strings.Contains(request, "<t:GetServices>"):
 		op = "GetServices"
 		response = "<Service><Namespace>http://www.onvif.org/ver20/media/wsdl</Namespace><XAddr>" + f.server.URL + "/onvif/device_service</XAddr></Service>"

@@ -33,6 +33,9 @@ func TestCameraFactoryTLSPolicyRequiresExplicitIsolatedActivation(t *testing.T) 
 		func(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy) {
 			p.GetBootstrap().SetCompatibilityProfile("unknown-factory")
 		},
+		func(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy) {
+			p.GetBootstrap().SetCompatibilityProfile(tplink.ProfileC320V120) // activation is qualified, first trust is not
+		},
 		func(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy) { n.SetInterfaceHint("") },
 		func(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy) { n.SetCidrs(nil) },
 		func(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy) { n.SetCidrs([]string{"192.0.2.0/24"}) },

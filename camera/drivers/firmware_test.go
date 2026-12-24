@@ -16,6 +16,7 @@ import (
 	"testing"
 
 	"github.com/lesomnus/shale/camera"
+	"github.com/lesomnus/shale/camera/vendors/tplink"
 )
 
 // loginWeb answers only the C420 web login and logout. Any other call fails
@@ -123,4 +124,26 @@ func TestConfirmWebIdentityRefusals(t *testing.T) {
 			t.Fatalf("another device: %v", err)
 		}
 	})
+}
+
+// No C320 upgrade is qualified, so nothing replaces a C320's pinned key: not
+// even a build this package otherwise knows.
+func TestC320FirmwareAndKeyReplacementAreUnsupported(t *testing.T) {
+	c := fixtureC320(t)
+	var logins, other atomic.Int32
+	web, _ := factoryWeb(t, loginWeb(t, fixturePassword, &logins, &other))
+	o := pinnedWebOptions(t, web, "sha256:"+strings.Repeat("1", 64))
+	o.Bootstrap.CompatibilityProfile = tplink.ProfileC320V120
+	d := pinnedDriver(t, o)
+	h := camera.DeviceHint{ID: "inventory-a", Endpoints: c.Hint("").Endpoints}
+	lease := fixtureLease(t, camera.AuthManagement)
+	if err := d.UpgradeFirmware(t.Context(), h, lease, camera.FirmwareFile{Name: "fw.bin", Data: []byte("image")}); !errors.Is(err, camera.ErrUnsupported) {
+		t.Fatalf("firmware upgrade: %v", err)
+	}
+	if _, err := d.ConfirmWebIdentity(t.Context(), h, lease); !errors.Is(err, camera.ErrUnsupported) {
+		t.Fatalf("key replacement: %v", err)
+	}
+	if logins.Load() != 0 || other.Load() != 0 {
+		t.Fatalf("logins=%d other=%d", logins.Load(), other.Load())
+	}
 }

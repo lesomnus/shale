@@ -422,3 +422,20 @@ func TestRemoteEmptySuccessAndForeignDiscoveryRejected(t *testing.T) {
 		t.Fatalf("foreign local discovery accepted: %v", err)
 	}
 }
+
+// A local command opens no listener, so it needs no caller's token. Serving
+// without one says what is missing.
+func TestLocalDiscoveryNeedsNoClientsButServingDoes(t *testing.T) {
+	built, err := Build(Config{StateDir: filepath.Join(t.TempDir(), "state"), AllowLoopbackHTTP: true, Networks: []Network{{ID: "lan", CIDRs: []string{"127.0.0.0/8"}, Seeds: []camera.Endpoint{{URL: "http://127.0.0.1/onvif/device_service"}}}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer built.Close()
+	found, err := built.Discover(t.Context(), "lan")
+	if err != nil || len(found) != 1 {
+		t.Fatalf("local discovery: %+v %v", found, err)
+	}
+	if err := built.Serve(t.Context(), nil); !errors.Is(err, errNoClients) {
+		t.Fatalf("served without clients: %v", err)
+	}
+}

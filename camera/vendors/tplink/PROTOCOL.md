@@ -8,6 +8,11 @@ The extension qualifies two **EasyCam C420, hardware 1.0** firmware builds:
   reported release suffix. Its existing profile remains
   `easycam-c420-hw1-1.2.2-260624` (`ProfileC420V122`).
 
+and one **EasyCam C320, hardware 1.0** build, for less than either
+([EasyCam C320](#easycam-c320)): `1.2.0 Build251020 Rel.55235n`, whose profile is
+`easycam-c320-hw1-1.2.0-251020` (`ProfileC320V120`). Everything below is about the
+C420 unless it names the C320.
+
 The known build without a release suffix is also recognized. The new 1.2.0
 entry accepts only the observed `Rel.55235n` when a suffix is supplied; it does
 not match neighboring builds, another hardware revision or the TP-Link family.
@@ -60,22 +65,79 @@ confirmed the same public first-password key/protocol and the frequency
 exchange below. That qualification does not authorize clock, account, network
 or service changes as initialization side effects.
 
+## EasyCam C320
+
+Two factory-new HW1.0 units were enrolled in an isolated lab on 2026-12-24. The
+entry matches the authenticated model `EasyCam C320`, hardware `1.0` and firmware
+`1.2.0 Build251020`, with the same spellings as the C420's 1.2.0 entry: with or
+without the space after `Build`, and with `Rel.55235n` or no release suffix.
+`1.2.2 Build260624` is a C420 entry only; no C320 on it has been seen.
+
+| Feature | C320 1.2.0 Build251020 |
+| --- | --- |
+| First-password activation | qualified, on two units |
+| Authenticated identity, Media2 configuration | qualified, on two units |
+| 50/60 Hz image frequency | qualified, on two units |
+| [Smart codec](#explicit-smart-codec-initialization-238) | `unsupported`; never exercised, and the C420's 1.2.0 entry lacks it too |
+| [Time sync](#time-sync) | `unsupported`; no time write was sent to a C320 |
+| [Local firmware update](#local-firmware-update-258) | `unsupported`; no image was written to a C320 |
+| [Automatic first trust](../../../docs/camera-first-enrollment-trust.md) of the factory web key | refused for this profile; never exercised |
+
+An unsupported feature is refused before any web call. Because no C320 upgrade is
+qualified, nothing replaces a C320's pinned web key after one either.
+
+There is no shared C320 pin: `easycam-c420-hw1-known-v1` exists because two builds
+share one activation exchange, and the C320 has one build. The version-specific
+profile selects activation on a fresh unit before its firmware can be read. The
+C420 pins, the shared one included, do not admit a C320 to initialization, nor the
+C320 pin a C420. A C320 activated under the shared C420 pin, as these two were,
+keeps its account and media configuration, and needs a policy with the C320
+profile before a preset can set its frequency.
+
+What was observed:
+
+- Before activation, WS-Discovery scopes were
+  `onvif://www.onvif.org/name/EasyCam-C320` and `hardware/EasyCam-C320`, with
+  Profile/Streaming and Profile/T. The scope spells the model with a hyphen and
+  names no firmware. It is not an identity, and selects nothing.
+- The anonymous `get_encrypt_info` answered HTTP 401 with `data.code` `-40405`.
+- The device-distributed UI asset is `index-CdQdQBk9.js` with SHA256
+  `eab0a9c0d3a9605eac401de934bbd5dbc2597dbaa539ac17417eddd586b9256d`, byte for byte
+  the one recorded above for the C420's 1.2.0 entry.
+- This adapter set the first password on both, over the web key an operator had
+  approved. Authenticated ONVIF inspection then reported `TP-Link`,
+  `EasyCam C320`, hardware `1.0` and `1.2.0 Build 251020 Rel.55235n`.
+- Media2 reported `profile_1` as H.264 1920x1080. A preset asking for that at
+  25 fps and 4096 kbps reached `ACTIVE` with verified RTSP, and recorded and
+  played live.
+- Both units were at 50 Hz, where ONVIF options refuse a 30 fps plan. The adapter
+  logged in with the challenge described under
+  [image-frequency initialization](#image-frequency-initialization), set only
+  `image.switch.flicker` to 60 Hz, read back 60 Hz, and fresh options then
+  permitted 30 fps. It set and read back 50 Hz the same way, and the encoder
+  profiles were unchanged at both. Each apply, login to read-back, took 1.3 to
+  1.9 s. Both were left at 50 Hz as found, and recording from them went on.
+
+Not observed: a C320 encoding at 30 fps, how its time zone and NTP settings
+behave, and any other firmware or hardware revision.
+
 ## Discovery identity
 
 Six 1.2.2 Build260624 units observed on 2026-11-20 answer a WS-Discovery probe
 with the endpoint reference `uuid:3fa1fe68-b915-4053-a3e1-` followed by the
 unit's own MAC as twelve hex digits, without the `urn:` prefix, and with the
-single XAddr `http://<address>:80/onvif/device_service`. The reply names no MAC.
+single XAddr `http://<address>:80/onvif/device_service`. The C320 answers in the
+same form. The reply names no MAC.
 The Worker takes only a `urn:uuid:` reference as an identity and does not parse
-a MAC out of a vendor string, so a C420 is known by its MAC: from a DHCP lease,
+a MAC out of a vendor string, so either model is known by its MAC: from a DHCP lease,
 or, with `initial_neighbors`, from the kernel neighbor-cache entry of the host
 that answered ([camera Worker](../../../docs/camera-worker.md#initial-observations-before-onvif-activation)).
-A static-address C420 on a Worker without either source is never observed after
+A static-address unit on a Worker without either source is never observed after
 enrollment.
 
 ## Image-frequency initialization
 
-The C420's factory 50 Hz image setting exposes at most 25 fps; 60 Hz exposes
+The factory 50 Hz image setting of both models exposes at most 25 fps; 60 Hz exposes
 30 fps. Frequency is an explicit preset setting, never inferred from a requested
 frame rate. A zero frequency preserves that setting. Empty initialization
 settings open no web session.
@@ -92,7 +154,7 @@ and an explicit manual frequency restoration during that physical lab test:
 - Read `get_encrypt_info` without invoking a clock-setting login helper. For
   these compatibility entries, HTTP 401 and outer `error_code: -40401` contain
   the login challenge. The known login states are `data.code: -40401` and
-  the observed 1.2.0 `-40407` (`ESYSCLIENTNORMAL`). Other initialized/locked
+  the observed C420 1.2.0 `-40407` (`ESYSCLIENTNORMAL`). Other initialized/locked
   states recognized by the anonymous activation check do not authorize login.
   The complete challenge must select encryption type `2` and
   password type `md5`. `key_2` (or `key`) contains URL-encoded base64 DER, decoded
