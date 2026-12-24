@@ -11,16 +11,28 @@
 #   edge         the tip of main, moving
 #   <sha>        that commit, never moved
 #
+# Every version tag, vX.Y.Z or vX.Y.Z-rc.1, on a commit of main pushes:
+#
+#   X.Y.Z        that version, never moved
+#   latest       the highest version without a suffix, which
+#                deploy/compose runs unless told otherwise
+#
+# and neither of the two above: the same commit built as a version is other
+# bytes, since the version is in the binary.
+#
 # A deployment pins the digest; `crane digest ghcr.io/lesomnus/shale:<sha>`
 # names it, and the `org.opencontainers.image.revision` label says which
-# commit a digest is. The same binaries go to the `edge` release (below) for
-# hosts that do not run containers. A pull request touching the build runs
-# both steps and pushes nothing.
+# commit a digest is. The same binaries go to a release (`edge` or `release`
+# below) for hosts that do not run containers. A pull request touching the
+# build runs both steps and pushes nothing.
 name: image
 
 on:
   push:
     branches: [main]
+    # Wider than the versions, so that a mistyped one fails here
+    # (release-version.sh) rather than doing nothing.
+    tags: ["v*"]
   pull_request:
     paths:
       - .github/workflows/image.yml
@@ -40,6 +52,13 @@ jobs:
     env:
       TAG: edge
       BUILD_HASH: ${{ github.sha }}
+      PUBLISH: ${{ github.event_name != 'pull_request' && (github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')) }}
+    outputs:
+      version: ${{ steps.release.outputs.VERSION }}
+      prerelease: ${{ steps.release.outputs.PRERELEASE }}
+      latest: ${{ steps.release.outputs.LATEST }}
+      previous: ${{ steps.release.outputs.PREVIOUS }}
+      digest: ${{ steps.package.outputs.metadata && fromJSON(steps.package.outputs.metadata).package['containerimage.digest'] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
       - uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4
@@ -47,7 +66,34 @@ jobs:
       # The same string deploy/deb/build.sh stamps, so a node reports the same
       # version whichever way it was installed.
       - name: Version
+        if: "!startsWith(github.ref, 'refs/tags/v')"
         run: echo "VERSION=0.0.0+${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # A version is the tag's own, and is built once: with its release out,
+      # another run would put other bytes under a name somebody has pinned.
+      - name: Release version
+        id: release
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          # The checkout is the one commit; whether main has it takes them all.
+          git fetch --quiet --unshallow --force --tags origin +refs/heads/main:refs/remotes/origin/main
+          sh .github/scripts/release-version.sh "$GITHUB_REF_NAME" > "$RUNNER_TEMP/release.env"
+          cat "$RUNNER_TEMP/release.env"
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            echo "$GITHUB_REF_NAME is already released; tag the next version instead" >&2
+            exit 1
+          fi
+          cat "$RUNNER_TEMP/release.env" >> "$GITHUB_OUTPUT"
+
+          . "$RUNNER_TEMP/release.env"
+          {
+            echo "VERSION=$VERSION"
+            echo "TAG=$VERSION"
+            echo "ALSO_TAG=$([ "$LATEST" = true ] && echo latest)"
+            echo "BUILD_HASH=$(git rev-parse HEAD)"
+          } >> "$GITHUB_ENV"
 
       - name: Build
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
@@ -58,10 +104,10 @@ jobs:
             build.cache-from=type=gha
             build.cache-to=type=gha,mode=max
 
-      # The same bytes the image carries, for the `edge` release below.
+      # The same bytes the image carries, for the releases below.
       - name: Keep the binaries
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: env.PUBLISH == 'true'
         with:
           name: binaries
           path: output/
@@ -69,19 +115,20 @@ jobs:
 
       - name: Login to GHCR
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4
-        if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+        if: env.PUBLISH == 'true'
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Package
+        id: package
         uses: docker/bake-action@59cb1203cd42bcefd40a1b6d73b589e48c86040e # v7
         with:
           source: .
           targets: package
           set: |
-            package.output=${{ github.ref == 'refs/heads/main' && github.event_name != 'pull_request' && 'type=registry' || 'type=cacheonly' }}
+            package.output=${{ env.PUBLISH == 'true' && 'type=registry' || 'type=cacheonly' }}
 
   # main's binaries on one `edge` release, replaced on every push: the tag
   # moves to the new commit and the assets of the same names are swapped, so
@@ -133,3 +180,40 @@ jobs:
           fi
           gh release edit edge --prerelease --latest=false --notes "$notes"
           gh release upload edge dist/* --clobber
+
+  # A version tag's release: the binaries under the names `edge` has them,
+  # and the two Debian packages made around the same bytes. The tag is what
+  # was pushed; nothing here moves it, or `edge`.
+  release:
+    needs: image
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8
+        with:
+          name: binaries
+          path: output
+      - name: Publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.image.outputs.version }}
+          PRERELEASE: ${{ needs.image.outputs.prerelease }}
+          LATEST: ${{ needs.image.outputs.latest }}
+          PREVIOUS: ${{ needs.image.outputs.previous }}
+          DIGEST: ${{ needs.image.outputs.digest }}
+        run: |
+          mkdir dist
+          for arch in amd64 arm64; do
+            install -m 0755 "output/$arch" "dist/shale-linux-$arch"
+            SHALE_BIN="output/$arch" deploy/deb/build.sh "$VERSION" "$arch"
+          done
+          (cd dist && sha256sum -- * > SHA256SUMS)
+
+          gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
+            --title "$GITHUB_REF_NAME" --prerelease="$PRERELEASE" --latest="$LATEST" \
+            --notes "The image: \`ghcr.io/lesomnus/shale:${VERSION}${DIGEST:+@$DIGEST}\`" \
+            --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
