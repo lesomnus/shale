@@ -236,7 +236,7 @@ frame comes: with it `"off"` every 60 frames, 2 s at 30 fps, and with it `"on"`,
 the cameras come, up to 360 frames, 12 s. The cameras accept and read back another
 `gop` without following it. A camera that lowers its own frame rate in the dark
 spaces the same 60 frames further apart
-([measurements](../camera/vendors/tplink/PROTOCOL.md#key-frames-and-smart-codec-2026-12-25)).
+([measurements](https://github.com/lesomnus/shale/blob/main/camera/vendors/tplink/PROTOCOL.md#key-frames-and-smart-codec-2026-12-25)).
 
 ### Time sync
 
