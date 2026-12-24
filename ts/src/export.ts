@@ -13,13 +13,16 @@
  * fragment's `tfdt` is where the recording begins again, which costs no
  * bytes, and a player that reads `tfdt` shows it as one.
  *
- * Laminae of another track configuration (the encoder changed: another
- * profile, size or codec) cannot share one init segment; joining them is a
- * remux this does not do, so the export stops there and says where.
+ * Laminae whose samples are decoded otherwise (the encoder changed: another
+ * profile, size or codec) cannot share one init segment, and players do not
+ * read a second sample entry per fragment, so the range is refused with the
+ * parts that each export (`split`). Another frame rate or bitrate alone is
+ * decoded the same, and shares it (config.ts).
  *
  * @module
  */
 
+import { sampleEntries } from './config.js'
 import { boxes, concat, find, type Box, type Bytes } from './fmp4.js'
 
 /** Piece is one lamina's part of an export. */
@@ -40,6 +43,70 @@ export class Changed extends Error {
 	constructor(readonly piece: number) {
 		super('the encoder changed within the range')
 	}
+}
+
+/** Part is a range of the wall clock, in ms: `from` until just before `to`. */
+export interface Part {
+	from: number
+	to: number
+}
+
+/** Apart is a range across a change of the encoder, and its parts that each export as one file. */
+export class Apart extends Error {
+	constructor(readonly parts: Part[]) {
+		super('the encoder changed within the range')
+	}
+}
+
+/**
+ * split is the parts of [a, b) that each export as one file, from its
+ * laminae in order: one part unless the encoder changed. A part begins once
+ * all that came before the change has ended, so that it holds none of it.
+ */
+export function split(laminae: { init: Uint8Array; start: number; end: number }[], a: number, b: number): Part[] {
+	const out: Part[] = []
+	let from = a
+	let over = -Infinity
+	for (const [i, l] of laminae.entries()) {
+		if (i > 0 && !joins(laminae[i - 1]!.init, l.init)) {
+			if (from < l.start) out.push({ from, to: l.start })
+			from = Math.max(l.start, over)
+		}
+		over = Math.max(over, l.end)
+	}
+	if (from < b) out.push({ from, to: b })
+
+	return out
+}
+
+/**
+ * admit asks the Control Plane whether an export's URL will download, before
+ * the browser is sent to it: a refusal there would replace the page. It
+ * throws Apart for a range to export in parts, and what the answer says for
+ * any other refusal. An answer the page cannot get decides nothing.
+ */
+export async function admit(url: string): Promise<void> {
+	const check = new URL(url, globalThis.location?.href)
+	check.searchParams.set('check', '1')
+	let res: Response
+	try {
+		res = await fetch(check, { referrerPolicy: 'no-referrer', cache: 'no-store' })
+	} catch {
+		return
+	}
+	if (res.ok) {
+		// A server that does not know `check` answers with the file itself.
+		await res.body?.cancel()
+		return
+	}
+	const text = await res.text()
+	if (res.headers.get('Content-Type')?.startsWith('application/json')) {
+		const said = JSON.parse(text) as { error?: string; message?: string; parts?: { from: string; to: string }[] }
+		if (said.error === 'encoder_changed' && said.parts !== undefined) {
+			throw new Apart(said.parts.map((p) => ({ from: Date.parse(p.from), to: Date.parse(p.to) })))
+		}
+	}
+	throw new Error(text.trim() || `the export was refused (${res.status})`)
 }
 
 /**
@@ -141,8 +208,8 @@ interface Track {
 
 /**
  * tracks reads the tracks of an init segment by ID: their timescales, and
- * the boxes their fragments are read by (the handler, the sample entries,
- * the `trex` defaults).
+ * the boxes their fragments are read by (the handler, how the samples are
+ * decoded, the `trex` defaults).
  */
 function tracks(init: Uint8Array): Map<number, Track> | undefined {
 	const moov = find(init, 0, init.length, 'moov')
@@ -168,12 +235,14 @@ function tracks(init: Uint8Array): Map<number, Track> | undefined {
 		const id = v.getUint32(tkhd.off + tkhd.hdr + (init[tkhd.off + tkhd.hdr] === 1 ? 20 : 12))
 		const timescale = v.getUint32(mdhd.off + mdhd.hdr + (init[mdhd.off + mdhd.hdr] === 1 ? 20 : 12))
 		const x = trex.get(id)
+		const handler = init.subarray(hdlr.off + hdlr.hdr + 8, hdlr.off + hdlr.hdr + 12)
+		const entries = init.subarray(stsd.off, stsd.end)
 		out.set(id, {
 			timescale,
 			duration: x === undefined ? 0 : v.getUint32(x.off + x.hdr + 12),
 			config: [
-				init.subarray(hdlr.off + hdlr.hdr + 8, hdlr.off + hdlr.hdr + 12),
-				init.subarray(stsd.off, stsd.end),
+				handler,
+				String.fromCharCode(...handler) === 'vide' && stsd.hdr === 8 ? sampleEntries(entries) : entries,
 				x === undefined ? new Uint8Array() : init.subarray(x.off, x.end),
 			],
 		})

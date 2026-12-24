@@ -405,6 +405,64 @@ func TestCodecChangeFailsBeforeDownload(t *testing.T) {
 	require.Contains(t, w.Body.String(), "configuration changed")
 	require.Empty(t, w.Header().Get("Content-Disposition"))
 	require.NotEqual(t, "video/mp4", w.Header().Get("Content-Type"), "read-ahead may fetch adjacent media, but incompatible input must not start an MP4 download")
+	require.Contains(t, w.Body.String(), "at 2026-10-30T11:01:00Z", "the refusal says when")
+
+	// Asked first, it says which parts to export instead.
+	w = check(h, "ticket")
+	require.Equal(t, http.StatusUnprocessableEntity, w.Code)
+	require.Equal(t, "application/json", w.Header().Get("Content-Type"))
+	require.NotContains(t, w.Body.String(), storage.URL)
+	var said exporthttp.Changed
+	require.NoError(t, json.Unmarshal(w.Body.Bytes(), &said))
+	at := epoch.Add(time.Minute)
+	require.Equal(t, "encoder_changed", said.Error)
+	require.Equal(t, []time.Time{at}, said.Changes)
+	require.Equal(t, []exporthttp.Part{{From: epoch, To: at}, {From: at, To: epoch.Add(time.Hour)}}, said.Parts)
+}
+
+func check(h http.Handler, token string) *httptest.ResponseRecorder {
+	r := httptest.NewRequest(http.MethodGet, "/exports/recording.mp4?check=1&token="+url.QueryEscape(token), nil)
+	w := httptest.NewRecorder()
+	h.ServeHTTP(w, r)
+	return w
+}
+
+// slotWriter starts the download as soon as the check's answer begins.
+type slotWriter struct {
+	*httptest.ResponseRecorder
+	answered func()
+}
+
+func (w slotWriter) WriteHeader(code int) {
+	w.ResponseRecorder.WriteHeader(code)
+	w.answered()
+}
+
+// A check answers whether the download will be served, sends no media, and
+// has given its place back by the time it answers.
+func TestCheck(t *testing.T) {
+	b := fixture(t)
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		from, to := requestedRange(t, r, len(b))
+		serveRange(w, b, from, to)
+	}))
+	defer storage.Close()
+	h := &exporthttp.Handler{AllowHTTP: true, MaxConcurrent: 1, PerActor: 1, Resolve: resolveRecording(b, storage.URL)}
+	var download *httptest.ResponseRecorder
+	w := slotWriter{httptest.NewRecorder(), func() { download = request(h, http.MethodGet, "viewer") }}
+	h.ServeHTTP(w, httptest.NewRequest(http.MethodGet, "/exports/recording.mp4?token=viewer&check=1", nil))
+	require.Equal(t, http.StatusNoContent, w.Code)
+	require.Zero(t, w.Body.Len())
+	require.Empty(t, w.Header().Get("Content-Disposition"))
+	require.Equal(t, "*", w.Header().Get("Access-Control-Allow-Origin"), "the page may be on another origin")
+	require.Equal(t, http.StatusOK, download.Code, download.Body.String())
+
+	h.Resolve = func(context.Context, string) (*exporthttp.Request, error) {
+		return nil, status.Error(codes.NotFound, "none")
+	}
+	refused := check(h, "viewer")
+	require.Equal(t, http.StatusNotFound, refused.Code)
+	require.Contains(t, refused.Body.String(), "no recording is available")
 }
 
 func TestInvalidContainerFailsBeforeMedia(t *testing.T) {
