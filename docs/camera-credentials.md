@@ -51,6 +51,13 @@ retries survive an advanced current pointer. Equality uses keyed tags, never a
 persisted unkeyed username/password hash. Wrong KEKs, damaged ciphertext and
 backend outages fail closed with fixed errors.
 
+From the command line, `shale camera-credential import` reads the account from a
+private file or stdin and prints the reference, `verify` compares a stored
+version with such a file and prints neither (a `Resolve`, so an operator's), and
+`revoke` revokes one
+([enrolling a camera through an edge](camera-policy.md#enrolling-a-camera-through-an-edge)).
+No command prints a password.
+
 Internal `cameracredential.PrepareBundle` uses the caller's **current** recorded
 transaction, after assignment graph authorization. Preparation and Job creation
 must commit together before camera I/O. It preserves purpose-specific imported

@@ -90,30 +90,9 @@ func NewCmdCamera() *xli.Command {
 			return errors.New("--intent is required")
 		}
 		materialPath, _ := flg.Find[string](self, "material-file")
-		if materialPath == "" {
-			return errors.New("--material-file is required")
-		}
-		var input io.Reader = self
-		if materialPath != "-" {
-			info, err := os.Lstat(materialPath)
-			if err != nil || !info.Mode().IsRegular() || info.Mode().Perm()&0077 != 0 || info.Size() > 64<<10 {
-				return errors.New("credential material requires a private regular file")
-			}
-			file, err := os.Open(materialPath)
-			if err != nil {
-				return errors.New("cannot open credential material")
-			}
-			defer file.Close()
-			input = file
-		}
-		var material struct {
-			Username string `json:"username"`
-			Password string `json:"password"`
-		}
-		decoder := json.NewDecoder(io.LimitReader(input, 64<<10))
-		decoder.DisallowUnknownFields()
-		if decoder.Decode(&material) != nil || decoder.Decode(&struct{}{}) != io.EOF {
-			return errors.New("invalid credential material")
+		material, err := readCameraMaterial(self, materialPath)
+		if err != nil {
+			return err
 		}
 		ref, err := provider.Prepare(ctx, request.Scope, purpose, intent, camera.CredentialMaterial{Username: material.Username, Password: material.Password})
 		if err != nil {

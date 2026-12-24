@@ -20,6 +20,9 @@ import (
 // request has a `ref` and also names rows without one, so it is mounted by
 // hand with an optional REF (lamina.go).
 var custom = map[string]string{
+	"camera-assignment/snapshot": "shale.CameraAssignmentService.Snapshot",
+	"camera-credential/revoke":   "shale.CameraCredentialService.Revoke",
+
 	"camera-preset/create":      "shale.CameraPresetService.Create",
 	"camera-policy/create":      "shale.CameraPolicyService.Create",
 	"camera-policy/activate":    "shale.CameraPolicyService.Activate",
