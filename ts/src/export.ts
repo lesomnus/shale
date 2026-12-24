@@ -286,8 +286,11 @@ function writeTime(b: Uint8Array, tfdt: Box, time: number): void {
  * header is the init segment of the export. `mvhd`'s creation time is the
  * wall clock time of the first sample, in ms. An `empty_moov` says nothing
  * of how long the fragments are, and a player that guesses from the first
- * few guesses short, so the file says: `mehd`, and the durations of the
- * movie and of each track (`end`, in its ticks), which a browser reads.
+ * few guesses short, so an `mehd` says it: the longest track's end (`end`,
+ * in each track's ticks). The durations in `mvhd`, `tkhd` and `mdhd` are of
+ * the samples in `moov` alone (ISO/IEC 14496-12), which has none, so they
+ * are 0: AVFoundation adds the fragments to them, and would show the file
+ * twice as long.
  */
 function header(src: Uint8Array, at: number, end: Map<number, number>): Uint8Array {
 	const init = src.slice()
@@ -314,13 +317,11 @@ function header(src: Uint8Array, at: number, end: Map<number, number>): Uint8Arr
 		const id = v.getUint32(tkhd.off + tkhd.hdr + (init[tkhd.off + tkhd.hdr] === 1 ? 20 : 12))
 		const q = mdhd.off + mdhd.hdr
 		const scale = v.getUint32(q + (init[q] === 1 ? 20 : 12))
-		const ticks = end.get(id) ?? 0
-		const movie = Math.round((ticks / scale) * timescale)
-		put(tkhd, 20, 28, movie)
-		put(mdhd, 16, 24, ticks)
-		duration = Math.max(duration, movie)
+		put(tkhd, 20, 28, 0)
+		put(mdhd, 16, 24, 0)
+		duration = Math.max(duration, Math.round(((end.get(id) ?? 0) / scale) * timescale))
 	}
-	put(mvhd, 16, 24, duration)
+	put(mvhd, 16, 24, 0)
 
 	const mvex = find(init, moov.off + moov.hdr, moov.end, 'mvex')
 	if (mvex === undefined) return init

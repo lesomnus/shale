@@ -232,8 +232,9 @@ transmuxed, and the page holds no player library.
   exact where `date_started` is not. A gap stays a gap in the file, a jump
   in `tfdt` that costs no bytes, and a player that reads `tfdt` shows it
   as one. The file says when it begins (`mvhd`'s creation time, the first
-  sample's) and how long it is (`mehd` and the track durations, which an
-  `empty_moov` leaves out). A range across a change of the encoder's
+  sample's) and how long it is (`mehd`, which an `empty_moov` leaves out;
+  the durations in `mvhd`, `tkhd` and `mdhd` are of the samples in `moov`,
+  none, and stay 0). A range across a change of the encoder's
   configuration (another codec, profile or picture size) would need two
   init segments in one track, which is not a portable MP4, so the export
   refuses it and says where the change is: the two sides export apart.

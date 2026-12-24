@@ -136,11 +136,16 @@ before; a pool shared with other workloads answers each read slowly but serves
 several at once. Top-level boxes are followed across reads: each `moof`
 is held only while it is rewritten; `mdat` passes through.
 
-The init segment is written first, so the durations it says (`mvhd`, `tkhd`,
-`mdhd`, and an `mehd` added to `mvex`) come from the plan: to the keyframe the
-range is cut at, or to the last recording's `date_ended`. Players read them as
-the length; the fragments' own times are exact. `mvhd`'s creation time is the
-first sample's wall clock time.
+The init segment is written first, so the duration it says (an `mehd`, added to
+`mvex` when absent) comes from the plan: to the keyframe the range is cut at, or
+to the last recording's `date_ended`. Players read it as the length; the
+fragments' own times are exact. The durations in `mvhd`, `tkhd` and `mdhd` are
+0: in a fragmented file they are of the samples in `moov` alone (ISO/IEC
+14496-12), which has none, and AVFoundation (QuickTime, Safari) adds the
+fragments to them. FFmpeg, and Chromium with it, does not read `mehd`: it takes
+the length from the fragments of a file it can seek, as a finished download is,
+and guesses short from a stream it cannot. `mvhd`'s creation time is the first
+sample's wall clock time.
 
 Planning limits a job to a seven-day requested window and 1,024 input
 recordings. The capability resolver also examines at most 20,000 returned
@@ -192,7 +197,7 @@ node test/export-download.mjs /tmp/shale-export
 ```
 
 `CHROMIUM_EXECUTABLE` optionally selects a locally installed browser. The large
-artifact is 303,723,820 bytes of 450 recordings, 45 min 45.033 s, and checks
+artifact is 303,723,820 bytes of 450 recordings, 45 min 44.967 s, and checks
 front/middle/tail seeks and a complete ordinary download without Range. It
 contains synthetic video, AAC and Opus, not camera footage. These browser checks
 serve completed export artifacts; the end-to-end Go tests separately cover

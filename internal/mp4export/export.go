@@ -976,9 +976,11 @@ func readMoof(b []byte, have map[uint32]trackInfo) (moofInfo, error) {
 // initHeader is the export's init segment, as the console's `header` makes
 // it. `mvhd`'s creation time is the first sample's wall clock time (at, in
 // ms). An `empty_moov` says nothing of how long the fragments are, and a
-// player that guesses from the first few guesses short, so the file says: an
-// `mehd`, and the durations of the movie and of each track (end, in its
-// ticks).
+// player that guesses from the first few guesses short, so an `mehd` says it:
+// the longest track's end (end, in each track's ticks). The durations in
+// `mvhd`, `tkhd` and `mdhd` are of the samples in `moov` alone (ISO/IEC
+// 14496-12), which has none, so they are 0: AVFoundation adds the fragments
+// to them, and would show the file twice as long.
 func initHeader(src []byte, at float64, end map[uint32]int64) ([]byte, error) {
 	init := append([]byte(nil), src...)
 	moov, ok := find(init, box{End: len(init)}, "moov")
@@ -1015,13 +1017,11 @@ func initHeader(src []byte, at float64, end map[uint32]int64) ([]byte, error) {
 		}
 		id := be32(init, field(init, tkhd, 12, 20))
 		scale := be32(init, field(init, mdhd, 12, 20))
-		ticks := end[id]
-		movie := round(float64(ticks) / float64(scale) * float64(timescale))
-		put(tkhd, 20, 28, movie)
-		put(mdhd, 16, 24, ticks)
-		duration = max(duration, movie)
+		put(tkhd, 20, 28, 0)
+		put(mdhd, 16, 24, 0)
+		duration = max(duration, round(float64(end[id])/float64(scale)*float64(timescale)))
 	}
-	put(mvhd, 16, 24, duration)
+	put(mvhd, 16, 24, 0)
 
 	mvex, ok := find(init, moov, "mvex")
 	if !ok {

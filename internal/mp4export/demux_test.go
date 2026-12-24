@@ -254,7 +254,6 @@ func TestFFmpegBFramePresentation(t *testing.T) {
 	outFile := writeMedia(t, dir, "export", written(t, p))
 	out := demux(t, ffprobe, outFile)
 	compareDemux(t, original, out, 1)
-	// The tracks' durations are the export's length, and ffprobe adds the
-	// video's presentation lead to the file's.
-	checkPlays(t, ffmpeg, out, outFile, p, packetTime(t, original.Format.Duration)+packetTime(t, video[0].PTS))
+	// ffprobe reads the length off the fragments, as it does the recording's.
+	checkPlays(t, ffmpeg, out, outFile, p, packetTime(t, original.Format.Duration))
 }
