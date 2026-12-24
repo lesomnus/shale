@@ -232,10 +232,12 @@ and effective mode in the structured warning. Hardware and firmware support is
 adapter-specific; an unsupported explicit mode is not silently ignored.
 
 On the qualified EasyCam builds this setting, not `video.gop`, decides how often a key
-frame comes: with it `"off"` every 60 frames, 2 s at 30 fps, and with it `"on"`, as
-the cameras come, up to 360 frames, 12 s. The cameras accept and read back another
+frame comes. With it `"off"` that was every two seconds' worth of frames at the
+configured rate, as measured: about 30 frames at 15 fps, 40 at 20 and 60 at 30.
+With it `"on"`, as the cameras come, it was up to 360 frames, 12 s, at 30 fps. The
+cameras accept and read back another
 `gop` without following it. A camera that lowers its own frame rate in the dark
-spaces the same 60 frames further apart
+spaces the same number of frames further apart
 ([measurements](https://github.com/lesomnus/shale/blob/main/camera/vendors/tplink/PROTOCOL.md#key-frames-and-smart-codec-2026-12-25)).
 
 ### Time sync

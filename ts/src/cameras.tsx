@@ -518,7 +518,7 @@ function Camera(props: {
 						<CameraClock clock={props.device.clock} />
 					</>
 				)}
-				{props.media !== undefined && props.media.dateEnded === undefined && (
+				{props.media !== undefined && props.media.state !== 'conforming' && (
 					<>
 						<dt>media</dt>
 						<CameraMedia media={props.media} />
@@ -582,6 +582,7 @@ const RECONCILED: Record<string, string> = {
 	scheduled: 'reading its settings',
 	repaired: 'settings put back',
 	configuration_matches: 'the camera is set as published: look at its light',
+	waiting: 'read again later',
 	configuration_unmanaged: 'it is set otherwise in what its preset leaves alone',
 }
 

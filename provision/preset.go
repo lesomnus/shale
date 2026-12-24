@@ -126,6 +126,11 @@ func (e *Engine) configure(ctx context.Context, r *Run, inspection camera.Inspec
 		plan.Before.StreamURI = camera.SanitizeURI(plan.Before.StreamURI)
 		plan.After.StreamURI = camera.SanitizeURI(plan.After.StreamURI)
 		r.Plan = &plan
+		if e.Reconcile != nil && r.Found == nil {
+			before := plan.Before
+			before.StreamURI, before.Evidence = "", nil
+			r.Found = &before
+		}
 		if err = e.save(ctx, r, Planned, "plan_ready"); err != nil || !apply {
 			return inspection, candidate.Video, false, err
 		}

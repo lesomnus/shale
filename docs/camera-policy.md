@@ -319,7 +319,10 @@ finished one is not resumed: wait for the next, or enroll the camera again.
 
 `CameraBinding.media.reconcile` shows what was decided: the `code`, the job, the
 settings read back, the attempts of the episode, when the next is due, whether it
-is exhausted, and the attempts of the last 24 hours.
+is exhausted, and the attempts of the last 24 hours. The settings read back are
+those the job found before it wrote any, however often it was executed. When the
+media conforms again all of this but the last 24 hours' attempts is in
+`CameraBinding.media.ended.reconcile`, with the episode it belongs to.
 
 | Code | What it says |
 | --- | --- |
@@ -339,6 +342,7 @@ is exhausted, and the attempts of the last 24 hours.
 A mismatch with `configuration_matches` stays visible for as long as it lasts, and
 is what an operator answers with light, a fixed shutter or a profile the camera
 can keep at night. A camera that reconnects while its media differs is recorded,
+| `waiting` | nothing was tried in this episode yet: the policy's wait after the last attempt of an earlier one is not over, and `date_next` says when it is |
 but its new capture is not acknowledged, and so not live, until the media
 conforms ([applied](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#starting-applied-and-active)).
 

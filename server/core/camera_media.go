@@ -87,18 +87,36 @@ func (s coreCameraAssignment) ReportMedia(ctx context.Context, r *api.CameraRepo
 }
 
 // cameraMediaEpisode is the binding's media health after a report: the running
-// episode carried on, a new one, or the running one ended. It is nil when
-// nothing was wrong and nothing is.
+// episode carried on, a new one, or the media as it conforms now with the one
+// that ended beside it. It is nil when nothing was wrong and nothing is.
 func cameraMediaEpisode(b *api.CameraBinding, seen *api.CameraMediaHealth) *api.CameraMediaHealth {
 	prior := b.GetMedia()
 	if seen.GetState() == string(catalog.MediaConforming) {
-		if prior == nil || prior.GetState() == seen.GetState() {
+		if prior == nil {
+			return nil
+		}
+		// One that ended before `ended` was kept says conforming beside the
+		// numbers of its trouble, which are dropped here.
+		mixed := prior.GetDateEnded() != nil
+		if prior.GetState() == seen.GetState() && !mixed {
 			return prior
 		}
-		out := proto.Clone(prior).(*api.CameraMediaHealth)
-		out.SetState(seen.GetState())
-		out.SetDateEnded(seen.GetDateObserved())
-		return out
+		seen.SetDateBegan(seen.GetDateObserved())
+		if old := prior.GetReconcile(); old != nil {
+			// What bounds the attempts of later episodes goes on; what was
+			// decided in this one is its own.
+			seen.SetReconcile(api.CameraReconcileState_builder{Recent: old.GetRecent()}.Build())
+		}
+		if !mixed {
+			ended := proto.Clone(prior).(*api.CameraMediaHealth)
+			ended.SetDateEnded(seen.GetDateObserved())
+			if state := ended.GetReconcile(); state != nil {
+				state.SetRecent(nil)
+				state.ClearDateNext()
+			}
+			seen.SetEnded(ended)
+		}
+		return seen
 	}
 	seen.SetDateBegan(seen.GetDateObserved())
 	if cameraSameEpisode(prior, seen) {

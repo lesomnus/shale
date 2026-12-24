@@ -263,6 +263,15 @@ What the running capture's media says of the published profile afterwards is in
 `CameraBinding.media`, from the assigned Producer's `ReportMedia`
 ([media health](producer-lifecycle.md#media-health)). It is an observation: it
 changes neither the desired specification nor the application, and does not
+The Worker waits for these in the execution that published. The last is what takes
+time: a capture's first lamina is cut at the Source's phase, so it lasts up to one
+segment, which is about two minutes at 4 Mbps and longer below that. The Worker
+waits a minute for the capture to be applied, and once it is, for the segment
+duration and keyframe interval it was admitted with and a minute more. That is
+five minutes in all at most, since it executes one job at a time. An execution
+that has not seen everything by then fails with `media_not_ready` and is
+[tried again](#failed-executions); the publication stands.
+
 undo ACTIVE.
 
 For #194, applied/live observations are typed acknowledgements from an authorized

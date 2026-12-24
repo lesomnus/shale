@@ -73,7 +73,10 @@ and Producer-only processes use the same central publication and catalog path.
 
 The installed readiness observer waits for the exact Producer capture epoch,
 fresh ingest, a complete committed recording, and advancing WebRTC video that
-FFmpeg independently decodes. A Source row or successful Live API is insufficient.
+FFmpeg independently decodes. A first recording lasts up to one segment, so this
+takes minutes, and five at most
+([readiness](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md)).
+A Source row or successful Live API is insufficient.
 The current live readiness decoder supports H264; another codec remains an
 explicit unsupported workflow outcome. Its frame times describe decoder output,
 not sensor capture time or measured camera-to-viewer latency.

@@ -142,8 +142,21 @@ all three profiles although only `profile_1` was written, and changed nothing in
 the main stream. A preset that needs a short interval asks for
 `smart_codec: "off"`; its `gop` does not give one.
 
-- The interval is 60 **frames**, not two seconds: 2.01 s on the unit at 29.87 fps,
-  3.01 s on the other, which was at 19.93 fps when it was switched off.
+- With smart codec off the interval is counted in **frames**, two seconds of them
+  at the *configured* rate. The 60 above were at a configured 30 fps. Later the
+  same day, on C320s of this build with it off:
+
+  | Configured fps | Frames between key frames |
+  | --- | --- |
+  | 15 | about 30 |
+  | 20 | about 40 |
+  | 30 | 60 |
+
+  Other configured rates were not measured, nor was the interval with smart codec
+  on at another rate than 30.
+- The count does not follow the *delivered* rate: at a configured 30 fps the 60
+  frames took 2.01 s on the unit at 29.87 fps and 3.01 s on the other, which was at
+  19.93 fps when it was switched off.
 - Both cameras change their frame rate on their own, with smart codec still `on`
   and before any write described here. When the light changed at about 15:56 UTC on
   2026-12-24, one went from 30 to 19.93 fps in the second its mean luma fell from 113

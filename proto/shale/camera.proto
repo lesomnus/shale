@@ -181,7 +181,8 @@ message CameraMediaHealth {
   // "mismatch": the media differs from the profile in `fields`.
   // "unproven": video arrives, but never a complete proof window.
   // "unacknowledged": the media conforms and this CP refuses its proof.
-  // "conforming": the episode is over; the rest is left as it was.
+  // "conforming": the media is as published, as measured here. The episode
+  // that came before is in `ended`, and nothing of it is outside that.
   string state = 1;
   // Of codec, resolution, fps, bitrate and keyframe_interval.
   repeated string fields = 2;
@@ -190,12 +191,15 @@ message CameraMediaHealth {
   CameraRuntimeMedia measured = 4;
   int64 spec_revision = 5;
   string capture_epoch = 6;
-  // This CP's times of the episode: repeated reports move only
-  // date_observed, and a conforming one sets date_ended.
+  // This CP's times of the state: repeated reports move only date_observed.
+  // date_ended is set in `ended` alone.
   google.protobuf.Timestamp date_began = 7;
   google.protobuf.Timestamp date_observed = 8;
   google.protobuf.Timestamp date_ended = 9;
   CameraReconcileState reconcile = 10;
+  // The episode a conforming report ended, as it was, with what was done about
+  // it; present only while the state is "conforming".
+  CameraMediaHealth ended = 11;
 }
 // What was done about a mismatch, and why nothing is
 // (docs/camera-policy.md, "Reconciling drift").
@@ -203,8 +207,8 @@ message CameraReconcileState {
   // The latest decision or the latest attempt's outcome.
   string code = 1;
   bytes job_id = 2;
-  // What the camera said it was set to when it was last read, before any
-  // write. Absent until it was read.
+  // What the camera said it was set to when job_id first read it, before any
+  // write of that job. Absent until it was read.
   CameraCaptureProfile readback = 3;
   // Attempts in this episode.
   int32 attempts = 4;

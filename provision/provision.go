@@ -121,6 +121,10 @@ type Run struct {
 	// ChangedTLSIdentity is the key the device presented when the run stopped
 	// because it differed from the pin. It is cleared once the pinned key
 	// answers again; only an operator's approval makes it a pin.
+	// Found is what a reconciliation's camera was set to when the run first
+	// read it. Plan.Before is what the last execution read, which after a
+	// write is what the run itself wrote.
+	Found *camera.MediaProfile `json:"found,omitempty"`
 	ChangedTLSIdentity *camera.DeviceTLSIdentity `json:"changed_tls_identity,omitempty"`
 }
 

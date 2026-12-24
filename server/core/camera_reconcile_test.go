@@ -190,7 +190,11 @@ func TestCameraReconcileOfAMatchingCameraBacksOffAndStops(t *testing.T) {
 	// The lights go on, and off again: another episode, with attempts of its own.
 	x.now = x.now.Add(time.Hour)
 	ended := x.report("conforming", x.measured())
-	require.Equal(t, provision.ConfigurationMatches, ended.GetReconcile().GetCode())
+	require.Equal(t, provision.ConfigurationMatches, ended.GetEnded().GetReconcile().GetCode())
+	require.True(t, ended.GetEnded().GetReconcile().GetExhausted())
+	require.Empty(t, ended.GetReconcile().GetCode(), "nothing of it is left where the present is told")
+	require.Len(t, ended.GetReconcile().GetRecent(), 2, "but what bounds the next ones")
+	require.Empty(t, ended.GetEnded().GetReconcile().GetRecent())
 	state = x.drift(5 * time.Minute)
 	require.Equal(t, "scheduled", state.GetCode())
 	require.Equal(t, int32(1), state.GetAttempts())
@@ -212,6 +216,44 @@ func TestCameraReconcileWritesAreBoundedAcrossEpisodes(t *testing.T) {
 	require.Len(t, x.jobs(), 2)
 	require.True(t, state.GetDateNext().AsTime().After(x.now.Add(20*time.Hour)))
 	require.Equal(t, "scheduled", x.drift(24*time.Hour).GetCode())
+}
+
+// A wait left over from the last episode is not the day's bounds.
+func TestCameraReconcileWaitIsNotTheDaysBounds(t *testing.T) {
+	x := newReconcileFixture(t, api.CameraReconcilePolicy_builder{RetrySeconds: 3600}.Build())
+	x.ended(x.drift(0).GetJobId(), api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED, provision.ConfigurationMatches, false)
+	tried := x.now
+	x.now = x.now.Add(time.Minute)
+	x.report("conforming", x.measured())
+	state := x.drift(5 * time.Minute)
+	require.Equal(t, "waiting", state.GetCode())
+	require.True(t, state.GetDateNext().AsTime().Equal(tried.Add(time.Hour)))
+	x.activate(nil)
+	require.Equal(t, "report_only", x.drift(time.Minute).GetCode())
+	x.activate(x.policy)
+	require.Equal(t, "waiting", x.drift(time.Minute).GetCode(), "it is allowed again")
+	require.Equal(t, "scheduled", x.drift(time.Hour).GetCode())
+}
+
+// A repair that wrote and was executed again planned over its own write.
+func TestCameraReconcileTellsWhatTheRepairFound(t *testing.T) {
+	x := newReconcileFixture(t, &api.CameraReconcilePolicy{})
+	id := x.drift(0).GetJobId()
+	was := x.run.Plan.Before
+	was.FPS, was.StreamURI, was.Evidence = 20, "", nil
+	x.run.Found = &was
+	x.ended(id, api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE, "", true)
+	settled := cameraReconcileOutcome(x.binding().GetMedia(), x.job(id))
+	require.InDelta(t, 20, settled.GetReconcile().GetReadback().GetFps(), 0)
+
+	// Its capture may conform before the job is done.
+	x.now = x.now.Add(time.Minute)
+	x.report("conforming", x.measured())
+	settled = cameraReconcileOutcome(x.binding().GetMedia(), x.job(id))
+	require.Equal(t, "repaired", settled.GetEnded().GetReconcile().GetCode())
+	require.InDelta(t, 20, settled.GetEnded().GetReconcile().GetReadback().GetFps(), 0)
+	require.Equal(t, "repaired", settled.GetReconcile().GetRecent()[0].GetCode())
+	require.Empty(t, settled.GetReconcile().GetCode())
 }
 
 func TestCameraReconcileEpisodeGoesOnThroughItsOwnPublication(t *testing.T) {

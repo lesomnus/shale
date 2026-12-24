@@ -257,4 +257,7 @@ message CameraProvisionState {
   // approve (CameraPolicy.ApproveTLS), never trust by itself.
   CameraDeviceTLSIdentity changed_tls_identity = 26;
   CameraProvisionTimeSync time_sync = 27;
+  // What a reconciliation's camera was set to when the job first read it. The
+  // plan of a later execution reads what the job itself wrote.
+  CameraProvisionMediaProfile found = 28;
 }

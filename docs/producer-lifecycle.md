@@ -135,7 +135,9 @@ every five minutes while they last. A report names the exact ticket, as Applied
 does, and the CP refuses one of any other; it compares the measurement with the
 published profile itself. `CameraBinding.media` keeps the latest episode: the
 state, the fields, the expected and the measured profile, the specification
-revision and capture epoch, and when it began, was last observed and ended.
+revision and capture epoch, and when it began and was last observed. Once the media
+conforms, those fields say what it is measured to be now, and the episode that
+ended is in `ended`, whole and with its end, until another begins.
 Repeated reports are one episode. A new one begins when the state, the
 specification or the fields change, or when a cadence below the profile becomes
 one above it. The keyframe interval and the bitrate follow the cadence, so

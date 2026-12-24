@@ -583,7 +583,8 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	lifecycleLive(t, admin, b)
 	lifecycleCommitted(t, admin, b)
 	require.Eventually(t, func() bool { return get().GetMedia().GetState() == "conforming" }, 40*time.Second, 200*time.Millisecond)
-	require.NotNil(t, get().GetMedia().GetDateEnded())
+	require.Equal(t, "mismatch", get().GetMedia().GetEnded().GetState())
+	require.NotNil(t, get().GetMedia().GetEnded().GetDateEnded())
 
 	// It drifts once more after it was acknowledged: that is seen too, and
 	// nothing but the binding's media health comes of it.
