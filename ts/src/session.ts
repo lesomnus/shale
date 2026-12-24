@@ -26,6 +26,7 @@ import { createConnectTransport } from '@connectrpc/connect-web'
 import { identityOf } from '@lesomnus/payday/store'
 
 import { events } from '../gen/events.js'
+import { SetService } from '../gen/shale/set_svc_pb.js'
 
 export type Surface = 'tenant' | 'cluster'
 
@@ -270,6 +271,30 @@ export function plain(t: Transport, who: string): Transport {
 
 			return t.stream(method, signal, timeoutMs, h, input, contextValues)
 		},
+	}
+}
+
+/**
+ * PLACE_WITHIN_MS is how long placing a set is given: the thirty minutes
+ * `shale set place` names (`placeWithin` in `cli/set.go`, §32.4).
+ */
+const PLACE_WITHIN_MS = 30 * 60 * 1000
+
+/**
+ * patient wraps a transport so `SetService.Place` names a deadline. It
+ * rewrites every row the set ever recorded in one transaction, and the
+ * control plane undoes a call that names none after `server.timeout`, thirty
+ * seconds by default. It is here because a write through payday's `useCall`
+ * cannot be told one.
+ */
+export function patient(t: Transport): Transport {
+	return {
+		unary: (method, signal, timeoutMs, header, input, contextValues) => {
+			const place = method.parent.typeName === SetService.typeName && method.name === SetService.method.place.name
+
+			return t.unary(method, signal, timeoutMs ?? (place ? PLACE_WITHIN_MS : undefined), header, input, contextValues)
+		},
+		stream: (method, signal, timeoutMs, header, input, contextValues) => t.stream(method, signal, timeoutMs, header, input, contextValues),
 	}
 }
 

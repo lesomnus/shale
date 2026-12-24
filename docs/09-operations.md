@@ -780,10 +780,10 @@ slower a row than SQLite above, since the rewrite waits on that set's
 writers and writes every index of each row again. **A call that names no
 deadline is given `server.timeout`, thirty seconds unless the
 configuration says otherwise, and a placing that runs past it is undone**:
-`shale set place` names thirty minutes itself, and a program that calls
-`SetService/Place` names what it needs. A set that has recorded for months is
-millions of laminae. On SQLite that is every write of the control plane
-waiting a minute or more, and a write that waits longer than the busy
+`shale set place` and the console's *Sites* page name thirty minutes
+themselves, and a program that calls `SetService/Place` names what it needs.
+A set that has recorded for months is millions of laminae. On SQLite that is
+every write of the control plane waiting a minute or more, and a write that waits longer than the busy
 timeout (a minute unless the DSN says `busy_timeout`) is refused
 `database is locked`: producers ask for their allocations again and hold
 what they record as their upload mode holds it

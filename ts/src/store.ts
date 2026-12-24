@@ -22,7 +22,7 @@ import { Store } from '@lesomnus/payday/store'
 import { deleteOtherDisks, openDisk } from '@lesomnus/payday/store/idb'
 
 import { entities } from '../gen/entities.js'
-import type { Surface } from './session.js'
+import { patient, type Surface } from './session.js'
 
 /**
  * open answers with this console's store and queries, for one caller on one
@@ -51,7 +51,7 @@ export async function open(transport: Transport, surface: Surface, identity: str
 	void deleteOtherDisks(unnamed)
 	await store.hydrate()
 
-	return { store, queries: new Queries(store, transport, entities) }
+	return { store, queries: new Queries(store, patient(transport), entities) }
 }
 
 /**
