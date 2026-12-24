@@ -7,12 +7,24 @@
 #
 #   deploy/deb/build.sh [version] [arch]      # e.g. 0.1.0 amd64
 #
+# The version is SemVer, and so are the binary's and the file's name. The
+# package's own writes a pre-release with a tilde, 0.1.0-rc.1 as 0.1.0~rc.1:
+# dpkg would take what follows a hyphen for a Debian revision, and rank the
+# candidate above the release it precedes.
+#
+# SHALE_BIN names a binary built already with that version, for that
+# architecture (image.yml's release); without it, one is built here.
+#
 # Every role is an instance of the one unit: shale@control, shale@cluster,
 # shale@storage, shale@producer, shale@reader, shale@relay, shale@edge,
 # shale@camera-worker, or shale@all.
 set -eu
 cd "$(dirname "$0")/../.."
 VERSION=${1:-0.0.0+$(git rev-parse --short HEAD)}
+case "$VERSION" in
+  *-*) DEB_VERSION="${VERSION%%-*}~${VERSION#*-}" ;;
+  *) DEB_VERSION=$VERSION ;;
+esac
 ARCH=${2:-amd64}
 case "$ARCH" in
   amd64) GOARCH=amd64 ;;
@@ -26,22 +38,26 @@ mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/lib/systemd/system" "$PKG/etc/shale"
   "$PKG/usr/share/shale/edge" "$PKG/usr/share/doc/shale/docs" \
   "$PKG/usr/share/doc/shale/deploy/edge"
 
-# The console (§40.4) goes into the binary, so it is built first -- once per
-# invocation, not per architecture, since it is the same page for both.
-# Without npm the package still works; the control plane then answers with
-# a line saying the console was not built in, where the console would be.
-if [ "${SHALE_NO_CONSOLE:-}" != 1 ]; then
-  if command -v npm >/dev/null 2>&1; then
-    [ -d ts/node_modules ] || (cd ts && npm ci --no-audit --no-fund >/dev/null)
-    (cd ts && npm run build >/dev/null)
-  else
-    echo "npm not found: building without the console (§40.4)" >&2
+if [ -n "${SHALE_BIN:-}" ]; then
+  install -m 0755 "$SHALE_BIN" "$PKG/usr/bin/shale"
+else
+  # The console (§40.4) goes into the binary, so it is built first -- once per
+  # invocation, not per architecture, since it is the same page for both.
+  # Without npm the package still works; the control plane then answers with
+  # a line saying the console was not built in, where the console would be.
+  if [ "${SHALE_NO_CONSOLE:-}" != 1 ]; then
+    if command -v npm >/dev/null 2>&1; then
+      [ -d ts/node_modules ] || (cd ts && npm ci --no-audit --no-fund >/dev/null)
+      (cd ts && npm run build >/dev/null)
+    else
+      echo "npm not found: building without the console (§40.4)" >&2
+    fi
   fi
-fi
 
-CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH go build -tags grpcnotrace -trimpath \
-  -ldflags="-s -w -X github.com/lesomnus/shale/internal/hostagent.Version=$VERSION" \
-  -o "$PKG/usr/bin/shale" ./cmd/shale
+  CGO_ENABLED=0 GOOS=linux GOARCH=$GOARCH go build -tags grpcnotrace -trimpath \
+    -ldflags="-s -w -X github.com/lesomnus/shale/internal/hostagent.Version=$VERSION -X github.com/lesomnus/payday/version.version=$VERSION" \
+    -o "$PKG/usr/bin/shale" ./cmd/shale
+fi
 install -m 0644 deploy/systemd/shale@.service "$PKG/lib/systemd/system/shale@.service"
 install -m 0644 deploy/deb/shale.yaml.example "$PKG/etc/shale/shale.yaml.example"
 install -m 0644 deploy/deb/shale-edge.yaml.example "$PKG/etc/shale/shale-edge.yaml.example"
@@ -57,7 +73,7 @@ done
 SIZE=$(du -sk "$PKG" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CONTROL
 Package: shale
-Version: $VERSION
+Version: $DEB_VERSION
 Section: net
 Priority: optional
 Architecture: $ARCH

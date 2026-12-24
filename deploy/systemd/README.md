@@ -71,7 +71,8 @@ storage:
 `deploy/deb/build.sh [version] [amd64|arm64]` builds a Debian package with
 the binary, the template unit, and configuration examples in `/etc/shale`; its
 postinst makes the `shale` user and `/var/lib/shale`, and starts nothing.
-CI attaches one per architecture to every run.
+Every [release](https://github.com/lesomnus/shale/releases) has one per
+architecture, and CI attaches them to every run.
 
 The package also includes `/etc/shale/shale-edge.yaml.example`, the optional
 renderer `/usr/share/shale/edge/camera_lan.py`, and the guides under
