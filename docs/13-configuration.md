@@ -120,7 +120,7 @@ deployment runs well on them, and changes them only for a reason.
 | Listeners | `server.http.addr` / `cluster.http.addr` | the API's port plus two (7402, 7403) | — | control | [§40.4](17-console.md#404-serving-it) |
 | Listeners | `server.http.allow_web` / `cluster.http.allow_web` | off; on in development mode | on: the listener answers Connect and gRPC-Web, for the console | control | [§40.1](17-console.md#401-two-surfaces-two-sign-ins) |
 | Listeners | `server.http.origins` / `cluster.http.origins` | none: the listener's own origin; loopback at the console's port and at vite's in development mode | the origins a page may call from; the console's, on the cluster listener | control | [§40.4](17-console.md#404-serving-it) |
-| Limits | `server.limit` / `cluster.limit` | none | rate, burst per tenant | control | [§35.1](12-api.md#351-conventions) |
+| Limits | `server.limit` / `cluster.limit` | none | rate, burst per tenant; a stream counts as one call as it opens | control | [§35.1](12-api.md#351-conventions) |
 | Limits | `control.actor_limit` | none | rate, burst per actor | control | [§35.1](12-api.md#351-conventions) |
 | Exports | `export.enabled` | false | opt-in MP4 attachment route on the tenant HTTP listener; media passes through the exporting CP | control | [MP4 downloads](mp4-export.md) |
 | Exports | `export.public_url` | `/exports/recording.mp4` | external endpoint URL, or path relative to the tenant HTTP origin | control | [MP4 downloads](mp4-export.md) |

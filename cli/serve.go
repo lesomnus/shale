@@ -19,6 +19,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/lesomnus/payday/spin"
+	"github.com/lesomnus/payday/valid"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/camera"
@@ -35,6 +36,7 @@ import (
 	"github.com/lesomnus/shale/internal/relay"
 	"github.com/lesomnus/shale/internal/satellite"
 	"github.com/lesomnus/shale/internal/storage"
+	"github.com/lesomnus/shale/server/pd"
 	catalog "github.com/lesomnus/shale/source"
 	catalogcp "github.com/lesomnus/shale/source/cp"
 )
@@ -189,12 +191,16 @@ func serveControlPlane(ctx context.Context, c *cmd.Config, surfaces []cmd.Surfac
 	if err != nil {
 		return err
 	}
-	defer s.Close()
+	defer cmd.Stop.Close(ctx, s.Close)
 
 	if c.Db.Migrate {
 		if err := Migrate(ctx, s); err != nil {
 			return err
 		}
+	} else if err := valid.Store(ctx, s.Db, s.Dialect, pd.App); err != nil {
+		// What the store says of itself, before its shape: whose it is, and
+		// which payday migrated it.
+		return err
 	} else if err := entschema.Check(ctx, s.Db, s.Dialect, entmigrate.Tables); err != nil {
 		return err
 	}
@@ -249,11 +255,15 @@ func ServeAll(ctx context.Context, c *cmd.Config, ready func(Running)) error {
 	if err != nil {
 		return err
 	}
-	defer s.Close()
+	defer cmd.Stop.Close(ctx, s.Close)
 	if c.Db.Migrate {
 		if err := Migrate(ctx, s); err != nil {
 			return err
 		}
+	} else if err := valid.Store(ctx, s.Db, s.Dialect, pd.App); err != nil {
+		// What the store says of itself, before its shape: whose it is, and
+		// which payday migrated it.
+		return err
 	} else if err := entschema.Check(ctx, s.Db, s.Dialect, entmigrate.Tables); err != nil {
 		return err
 	}

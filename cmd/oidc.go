@@ -26,8 +26,8 @@ import (
 // An access token from the issuer, for Shale's API (§33.1, §33.8): a JWT the
 // issuer signed, of the access-token type (`typ` `at+jwt`, RFC 9068), whose
 // audience is Shale's API and which names the OAuth client it was issued
-// to (`client_id`) and itself (`jti`). payday's `authoidc` reads it with
-// `Config.AccessToken`; an ID token is none, whatever its audience says.
+// to (`client_id`) and itself (`jti`). payday's `authoidc` takes nothing
+// else by default; an ID token is none, whatever its audience says.
 // Two take one: the CLI, on every call it makes, and an app starting a
 // delegation, once for the person it views for.
 //
@@ -93,7 +93,6 @@ func newAccess(ctx context.Context, issuer, audience string, untyped bool, clien
 	return authoidc.New(ctx, authoidc.Config{
 		Issuer:             issuer,
 		Audience:           audience,
-		AccessToken:        true,
 		UntypedAccessToken: untyped,
 		Lazy:               true,
 		Claims: func(ctx context.Context, t *oidc.IDToken) (auth.Identity, error) {
@@ -128,7 +127,11 @@ func bearerJwt(ctx context.Context) string {
 // errNotTerminal is an access token issued to a client that is not the
 // CLI's: an app's, say, which is to view on a person's behalf through a
 // delegation and not call as them.
-var errNotTerminal = errors.New("an access token issued to another client than the CLI's")
+var errNotTerminal error = auth.Refusal("an access token issued to another client than the CLI's")
+
+// errOperatorsOnly is what the CLI is told of somebody who signed in at the
+// issuer and is no operator.
+var errOperatorsOnly error = auth.Refusal("the CLI signs in operators only")
 
 // terminalHandler reads the access token the CLI presents on every call
 // (`authoidc.Terminal`), on either surface. It is the CLI's alone: the
@@ -172,7 +175,7 @@ func (s *Server) terminalHandler(h auth.Handler, client string) auth.Handler {
 				return auth.Identity{}, err
 			}
 
-			return auth.Identity{}, fmt.Errorf("%s: the CLI signs in operators only: %w", authoidc.Method, err)
+			return auth.Identity{}, fmt.Errorf("%s: %w: %w", authoidc.Method, errOperatorsOnly, err)
 		}
 
 		return auth.Identity{

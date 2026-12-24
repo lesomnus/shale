@@ -2775,10 +2775,14 @@ func (b0 NodeListResponse_builder) Build() *NodeListResponse {
 	return m0
 }
 
+// NodeFilter is one thing a list of Nodes is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type NodeFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *NodeRef               `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Labels map[string]string      `protobuf:"bytes,2,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Labels map[string]string      `protobuf:"bytes,7,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -2920,14 +2924,15 @@ type NodeWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*NodeFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -2992,7 +2997,7 @@ func (x *NodeWatchResponse) SetItems(v []*NodeWatchItem) {
 type NodeWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*NodeWatchItem
 }
 
@@ -3121,8 +3126,8 @@ type NodeWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -6976,10 +6981,14 @@ func (b0 RelayListResponse_builder) Build() *RelayListResponse {
 	return m0
 }
 
+// RelayFilter is one thing a list of Relays is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type RelayFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *RelayRef              `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Labels map[string]string      `protobuf:"bytes,2,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Labels map[string]string      `protobuf:"bytes,7,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -7121,14 +7130,15 @@ type RelayWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*RelayFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -7193,7 +7203,7 @@ func (x *RelayWatchResponse) SetItems(v []*RelayWatchItem) {
 type RelayWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*RelayWatchItem
 }
 
@@ -7322,8 +7332,8 @@ type RelayWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -10834,10 +10844,14 @@ func (b0 SatelliteListResponse_builder) Build() *SatelliteListResponse {
 	return m0
 }
 
+// SatelliteFilter is one thing a list of Satellites is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type SatelliteFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *SatelliteRef          `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Labels map[string]string      `protobuf:"bytes,2,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Labels map[string]string      `protobuf:"bytes,7,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -10979,14 +10993,15 @@ type SatelliteWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*SatelliteFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -11051,7 +11066,7 @@ func (x *SatelliteWatchResponse) SetItems(v []*SatelliteWatchItem) {
 type SatelliteWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*SatelliteWatchItem
 }
 
@@ -11180,8 +11195,8 @@ type SatelliteWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -15016,13 +15031,17 @@ func (b0 ProducerListResponse_builder) Build() *ProducerListResponse {
 	return m0
 }
 
+// ProducerFilter is one thing a list of Producers is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type ProducerFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *ProducerRef           `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Set    *SetRef                `protobuf:"bytes,3,opt,name=set"`
-	xxx_hidden_Site   *SiteRef               `protobuf:"bytes,4,opt,name=site"`
-	xxx_hidden_Labels map[string]string      `protobuf:"bytes,5,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Set    *SetRef                `protobuf:"bytes,8,opt,name=set"`
+	xxx_hidden_Site   *SiteRef               `protobuf:"bytes,3,opt,name=site"`
+	xxx_hidden_Labels map[string]string      `protobuf:"bytes,7,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -15236,14 +15255,15 @@ type ProducerWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*ProducerFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -15308,7 +15328,7 @@ func (x *ProducerWatchResponse) SetItems(v []*ProducerWatchItem) {
 type ProducerWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*ProducerWatchItem
 }
 
@@ -15437,8 +15457,8 @@ type ProducerWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -18846,11 +18866,15 @@ func (b0 ReaderListResponse_builder) Build() *ReaderListResponse {
 	return m0
 }
 
+// ReaderFilter is one thing a list of Readers is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type ReaderFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *ReaderRef             `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Labels map[string]string      `protobuf:"bytes,3,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Labels map[string]string      `protobuf:"bytes,7,rep,name=labels" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -19016,14 +19040,15 @@ type ReaderWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*ReaderFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -19088,7 +19113,7 @@ func (x *ReaderWatchResponse) SetItems(v []*ReaderWatchItem) {
 type ReaderWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*ReaderWatchItem
 }
 
@@ -19217,8 +19242,8 @@ type ReaderWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -19884,7 +19909,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"NodeFilter\x12 \n" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.shale.NodeRefR\x03ref\x125\n" +
-	"\x06labels\x18\x02 \x03(\v2\x1d.shale.NodeFilter.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\a \x03(\v2\x1d.shale.NodeFilter.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"k\n" +
@@ -20081,7 +20106,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\xa3\x01\n" +
 	"\vRelayFilter\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.shale.RelayRefR\x03ref\x126\n" +
-	"\x06labels\x18\x02 \x03(\v2\x1e.shale.RelayFilter.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\a \x03(\v2\x1e.shale.RelayFilter.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"m\n" +
@@ -20250,7 +20275,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\xaf\x01\n" +
 	"\x0fSatelliteFilter\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.SatelliteRefR\x03ref\x12:\n" +
-	"\x06labels\x18\x02 \x03(\v2\".shale.SatelliteFilter.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\a \x03(\v2\".shale.SatelliteFilter.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"u\n" +
@@ -20432,9 +20457,9 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x0eProducerFilter\x12$\n" +
 	"\x03ref\x18\x01 \x01(\v2\x12.shale.ProducerRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\x1f\n" +
-	"\x03set\x18\x03 \x01(\v2\r.shale.SetRefR\x03set\x12\"\n" +
-	"\x04site\x18\x04 \x01(\v2\x0e.shale.SiteRefR\x04site\x129\n" +
-	"\x06labels\x18\x05 \x03(\v2!.shale.ProducerFilter.LabelsEntryR\x06labels\x1a9\n" +
+	"\x03set\x18\b \x01(\v2\r.shale.SetRefR\x03set\x12\"\n" +
+	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x129\n" +
+	"\x06labels\x18\a \x03(\v2!.shale.ProducerFilter.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"s\n" +
@@ -20591,7 +20616,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fReaderFilter\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.ReaderRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x127\n" +
-	"\x06labels\x18\x03 \x03(\v2\x1f.shale.ReaderFilter.LabelsEntryR\x06labels\x1a9\n" +
+	"\x06labels\x18\a \x03(\v2\x1f.shale.ReaderFilter.LabelsEntryR\x06labels\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"o\n" +

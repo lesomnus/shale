@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/lesomnus/payday/config"
+	"github.com/lesomnus/payday/pderr"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/z"
 	"github.com/ncruces/go-sqlite3"
@@ -463,7 +464,7 @@ func TestStoreRefused(t *testing.T) {
 		{fmt.Errorf("begin: %w", context.DeadlineExceeded), true},
 		{status.Error(codes.Canceled, "context canceled"), true},
 		{status.Error(codes.DeadlineExceeded, "deadline"), true},
-		{status.Error(codes.FailedPrecondition, "a test in the patch did not hold"), true},
+		{pderr.Refusef(pderr.PatchTestFailed, "a test in the patch did not hold"), true},
 		{status.Error(codes.FailedPrecondition, "lamina is unknown and the event carries no record"), false},
 		{status.Error(codes.PermissionDenied, "sink is not attached to this node"), false},
 		{status.Error(codes.NotFound, "Set not found"), false},

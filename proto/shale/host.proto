@@ -94,7 +94,8 @@ message Node {
   };
   option (payday.entity) = {
     domain: 12
-    global: {}
+    // An operator erases one (`shale node erase`); the gate policy closes the rest.
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -169,7 +170,8 @@ message Relay {
   };
   option (payday.entity) = {
     domain: 24
-    global: {}
+    // An operator patches the labels and erases one; the gate policy closes the rest.
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -252,7 +254,8 @@ message Satellite {
   };
   option (payday.entity) = {
     domain: 43
-    global: {}
+    // An operator patches the labels and erases one; the gate policy closes the rest.
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},

@@ -84,6 +84,8 @@ type Tx struct {
 	SiteMember *SiteMemberClient
 	// Source is the client for interacting with the Source builders.
 	Source *SourceClient
+	// StoreMark is the client for interacting with the StoreMark builders.
+	StoreMark *StoreMarkClient
 	// Tenant is the client for interacting with the Tenant builders.
 	Tenant *TenantClient
 	// UploadPolicy is the client for interacting with the UploadPolicy builders.
@@ -255,6 +257,7 @@ func (tx *Tx) init() {
 	tx.Site = NewSiteClient(tx.config)
 	tx.SiteMember = NewSiteMemberClient(tx.config)
 	tx.Source = NewSourceClient(tx.config)
+	tx.StoreMark = NewStoreMarkClient(tx.config)
 	tx.Tenant = NewTenantClient(tx.config)
 	tx.UploadPolicy = NewUploadPolicyClient(tx.config)
 }

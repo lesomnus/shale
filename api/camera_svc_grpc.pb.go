@@ -49,15 +49,21 @@ type CameraNetworkServiceClient interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(ctx context.Context, in *CameraNetworkWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CameraNetworkWatchResponse], error)
 	Configure(ctx context.Context, in *CameraNetworkConfigureRequest, opts ...grpc.CallOption) (*CameraNetwork, error)
 }
@@ -161,15 +167,21 @@ type CameraNetworkServiceServer interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(*CameraNetworkWatchRequest, grpc.ServerStreamingServer[CameraNetworkWatchResponse]) error
 	Configure(context.Context, *CameraNetworkConfigureRequest) (*CameraNetwork, error)
 	mustEmbedUnimplementedCameraNetworkServiceServer()
@@ -392,15 +404,21 @@ type CameraDeviceServiceClient interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(ctx context.Context, in *CameraDeviceWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CameraDeviceWatchResponse], error)
 	Claim(ctx context.Context, in *CameraDeviceClaimRequest, opts ...grpc.CallOption) (*CameraDevice, error)
 	Observe(ctx context.Context, in *CameraDeviceObserveRequest, opts ...grpc.CallOption) (*CameraDevice, error)
@@ -515,15 +533,21 @@ type CameraDeviceServiceServer interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(*CameraDeviceWatchRequest, grpc.ServerStreamingServer[CameraDeviceWatchResponse]) error
 	Claim(context.Context, *CameraDeviceClaimRequest) (*CameraDevice, error)
 	Observe(context.Context, *CameraDeviceObserveRequest) (*CameraDevice, error)
@@ -776,15 +800,21 @@ type CameraAssignmentServiceClient interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(ctx context.Context, in *CameraAssignmentWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CameraAssignmentWatchResponse], error)
 	Assign(ctx context.Context, in *CameraAssignmentAssignRequest, opts ...grpc.CallOption) (*CameraAssignment, error)
 	Snapshot(ctx context.Context, in *CameraAssignmentSnapshotRequest, opts ...grpc.CallOption) (*CameraCatalogSnapshot, error)
@@ -944,15 +974,21 @@ type CameraAssignmentServiceServer interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(*CameraAssignmentWatchRequest, grpc.ServerStreamingServer[CameraAssignmentWatchResponse]) error
 	Assign(context.Context, *CameraAssignmentAssignRequest) (*CameraAssignment, error)
 	Snapshot(context.Context, *CameraAssignmentSnapshotRequest) (*CameraCatalogSnapshot, error)
@@ -1307,15 +1343,21 @@ type CameraBindingServiceClient interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(ctx context.Context, in *CameraBindingWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CameraBindingWatchResponse], error)
 	Bind(ctx context.Context, in *CameraBindingBindRequest, opts ...grpc.CallOption) (*CameraBinding, error)
 	SetCollect(ctx context.Context, in *CameraBindingSetCollectRequest, opts ...grpc.CallOption) (*CameraBinding, error)
@@ -1430,15 +1472,21 @@ type CameraBindingServiceServer interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(*CameraBindingWatchRequest, grpc.ServerStreamingServer[CameraBindingWatchResponse]) error
 	Bind(context.Context, *CameraBindingBindRequest) (*CameraBinding, error)
 	SetCollect(context.Context, *CameraBindingSetCollectRequest) (*CameraBinding, error)
@@ -1689,15 +1737,21 @@ type CameraJobServiceClient interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(ctx context.Context, in *CameraJobWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CameraJobWatchResponse], error)
 	Create(ctx context.Context, in *CameraJobCreateRequest, opts ...grpc.CallOption) (*CameraJob, error)
 	Claim(ctx context.Context, in *CameraJobClaimRequest, opts ...grpc.CallOption) (*CameraJob, error)
@@ -1834,15 +1888,21 @@ type CameraJobServiceServer interface {
 	// write to it -- what they may see changed, not the row -- is not said, and a
 	// client goes on holding it for as long as the stream is open.
 	//
-	// A stream that cannot keep up is ended, and is not let skip: an open stream
-	// has missed nothing. One that ended has, and asking again is how it is put
-	// right, since the first message of the new one is everything that matches
-	// then; a row that stopped matching in between is in no message of either.
+	// A stream that cannot keep up is ended, and is not let skip. One that ended
+	// has missed changes, and asking again is how it is put right, since the new
+	// one begins with everything that matches then; a row that stopped matching in
+	// between is in no message of either.
 	//
-	// The first message is everything that matches right now, so a client does
-	// not have to List first and race the subscription. A row may arrive twice --
-	// once in that first message and once as a change that happened while it was
-	// being read -- and that is harmless, since each is the whole row.
+	// An open stream can miss one too: a change that was never announced, as when
+	// the server that wrote it stopped first. Whether that can happen is the
+	// deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+	// promised").
+	//
+	// It begins with everything that matches right now, so a client does not have
+	// to List first and race the subscription: a message for each page of the List,
+	// and none where nothing matches. A row may arrive twice -- once there and once
+	// as a change that happened while it was being read -- and that is harmless,
+	// since each is the whole row.
 	Watch(*CameraJobWatchRequest, grpc.ServerStreamingServer[CameraJobWatchResponse]) error
 	Create(context.Context, *CameraJobCreateRequest) (*CameraJob, error)
 	Claim(context.Context, *CameraJobClaimRequest) (*CameraJob, error)

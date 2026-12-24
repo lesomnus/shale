@@ -143,7 +143,8 @@ message PlacementPolicy {
   };
   option (payday.entity) = {
     domain: 16
-    global: {}
+    // An operator writes them (`shale placement-policy add`).
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -240,7 +241,8 @@ message UploadPolicy {
   };
   option (payday.entity) = {
     domain: 18
-    global: {}
+    // An operator writes them (`shale upload-policy add`).
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -368,7 +370,8 @@ message AddressPolicy {
   };
   option (payday.entity) = {
     domain: 21
-    global: {}
+    // An operator writes them (`shale address-policy add`, `patch`).
+    global: {writes: {}}
     list: {
       order: [
         {field: {name: "date_created"}},

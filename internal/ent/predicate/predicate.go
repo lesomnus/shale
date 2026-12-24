@@ -323,6 +323,9 @@ func SourceOrErr(p Source, err error) Source {
 	}
 }
 
+// StoreMark is the predicate function for storemark builders.
+type StoreMark func(*sql.Selector)
+
 // Tenant is the predicate function for tenant builders.
 type Tenant func(*sql.Selector)
 
