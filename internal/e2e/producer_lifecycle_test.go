@@ -518,3 +518,67 @@ func lifecycleFreshVideo(t *testing.T, v *viewer, n int) {
 		}
 	}
 }
+
+// A camera that sends off its profile and returns to it in the same RTSP
+// session is acknowledged and live without a new capture (#364).
+func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
+	c := start(t)
+	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Minute)
+	defer cancel()
+	admin := c.dial("@acme/admin")
+	smallLaminae(t, ctx, c)
+	set := sourceCatalogSet(t, admin, "drift")
+	p, err := producer.New(producer.Config{StateDir: filepath.Join(t.TempDir(), "producer"), Cp: "http://" + c.running.TenantAddr, Dev: true, Mode: api.UploadMode_UPLOAD_MODE_LIVE, SegmentDuration: 4 * time.Second, HeartbeatInterval: 200 * time.Millisecond, AllocationHorizon: time.Minute, Buffer: 64 << 20, DrainTimeout: 5 * time.Second, Log: slog.New(slog.DiscardHandler), SourceProviderFactory: func(ctx context.Context, s producer.SourceSession) (catalog.Provider, error) {
+		return catalogcp.New(s.Conn, catalogcp.Options{ProducerID: s.ProducerID, TenantID: s.TenantID, SetID: s.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: 2 * time.Second})
+	}})
+	require.NoError(t, err)
+	done := make(chan error, 1)
+	exited := make(chan struct{})
+	go func() { defer close(exited); done <- p.Run(ctx) }()
+	t.Cleanup(func() {
+		cancel()
+		select {
+		case <-exited:
+		case <-time.After(15 * time.Second):
+			t.Error("Producer outlived cancellation")
+		}
+	})
+	host := adoptProducer(t, ctx, api.NewProducerServiceClient(admin), set)
+	select {
+	case <-p.Ready:
+	case err := <-done:
+		t.Fatalf("Producer ended: %v", err)
+	case <-ctx.Done():
+		t.Fatal(ctx.Err())
+	}
+	network, err := api.NewCameraNetworkServiceClient(admin).Configure(ctx, api.CameraNetworkConfigureRequest_builder{Tenant: api.TenantRef_builder{Id: set.GetTenant().GetId()}.Build(), Alias: "drift-lan", Cidrs: []string{"127.0.0.0/8"}, InterfaceHint: "lo"}.Build())
+	require.NoError(t, err)
+	a := sourceCatalogAssignment(t, admin, network, host)
+	cam := cameratest.ServeRTSPCamera(t, cameratest.RTSPOptions{Profile: cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 160, Height: 90, FPS: 10, Bitrate: 128_000, GOP: 10}})
+	cam.Drift(5)
+	profile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 160, Height: 90, Fps: 10, MaxBitrateBps: 1_000_000, KeyframeIntervalMs: 1000}.Build()
+	b := lifecycleBind(t, admin, a, "drifting", cam.URL())
+	lifecyclePublish(t, admin, a, b, nil, cam.URL(), profile, nil, "drifting-first")
+	get := func() *api.CameraBinding {
+		v, err := api.NewCameraBindingServiceClient(admin).Get(ctx, api.CameraBindingGetRequest_builder{Ref: api.CameraBindingRef_builder{Id: b.GetId()}.Build()}.Build())
+		require.NoError(t, err)
+		return v
+	}
+	require.Eventually(t, func() bool { return cam.Sessions() == 1 }, 20*time.Second, 100*time.Millisecond)
+	// At half the cadence, one mean over the whole capture would need more
+	// than three minutes at the right one to conform again: the test's bound.
+	time.Sleep(20 * time.Second)
+	drifted := get()
+	epoch := drifted.GetStartingApplication().GetCaptureEpoch()
+	require.NotEmpty(t, epoch)
+	require.Nil(t, drifted.GetAppliedApplication().GetDateApplied(), "off-profile media is not acknowledged")
+	connections := cam.Connections()
+
+	cam.Drift(10)
+	b = lifecycleApplied(t, admin, b)
+	require.Equal(t, epoch, b.GetAppliedApplication().GetCaptureEpoch(), "the capture that drifted is the one acknowledged")
+	require.InDelta(t, 10, b.GetAppliedApplication().GetMedia().GetProfile().GetFps(), 0.5)
+	lifecycleLive(t, admin, b)
+	lifecycleCommitted(t, admin, b)
+	require.Equal(t, connections, cam.Connections(), "without a reconnect")
+}

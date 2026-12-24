@@ -20,9 +20,14 @@ variable "REPO" {
 variable "TAG" {
   default = "local"
 }
-# The commit, for the image's revision label and its immutable tag.
+# The commit, for the image's revision label.
 variable "BUILD_HASH" {
   default = "0000000000000000000000000000000000000000"
+}
+# The image's second tag, or none if empty: the commit, which never moves, but
+# for a version tag, whose build of that commit is other bytes (image.yml).
+variable "ALSO_TAG" {
+  default = BUILD_HASH
 }
 # What `shale version` and every heartbeat report (internal/hostagent).
 variable "VERSION" {
@@ -63,8 +68,5 @@ EOT
     "org.opencontainers.image.revision" = BUILD_HASH
     "org.opencontainers.image.version"  = VERSION
   }
-  tags = [
-    "${REPO}:${TAG}",
-    "${REPO}:${BUILD_HASH}",
-  ]
+  tags = [for tag in compact([TAG, ALSO_TAG]) : "${REPO}:${tag}"]
 }

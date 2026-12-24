@@ -23,7 +23,9 @@ docker compose logs init          # the CA, and the tenants roster serves
 docker compose logs shale         # the node joining and serving
 ```
 
-Build the image yourself at the repository root — `docker buildx bake
+The image is the latest release's, `ghcr.io/lesomnus/shale:latest`;
+`SHALE_IMAGE=ghcr.io/lesomnus/shale:X.Y.Z` stays on one version. Or build the
+image yourself at the repository root — `docker buildx bake
 build`, then `REPO=shale TAG=dev docker buildx bake package --load --set
 package.platform=linux/amd64` — and `SHALE_IMAGE=shale:dev docker compose
 up -d`.

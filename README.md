@@ -187,6 +187,10 @@ Every push to `main` publishes the binary as the
 [`edge` release](https://github.com/lesomnus/shale/releases/tag/edge)
 (`shale-linux-amd64`, `shale-linux-arm64`, `SHA256SUMS`) and as the image
 `ghcr.io/lesomnus/shale:edge` (and `:<commit>`), the same bytes in both.
+A version is on [its own release](https://github.com/lesomnus/shale/releases),
+with a Debian package per architecture beside the binaries, and is the image
+`ghcr.io/lesomnus/shale:X.Y.Z`; a deployment that is to stay put takes that
+one. `:latest` is the highest version that is not a pre-release.
 
 The binary is `cmd/shale` and the design's commands are its subcommands
 ([§34.1](docs/11-deployment.md#341-one-binary-one-command-per-role)); the
@@ -212,3 +216,42 @@ connections back):
 `SHALE_E2E_DB_DSN='postgres://user:pass@localhost:5432/db?sslmode=disable' go test -p 1 -count=1 ./cli ./server/core ./internal/e2e`.
 `CLAUDE.md` says how the generated code and
 the hand-written layers fit.
+
+## Releasing
+
+A pushed tag `vX.Y.Z`, or `vX.Y.Z-rc.1` for a pre-release, is a release;
+`.github/workflows/image.yml` does the rest.
+
+1. Check that the commit is on `main` and that its CI is green: the tag's run
+   builds and publishes, and tests nothing.
+
+   ```sh
+   git fetch origin
+   gh run list --branch main --commit "$(git rev-parse origin/main)"
+   ```
+
+2. Tag it and push the tag:
+
+   ```sh
+   git tag v0.1.0 origin/main
+   git push origin v0.1.0
+   ```
+
+3. Watch the `image` run (`gh run watch`). It leaves:
+
+   - the image `ghcr.io/lesomnus/shale:0.1.0` for amd64 and arm64, and
+     `:latest` on it unless this is a pre-release or a higher version is out;
+   - the GitHub release `v0.1.0`: `shale-linux-amd64`, `shale-linux-arm64`,
+     `shale_0.1.0_amd64.deb`, `shale_0.1.0_arm64.deb`, `SHA256SUMS`, and
+     notes that name the image's digest and list what was merged.
+
+   `shale version` says `0.1.0` in all of them. `edge` stays `main`'s.
+
+The run refuses a tag that is not such a version, one whose commit is not on
+`main`, and one that has a release already. A refused tag is deleted
+(`git push --delete origin v0.1.0`, `git tag -d v0.1.0`); a run that failed
+for another reason before the release was out is run again. Once it is out, a
+mistake is corrected by the next version: do not move a released tag, and do
+not make the release by hand first, which the run would take for one already
+out. The Debian package of `0.1.0-rc.1` has the version `0.1.0~rc.1`, so that
+`0.1.0` upgrades it.

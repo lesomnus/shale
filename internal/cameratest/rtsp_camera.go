@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -30,10 +31,20 @@ type rtspMedia struct {
 	sps, pps []byte
 	fps      float64
 	profile  camera.MediaProfile
+	// cadence, when set, is the rate the units are sent at in place of fps.
+	cadence atomic.Pointer[float64]
+}
+
+func (m *rtspMedia) rate() float64 {
+	if v := m.cadence.Load(); v != nil {
+		return *v
+	}
+	return m.fps
 }
 
 // RTSPCamera swaps immutable encoded media for new sessions. Existing sessions
-// keep their original bitstream until Disconnect, Rebind or client teardown.
+// keep their original bitstream until Disconnect, Rebind or client teardown;
+// only Drift reaches them.
 type RTSPCamera struct {
 	mu       sync.Mutex
 	options  RTSPOptions
@@ -148,6 +159,16 @@ func (c *RTSPCamera) SetProfile(parent context.Context, p camera.MediaProfile) e
 	}
 	c.media = &rtspMedia{units: units, sps: sps, pps: pps, fps: p.FPS, profile: p}
 	return nil
+}
+
+// Drift sends the current media at fps, sessions already open included, as a
+// camera whose cadence leaves its configured profile does: Profile still
+// answers the configured one. Sessions opened after the next SetProfile do not
+// drift.
+func (c *RTSPCamera) Drift(fps float64) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.media.cadence.Store(&fps)
 }
 
 func (c *RTSPCamera) URL() string {

@@ -113,6 +113,49 @@ func parts(t *testing.T, b []byte) ([]byte, [][]byte) {
 	return init, frags
 }
 
+// durations is the duration fields of an init segment's mvhd, and of each
+// track's tkhd and mdhd, in place.
+func durations(t *testing.T, init []byte) [][]byte {
+	t.Helper()
+	at := func(in box, typ string, v0, v1 int) []byte {
+		x, ok := find(init, in, typ)
+		if !ok {
+			t.Fatalf("no %s", typ)
+		}
+		p, n := field(init, x, v0, v1), 4
+		if init[x.Off+x.Hdr] == 1 {
+			n = 8
+		}
+		return init[p : p+n]
+	}
+	moov, ok := find(init, box{End: len(init)}, "moov")
+	if !ok {
+		t.Fatal("no moov")
+	}
+	out := [][]byte{at(moov, "mvhd", 16, 24)}
+	for _, x := range walk(init, moov.Off+moov.Hdr, moov.End) {
+		if x.Type != "trak" {
+			continue
+		}
+		mdia, ok := find(init, x, "mdia")
+		if !ok {
+			t.Fatal("no mdia")
+		}
+		out = append(out, at(x, "tkhd", 20, 28), at(mdia, "mdhd", 16, 24))
+	}
+	return out
+}
+
+// noDurations fails unless every duration in moov is 0.
+func noDurations(t *testing.T, init []byte) {
+	t.Helper()
+	for i, d := range durations(t, init) {
+		if !bytes.Equal(d, make([]byte, len(d))) {
+			t.Fatalf("duration %d of mvhd, then each track's tkhd and mdhd, is %x, not 0", i, d)
+		}
+	}
+}
+
 // times is each fragment's tracks' decode times, in order.
 func times(t *testing.T, b []byte) []map[uint32]int64 {
 	t.Helper()

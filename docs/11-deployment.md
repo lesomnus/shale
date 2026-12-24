@@ -291,6 +291,8 @@ next start and is recognized by its hardware identity
 
 ### 34.6 Ubuntu with systemd
 
+- A Debian package per architecture is on each
+  [release](https://github.com/lesomnus/shale/releases) (`shale_X.Y.Z_arm64.deb`).
 - Packages install `/usr/bin/shale` and six units: `shale-control.service`,
   `shale-cluster.service`, `shale-storage.service`, `shale-producer.service`,
   `shale-reader.service`, and `shale-relay.service`. Enable the ones a
@@ -342,7 +344,11 @@ broker.
 
 ### 34.8 Containers
 
-The image contains the static binary only (distroless). Requirements:
+The image contains the static binary only (distroless), for amd64 and arm64.
+`ghcr.io/lesomnus/shale:X.Y.Z` is a release and does not move; `:latest` is
+the highest one that is not a pre-release. `:edge` is the tip of `main` and
+`:<commit>` one commit of it. A deployment names a version or a commit, or
+better the digest; a version's is in its release notes. Requirements:
 
 - **Sinks must be bind mounts or hostPath volumes**, never the container's own
   overlay filesystem. Overlay filesystems do not provide `O_DIRECT` or

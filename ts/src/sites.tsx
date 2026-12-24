@@ -1,7 +1,7 @@
 /**
  * Sites: the sites the signed-in person sees, each with who sees it (its
- * kind, §33.1), and for somebody who may write a site, changing the kind
- * and the people it names.
+ * kind, §33.1), and for somebody who may write a site, making one, and
+ * changing the kind and the people it names.
  *
  * A site is seen by its members, by the company's people and its members,
  * or by everybody signed in; whoever sees every site sees each of them. A
@@ -18,7 +18,9 @@
  * every site may; the console shows the controls to whoever holds the
  * method and says the server's refusal in its words. The confirmation
  * says who will see the set and how many recordings move with it, counted
- * first with a dry run.
+ * first with a dry run. The move is given thirty minutes (`patient` in
+ * `session.ts`), and while it runs the page says it takes as long as the set
+ * is old.
  *
  * @module
  */
@@ -89,6 +91,7 @@ function siteName(v: Site): string {
 	return v.name !== '' ? v.name : v.alias
 }
 
+const ADD = '/shale.SiteService/Add'
 const PATCH = '/shale.SiteService/Patch'
 const MEMBER_ADD = '/shale.SiteMemberService/Add'
 const MEMBER_ERASE = '/shale.SiteMemberService/Erase'
@@ -99,15 +102,16 @@ const PLACE = '/shale.SetService/Place'
  * `place` is holding the method; the server also asks that they see every
  * site, and says so when they do not.
  */
-type May = { kind: boolean; members: boolean; place: boolean; why: string | null }
+type May = { make: boolean; kind: boolean; members: boolean; place: boolean; why: string | null }
 
 /**
  * mayOf reads what the person holds at Shale: a method held.
  */
 function mayOf(v: HolderListKeysResponse | undefined, err: unknown): May {
 	if (v === undefined) {
-		return { kind: false, members: false, place: false, why: err === undefined ? null : `Shale could not say what you hold, so nothing here can be changed: ${said(err)}` }
+		return { make: false, kind: false, members: false, place: false, why: err === undefined ? null : `Shale could not say what you hold, so nothing here can be changed: ${said(err)}` }
 	}
+	const make = v.holds.includes(ADD)
 	const kind = v.holds.includes(PATCH)
 	const members = v.holds.includes(MEMBER_ADD) && v.holds.includes(MEMBER_ERASE)
 	const place = v.holds.includes(PLACE)
@@ -120,13 +124,14 @@ function mayOf(v: HolderListKeysResponse | undefined, err: unknown): May {
 					? "You cannot change a site's kind: you hold no role of Shale's that writes a site. Ask an administrator for one."
 					: "You cannot change a site's members: you hold no role of Shale's that adds and removes them. Ask an administrator for one."
 
-	return { kind, members, place, why }
+	return { make, kind, members, place, why }
 }
 
 function Page(): ReactNode {
 	const sites = useCall(SiteService.method.list)
 	const sets = useCall(SetService.method.list)
 	const keys = useCall(HolderService.method.listKeys)
+	const [made, setMade] = useState<Site | null>(null)
 	const reload = (): void => {
 		sites.call({ size: 100 }).catch(() => {})
 	}
@@ -136,7 +141,7 @@ function Page(): ReactNode {
 		keys.call({}).catch(() => {})
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [])
-	const may = keys.state === 'pending' && keys.data === undefined ? { kind: false, members: false, place: false, why: null } : mayOf(keys.data, keys.error)
+	const may = keys.state === 'pending' && keys.data === undefined ? { make: false, kind: false, members: false, place: false, why: null } : mayOf(keys.data, keys.error)
 	const reloadSets = (): void => {
 		sets.call({ size: 500 }).catch(() => {})
 	}
@@ -147,6 +152,7 @@ function Page(): ReactNode {
 		return sites.state === 'error' ? <p className="bad">{said(sites.error)}</p> : <Loading />
 	}
 	const all = sites.data.items
+	const first = may.make ? 'A site is made first, below, and then a set is put in it.' : 'A site is made first, by somebody who may write sites, and then a set is put in it.'
 
 	return (
 		<>
@@ -162,10 +168,11 @@ function Page(): ReactNode {
 							</li>
 						))}
 					</ul>
+					{all.length === 0 && <p className="warn">{first}</p>}
 				</section>
 			)}
 			{all.length === 0 ? (
-				<Empty>You see no site. A camera in no site is seen by whoever sees every site alone.</Empty>
+				<Empty>You see no site. A camera in no site is seen by whoever sees every site alone.{loose.length === 0 && ` ${first}`}</Empty>
 			) : (
 				<div className="wrap">
 					<table className="sites">
@@ -185,7 +192,66 @@ function Page(): ReactNode {
 					</table>
 				</div>
 			)}
+			{made !== null && (
+				<p className="dim">
+					{siteName(made)} is made.
+					{!all.some((v) => hex(v.id) === hex(made.id)) &&
+						' You do not see it yet: a new site is seen within ten seconds, by the people its kind shows it to and whoever sees every site. Open this page again to see it.'}
+				</p>
+			)}
+			{may.make && (
+				<Making
+					made={(v) => {
+						setMade(v)
+						reload()
+					}}
+				/>
+			)}
 		</>
+	)
+}
+
+/** Making is a new site: its alias, its name and its kind, its members' unless said otherwise. */
+function Making(props: { made: (v: Site) => void }): ReactNode {
+	const s = useSurfaces()
+	const tenant = tenantOf(s.sessions.tenant?.session.who ?? '')
+	const add = useCall(SiteService.method.add)
+	const [alias, setAlias] = useState('')
+	const [name, setName] = useState('')
+	const [kind, setKind] = useState<SiteVisibility>(SiteVisibility.MEMBERS)
+	const make = (): void => {
+		add
+			.call({ tenant: { key: { case: 'alias', value: tenant } }, alias: alias.trim(), name: name.trim(), visibility: kind })
+			.then(props.made)
+			.catch(() => {})
+	}
+
+	return (
+		<section>
+			<h2>Make a site</h2>
+			<div className="card make">
+				<label>
+					alias <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="hall" />
+				</label>
+				<label>
+					name <input value={name} onChange={(e) => setName(e.target.value)} placeholder="The hall" /> <span className="dim">· what the page shows; the alias, if empty</span>
+				</label>
+				<fieldset>
+					<legend>who sees it</legend>
+					{KINDS.map((k) => (
+						<label key={k.v}>
+							<input type="radio" name="kind-new" checked={kind === k.v} onChange={() => setKind(k.v)} /> {k.name} <span className="dim">· {k.line}</span>
+						</label>
+					))}
+				</fieldset>
+				<div className="toolbar">
+					<button type="button" className="primary" disabled={alias.trim() === '' || add.state === 'pending'} onClick={make}>
+						make
+					</button>
+				</div>
+				{add.state === 'error' && <p className="bad">{said(add.error)}</p>}
+			</div>
+		</section>
 	)
 }
 
@@ -404,6 +470,7 @@ function Placing(props: { set: Set; sites: Site[]; may: May; moved: () => void }
 	const others = props.sites.filter((v) => hex(v.id) !== here && v.dateErased === undefined)
 	const [to, setTo] = useState<string>('')
 	const [note, setNote] = useState<string | null>(null)
+	const [placing, setPlacing] = useState<string | null>(null)
 	const target = others.find((v) => hex(v.id) === to)
 	const from = props.sites.find((v) => hex(v.id) === here)
 	const go = (): void => {
@@ -426,7 +493,8 @@ function Placing(props: { set: Set; sites: Site[]; may: May; moved: () => void }
 						((dry.moved?.cameraAssignments ?? 0n) > 0n
 							? ' Its camera network moves with it. A producer built before #353 is refused its cameras\' next credential until it is restarted; one built from it on needs nothing.'
 							: ''),
-					() =>
+					() => {
+						setPlacing(siteName(target))
 						place
 							.call({ set: byId(set.id), site: byId(target.id) })
 							.then((done) => {
@@ -434,7 +502,9 @@ function Placing(props: { set: Set; sites: Site[]; may: May; moved: () => void }
 								setTo('')
 								props.moved()
 							})
-							.catch(() => {}),
+							.catch(() => {})
+							.finally(() => setPlacing(null))
+					},
 				)
 			})
 			.catch(() => {})
@@ -457,6 +527,12 @@ function Placing(props: { set: Set; sites: Site[]; may: May; moved: () => void }
 						{here === '' ? 'place' : 'move'}
 					</button>
 				</span>
+			)}
+			{placing !== null && (
+				<p className="dim">
+					Placing {setName(set)} in {placing}… This takes as long as the set is old, since everything it ever recorded moves with it: minutes, for one that has
+					recorded for long. Keep this page open; until it is done, nothing has moved.
+				</p>
 			)}
 			{place.state === 'error' && <p className="bad">{said(place.error)}</p>}
 			{note !== null && <p className="dim">{note}</p>}
