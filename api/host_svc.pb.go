@@ -8368,6 +8368,7 @@ type SatelliteAddRequest struct {
 	xxx_hidden_Version         string                 `protobuf:"bytes,22,opt,name=version"`
 	xxx_hidden_UploadAddress   string                 `protobuf:"bytes,23,opt,name=upload_address,json=uploadAddress"`
 	xxx_hidden_Status          *SatelliteStatus       `protobuf:"bytes,24,opt,name=status"`
+	xxx_hidden_RelaySelector   map[string]string      `protobuf:"bytes,25,rep,name=relay_selector,json=relaySelector" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
 	XXX_presence               [1]uint32
 	unknownFields              protoimpl.UnknownFields
@@ -8541,12 +8542,19 @@ func (x *SatelliteAddRequest) GetStatus() *SatelliteStatus {
 	return nil
 }
 
+func (x *SatelliteAddRequest) GetRelaySelector() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_RelaySelector
+	}
+	return nil
+}
+
 func (x *SatelliteAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 20)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 21)
 }
 
 func (x *SatelliteAddRequest) SetAlias(v string) {
@@ -8623,6 +8631,10 @@ func (x *SatelliteAddRequest) SetUploadAddress(v string) {
 
 func (x *SatelliteAddRequest) SetStatus(v *SatelliteStatus) {
 	x.xxx_hidden_Status = v
+}
+
+func (x *SatelliteAddRequest) SetRelaySelector(v map[string]string) {
+	x.xxx_hidden_RelaySelector = v
 }
 
 func (x *SatelliteAddRequest) HasId() bool {
@@ -8726,6 +8738,7 @@ type SatelliteAddRequest_builder struct {
 	Version         string
 	UploadAddress   string
 	Status          *SatelliteStatus
+	RelaySelector   map[string]string
 }
 
 func (b0 SatelliteAddRequest_builder) Build() *SatelliteAddRequest {
@@ -8733,7 +8746,7 @@ func (b0 SatelliteAddRequest_builder) Build() *SatelliteAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 20)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 21)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Alias = b.Alias
@@ -8755,6 +8768,7 @@ func (b0 SatelliteAddRequest_builder) Build() *SatelliteAddRequest {
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_UploadAddress = b.UploadAddress
 	x.xxx_hidden_Status = b.Status
+	x.xxx_hidden_RelaySelector = b.RelaySelector
 	return m0
 }
 
@@ -9041,6 +9055,7 @@ type SatelliteSelect struct {
 	xxx_hidden_Version         bool                   `protobuf:"varint,22,opt,name=version"`
 	xxx_hidden_UploadAddress   bool                   `protobuf:"varint,23,opt,name=upload_address,json=uploadAddress"`
 	xxx_hidden_Status          bool                   `protobuf:"varint,24,opt,name=status"`
+	xxx_hidden_RelaySelector   bool                   `protobuf:"varint,25,opt,name=relay_selector,json=relaySelector"`
 	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
 	XXX_presence               [1]uint32
 	unknownFields              protoimpl.UnknownFields
@@ -9226,114 +9241,126 @@ func (x *SatelliteSelect) GetStatus() bool {
 	return false
 }
 
+func (x *SatelliteSelect) GetRelaySelector() bool {
+	if x != nil {
+		return x.xxx_hidden_RelaySelector
+	}
+	return false
+}
+
 func (x *SatelliteSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 23)
 }
 
 func (x *SatelliteSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 23)
 }
 
 func (x *SatelliteSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 23)
 }
 
 func (x *SatelliteSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 23)
 }
 
 func (x *SatelliteSelect) SetLabels(v bool) {
 	x.xxx_hidden_Labels = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 23)
 }
 
 func (x *SatelliteSelect) SetHardwareId(v bool) {
 	x.xxx_hidden_HardwareId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 23)
 }
 
 func (x *SatelliteSelect) SetHostname(v bool) {
 	x.xxx_hidden_Hostname = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 23)
 }
 
 func (x *SatelliteSelect) SetState(v bool) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 23)
 }
 
 func (x *SatelliteSelect) SetCertSerial(v bool) {
 	x.xxx_hidden_CertSerial = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 23)
 }
 
 func (x *SatelliteSelect) SetJoin(v bool) {
 	x.xxx_hidden_Join = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 23)
 }
 
 func (x *SatelliteSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 23)
 }
 
 func (x *SatelliteSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 23)
 }
 
 func (x *SatelliteSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 23)
 }
 
 func (x *SatelliteSelect) SetDateAdopted(v bool) {
 	x.xxx_hidden_DateAdopted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 23)
 }
 
 func (x *SatelliteSelect) SetDateSeen(v bool) {
 	x.xxx_hidden_DateSeen = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 23)
 }
 
 func (x *SatelliteSelect) SetDateCertExpired(v bool) {
 	x.xxx_hidden_DateCertExpired = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 23)
 }
 
 func (x *SatelliteSelect) SetInterfaces(v bool) {
 	x.xxx_hidden_Interfaces = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 23)
 }
 
 func (x *SatelliteSelect) SetKeyIds(v bool) {
 	x.xxx_hidden_KeyIds = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 23)
 }
 
 func (x *SatelliteSelect) SetCaHash(v bool) {
 	x.xxx_hidden_CaHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 23)
 }
 
 func (x *SatelliteSelect) SetVersion(v bool) {
 	x.xxx_hidden_Version = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 23)
 }
 
 func (x *SatelliteSelect) SetUploadAddress(v bool) {
 	x.xxx_hidden_UploadAddress = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 23)
 }
 
 func (x *SatelliteSelect) SetStatus(v bool) {
 	x.xxx_hidden_Status = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 22)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 23)
+}
+
+func (x *SatelliteSelect) SetRelaySelector(v bool) {
+	x.xxx_hidden_RelaySelector = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 23)
 }
 
 func (x *SatelliteSelect) HasAll() bool {
@@ -9490,6 +9517,13 @@ func (x *SatelliteSelect) HasStatus() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 21)
 }
 
+func (x *SatelliteSelect) HasRelaySelector() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 22)
+}
+
 func (x *SatelliteSelect) ClearAll() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_All = false
@@ -9600,6 +9634,11 @@ func (x *SatelliteSelect) ClearStatus() {
 	x.xxx_hidden_Status = false
 }
 
+func (x *SatelliteSelect) ClearRelaySelector() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 22)
+	x.xxx_hidden_RelaySelector = false
+}
+
 type SatelliteSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -9625,6 +9664,7 @@ type SatelliteSelect_builder struct {
 	Version         *bool
 	UploadAddress   *bool
 	Status          *bool
+	RelaySelector   *bool
 }
 
 func (b0 SatelliteSelect_builder) Build() *SatelliteSelect {
@@ -9632,92 +9672,96 @@ func (b0 SatelliteSelect_builder) Build() *SatelliteSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 23)
 		x.xxx_hidden_All = *b.All
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 23)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 23)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 23)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Labels != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 23)
 		x.xxx_hidden_Labels = *b.Labels
 	}
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 23)
 		x.xxx_hidden_HardwareId = *b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 23)
 		x.xxx_hidden_Hostname = *b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 23)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 23)
 		x.xxx_hidden_CertSerial = *b.CertSerial
 	}
 	if b.Join != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 23)
 		x.xxx_hidden_Join = *b.Join
 	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 23)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 23)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 23)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	if b.DateAdopted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 23)
 		x.xxx_hidden_DateAdopted = *b.DateAdopted
 	}
 	if b.DateSeen != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 23)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
 	if b.DateCertExpired != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 23)
 		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Interfaces != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 23)
 		x.xxx_hidden_Interfaces = *b.Interfaces
 	}
 	if b.KeyIds != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 23)
 		x.xxx_hidden_KeyIds = *b.KeyIds
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 23)
 		x.xxx_hidden_CaHash = *b.CaHash
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 23)
 		x.xxx_hidden_Version = *b.Version
 	}
 	if b.UploadAddress != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 23)
 		x.xxx_hidden_UploadAddress = *b.UploadAddress
 	}
 	if b.Status != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 22)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 23)
 		x.xxx_hidden_Status = *b.Status
+	}
+	if b.RelaySelector != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 23)
+		x.xxx_hidden_RelaySelector = *b.RelaySelector
 	}
 	return m0
 }
@@ -9750,6 +9794,7 @@ type SatellitePatchRequest struct {
 	xxx_hidden_UploadAddress       *string                `protobuf:"bytes,46,opt,name=upload_address,json=uploadAddress"`
 	xxx_hidden_Status              *SatelliteStatus       `protobuf:"bytes,48,opt,name=status"`
 	xxx_hidden_StatusNull          bool                   `protobuf:"varint,49,opt,name=status_null,json=statusNull"`
+	xxx_hidden_RelaySelector       map[string]string      `protobuf:"bytes,50,rep,name=relay_selector,json=relaySelector" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
 	XXX_raceDetectHookData         protoimpl.RaceDetectHookData
 	XXX_presence                   [1]uint32
 	unknownFields                  protoimpl.UnknownFields
@@ -9994,23 +10039,30 @@ func (x *SatellitePatchRequest) GetStatusNull() bool {
 	return false
 }
 
+func (x *SatellitePatchRequest) GetRelaySelector() map[string]string {
+	if x != nil {
+		return x.xxx_hidden_RelaySelector
+	}
+	return nil
+}
+
 func (x *SatellitePatchRequest) SetRef(v *SatelliteRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *SatellitePatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 27)
 }
 
 func (x *SatellitePatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 27)
 }
 
 func (x *SatellitePatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 27)
 }
 
 func (x *SatellitePatchRequest) SetLabels(v map[string]string) {
@@ -10019,22 +10071,22 @@ func (x *SatellitePatchRequest) SetLabels(v map[string]string) {
 
 func (x *SatellitePatchRequest) SetHardwareId(v string) {
 	x.xxx_hidden_HardwareId = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 27)
 }
 
 func (x *SatellitePatchRequest) SetHostname(v string) {
 	x.xxx_hidden_Hostname = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 27)
 }
 
 func (x *SatellitePatchRequest) SetState(v HostState) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 27)
 }
 
 func (x *SatellitePatchRequest) SetCertSerial(v string) {
 	x.xxx_hidden_CertSerial = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 27)
 }
 
 func (x *SatellitePatchRequest) SetJoin(v *HostJoin) {
@@ -10043,7 +10095,7 @@ func (x *SatellitePatchRequest) SetJoin(v *HostJoin) {
 
 func (x *SatellitePatchRequest) SetJoinNull(v bool) {
 	x.xxx_hidden_JoinNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 27)
 }
 
 func (x *SatellitePatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -10052,7 +10104,7 @@ func (x *SatellitePatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *SatellitePatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 27)
 }
 
 func (x *SatellitePatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
@@ -10061,7 +10113,7 @@ func (x *SatellitePatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
 
 func (x *SatellitePatchRequest) SetDateAdoptedNull(v bool) {
 	x.xxx_hidden_DateAdoptedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 27)
 }
 
 func (x *SatellitePatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
@@ -10070,7 +10122,7 @@ func (x *SatellitePatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
 
 func (x *SatellitePatchRequest) SetDateSeenNull(v bool) {
 	x.xxx_hidden_DateSeenNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
 }
 
 func (x *SatellitePatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
@@ -10079,7 +10131,7 @@ func (x *SatellitePatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
 
 func (x *SatellitePatchRequest) SetDateCertExpiredNull(v bool) {
 	x.xxx_hidden_DateCertExpiredNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 27)
 }
 
 func (x *SatellitePatchRequest) SetInterfaces(v []*HostInterface) {
@@ -10092,17 +10144,17 @@ func (x *SatellitePatchRequest) SetKeyIds(v []string) {
 
 func (x *SatellitePatchRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 27)
 }
 
 func (x *SatellitePatchRequest) SetVersion(v string) {
 	x.xxx_hidden_Version = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 27)
 }
 
 func (x *SatellitePatchRequest) SetUploadAddress(v string) {
 	x.xxx_hidden_UploadAddress = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 27)
 }
 
 func (x *SatellitePatchRequest) SetStatus(v *SatelliteStatus) {
@@ -10111,7 +10163,11 @@ func (x *SatellitePatchRequest) SetStatus(v *SatelliteStatus) {
 
 func (x *SatellitePatchRequest) SetStatusNull(v bool) {
 	x.xxx_hidden_StatusNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 27)
+}
+
+func (x *SatellitePatchRequest) SetRelaySelector(v map[string]string) {
+	x.xxx_hidden_RelaySelector = v
 }
 
 func (x *SatellitePatchRequest) HasRef() bool {
@@ -10443,7 +10499,8 @@ type SatellitePatchRequest_builder struct {
 	// It takes a field of its own because an unset value already means
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and status clears.
-	StatusNull *bool
+	StatusNull    *bool
+	RelaySelector map[string]string
 }
 
 func (b0 SatellitePatchRequest_builder) Build() *SatellitePatchRequest {
@@ -10452,78 +10509,79 @@ func (b0 SatellitePatchRequest_builder) Build() *SatellitePatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 27)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 27)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 27)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	x.xxx_hidden_Labels = b.Labels
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 27)
 		x.xxx_hidden_HardwareId = b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 27)
 		x.xxx_hidden_Hostname = b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 27)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 27)
 		x.xxx_hidden_CertSerial = b.CertSerial
 	}
 	x.xxx_hidden_Join = b.Join
 	if b.JoinNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 27)
 		x.xxx_hidden_JoinNull = *b.JoinNull
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 27)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	if b.DateAdoptedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 27)
 		x.xxx_hidden_DateAdoptedNull = *b.DateAdoptedNull
 	}
 	x.xxx_hidden_DateSeen = b.DateSeen
 	if b.DateSeenNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
 	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	if b.DateCertExpiredNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 27)
 		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Interfaces = &b.Interfaces
 	x.xxx_hidden_KeyIds = b.KeyIds
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 27)
 		x.xxx_hidden_CaHash = b.CaHash
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 27)
 		x.xxx_hidden_Version = b.Version
 	}
 	if b.UploadAddress != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 27)
 		x.xxx_hidden_UploadAddress = b.UploadAddress
 	}
 	x.xxx_hidden_Status = b.Status
 	if b.StatusNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 27)
 		x.xxx_hidden_StatusNull = *b.StatusNull
 	}
+	x.xxx_hidden_RelaySelector = b.RelaySelector
 	return m0
 }
 
@@ -12317,6 +12375,8 @@ type ProducerAddRequest struct {
 	xxx_hidden_Live            LivePolicy             `protobuf:"varint,23,opt,name=live,enum=shale.LivePolicy"`
 	xxx_hidden_CaHash          *string                `protobuf:"bytes,24,opt,name=ca_hash,json=caHash"`
 	xxx_hidden_Satellite       *SatelliteRef          `protobuf:"bytes,25,opt,name=satellite"`
+	xxx_hidden_Unfed           UnfedReason            `protobuf:"varint,26,opt,name=unfed,enum=shale.UnfedReason"`
+	xxx_hidden_RelayPinned     bool                   `protobuf:"varint,27,opt,name=relay_pinned,json=relayPinned"`
 	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
 	XXX_presence               [1]uint32
 	unknownFields              protoimpl.UnknownFields
@@ -12514,12 +12574,28 @@ func (x *ProducerAddRequest) GetSatellite() *SatelliteRef {
 	return nil
 }
 
+func (x *ProducerAddRequest) GetUnfed() UnfedReason {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[0]), 23) {
+			return x.xxx_hidden_Unfed
+		}
+	}
+	return UnfedReason_UNFED_REASON_UNSPECIFIED
+}
+
+func (x *ProducerAddRequest) GetRelayPinned() bool {
+	if x != nil {
+		return x.xxx_hidden_RelayPinned
+	}
+	return false
+}
+
 func (x *ProducerAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 25)
 }
 
 func (x *ProducerAddRequest) SetTenant(v *TenantRef) {
@@ -12600,16 +12676,26 @@ func (x *ProducerAddRequest) SetVersion(v string) {
 
 func (x *ProducerAddRequest) SetLive(v LivePolicy) {
 	x.xxx_hidden_Live = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 25)
 }
 
 func (x *ProducerAddRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 25)
 }
 
 func (x *ProducerAddRequest) SetSatellite(v *SatelliteRef) {
 	x.xxx_hidden_Satellite = v
+}
+
+func (x *ProducerAddRequest) SetUnfed(v UnfedReason) {
+	x.xxx_hidden_Unfed = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 25)
+}
+
+func (x *ProducerAddRequest) SetRelayPinned(v bool) {
+	x.xxx_hidden_RelayPinned = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 25)
 }
 
 func (x *ProducerAddRequest) HasId() bool {
@@ -12710,6 +12796,20 @@ func (x *ProducerAddRequest) HasSatellite() bool {
 	return x.xxx_hidden_Satellite != nil
 }
 
+func (x *ProducerAddRequest) HasUnfed() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 23)
+}
+
+func (x *ProducerAddRequest) HasRelayPinned() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 24)
+}
+
 func (x *ProducerAddRequest) ClearId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Id = nil
@@ -12769,6 +12869,16 @@ func (x *ProducerAddRequest) ClearSatellite() {
 	x.xxx_hidden_Satellite = nil
 }
 
+func (x *ProducerAddRequest) ClearUnfed() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 23)
+	x.xxx_hidden_Unfed = UnfedReason_UNFED_REASON_UNSPECIFIED
+}
+
+func (x *ProducerAddRequest) ClearRelayPinned() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 24)
+	x.xxx_hidden_RelayPinned = false
+}
+
 type ProducerAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -12795,6 +12905,8 @@ type ProducerAddRequest_builder struct {
 	Live            *LivePolicy
 	CaHash          *string
 	Satellite       *SatelliteRef
+	Unfed           *UnfedReason
+	RelayPinned     *bool
 }
 
 func (b0 ProducerAddRequest_builder) Build() *ProducerAddRequest {
@@ -12802,7 +12914,7 @@ func (b0 ProducerAddRequest_builder) Build() *ProducerAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 25)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Tenant = b.Tenant
@@ -12825,14 +12937,22 @@ func (b0 ProducerAddRequest_builder) Build() *ProducerAddRequest {
 	x.xxx_hidden_Status = b.Status
 	x.xxx_hidden_Version = b.Version
 	if b.Live != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 25)
 		x.xxx_hidden_Live = *b.Live
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 25)
 		x.xxx_hidden_CaHash = b.CaHash
 	}
 	x.xxx_hidden_Satellite = b.Satellite
+	if b.Unfed != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 25)
+		x.xxx_hidden_Unfed = *b.Unfed
+	}
+	if b.RelayPinned != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 25)
+		x.xxx_hidden_RelayPinned = *b.RelayPinned
+	}
 	return m0
 }
 
@@ -12956,6 +13076,8 @@ type ProducerSelect struct {
 	xxx_hidden_Live            bool                   `protobuf:"varint,23,opt,name=live"`
 	xxx_hidden_CaHash          bool                   `protobuf:"varint,24,opt,name=ca_hash,json=caHash"`
 	xxx_hidden_Satellite       *SatelliteSelect       `protobuf:"bytes,25,opt,name=satellite"`
+	xxx_hidden_Unfed           bool                   `protobuf:"varint,26,opt,name=unfed"`
+	xxx_hidden_RelayPinned     bool                   `protobuf:"varint,27,opt,name=relay_pinned,json=relayPinned"`
 	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
 	XXX_presence               [1]uint32
 	unknownFields              protoimpl.UnknownFields
@@ -13162,9 +13284,23 @@ func (x *ProducerSelect) GetSatellite() *SatelliteSelect {
 	return nil
 }
 
+func (x *ProducerSelect) GetUnfed() bool {
+	if x != nil {
+		return x.xxx_hidden_Unfed
+	}
+	return false
+}
+
+func (x *ProducerSelect) GetRelayPinned() bool {
+	if x != nil {
+		return x.xxx_hidden_RelayPinned
+	}
+	return false
+}
+
 func (x *ProducerSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 27)
 }
 
 func (x *ProducerSelect) SetTenant(v *TenantSelect) {
@@ -13177,22 +13313,22 @@ func (x *ProducerSelect) SetSite(v *SiteSelect) {
 
 func (x *ProducerSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 27)
 }
 
 func (x *ProducerSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 27)
 }
 
 func (x *ProducerSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 27)
 }
 
 func (x *ProducerSelect) SetLabels(v bool) {
 	x.xxx_hidden_Labels = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 27)
 }
 
 func (x *ProducerSelect) SetSet(v *SetSelect) {
@@ -13201,57 +13337,57 @@ func (x *ProducerSelect) SetSet(v *SetSelect) {
 
 func (x *ProducerSelect) SetHardwareId(v bool) {
 	x.xxx_hidden_HardwareId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 27)
 }
 
 func (x *ProducerSelect) SetHostname(v bool) {
 	x.xxx_hidden_Hostname = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 27)
 }
 
 func (x *ProducerSelect) SetState(v bool) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 27)
 }
 
 func (x *ProducerSelect) SetCertSerial(v bool) {
 	x.xxx_hidden_CertSerial = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 27)
 }
 
 func (x *ProducerSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 27)
 }
 
 func (x *ProducerSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 27)
 }
 
 func (x *ProducerSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 27)
 }
 
 func (x *ProducerSelect) SetJoin(v bool) {
 	x.xxx_hidden_Join = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 27)
 }
 
 func (x *ProducerSelect) SetDateAdopted(v bool) {
 	x.xxx_hidden_DateAdopted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
 }
 
 func (x *ProducerSelect) SetDateSeen(v bool) {
 	x.xxx_hidden_DateSeen = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 27)
 }
 
 func (x *ProducerSelect) SetDateCertExpired(v bool) {
 	x.xxx_hidden_DateCertExpired = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 27)
 }
 
 func (x *ProducerSelect) SetRelay(v *RelaySelect) {
@@ -13260,26 +13396,36 @@ func (x *ProducerSelect) SetRelay(v *RelaySelect) {
 
 func (x *ProducerSelect) SetStatus(v bool) {
 	x.xxx_hidden_Status = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 27)
 }
 
 func (x *ProducerSelect) SetVersion(v bool) {
 	x.xxx_hidden_Version = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 27)
 }
 
 func (x *ProducerSelect) SetLive(v bool) {
 	x.xxx_hidden_Live = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 27)
 }
 
 func (x *ProducerSelect) SetCaHash(v bool) {
 	x.xxx_hidden_CaHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 27)
 }
 
 func (x *ProducerSelect) SetSatellite(v *SatelliteSelect) {
 	x.xxx_hidden_Satellite = v
+}
+
+func (x *ProducerSelect) SetUnfed(v bool) {
+	x.xxx_hidden_Unfed = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 27)
+}
+
+func (x *ProducerSelect) SetRelayPinned(v bool) {
+	x.xxx_hidden_RelayPinned = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 27)
 }
 
 func (x *ProducerSelect) HasAll() bool {
@@ -13457,6 +13603,20 @@ func (x *ProducerSelect) HasSatellite() bool {
 	return x.xxx_hidden_Satellite != nil
 }
 
+func (x *ProducerSelect) HasUnfed() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 25)
+}
+
+func (x *ProducerSelect) HasRelayPinned() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 26)
+}
+
 func (x *ProducerSelect) ClearAll() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_All = false
@@ -13577,6 +13737,16 @@ func (x *ProducerSelect) ClearSatellite() {
 	x.xxx_hidden_Satellite = nil
 }
 
+func (x *ProducerSelect) ClearUnfed() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 25)
+	x.xxx_hidden_Unfed = false
+}
+
+func (x *ProducerSelect) ClearRelayPinned() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 26)
+	x.xxx_hidden_RelayPinned = false
+}
+
 type ProducerSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -13605,6 +13775,8 @@ type ProducerSelect_builder struct {
 	Live            *bool
 	CaHash          *bool
 	Satellite       *SatelliteSelect
+	Unfed           *bool
+	RelayPinned     *bool
 }
 
 func (b0 ProducerSelect_builder) Build() *ProducerSelect {
@@ -13612,90 +13784,98 @@ func (b0 ProducerSelect_builder) Build() *ProducerSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 27)
 		x.xxx_hidden_All = *b.All
 	}
 	x.xxx_hidden_Tenant = b.Tenant
 	x.xxx_hidden_Site = b.Site
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 27)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 27)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 27)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Labels != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 27)
 		x.xxx_hidden_Labels = *b.Labels
 	}
 	x.xxx_hidden_Set = b.Set
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 27)
 		x.xxx_hidden_HardwareId = *b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 27)
 		x.xxx_hidden_Hostname = *b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 27)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 27)
 		x.xxx_hidden_CertSerial = *b.CertSerial
 	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 27)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 27)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 27)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	if b.Join != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 27)
 		x.xxx_hidden_Join = *b.Join
 	}
 	if b.DateAdopted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
 		x.xxx_hidden_DateAdopted = *b.DateAdopted
 	}
 	if b.DateSeen != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 27)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
 	if b.DateCertExpired != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 27)
 		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	x.xxx_hidden_Relay = b.Relay
 	if b.Status != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 27)
 		x.xxx_hidden_Status = *b.Status
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 27)
 		x.xxx_hidden_Version = *b.Version
 	}
 	if b.Live != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 27)
 		x.xxx_hidden_Live = *b.Live
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 27)
 		x.xxx_hidden_CaHash = *b.CaHash
 	}
 	x.xxx_hidden_Satellite = b.Satellite
+	if b.Unfed != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 27)
+		x.xxx_hidden_Unfed = *b.Unfed
+	}
+	if b.RelayPinned != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 27)
+		x.xxx_hidden_RelayPinned = *b.RelayPinned
+	}
 	return m0
 }
 
@@ -13733,8 +13913,10 @@ type ProducerPatchRequest struct {
 	xxx_hidden_CaHash              *string                `protobuf:"bytes,48,opt,name=ca_hash,json=caHash"`
 	xxx_hidden_Satellite           *SatelliteRef          `protobuf:"bytes,50,opt,name=satellite"`
 	xxx_hidden_SatelliteNull       bool                   `protobuf:"varint,51,opt,name=satellite_null,json=satelliteNull"`
+	xxx_hidden_Unfed               UnfedReason            `protobuf:"varint,52,opt,name=unfed,enum=shale.UnfedReason"`
+	xxx_hidden_RelayPinned         bool                   `protobuf:"varint,54,opt,name=relay_pinned,json=relayPinned"`
 	XXX_raceDetectHookData         protoimpl.RaceDetectHookData
-	XXX_presence                   [1]uint32
+	XXX_presence                   [2]uint32
 	unknownFields                  protoimpl.UnknownFields
 	sizeCache                      protoimpl.SizeCache
 }
@@ -14016,6 +14198,22 @@ func (x *ProducerPatchRequest) GetSatelliteNull() bool {
 	return false
 }
 
+func (x *ProducerPatchRequest) GetUnfed() UnfedReason {
+	if x != nil {
+		if protoimpl.X.Present(&(x.XXX_presence[1]), 32) {
+			return x.xxx_hidden_Unfed
+		}
+	}
+	return UnfedReason_UNFED_REASON_UNSPECIFIED
+}
+
+func (x *ProducerPatchRequest) GetRelayPinned() bool {
+	if x != nil {
+		return x.xxx_hidden_RelayPinned
+	}
+	return false
+}
+
 func (x *ProducerPatchRequest) SetRef(v *ProducerRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -14026,22 +14224,22 @@ func (x *ProducerPatchRequest) SetSite(v *SiteRef) {
 
 func (x *ProducerPatchRequest) SetSiteNull(v bool) {
 	x.xxx_hidden_SiteNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 34)
 }
 
 func (x *ProducerPatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 34)
 }
 
 func (x *ProducerPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 34)
 }
 
 func (x *ProducerPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 34)
 }
 
 func (x *ProducerPatchRequest) SetLabels(v map[string]string) {
@@ -14054,27 +14252,27 @@ func (x *ProducerPatchRequest) SetSet(v *SetRef) {
 
 func (x *ProducerPatchRequest) SetSetNull(v bool) {
 	x.xxx_hidden_SetNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 34)
 }
 
 func (x *ProducerPatchRequest) SetHardwareId(v string) {
 	x.xxx_hidden_HardwareId = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 34)
 }
 
 func (x *ProducerPatchRequest) SetHostname(v string) {
 	x.xxx_hidden_Hostname = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 34)
 }
 
 func (x *ProducerPatchRequest) SetState(v HostState) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 34)
 }
 
 func (x *ProducerPatchRequest) SetCertSerial(v string) {
 	x.xxx_hidden_CertSerial = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 34)
 }
 
 func (x *ProducerPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -14083,7 +14281,7 @@ func (x *ProducerPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *ProducerPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 34)
 }
 
 func (x *ProducerPatchRequest) SetJoin(v *HostJoin) {
@@ -14092,7 +14290,7 @@ func (x *ProducerPatchRequest) SetJoin(v *HostJoin) {
 
 func (x *ProducerPatchRequest) SetJoinNull(v bool) {
 	x.xxx_hidden_JoinNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 34)
 }
 
 func (x *ProducerPatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
@@ -14101,7 +14299,7 @@ func (x *ProducerPatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
 
 func (x *ProducerPatchRequest) SetDateAdoptedNull(v bool) {
 	x.xxx_hidden_DateAdoptedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 34)
 }
 
 func (x *ProducerPatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
@@ -14110,7 +14308,7 @@ func (x *ProducerPatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
 
 func (x *ProducerPatchRequest) SetDateSeenNull(v bool) {
 	x.xxx_hidden_DateSeenNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 34)
 }
 
 func (x *ProducerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
@@ -14119,7 +14317,7 @@ func (x *ProducerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
 
 func (x *ProducerPatchRequest) SetDateCertExpiredNull(v bool) {
 	x.xxx_hidden_DateCertExpiredNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 34)
 }
 
 func (x *ProducerPatchRequest) SetRelay(v *RelayRef) {
@@ -14128,7 +14326,7 @@ func (x *ProducerPatchRequest) SetRelay(v *RelayRef) {
 
 func (x *ProducerPatchRequest) SetRelayNull(v bool) {
 	x.xxx_hidden_RelayNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 34)
 }
 
 func (x *ProducerPatchRequest) SetStatus(v *ProducerStatus) {
@@ -14137,22 +14335,22 @@ func (x *ProducerPatchRequest) SetStatus(v *ProducerStatus) {
 
 func (x *ProducerPatchRequest) SetStatusNull(v bool) {
 	x.xxx_hidden_StatusNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 34)
 }
 
 func (x *ProducerPatchRequest) SetVersion(v string) {
 	x.xxx_hidden_Version = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 27, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 27, 34)
 }
 
 func (x *ProducerPatchRequest) SetLive(v LivePolicy) {
 	x.xxx_hidden_Live = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 28, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 28, 34)
 }
 
 func (x *ProducerPatchRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 29, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 29, 34)
 }
 
 func (x *ProducerPatchRequest) SetSatellite(v *SatelliteRef) {
@@ -14161,7 +14359,17 @@ func (x *ProducerPatchRequest) SetSatellite(v *SatelliteRef) {
 
 func (x *ProducerPatchRequest) SetSatelliteNull(v bool) {
 	x.xxx_hidden_SatelliteNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 31, 32)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 31, 34)
+}
+
+func (x *ProducerPatchRequest) SetUnfed(v UnfedReason) {
+	x.xxx_hidden_Unfed = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[1]), 32, 34)
+}
+
+func (x *ProducerPatchRequest) SetRelayPinned(v bool) {
+	x.xxx_hidden_RelayPinned = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[1]), 33, 34)
 }
 
 func (x *ProducerPatchRequest) HasRef() bool {
@@ -14381,6 +14589,20 @@ func (x *ProducerPatchRequest) HasSatelliteNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 31)
 }
 
+func (x *ProducerPatchRequest) HasUnfed() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[1]), 32)
+}
+
+func (x *ProducerPatchRequest) HasRelayPinned() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[1]), 33)
+}
+
 func (x *ProducerPatchRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -14525,6 +14747,16 @@ func (x *ProducerPatchRequest) ClearSatelliteNull() {
 	x.xxx_hidden_SatelliteNull = false
 }
 
+func (x *ProducerPatchRequest) ClearUnfed() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[1]), 32)
+	x.xxx_hidden_Unfed = UnfedReason_UNFED_REASON_UNSPECIFIED
+}
+
+func (x *ProducerPatchRequest) ClearRelayPinned() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[1]), 33)
+	x.xxx_hidden_RelayPinned = false
+}
+
 type ProducerPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -14608,6 +14840,8 @@ type ProducerPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and satellite clears.
 	SatelliteNull *bool
+	Unfed         *UnfedReason
+	RelayPinned   *bool
 }
 
 func (b0 ProducerPatchRequest_builder) Build() *ProducerPatchRequest {
@@ -14617,94 +14851,102 @@ func (b0 ProducerPatchRequest_builder) Build() *ProducerPatchRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Site = b.Site
 	if b.SiteNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 34)
 		x.xxx_hidden_SiteNull = *b.SiteNull
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 34)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 34)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 34)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	x.xxx_hidden_Labels = b.Labels
 	x.xxx_hidden_Set = b.Set
 	if b.SetNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 34)
 		x.xxx_hidden_SetNull = *b.SetNull
 	}
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 34)
 		x.xxx_hidden_HardwareId = b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 34)
 		x.xxx_hidden_Hostname = b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 34)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 34)
 		x.xxx_hidden_CertSerial = b.CertSerial
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 34)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_Join = b.Join
 	if b.JoinNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 34)
 		x.xxx_hidden_JoinNull = *b.JoinNull
 	}
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	if b.DateAdoptedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 34)
 		x.xxx_hidden_DateAdoptedNull = *b.DateAdoptedNull
 	}
 	x.xxx_hidden_DateSeen = b.DateSeen
 	if b.DateSeenNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 34)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
 	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	if b.DateCertExpiredNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 34)
 		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	x.xxx_hidden_Relay = b.Relay
 	if b.RelayNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 34)
 		x.xxx_hidden_RelayNull = *b.RelayNull
 	}
 	x.xxx_hidden_Status = b.Status
 	if b.StatusNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 34)
 		x.xxx_hidden_StatusNull = *b.StatusNull
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 27, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 27, 34)
 		x.xxx_hidden_Version = b.Version
 	}
 	if b.Live != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 28, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 28, 34)
 		x.xxx_hidden_Live = *b.Live
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 29, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 29, 34)
 		x.xxx_hidden_CaHash = b.CaHash
 	}
 	x.xxx_hidden_Satellite = b.Satellite
 	if b.SatelliteNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 31, 32)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 31, 34)
 		x.xxx_hidden_SatelliteNull = *b.SatelliteNull
+	}
+	if b.Unfed != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[1]), 32, 34)
+		x.xxx_hidden_Unfed = *b.Unfed
+	}
+	if b.RelayPinned != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[1]), 33, 34)
+		x.xxx_hidden_RelayPinned = *b.RelayPinned
 	}
 	return m0
 }
@@ -20135,7 +20377,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x03key\"S\n" +
 	"\x11ProducerRefBySlug\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\tR\x05alias\x12(\n" +
-	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\"\xaf\a\n" +
+	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\"\xc7\b\n" +
 	"\x13SatelliteAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12\x1b\n" +
 	"\x05alias\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\x19\n" +
@@ -20161,8 +20403,12 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\aca_hash\x18\x15 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06caHash\x12\x1f\n" +
 	"\aversion\x18\x16 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x12,\n" +
 	"\x0eupload_address\x18\x17 \x01(\tB\x05\xaa\x01\x02\b\x02R\ruploadAddress\x12.\n" +
-	"\x06status\x18\x18 \x01(\v2\x16.shale.SatelliteStatusR\x06status\x1a9\n" +
+	"\x06status\x18\x18 \x01(\v2\x16.shale.SatelliteStatusR\x06status\x12T\n" +
+	"\x0erelay_selector\x18\x19 \x03(\v2-.shale.SatelliteAddRequest.RelaySelectorEntryR\rrelaySelector\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a@\n" +
+	"\x12RelaySelectorEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"l\n" +
 	"\x13SatelliteGetRequest\x12%\n" +
@@ -20171,7 +20417,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fSatelliteRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02id\x12\x16\n" +
 	"\x05alias\x18\x04 \x01(\tH\x00R\x05aliasB\x05\n" +
-	"\x03key\"\xff\x04\n" +
+	"\x03key\"\xa6\x05\n" +
 	"\x0fSatelliteSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\bR\x05alias\x12\x12\n" +
@@ -20200,7 +20446,9 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\aca_hash\x18\x15 \x01(\bR\x06caHash\x12\x18\n" +
 	"\aversion\x18\x16 \x01(\bR\aversion\x12%\n" +
 	"\x0eupload_address\x18\x17 \x01(\bR\ruploadAddress\x12\x16\n" +
-	"\x06status\x18\x18 \x01(\bR\x06status\"\xef\b\n" +
+	"\x06status\x18\x18 \x01(\bR\x06status\x12%\n" +
+	"\x0erelay_selector\x18\x19 \x01(\bR\rrelaySelector\"\x89\n" +
+	"\n" +
 	"\x15SatellitePatchRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.SatelliteRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x12\n" +
@@ -20233,8 +20481,12 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x0eupload_address\x18. \x01(\tR\ruploadAddress\x12.\n" +
 	"\x06status\x180 \x01(\v2\x16.shale.SatelliteStatusR\x06status\x12\x1f\n" +
 	"\vstatus_null\x181 \x01(\bR\n" +
-	"statusNull\x1a9\n" +
+	"statusNull\x12V\n" +
+	"\x0erelay_selector\x182 \x03(\v2/.shale.SatellitePatchRequest.RelaySelectorEntryR\rrelaySelector\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a@\n" +
+	"\x12RelaySelectorEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"0\n" +
 	"\x16SatelliteEraseResponse\x12\x16\n" +
@@ -20312,7 +20564,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\tlamina_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\blaminaId\"A\n" +
 	"\x17SatelliteAcceptResponse\x12&\n" +
 	"\vproducer_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\n" +
-	"producerId\"\x98\b\n" +
+	"producerId\"\xe5\b\n" +
 	"\x12ProducerAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -20339,13 +20591,15 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\aversion\x18\x16 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x12%\n" +
 	"\x04live\x18\x17 \x01(\x0e2\x11.shale.LivePolicyR\x04live\x12\x17\n" +
 	"\aca_hash\x18\x18 \x01(\tR\x06caHash\x121\n" +
-	"\tsatellite\x18\x19 \x01(\v2\x13.shale.SatelliteRefR\tsatellite\x1a9\n" +
+	"\tsatellite\x18\x19 \x01(\v2\x13.shale.SatelliteRefR\tsatellite\x12(\n" +
+	"\x05unfed\x18\x1a \x01(\x0e2\x12.shale.UnfedReasonR\x05unfed\x12!\n" +
+	"\frelay_pinned\x18\x1b \x01(\bR\vrelayPinned\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"i\n" +
 	"\x12ProducerGetRequest\x12$\n" +
 	"\x03ref\x18\x01 \x01(\v2\x12.shale.ProducerRefR\x03ref\x12-\n" +
-	"\x06select\x18\x02 \x01(\v2\x15.shale.ProducerSelectR\x06select\"\x8a\x06\n" +
+	"\x06select\x18\x02 \x01(\v2\x15.shale.ProducerSelectR\x06select\"\xc3\x06\n" +
 	"\x0eProducerSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -20375,8 +20629,9 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\aversion\x18\x16 \x01(\bR\aversion\x12\x12\n" +
 	"\x04live\x18\x17 \x01(\bR\x04live\x12\x17\n" +
 	"\aca_hash\x18\x18 \x01(\bR\x06caHash\x124\n" +
-	"\tsatellite\x18\x19 \x01(\v2\x16.shale.SatelliteSelectR\tsatellite\"\xb9\n" +
-	"\n" +
+	"\tsatellite\x18\x19 \x01(\v2\x16.shale.SatelliteSelectR\tsatellite\x12\x14\n" +
+	"\x05unfed\x18\x1a \x01(\bR\x05unfed\x12!\n" +
+	"\frelay_pinned\x18\x1b \x01(\bR\vrelayPinned\"\x86\v\n" +
 	"\x14ProducerPatchRequest\x12$\n" +
 	"\x03ref\x18\x01 \x01(\v2\x12.shale.ProducerRefR\x03ref\x12\"\n" +
 	"\x04site\x18\x06 \x01(\v2\x0e.shale.SiteRefR\x04site\x12\x1b\n" +
@@ -20414,7 +20669,9 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04live\x18. \x01(\x0e2\x11.shale.LivePolicyR\x04live\x12\x17\n" +
 	"\aca_hash\x180 \x01(\tR\x06caHash\x121\n" +
 	"\tsatellite\x182 \x01(\v2\x13.shale.SatelliteRefR\tsatellite\x12%\n" +
-	"\x0esatellite_null\x183 \x01(\bR\rsatelliteNull\x1a9\n" +
+	"\x0esatellite_null\x183 \x01(\bR\rsatelliteNull\x12(\n" +
+	"\x05unfed\x184 \x01(\x0e2\x12.shale.UnfedReasonR\x05unfed\x12!\n" +
+	"\frelay_pinned\x186 \x01(\bR\vrelayPinned\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"/\n" +
@@ -20687,7 +20944,7 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x10RenewCertificate\x12$.shale.ReaderRenewCertificateRequest\x1a%.shale.ReaderRenewCertificateResponse\x12J\n" +
 	"\tHeartbeat\x12\x1d.shale.ReaderHeartbeatRequest\x1a\x1e.shale.ReaderHeartbeatResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
-var file_shale_host_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 128)
+var file_shale_host_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 130)
 var file_shale_host_svc_g_proto_goTypes = []any{
 	(*NodeAddRequest)(nil),                    // 0: shale.NodeAddRequest
 	(*NodeGetRequest)(nil),                    // 1: shale.NodeGetRequest
@@ -20809,388 +21066,395 @@ var file_shale_host_svc_g_proto_goTypes = []any{
 	nil,                                       // 117: shale.RelayPatchRequest.LabelsEntry
 	nil,                                       // 118: shale.RelayFilter.LabelsEntry
 	nil,                                       // 119: shale.SatelliteAddRequest.LabelsEntry
-	nil,                                       // 120: shale.SatellitePatchRequest.LabelsEntry
-	nil,                                       // 121: shale.SatelliteFilter.LabelsEntry
-	nil,                                       // 122: shale.ProducerAddRequest.LabelsEntry
-	nil,                                       // 123: shale.ProducerPatchRequest.LabelsEntry
-	nil,                                       // 124: shale.ProducerFilter.LabelsEntry
-	nil,                                       // 125: shale.ReaderAddRequest.LabelsEntry
-	nil,                                       // 126: shale.ReaderPatchRequest.LabelsEntry
-	nil,                                       // 127: shale.ReaderFilter.LabelsEntry
-	(HostState)(0),                            // 128: shale.HostState
-	(*HostJoin)(nil),                          // 129: shale.HostJoin
-	(*timestamppb.Timestamp)(nil),             // 130: google.protobuf.Timestamp
-	(*HostInterface)(nil),                     // 131: shale.HostInterface
-	(*NodeStatus)(nil),                        // 132: shale.NodeStatus
-	(*Node)(nil),                              // 133: shale.Node
-	(*SinkReport)(nil),                        // 134: shale.SinkReport
-	(*DeviceReport)(nil),                      // 135: shale.DeviceReport
-	(*KeyEntry)(nil),                          // 136: shale.KeyEntry
-	(SinkAttachment)(0),                       // 137: shale.SinkAttachment
-	(*Event)(nil),                             // 138: shale.Event
-	(*Endpoint)(nil),                          // 139: shale.Endpoint
-	(*RelayStatus)(nil),                       // 140: shale.RelayStatus
-	(*Relay)(nil),                             // 141: shale.Relay
-	(*TenantRef)(nil),                         // 142: shale.TenantRef
-	(*SatelliteStatus)(nil),                   // 143: shale.SatelliteStatus
-	(*Satellite)(nil),                         // 144: shale.Satellite
-	(*RelayAssignment)(nil),                   // 145: shale.RelayAssignment
-	(*SiteRef)(nil),                           // 146: shale.SiteRef
-	(*SetRef)(nil),                            // 147: shale.SetRef
-	(*ProducerStatus)(nil),                    // 148: shale.ProducerStatus
-	(LivePolicy)(0),                           // 149: shale.LivePolicy
-	(*TenantSelect)(nil),                      // 150: shale.TenantSelect
-	(*SiteSelect)(nil),                        // 151: shale.SiteSelect
-	(*SetSelect)(nil),                         // 152: shale.SetSelect
-	(*Producer)(nil),                          // 153: shale.Producer
-	(*SourceReport)(nil),                      // 154: shale.SourceReport
-	(*HostLoad)(nil),                          // 155: shale.HostLoad
-	(*AdmissionWait)(nil),                     // 156: shale.AdmissionWait
-	(*UploadReport)(nil),                      // 157: shale.UploadReport
-	(*SatelliteAssignment)(nil),               // 158: shale.SatelliteAssignment
-	(*Reader)(nil),                            // 159: shale.Reader
+	nil,                                       // 120: shale.SatelliteAddRequest.RelaySelectorEntry
+	nil,                                       // 121: shale.SatellitePatchRequest.LabelsEntry
+	nil,                                       // 122: shale.SatellitePatchRequest.RelaySelectorEntry
+	nil,                                       // 123: shale.SatelliteFilter.LabelsEntry
+	nil,                                       // 124: shale.ProducerAddRequest.LabelsEntry
+	nil,                                       // 125: shale.ProducerPatchRequest.LabelsEntry
+	nil,                                       // 126: shale.ProducerFilter.LabelsEntry
+	nil,                                       // 127: shale.ReaderAddRequest.LabelsEntry
+	nil,                                       // 128: shale.ReaderPatchRequest.LabelsEntry
+	nil,                                       // 129: shale.ReaderFilter.LabelsEntry
+	(HostState)(0),                            // 130: shale.HostState
+	(*HostJoin)(nil),                          // 131: shale.HostJoin
+	(*timestamppb.Timestamp)(nil),             // 132: google.protobuf.Timestamp
+	(*HostInterface)(nil),                     // 133: shale.HostInterface
+	(*NodeStatus)(nil),                        // 134: shale.NodeStatus
+	(*Node)(nil),                              // 135: shale.Node
+	(*SinkReport)(nil),                        // 136: shale.SinkReport
+	(*DeviceReport)(nil),                      // 137: shale.DeviceReport
+	(*KeyEntry)(nil),                          // 138: shale.KeyEntry
+	(SinkAttachment)(0),                       // 139: shale.SinkAttachment
+	(*Event)(nil),                             // 140: shale.Event
+	(*Endpoint)(nil),                          // 141: shale.Endpoint
+	(*RelayStatus)(nil),                       // 142: shale.RelayStatus
+	(*Relay)(nil),                             // 143: shale.Relay
+	(*TenantRef)(nil),                         // 144: shale.TenantRef
+	(*SatelliteStatus)(nil),                   // 145: shale.SatelliteStatus
+	(*Satellite)(nil),                         // 146: shale.Satellite
+	(*RelayAssignment)(nil),                   // 147: shale.RelayAssignment
+	(*SiteRef)(nil),                           // 148: shale.SiteRef
+	(*SetRef)(nil),                            // 149: shale.SetRef
+	(*ProducerStatus)(nil),                    // 150: shale.ProducerStatus
+	(LivePolicy)(0),                           // 151: shale.LivePolicy
+	(UnfedReason)(0),                          // 152: shale.UnfedReason
+	(*TenantSelect)(nil),                      // 153: shale.TenantSelect
+	(*SiteSelect)(nil),                        // 154: shale.SiteSelect
+	(*SetSelect)(nil),                         // 155: shale.SetSelect
+	(*Producer)(nil),                          // 156: shale.Producer
+	(*SourceReport)(nil),                      // 157: shale.SourceReport
+	(*HostLoad)(nil),                          // 158: shale.HostLoad
+	(*AdmissionWait)(nil),                     // 159: shale.AdmissionWait
+	(*UploadReport)(nil),                      // 160: shale.UploadReport
+	(*SatelliteAssignment)(nil),               // 161: shale.SatelliteAssignment
+	(*Reader)(nil),                            // 162: shale.Reader
 }
 var file_shale_host_svc_g_proto_depIdxs = []int32{
 	113, // 0: shale.NodeAddRequest.labels:type_name -> shale.NodeAddRequest.LabelsEntry
-	128, // 1: shale.NodeAddRequest.state:type_name -> shale.HostState
-	129, // 2: shale.NodeAddRequest.join:type_name -> shale.HostJoin
-	130, // 3: shale.NodeAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	130, // 4: shale.NodeAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 5: shale.NodeAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 6: shale.NodeAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 7: shale.NodeAddRequest.interfaces:type_name -> shale.HostInterface
-	132, // 8: shale.NodeAddRequest.status:type_name -> shale.NodeStatus
-	130, // 9: shale.NodeAddRequest.date_scored:type_name -> google.protobuf.Timestamp
+	130, // 1: shale.NodeAddRequest.state:type_name -> shale.HostState
+	131, // 2: shale.NodeAddRequest.join:type_name -> shale.HostJoin
+	132, // 3: shale.NodeAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	132, // 4: shale.NodeAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 5: shale.NodeAddRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 6: shale.NodeAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 7: shale.NodeAddRequest.interfaces:type_name -> shale.HostInterface
+	134, // 8: shale.NodeAddRequest.status:type_name -> shale.NodeStatus
+	132, // 9: shale.NodeAddRequest.date_scored:type_name -> google.protobuf.Timestamp
 	2,   // 10: shale.NodeGetRequest.ref:type_name -> shale.NodeRef
 	3,   // 11: shale.NodeGetRequest.select:type_name -> shale.NodeSelect
 	2,   // 12: shale.NodePatchRequest.ref:type_name -> shale.NodeRef
 	114, // 13: shale.NodePatchRequest.labels:type_name -> shale.NodePatchRequest.LabelsEntry
-	128, // 14: shale.NodePatchRequest.state:type_name -> shale.HostState
-	129, // 15: shale.NodePatchRequest.join:type_name -> shale.HostJoin
-	130, // 16: shale.NodePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	130, // 17: shale.NodePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 18: shale.NodePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 19: shale.NodePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 20: shale.NodePatchRequest.interfaces:type_name -> shale.HostInterface
-	132, // 21: shale.NodePatchRequest.status:type_name -> shale.NodeStatus
-	130, // 22: shale.NodePatchRequest.date_scored:type_name -> google.protobuf.Timestamp
+	130, // 14: shale.NodePatchRequest.state:type_name -> shale.HostState
+	131, // 15: shale.NodePatchRequest.join:type_name -> shale.HostJoin
+	132, // 16: shale.NodePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	132, // 17: shale.NodePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 18: shale.NodePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 19: shale.NodePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 20: shale.NodePatchRequest.interfaces:type_name -> shale.HostInterface
+	134, // 21: shale.NodePatchRequest.status:type_name -> shale.NodeStatus
+	132, // 22: shale.NodePatchRequest.date_scored:type_name -> google.protobuf.Timestamp
 	8,   // 23: shale.NodeListRequest.filters:type_name -> shale.NodeFilter
 	3,   // 24: shale.NodeListRequest.select:type_name -> shale.NodeSelect
-	133, // 25: shale.NodeListResponse.items:type_name -> shale.Node
+	135, // 25: shale.NodeListResponse.items:type_name -> shale.Node
 	2,   // 26: shale.NodeFilter.ref:type_name -> shale.NodeRef
 	115, // 27: shale.NodeFilter.labels:type_name -> shale.NodeFilter.LabelsEntry
 	8,   // 28: shale.NodeWatchRequest.filters:type_name -> shale.NodeFilter
 	11,  // 29: shale.NodeWatchResponse.items:type_name -> shale.NodeWatchItem
-	133, // 30: shale.NodeWatchItem.value:type_name -> shale.Node
-	129, // 31: shale.NodeJoinRequest.host:type_name -> shale.HostJoin
-	131, // 32: shale.NodeJoinRequest.interfaces:type_name -> shale.HostInterface
-	134, // 33: shale.NodeJoinRequest.sinks:type_name -> shale.SinkReport
-	135, // 34: shale.NodeJoinRequest.devices:type_name -> shale.DeviceReport
+	135, // 30: shale.NodeWatchItem.value:type_name -> shale.Node
+	131, // 31: shale.NodeJoinRequest.host:type_name -> shale.HostJoin
+	133, // 32: shale.NodeJoinRequest.interfaces:type_name -> shale.HostInterface
+	136, // 33: shale.NodeJoinRequest.sinks:type_name -> shale.SinkReport
+	137, // 34: shale.NodeJoinRequest.devices:type_name -> shale.DeviceReport
 	14,  // 35: shale.NodeJoinResponse.answer:type_name -> shale.JoinAnswer
-	136, // 36: shale.NodeJoinResponse.keys:type_name -> shale.KeyEntry
-	128, // 37: shale.JoinAnswer.state:type_name -> shale.HostState
+	138, // 36: shale.NodeJoinResponse.keys:type_name -> shale.KeyEntry
+	130, // 37: shale.JoinAnswer.state:type_name -> shale.HostState
 	2,   // 38: shale.NodeAdoptRequest.ref:type_name -> shale.NodeRef
-	135, // 39: shale.NodeHeartbeatRequest.devices:type_name -> shale.DeviceReport
-	134, // 40: shale.NodeHeartbeatRequest.sinks:type_name -> shale.SinkReport
-	131, // 41: shale.NodeHeartbeatRequest.interfaces:type_name -> shale.HostInterface
+	137, // 39: shale.NodeHeartbeatRequest.devices:type_name -> shale.DeviceReport
+	136, // 40: shale.NodeHeartbeatRequest.sinks:type_name -> shale.SinkReport
+	133, // 41: shale.NodeHeartbeatRequest.interfaces:type_name -> shale.HostInterface
 	20,  // 42: shale.NodeHeartbeatResponse.sinks:type_name -> shale.SinkAnswer
-	137, // 43: shale.SinkAnswer.attachment:type_name -> shale.SinkAttachment
-	138, // 44: shale.NodePushEventsRequest.events:type_name -> shale.Event
+	139, // 43: shale.SinkAnswer.attachment:type_name -> shale.SinkAttachment
+	140, // 44: shale.NodePushEventsRequest.events:type_name -> shale.Event
 	2,   // 45: shale.NodeResolveRequest.ref:type_name -> shale.NodeRef
-	139, // 46: shale.NodeResolveResponse.endpoints:type_name -> shale.Endpoint
+	141, // 46: shale.NodeResolveResponse.endpoints:type_name -> shale.Endpoint
 	116, // 47: shale.RelayAddRequest.labels:type_name -> shale.RelayAddRequest.LabelsEntry
-	128, // 48: shale.RelayAddRequest.state:type_name -> shale.HostState
-	129, // 49: shale.RelayAddRequest.join:type_name -> shale.HostJoin
-	130, // 50: shale.RelayAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	130, // 51: shale.RelayAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 52: shale.RelayAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 53: shale.RelayAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 54: shale.RelayAddRequest.interfaces:type_name -> shale.HostInterface
-	140, // 55: shale.RelayAddRequest.status:type_name -> shale.RelayStatus
+	130, // 48: shale.RelayAddRequest.state:type_name -> shale.HostState
+	131, // 49: shale.RelayAddRequest.join:type_name -> shale.HostJoin
+	132, // 50: shale.RelayAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	132, // 51: shale.RelayAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 52: shale.RelayAddRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 53: shale.RelayAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 54: shale.RelayAddRequest.interfaces:type_name -> shale.HostInterface
+	142, // 55: shale.RelayAddRequest.status:type_name -> shale.RelayStatus
 	27,  // 56: shale.RelayGetRequest.ref:type_name -> shale.RelayRef
 	28,  // 57: shale.RelayGetRequest.select:type_name -> shale.RelaySelect
 	27,  // 58: shale.RelayPatchRequest.ref:type_name -> shale.RelayRef
 	117, // 59: shale.RelayPatchRequest.labels:type_name -> shale.RelayPatchRequest.LabelsEntry
-	128, // 60: shale.RelayPatchRequest.state:type_name -> shale.HostState
-	129, // 61: shale.RelayPatchRequest.join:type_name -> shale.HostJoin
-	130, // 62: shale.RelayPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	130, // 63: shale.RelayPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 64: shale.RelayPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 65: shale.RelayPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 66: shale.RelayPatchRequest.interfaces:type_name -> shale.HostInterface
-	140, // 67: shale.RelayPatchRequest.status:type_name -> shale.RelayStatus
+	130, // 60: shale.RelayPatchRequest.state:type_name -> shale.HostState
+	131, // 61: shale.RelayPatchRequest.join:type_name -> shale.HostJoin
+	132, // 62: shale.RelayPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	132, // 63: shale.RelayPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 64: shale.RelayPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 65: shale.RelayPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 66: shale.RelayPatchRequest.interfaces:type_name -> shale.HostInterface
+	142, // 67: shale.RelayPatchRequest.status:type_name -> shale.RelayStatus
 	33,  // 68: shale.RelayListRequest.filters:type_name -> shale.RelayFilter
 	28,  // 69: shale.RelayListRequest.select:type_name -> shale.RelaySelect
-	141, // 70: shale.RelayListResponse.items:type_name -> shale.Relay
+	143, // 70: shale.RelayListResponse.items:type_name -> shale.Relay
 	27,  // 71: shale.RelayFilter.ref:type_name -> shale.RelayRef
 	118, // 72: shale.RelayFilter.labels:type_name -> shale.RelayFilter.LabelsEntry
 	33,  // 73: shale.RelayWatchRequest.filters:type_name -> shale.RelayFilter
 	36,  // 74: shale.RelayWatchResponse.items:type_name -> shale.RelayWatchItem
-	141, // 75: shale.RelayWatchItem.value:type_name -> shale.Relay
-	129, // 76: shale.RelayJoinRequest.host:type_name -> shale.HostJoin
-	131, // 77: shale.RelayJoinRequest.interfaces:type_name -> shale.HostInterface
+	143, // 75: shale.RelayWatchItem.value:type_name -> shale.Relay
+	131, // 76: shale.RelayJoinRequest.host:type_name -> shale.HostJoin
+	133, // 77: shale.RelayJoinRequest.interfaces:type_name -> shale.HostInterface
 	14,  // 78: shale.RelayJoinResponse.answer:type_name -> shale.JoinAnswer
-	136, // 79: shale.RelayJoinResponse.keys:type_name -> shale.KeyEntry
+	138, // 79: shale.RelayJoinResponse.keys:type_name -> shale.KeyEntry
 	27,  // 80: shale.RelayAdoptRequest.ref:type_name -> shale.RelayRef
-	140, // 81: shale.RelayHeartbeatRequest.status:type_name -> shale.RelayStatus
-	131, // 82: shale.RelayHeartbeatRequest.interfaces:type_name -> shale.HostInterface
+	142, // 81: shale.RelayHeartbeatRequest.status:type_name -> shale.RelayStatus
+	133, // 82: shale.RelayHeartbeatRequest.interfaces:type_name -> shale.HostInterface
 	27,  // 83: shale.RelayAssignRequest.ref:type_name -> shale.RelayRef
 	45,  // 84: shale.RelayAssignRequest.producer:type_name -> shale.ProducerRef
 	46,  // 85: shale.ProducerRef.slug:type_name -> shale.ProducerRefBySlug
-	142, // 86: shale.ProducerRefBySlug.tenant:type_name -> shale.TenantRef
+	144, // 86: shale.ProducerRefBySlug.tenant:type_name -> shale.TenantRef
 	119, // 87: shale.SatelliteAddRequest.labels:type_name -> shale.SatelliteAddRequest.LabelsEntry
-	128, // 88: shale.SatelliteAddRequest.state:type_name -> shale.HostState
-	129, // 89: shale.SatelliteAddRequest.join:type_name -> shale.HostJoin
-	130, // 90: shale.SatelliteAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	130, // 91: shale.SatelliteAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 92: shale.SatelliteAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 93: shale.SatelliteAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 94: shale.SatelliteAddRequest.interfaces:type_name -> shale.HostInterface
-	143, // 95: shale.SatelliteAddRequest.status:type_name -> shale.SatelliteStatus
-	49,  // 96: shale.SatelliteGetRequest.ref:type_name -> shale.SatelliteRef
-	50,  // 97: shale.SatelliteGetRequest.select:type_name -> shale.SatelliteSelect
-	49,  // 98: shale.SatellitePatchRequest.ref:type_name -> shale.SatelliteRef
-	120, // 99: shale.SatellitePatchRequest.labels:type_name -> shale.SatellitePatchRequest.LabelsEntry
-	128, // 100: shale.SatellitePatchRequest.state:type_name -> shale.HostState
-	129, // 101: shale.SatellitePatchRequest.join:type_name -> shale.HostJoin
-	130, // 102: shale.SatellitePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	130, // 103: shale.SatellitePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 104: shale.SatellitePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 105: shale.SatellitePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	131, // 106: shale.SatellitePatchRequest.interfaces:type_name -> shale.HostInterface
-	143, // 107: shale.SatellitePatchRequest.status:type_name -> shale.SatelliteStatus
-	55,  // 108: shale.SatelliteListRequest.filters:type_name -> shale.SatelliteFilter
-	50,  // 109: shale.SatelliteListRequest.select:type_name -> shale.SatelliteSelect
-	144, // 110: shale.SatelliteListResponse.items:type_name -> shale.Satellite
-	49,  // 111: shale.SatelliteFilter.ref:type_name -> shale.SatelliteRef
-	121, // 112: shale.SatelliteFilter.labels:type_name -> shale.SatelliteFilter.LabelsEntry
-	55,  // 113: shale.SatelliteWatchRequest.filters:type_name -> shale.SatelliteFilter
-	58,  // 114: shale.SatelliteWatchResponse.items:type_name -> shale.SatelliteWatchItem
-	144, // 115: shale.SatelliteWatchItem.value:type_name -> shale.Satellite
-	129, // 116: shale.SatelliteJoinRequest.host:type_name -> shale.HostJoin
-	131, // 117: shale.SatelliteJoinRequest.interfaces:type_name -> shale.HostInterface
-	14,  // 118: shale.SatelliteJoinResponse.answer:type_name -> shale.JoinAnswer
-	136, // 119: shale.SatelliteJoinResponse.keys:type_name -> shale.KeyEntry
-	49,  // 120: shale.SatelliteAdoptRequest.ref:type_name -> shale.SatelliteRef
-	143, // 121: shale.SatelliteHeartbeatRequest.status:type_name -> shale.SatelliteStatus
-	131, // 122: shale.SatelliteHeartbeatRequest.interfaces:type_name -> shale.HostInterface
-	66,  // 123: shale.SatelliteHeartbeatResponse.producers:type_name -> shale.SatelliteProducer
-	145, // 124: shale.SatelliteProducer.relay:type_name -> shale.RelayAssignment
-	139, // 125: shale.SatelliteRouteResponse.endpoints:type_name -> shale.Endpoint
-	130, // 126: shale.SatelliteRouteResponse.date_expired:type_name -> google.protobuf.Timestamp
-	49,  // 127: shale.SatelliteAssignRequest.ref:type_name -> shale.SatelliteRef
-	45,  // 128: shale.SatelliteAssignRequest.producer:type_name -> shale.ProducerRef
-	142, // 129: shale.ProducerAddRequest.tenant:type_name -> shale.TenantRef
-	146, // 130: shale.ProducerAddRequest.site:type_name -> shale.SiteRef
-	122, // 131: shale.ProducerAddRequest.labels:type_name -> shale.ProducerAddRequest.LabelsEntry
-	147, // 132: shale.ProducerAddRequest.set:type_name -> shale.SetRef
-	128, // 133: shale.ProducerAddRequest.state:type_name -> shale.HostState
-	130, // 134: shale.ProducerAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	129, // 135: shale.ProducerAddRequest.join:type_name -> shale.HostJoin
-	130, // 136: shale.ProducerAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 137: shale.ProducerAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 138: shale.ProducerAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	27,  // 139: shale.ProducerAddRequest.relay:type_name -> shale.RelayRef
-	148, // 140: shale.ProducerAddRequest.status:type_name -> shale.ProducerStatus
-	149, // 141: shale.ProducerAddRequest.live:type_name -> shale.LivePolicy
-	49,  // 142: shale.ProducerAddRequest.satellite:type_name -> shale.SatelliteRef
-	45,  // 143: shale.ProducerGetRequest.ref:type_name -> shale.ProducerRef
-	74,  // 144: shale.ProducerGetRequest.select:type_name -> shale.ProducerSelect
-	150, // 145: shale.ProducerSelect.tenant:type_name -> shale.TenantSelect
-	151, // 146: shale.ProducerSelect.site:type_name -> shale.SiteSelect
-	152, // 147: shale.ProducerSelect.set:type_name -> shale.SetSelect
-	28,  // 148: shale.ProducerSelect.relay:type_name -> shale.RelaySelect
-	50,  // 149: shale.ProducerSelect.satellite:type_name -> shale.SatelliteSelect
-	45,  // 150: shale.ProducerPatchRequest.ref:type_name -> shale.ProducerRef
-	146, // 151: shale.ProducerPatchRequest.site:type_name -> shale.SiteRef
-	123, // 152: shale.ProducerPatchRequest.labels:type_name -> shale.ProducerPatchRequest.LabelsEntry
-	147, // 153: shale.ProducerPatchRequest.set:type_name -> shale.SetRef
-	128, // 154: shale.ProducerPatchRequest.state:type_name -> shale.HostState
-	130, // 155: shale.ProducerPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	129, // 156: shale.ProducerPatchRequest.join:type_name -> shale.HostJoin
-	130, // 157: shale.ProducerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 158: shale.ProducerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 159: shale.ProducerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	27,  // 160: shale.ProducerPatchRequest.relay:type_name -> shale.RelayRef
-	148, // 161: shale.ProducerPatchRequest.status:type_name -> shale.ProducerStatus
-	149, // 162: shale.ProducerPatchRequest.live:type_name -> shale.LivePolicy
-	49,  // 163: shale.ProducerPatchRequest.satellite:type_name -> shale.SatelliteRef
-	79,  // 164: shale.ProducerListRequest.filters:type_name -> shale.ProducerFilter
-	74,  // 165: shale.ProducerListRequest.select:type_name -> shale.ProducerSelect
-	153, // 166: shale.ProducerListResponse.items:type_name -> shale.Producer
-	45,  // 167: shale.ProducerFilter.ref:type_name -> shale.ProducerRef
-	142, // 168: shale.ProducerFilter.tenant:type_name -> shale.TenantRef
-	147, // 169: shale.ProducerFilter.set:type_name -> shale.SetRef
-	146, // 170: shale.ProducerFilter.site:type_name -> shale.SiteRef
-	124, // 171: shale.ProducerFilter.labels:type_name -> shale.ProducerFilter.LabelsEntry
-	79,  // 172: shale.ProducerWatchRequest.filters:type_name -> shale.ProducerFilter
-	82,  // 173: shale.ProducerWatchResponse.items:type_name -> shale.ProducerWatchItem
-	153, // 174: shale.ProducerWatchItem.value:type_name -> shale.Producer
-	129, // 175: shale.ProducerJoinRequest.host:type_name -> shale.HostJoin
-	14,  // 176: shale.ProducerJoinResponse.answer:type_name -> shale.JoinAnswer
-	45,  // 177: shale.ProducerAdoptRequest.ref:type_name -> shale.ProducerRef
-	147, // 178: shale.ProducerAdoptRequest.set:type_name -> shale.SetRef
-	154, // 179: shale.ProducerHeartbeatRequest.sources:type_name -> shale.SourceReport
-	155, // 180: shale.ProducerHeartbeatRequest.load:type_name -> shale.HostLoad
-	156, // 181: shale.ProducerHeartbeatRequest.admission:type_name -> shale.AdmissionWait
-	157, // 182: shale.ProducerHeartbeatRequest.upload:type_name -> shale.UploadReport
-	145, // 183: shale.ProducerHeartbeatResponse.relay:type_name -> shale.RelayAssignment
-	90,  // 184: shale.ProducerHeartbeatResponse.suggestions:type_name -> shale.Suggestion
-	158, // 185: shale.ProducerHeartbeatResponse.satellite:type_name -> shale.SatelliteAssignment
-	145, // 186: shale.ProducerRelayResponse.relay:type_name -> shale.RelayAssignment
-	142, // 187: shale.ReaderAddRequest.tenant:type_name -> shale.TenantRef
-	125, // 188: shale.ReaderAddRequest.labels:type_name -> shale.ReaderAddRequest.LabelsEntry
-	128, // 189: shale.ReaderAddRequest.state:type_name -> shale.HostState
-	129, // 190: shale.ReaderAddRequest.join:type_name -> shale.HostJoin
-	130, // 191: shale.ReaderAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	130, // 192: shale.ReaderAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 193: shale.ReaderAddRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 194: shale.ReaderAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	95,  // 195: shale.ReaderGetRequest.ref:type_name -> shale.ReaderRef
-	97,  // 196: shale.ReaderGetRequest.select:type_name -> shale.ReaderSelect
-	96,  // 197: shale.ReaderRef.slug:type_name -> shale.ReaderRefBySlug
-	142, // 198: shale.ReaderRefBySlug.tenant:type_name -> shale.TenantRef
-	150, // 199: shale.ReaderSelect.tenant:type_name -> shale.TenantSelect
-	95,  // 200: shale.ReaderPatchRequest.ref:type_name -> shale.ReaderRef
-	126, // 201: shale.ReaderPatchRequest.labels:type_name -> shale.ReaderPatchRequest.LabelsEntry
-	128, // 202: shale.ReaderPatchRequest.state:type_name -> shale.HostState
-	129, // 203: shale.ReaderPatchRequest.join:type_name -> shale.HostJoin
-	130, // 204: shale.ReaderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	130, // 205: shale.ReaderPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	130, // 206: shale.ReaderPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	130, // 207: shale.ReaderPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	102, // 208: shale.ReaderListRequest.filters:type_name -> shale.ReaderFilter
-	97,  // 209: shale.ReaderListRequest.select:type_name -> shale.ReaderSelect
-	159, // 210: shale.ReaderListResponse.items:type_name -> shale.Reader
-	95,  // 211: shale.ReaderFilter.ref:type_name -> shale.ReaderRef
-	142, // 212: shale.ReaderFilter.tenant:type_name -> shale.TenantRef
-	127, // 213: shale.ReaderFilter.labels:type_name -> shale.ReaderFilter.LabelsEntry
-	102, // 214: shale.ReaderWatchRequest.filters:type_name -> shale.ReaderFilter
-	105, // 215: shale.ReaderWatchResponse.items:type_name -> shale.ReaderWatchItem
-	159, // 216: shale.ReaderWatchItem.value:type_name -> shale.Reader
-	129, // 217: shale.ReaderJoinRequest.host:type_name -> shale.HostJoin
-	14,  // 218: shale.ReaderJoinResponse.answer:type_name -> shale.JoinAnswer
-	95,  // 219: shale.ReaderAdoptRequest.ref:type_name -> shale.ReaderRef
-	146, // 220: shale.ReaderAdoptRequest.sites:type_name -> shale.SiteRef
-	0,   // 221: shale.NodeService.Add:input_type -> shale.NodeAddRequest
-	1,   // 222: shale.NodeService.Get:input_type -> shale.NodeGetRequest
-	4,   // 223: shale.NodeService.Patch:input_type -> shale.NodePatchRequest
-	2,   // 224: shale.NodeService.Erase:input_type -> shale.NodeRef
-	6,   // 225: shale.NodeService.List:input_type -> shale.NodeListRequest
-	9,   // 226: shale.NodeService.Watch:input_type -> shale.NodeWatchRequest
-	12,  // 227: shale.NodeService.Join:input_type -> shale.NodeJoinRequest
-	15,  // 228: shale.NodeService.Adopt:input_type -> shale.NodeAdoptRequest
-	16,  // 229: shale.NodeService.RenewCertificate:input_type -> shale.NodeRenewCertificateRequest
-	18,  // 230: shale.NodeService.Heartbeat:input_type -> shale.NodeHeartbeatRequest
-	21,  // 231: shale.NodeService.PushEvents:input_type -> shale.NodePushEventsRequest
-	23,  // 232: shale.NodeService.Resolve:input_type -> shale.NodeResolveRequest
-	25,  // 233: shale.RelayService.Add:input_type -> shale.RelayAddRequest
-	26,  // 234: shale.RelayService.Get:input_type -> shale.RelayGetRequest
-	29,  // 235: shale.RelayService.Patch:input_type -> shale.RelayPatchRequest
-	27,  // 236: shale.RelayService.Erase:input_type -> shale.RelayRef
-	31,  // 237: shale.RelayService.List:input_type -> shale.RelayListRequest
-	34,  // 238: shale.RelayService.Watch:input_type -> shale.RelayWatchRequest
-	37,  // 239: shale.RelayService.Join:input_type -> shale.RelayJoinRequest
-	39,  // 240: shale.RelayService.Adopt:input_type -> shale.RelayAdoptRequest
-	40,  // 241: shale.RelayService.RenewCertificate:input_type -> shale.RelayRenewCertificateRequest
-	42,  // 242: shale.RelayService.Heartbeat:input_type -> shale.RelayHeartbeatRequest
-	44,  // 243: shale.RelayService.Assign:input_type -> shale.RelayAssignRequest
-	47,  // 244: shale.SatelliteService.Add:input_type -> shale.SatelliteAddRequest
-	48,  // 245: shale.SatelliteService.Get:input_type -> shale.SatelliteGetRequest
-	51,  // 246: shale.SatelliteService.Patch:input_type -> shale.SatellitePatchRequest
-	49,  // 247: shale.SatelliteService.Erase:input_type -> shale.SatelliteRef
-	53,  // 248: shale.SatelliteService.List:input_type -> shale.SatelliteListRequest
-	56,  // 249: shale.SatelliteService.Watch:input_type -> shale.SatelliteWatchRequest
-	59,  // 250: shale.SatelliteService.Join:input_type -> shale.SatelliteJoinRequest
-	61,  // 251: shale.SatelliteService.Adopt:input_type -> shale.SatelliteAdoptRequest
-	62,  // 252: shale.SatelliteService.RenewCertificate:input_type -> shale.SatelliteRenewCertificateRequest
-	64,  // 253: shale.SatelliteService.Heartbeat:input_type -> shale.SatelliteHeartbeatRequest
-	67,  // 254: shale.SatelliteService.Route:input_type -> shale.SatelliteRouteRequest
-	69,  // 255: shale.SatelliteService.Assign:input_type -> shale.SatelliteAssignRequest
-	70,  // 256: shale.SatelliteService.Accept:input_type -> shale.SatelliteAcceptRequest
-	72,  // 257: shale.ProducerService.Add:input_type -> shale.ProducerAddRequest
-	73,  // 258: shale.ProducerService.Get:input_type -> shale.ProducerGetRequest
-	75,  // 259: shale.ProducerService.Patch:input_type -> shale.ProducerPatchRequest
-	45,  // 260: shale.ProducerService.Erase:input_type -> shale.ProducerRef
-	77,  // 261: shale.ProducerService.List:input_type -> shale.ProducerListRequest
-	80,  // 262: shale.ProducerService.Watch:input_type -> shale.ProducerWatchRequest
-	83,  // 263: shale.ProducerService.Join:input_type -> shale.ProducerJoinRequest
-	85,  // 264: shale.ProducerService.Adopt:input_type -> shale.ProducerAdoptRequest
-	86,  // 265: shale.ProducerService.RenewCertificate:input_type -> shale.ProducerRenewCertificateRequest
-	88,  // 266: shale.ProducerService.Heartbeat:input_type -> shale.ProducerHeartbeatRequest
-	91,  // 267: shale.ProducerService.Relay:input_type -> shale.ProducerRelayRequest
-	93,  // 268: shale.ReaderService.Add:input_type -> shale.ReaderAddRequest
-	94,  // 269: shale.ReaderService.Get:input_type -> shale.ReaderGetRequest
-	98,  // 270: shale.ReaderService.Patch:input_type -> shale.ReaderPatchRequest
-	95,  // 271: shale.ReaderService.Erase:input_type -> shale.ReaderRef
-	100, // 272: shale.ReaderService.List:input_type -> shale.ReaderListRequest
-	103, // 273: shale.ReaderService.Watch:input_type -> shale.ReaderWatchRequest
-	106, // 274: shale.ReaderService.Join:input_type -> shale.ReaderJoinRequest
-	108, // 275: shale.ReaderService.Adopt:input_type -> shale.ReaderAdoptRequest
-	109, // 276: shale.ReaderService.RenewCertificate:input_type -> shale.ReaderRenewCertificateRequest
-	111, // 277: shale.ReaderService.Heartbeat:input_type -> shale.ReaderHeartbeatRequest
-	133, // 278: shale.NodeService.Add:output_type -> shale.Node
-	133, // 279: shale.NodeService.Get:output_type -> shale.Node
-	133, // 280: shale.NodeService.Patch:output_type -> shale.Node
-	5,   // 281: shale.NodeService.Erase:output_type -> shale.NodeEraseResponse
-	7,   // 282: shale.NodeService.List:output_type -> shale.NodeListResponse
-	10,  // 283: shale.NodeService.Watch:output_type -> shale.NodeWatchResponse
-	13,  // 284: shale.NodeService.Join:output_type -> shale.NodeJoinResponse
-	133, // 285: shale.NodeService.Adopt:output_type -> shale.Node
-	17,  // 286: shale.NodeService.RenewCertificate:output_type -> shale.NodeRenewCertificateResponse
-	19,  // 287: shale.NodeService.Heartbeat:output_type -> shale.NodeHeartbeatResponse
-	22,  // 288: shale.NodeService.PushEvents:output_type -> shale.NodePushEventsResponse
-	24,  // 289: shale.NodeService.Resolve:output_type -> shale.NodeResolveResponse
-	141, // 290: shale.RelayService.Add:output_type -> shale.Relay
-	141, // 291: shale.RelayService.Get:output_type -> shale.Relay
-	141, // 292: shale.RelayService.Patch:output_type -> shale.Relay
-	30,  // 293: shale.RelayService.Erase:output_type -> shale.RelayEraseResponse
-	32,  // 294: shale.RelayService.List:output_type -> shale.RelayListResponse
-	35,  // 295: shale.RelayService.Watch:output_type -> shale.RelayWatchResponse
-	38,  // 296: shale.RelayService.Join:output_type -> shale.RelayJoinResponse
-	141, // 297: shale.RelayService.Adopt:output_type -> shale.Relay
-	41,  // 298: shale.RelayService.RenewCertificate:output_type -> shale.RelayRenewCertificateResponse
-	43,  // 299: shale.RelayService.Heartbeat:output_type -> shale.RelayHeartbeatResponse
-	141, // 300: shale.RelayService.Assign:output_type -> shale.Relay
-	144, // 301: shale.SatelliteService.Add:output_type -> shale.Satellite
-	144, // 302: shale.SatelliteService.Get:output_type -> shale.Satellite
-	144, // 303: shale.SatelliteService.Patch:output_type -> shale.Satellite
-	52,  // 304: shale.SatelliteService.Erase:output_type -> shale.SatelliteEraseResponse
-	54,  // 305: shale.SatelliteService.List:output_type -> shale.SatelliteListResponse
-	57,  // 306: shale.SatelliteService.Watch:output_type -> shale.SatelliteWatchResponse
-	60,  // 307: shale.SatelliteService.Join:output_type -> shale.SatelliteJoinResponse
-	144, // 308: shale.SatelliteService.Adopt:output_type -> shale.Satellite
-	63,  // 309: shale.SatelliteService.RenewCertificate:output_type -> shale.SatelliteRenewCertificateResponse
-	65,  // 310: shale.SatelliteService.Heartbeat:output_type -> shale.SatelliteHeartbeatResponse
-	68,  // 311: shale.SatelliteService.Route:output_type -> shale.SatelliteRouteResponse
-	144, // 312: shale.SatelliteService.Assign:output_type -> shale.Satellite
-	71,  // 313: shale.SatelliteService.Accept:output_type -> shale.SatelliteAcceptResponse
-	153, // 314: shale.ProducerService.Add:output_type -> shale.Producer
-	153, // 315: shale.ProducerService.Get:output_type -> shale.Producer
-	153, // 316: shale.ProducerService.Patch:output_type -> shale.Producer
-	76,  // 317: shale.ProducerService.Erase:output_type -> shale.ProducerEraseResponse
-	78,  // 318: shale.ProducerService.List:output_type -> shale.ProducerListResponse
-	81,  // 319: shale.ProducerService.Watch:output_type -> shale.ProducerWatchResponse
-	84,  // 320: shale.ProducerService.Join:output_type -> shale.ProducerJoinResponse
-	153, // 321: shale.ProducerService.Adopt:output_type -> shale.Producer
-	87,  // 322: shale.ProducerService.RenewCertificate:output_type -> shale.ProducerRenewCertificateResponse
-	89,  // 323: shale.ProducerService.Heartbeat:output_type -> shale.ProducerHeartbeatResponse
-	92,  // 324: shale.ProducerService.Relay:output_type -> shale.ProducerRelayResponse
-	159, // 325: shale.ReaderService.Add:output_type -> shale.Reader
-	159, // 326: shale.ReaderService.Get:output_type -> shale.Reader
-	159, // 327: shale.ReaderService.Patch:output_type -> shale.Reader
-	99,  // 328: shale.ReaderService.Erase:output_type -> shale.ReaderEraseResponse
-	101, // 329: shale.ReaderService.List:output_type -> shale.ReaderListResponse
-	104, // 330: shale.ReaderService.Watch:output_type -> shale.ReaderWatchResponse
-	107, // 331: shale.ReaderService.Join:output_type -> shale.ReaderJoinResponse
-	159, // 332: shale.ReaderService.Adopt:output_type -> shale.Reader
-	110, // 333: shale.ReaderService.RenewCertificate:output_type -> shale.ReaderRenewCertificateResponse
-	112, // 334: shale.ReaderService.Heartbeat:output_type -> shale.ReaderHeartbeatResponse
-	278, // [278:335] is the sub-list for method output_type
-	221, // [221:278] is the sub-list for method input_type
-	221, // [221:221] is the sub-list for extension type_name
-	221, // [221:221] is the sub-list for extension extendee
-	0,   // [0:221] is the sub-list for field type_name
+	130, // 88: shale.SatelliteAddRequest.state:type_name -> shale.HostState
+	131, // 89: shale.SatelliteAddRequest.join:type_name -> shale.HostJoin
+	132, // 90: shale.SatelliteAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	132, // 91: shale.SatelliteAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 92: shale.SatelliteAddRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 93: shale.SatelliteAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 94: shale.SatelliteAddRequest.interfaces:type_name -> shale.HostInterface
+	145, // 95: shale.SatelliteAddRequest.status:type_name -> shale.SatelliteStatus
+	120, // 96: shale.SatelliteAddRequest.relay_selector:type_name -> shale.SatelliteAddRequest.RelaySelectorEntry
+	49,  // 97: shale.SatelliteGetRequest.ref:type_name -> shale.SatelliteRef
+	50,  // 98: shale.SatelliteGetRequest.select:type_name -> shale.SatelliteSelect
+	49,  // 99: shale.SatellitePatchRequest.ref:type_name -> shale.SatelliteRef
+	121, // 100: shale.SatellitePatchRequest.labels:type_name -> shale.SatellitePatchRequest.LabelsEntry
+	130, // 101: shale.SatellitePatchRequest.state:type_name -> shale.HostState
+	131, // 102: shale.SatellitePatchRequest.join:type_name -> shale.HostJoin
+	132, // 103: shale.SatellitePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	132, // 104: shale.SatellitePatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 105: shale.SatellitePatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 106: shale.SatellitePatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	133, // 107: shale.SatellitePatchRequest.interfaces:type_name -> shale.HostInterface
+	145, // 108: shale.SatellitePatchRequest.status:type_name -> shale.SatelliteStatus
+	122, // 109: shale.SatellitePatchRequest.relay_selector:type_name -> shale.SatellitePatchRequest.RelaySelectorEntry
+	55,  // 110: shale.SatelliteListRequest.filters:type_name -> shale.SatelliteFilter
+	50,  // 111: shale.SatelliteListRequest.select:type_name -> shale.SatelliteSelect
+	146, // 112: shale.SatelliteListResponse.items:type_name -> shale.Satellite
+	49,  // 113: shale.SatelliteFilter.ref:type_name -> shale.SatelliteRef
+	123, // 114: shale.SatelliteFilter.labels:type_name -> shale.SatelliteFilter.LabelsEntry
+	55,  // 115: shale.SatelliteWatchRequest.filters:type_name -> shale.SatelliteFilter
+	58,  // 116: shale.SatelliteWatchResponse.items:type_name -> shale.SatelliteWatchItem
+	146, // 117: shale.SatelliteWatchItem.value:type_name -> shale.Satellite
+	131, // 118: shale.SatelliteJoinRequest.host:type_name -> shale.HostJoin
+	133, // 119: shale.SatelliteJoinRequest.interfaces:type_name -> shale.HostInterface
+	14,  // 120: shale.SatelliteJoinResponse.answer:type_name -> shale.JoinAnswer
+	138, // 121: shale.SatelliteJoinResponse.keys:type_name -> shale.KeyEntry
+	49,  // 122: shale.SatelliteAdoptRequest.ref:type_name -> shale.SatelliteRef
+	145, // 123: shale.SatelliteHeartbeatRequest.status:type_name -> shale.SatelliteStatus
+	133, // 124: shale.SatelliteHeartbeatRequest.interfaces:type_name -> shale.HostInterface
+	66,  // 125: shale.SatelliteHeartbeatResponse.producers:type_name -> shale.SatelliteProducer
+	147, // 126: shale.SatelliteProducer.relay:type_name -> shale.RelayAssignment
+	141, // 127: shale.SatelliteRouteResponse.endpoints:type_name -> shale.Endpoint
+	132, // 128: shale.SatelliteRouteResponse.date_expired:type_name -> google.protobuf.Timestamp
+	49,  // 129: shale.SatelliteAssignRequest.ref:type_name -> shale.SatelliteRef
+	45,  // 130: shale.SatelliteAssignRequest.producer:type_name -> shale.ProducerRef
+	144, // 131: shale.ProducerAddRequest.tenant:type_name -> shale.TenantRef
+	148, // 132: shale.ProducerAddRequest.site:type_name -> shale.SiteRef
+	124, // 133: shale.ProducerAddRequest.labels:type_name -> shale.ProducerAddRequest.LabelsEntry
+	149, // 134: shale.ProducerAddRequest.set:type_name -> shale.SetRef
+	130, // 135: shale.ProducerAddRequest.state:type_name -> shale.HostState
+	132, // 136: shale.ProducerAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	131, // 137: shale.ProducerAddRequest.join:type_name -> shale.HostJoin
+	132, // 138: shale.ProducerAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 139: shale.ProducerAddRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 140: shale.ProducerAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	27,  // 141: shale.ProducerAddRequest.relay:type_name -> shale.RelayRef
+	150, // 142: shale.ProducerAddRequest.status:type_name -> shale.ProducerStatus
+	151, // 143: shale.ProducerAddRequest.live:type_name -> shale.LivePolicy
+	49,  // 144: shale.ProducerAddRequest.satellite:type_name -> shale.SatelliteRef
+	152, // 145: shale.ProducerAddRequest.unfed:type_name -> shale.UnfedReason
+	45,  // 146: shale.ProducerGetRequest.ref:type_name -> shale.ProducerRef
+	74,  // 147: shale.ProducerGetRequest.select:type_name -> shale.ProducerSelect
+	153, // 148: shale.ProducerSelect.tenant:type_name -> shale.TenantSelect
+	154, // 149: shale.ProducerSelect.site:type_name -> shale.SiteSelect
+	155, // 150: shale.ProducerSelect.set:type_name -> shale.SetSelect
+	28,  // 151: shale.ProducerSelect.relay:type_name -> shale.RelaySelect
+	50,  // 152: shale.ProducerSelect.satellite:type_name -> shale.SatelliteSelect
+	45,  // 153: shale.ProducerPatchRequest.ref:type_name -> shale.ProducerRef
+	148, // 154: shale.ProducerPatchRequest.site:type_name -> shale.SiteRef
+	125, // 155: shale.ProducerPatchRequest.labels:type_name -> shale.ProducerPatchRequest.LabelsEntry
+	149, // 156: shale.ProducerPatchRequest.set:type_name -> shale.SetRef
+	130, // 157: shale.ProducerPatchRequest.state:type_name -> shale.HostState
+	132, // 158: shale.ProducerPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	131, // 159: shale.ProducerPatchRequest.join:type_name -> shale.HostJoin
+	132, // 160: shale.ProducerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 161: shale.ProducerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 162: shale.ProducerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	27,  // 163: shale.ProducerPatchRequest.relay:type_name -> shale.RelayRef
+	150, // 164: shale.ProducerPatchRequest.status:type_name -> shale.ProducerStatus
+	151, // 165: shale.ProducerPatchRequest.live:type_name -> shale.LivePolicy
+	49,  // 166: shale.ProducerPatchRequest.satellite:type_name -> shale.SatelliteRef
+	152, // 167: shale.ProducerPatchRequest.unfed:type_name -> shale.UnfedReason
+	79,  // 168: shale.ProducerListRequest.filters:type_name -> shale.ProducerFilter
+	74,  // 169: shale.ProducerListRequest.select:type_name -> shale.ProducerSelect
+	156, // 170: shale.ProducerListResponse.items:type_name -> shale.Producer
+	45,  // 171: shale.ProducerFilter.ref:type_name -> shale.ProducerRef
+	144, // 172: shale.ProducerFilter.tenant:type_name -> shale.TenantRef
+	149, // 173: shale.ProducerFilter.set:type_name -> shale.SetRef
+	148, // 174: shale.ProducerFilter.site:type_name -> shale.SiteRef
+	126, // 175: shale.ProducerFilter.labels:type_name -> shale.ProducerFilter.LabelsEntry
+	79,  // 176: shale.ProducerWatchRequest.filters:type_name -> shale.ProducerFilter
+	82,  // 177: shale.ProducerWatchResponse.items:type_name -> shale.ProducerWatchItem
+	156, // 178: shale.ProducerWatchItem.value:type_name -> shale.Producer
+	131, // 179: shale.ProducerJoinRequest.host:type_name -> shale.HostJoin
+	14,  // 180: shale.ProducerJoinResponse.answer:type_name -> shale.JoinAnswer
+	45,  // 181: shale.ProducerAdoptRequest.ref:type_name -> shale.ProducerRef
+	149, // 182: shale.ProducerAdoptRequest.set:type_name -> shale.SetRef
+	157, // 183: shale.ProducerHeartbeatRequest.sources:type_name -> shale.SourceReport
+	158, // 184: shale.ProducerHeartbeatRequest.load:type_name -> shale.HostLoad
+	159, // 185: shale.ProducerHeartbeatRequest.admission:type_name -> shale.AdmissionWait
+	160, // 186: shale.ProducerHeartbeatRequest.upload:type_name -> shale.UploadReport
+	147, // 187: shale.ProducerHeartbeatResponse.relay:type_name -> shale.RelayAssignment
+	90,  // 188: shale.ProducerHeartbeatResponse.suggestions:type_name -> shale.Suggestion
+	161, // 189: shale.ProducerHeartbeatResponse.satellite:type_name -> shale.SatelliteAssignment
+	147, // 190: shale.ProducerRelayResponse.relay:type_name -> shale.RelayAssignment
+	144, // 191: shale.ReaderAddRequest.tenant:type_name -> shale.TenantRef
+	127, // 192: shale.ReaderAddRequest.labels:type_name -> shale.ReaderAddRequest.LabelsEntry
+	130, // 193: shale.ReaderAddRequest.state:type_name -> shale.HostState
+	131, // 194: shale.ReaderAddRequest.join:type_name -> shale.HostJoin
+	132, // 195: shale.ReaderAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	132, // 196: shale.ReaderAddRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 197: shale.ReaderAddRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 198: shale.ReaderAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	95,  // 199: shale.ReaderGetRequest.ref:type_name -> shale.ReaderRef
+	97,  // 200: shale.ReaderGetRequest.select:type_name -> shale.ReaderSelect
+	96,  // 201: shale.ReaderRef.slug:type_name -> shale.ReaderRefBySlug
+	144, // 202: shale.ReaderRefBySlug.tenant:type_name -> shale.TenantRef
+	153, // 203: shale.ReaderSelect.tenant:type_name -> shale.TenantSelect
+	95,  // 204: shale.ReaderPatchRequest.ref:type_name -> shale.ReaderRef
+	128, // 205: shale.ReaderPatchRequest.labels:type_name -> shale.ReaderPatchRequest.LabelsEntry
+	130, // 206: shale.ReaderPatchRequest.state:type_name -> shale.HostState
+	131, // 207: shale.ReaderPatchRequest.join:type_name -> shale.HostJoin
+	132, // 208: shale.ReaderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	132, // 209: shale.ReaderPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	132, // 210: shale.ReaderPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	132, // 211: shale.ReaderPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	102, // 212: shale.ReaderListRequest.filters:type_name -> shale.ReaderFilter
+	97,  // 213: shale.ReaderListRequest.select:type_name -> shale.ReaderSelect
+	162, // 214: shale.ReaderListResponse.items:type_name -> shale.Reader
+	95,  // 215: shale.ReaderFilter.ref:type_name -> shale.ReaderRef
+	144, // 216: shale.ReaderFilter.tenant:type_name -> shale.TenantRef
+	129, // 217: shale.ReaderFilter.labels:type_name -> shale.ReaderFilter.LabelsEntry
+	102, // 218: shale.ReaderWatchRequest.filters:type_name -> shale.ReaderFilter
+	105, // 219: shale.ReaderWatchResponse.items:type_name -> shale.ReaderWatchItem
+	162, // 220: shale.ReaderWatchItem.value:type_name -> shale.Reader
+	131, // 221: shale.ReaderJoinRequest.host:type_name -> shale.HostJoin
+	14,  // 222: shale.ReaderJoinResponse.answer:type_name -> shale.JoinAnswer
+	95,  // 223: shale.ReaderAdoptRequest.ref:type_name -> shale.ReaderRef
+	148, // 224: shale.ReaderAdoptRequest.sites:type_name -> shale.SiteRef
+	0,   // 225: shale.NodeService.Add:input_type -> shale.NodeAddRequest
+	1,   // 226: shale.NodeService.Get:input_type -> shale.NodeGetRequest
+	4,   // 227: shale.NodeService.Patch:input_type -> shale.NodePatchRequest
+	2,   // 228: shale.NodeService.Erase:input_type -> shale.NodeRef
+	6,   // 229: shale.NodeService.List:input_type -> shale.NodeListRequest
+	9,   // 230: shale.NodeService.Watch:input_type -> shale.NodeWatchRequest
+	12,  // 231: shale.NodeService.Join:input_type -> shale.NodeJoinRequest
+	15,  // 232: shale.NodeService.Adopt:input_type -> shale.NodeAdoptRequest
+	16,  // 233: shale.NodeService.RenewCertificate:input_type -> shale.NodeRenewCertificateRequest
+	18,  // 234: shale.NodeService.Heartbeat:input_type -> shale.NodeHeartbeatRequest
+	21,  // 235: shale.NodeService.PushEvents:input_type -> shale.NodePushEventsRequest
+	23,  // 236: shale.NodeService.Resolve:input_type -> shale.NodeResolveRequest
+	25,  // 237: shale.RelayService.Add:input_type -> shale.RelayAddRequest
+	26,  // 238: shale.RelayService.Get:input_type -> shale.RelayGetRequest
+	29,  // 239: shale.RelayService.Patch:input_type -> shale.RelayPatchRequest
+	27,  // 240: shale.RelayService.Erase:input_type -> shale.RelayRef
+	31,  // 241: shale.RelayService.List:input_type -> shale.RelayListRequest
+	34,  // 242: shale.RelayService.Watch:input_type -> shale.RelayWatchRequest
+	37,  // 243: shale.RelayService.Join:input_type -> shale.RelayJoinRequest
+	39,  // 244: shale.RelayService.Adopt:input_type -> shale.RelayAdoptRequest
+	40,  // 245: shale.RelayService.RenewCertificate:input_type -> shale.RelayRenewCertificateRequest
+	42,  // 246: shale.RelayService.Heartbeat:input_type -> shale.RelayHeartbeatRequest
+	44,  // 247: shale.RelayService.Assign:input_type -> shale.RelayAssignRequest
+	47,  // 248: shale.SatelliteService.Add:input_type -> shale.SatelliteAddRequest
+	48,  // 249: shale.SatelliteService.Get:input_type -> shale.SatelliteGetRequest
+	51,  // 250: shale.SatelliteService.Patch:input_type -> shale.SatellitePatchRequest
+	49,  // 251: shale.SatelliteService.Erase:input_type -> shale.SatelliteRef
+	53,  // 252: shale.SatelliteService.List:input_type -> shale.SatelliteListRequest
+	56,  // 253: shale.SatelliteService.Watch:input_type -> shale.SatelliteWatchRequest
+	59,  // 254: shale.SatelliteService.Join:input_type -> shale.SatelliteJoinRequest
+	61,  // 255: shale.SatelliteService.Adopt:input_type -> shale.SatelliteAdoptRequest
+	62,  // 256: shale.SatelliteService.RenewCertificate:input_type -> shale.SatelliteRenewCertificateRequest
+	64,  // 257: shale.SatelliteService.Heartbeat:input_type -> shale.SatelliteHeartbeatRequest
+	67,  // 258: shale.SatelliteService.Route:input_type -> shale.SatelliteRouteRequest
+	69,  // 259: shale.SatelliteService.Assign:input_type -> shale.SatelliteAssignRequest
+	70,  // 260: shale.SatelliteService.Accept:input_type -> shale.SatelliteAcceptRequest
+	72,  // 261: shale.ProducerService.Add:input_type -> shale.ProducerAddRequest
+	73,  // 262: shale.ProducerService.Get:input_type -> shale.ProducerGetRequest
+	75,  // 263: shale.ProducerService.Patch:input_type -> shale.ProducerPatchRequest
+	45,  // 264: shale.ProducerService.Erase:input_type -> shale.ProducerRef
+	77,  // 265: shale.ProducerService.List:input_type -> shale.ProducerListRequest
+	80,  // 266: shale.ProducerService.Watch:input_type -> shale.ProducerWatchRequest
+	83,  // 267: shale.ProducerService.Join:input_type -> shale.ProducerJoinRequest
+	85,  // 268: shale.ProducerService.Adopt:input_type -> shale.ProducerAdoptRequest
+	86,  // 269: shale.ProducerService.RenewCertificate:input_type -> shale.ProducerRenewCertificateRequest
+	88,  // 270: shale.ProducerService.Heartbeat:input_type -> shale.ProducerHeartbeatRequest
+	91,  // 271: shale.ProducerService.Relay:input_type -> shale.ProducerRelayRequest
+	93,  // 272: shale.ReaderService.Add:input_type -> shale.ReaderAddRequest
+	94,  // 273: shale.ReaderService.Get:input_type -> shale.ReaderGetRequest
+	98,  // 274: shale.ReaderService.Patch:input_type -> shale.ReaderPatchRequest
+	95,  // 275: shale.ReaderService.Erase:input_type -> shale.ReaderRef
+	100, // 276: shale.ReaderService.List:input_type -> shale.ReaderListRequest
+	103, // 277: shale.ReaderService.Watch:input_type -> shale.ReaderWatchRequest
+	106, // 278: shale.ReaderService.Join:input_type -> shale.ReaderJoinRequest
+	108, // 279: shale.ReaderService.Adopt:input_type -> shale.ReaderAdoptRequest
+	109, // 280: shale.ReaderService.RenewCertificate:input_type -> shale.ReaderRenewCertificateRequest
+	111, // 281: shale.ReaderService.Heartbeat:input_type -> shale.ReaderHeartbeatRequest
+	135, // 282: shale.NodeService.Add:output_type -> shale.Node
+	135, // 283: shale.NodeService.Get:output_type -> shale.Node
+	135, // 284: shale.NodeService.Patch:output_type -> shale.Node
+	5,   // 285: shale.NodeService.Erase:output_type -> shale.NodeEraseResponse
+	7,   // 286: shale.NodeService.List:output_type -> shale.NodeListResponse
+	10,  // 287: shale.NodeService.Watch:output_type -> shale.NodeWatchResponse
+	13,  // 288: shale.NodeService.Join:output_type -> shale.NodeJoinResponse
+	135, // 289: shale.NodeService.Adopt:output_type -> shale.Node
+	17,  // 290: shale.NodeService.RenewCertificate:output_type -> shale.NodeRenewCertificateResponse
+	19,  // 291: shale.NodeService.Heartbeat:output_type -> shale.NodeHeartbeatResponse
+	22,  // 292: shale.NodeService.PushEvents:output_type -> shale.NodePushEventsResponse
+	24,  // 293: shale.NodeService.Resolve:output_type -> shale.NodeResolveResponse
+	143, // 294: shale.RelayService.Add:output_type -> shale.Relay
+	143, // 295: shale.RelayService.Get:output_type -> shale.Relay
+	143, // 296: shale.RelayService.Patch:output_type -> shale.Relay
+	30,  // 297: shale.RelayService.Erase:output_type -> shale.RelayEraseResponse
+	32,  // 298: shale.RelayService.List:output_type -> shale.RelayListResponse
+	35,  // 299: shale.RelayService.Watch:output_type -> shale.RelayWatchResponse
+	38,  // 300: shale.RelayService.Join:output_type -> shale.RelayJoinResponse
+	143, // 301: shale.RelayService.Adopt:output_type -> shale.Relay
+	41,  // 302: shale.RelayService.RenewCertificate:output_type -> shale.RelayRenewCertificateResponse
+	43,  // 303: shale.RelayService.Heartbeat:output_type -> shale.RelayHeartbeatResponse
+	143, // 304: shale.RelayService.Assign:output_type -> shale.Relay
+	146, // 305: shale.SatelliteService.Add:output_type -> shale.Satellite
+	146, // 306: shale.SatelliteService.Get:output_type -> shale.Satellite
+	146, // 307: shale.SatelliteService.Patch:output_type -> shale.Satellite
+	52,  // 308: shale.SatelliteService.Erase:output_type -> shale.SatelliteEraseResponse
+	54,  // 309: shale.SatelliteService.List:output_type -> shale.SatelliteListResponse
+	57,  // 310: shale.SatelliteService.Watch:output_type -> shale.SatelliteWatchResponse
+	60,  // 311: shale.SatelliteService.Join:output_type -> shale.SatelliteJoinResponse
+	146, // 312: shale.SatelliteService.Adopt:output_type -> shale.Satellite
+	63,  // 313: shale.SatelliteService.RenewCertificate:output_type -> shale.SatelliteRenewCertificateResponse
+	65,  // 314: shale.SatelliteService.Heartbeat:output_type -> shale.SatelliteHeartbeatResponse
+	68,  // 315: shale.SatelliteService.Route:output_type -> shale.SatelliteRouteResponse
+	146, // 316: shale.SatelliteService.Assign:output_type -> shale.Satellite
+	71,  // 317: shale.SatelliteService.Accept:output_type -> shale.SatelliteAcceptResponse
+	156, // 318: shale.ProducerService.Add:output_type -> shale.Producer
+	156, // 319: shale.ProducerService.Get:output_type -> shale.Producer
+	156, // 320: shale.ProducerService.Patch:output_type -> shale.Producer
+	76,  // 321: shale.ProducerService.Erase:output_type -> shale.ProducerEraseResponse
+	78,  // 322: shale.ProducerService.List:output_type -> shale.ProducerListResponse
+	81,  // 323: shale.ProducerService.Watch:output_type -> shale.ProducerWatchResponse
+	84,  // 324: shale.ProducerService.Join:output_type -> shale.ProducerJoinResponse
+	156, // 325: shale.ProducerService.Adopt:output_type -> shale.Producer
+	87,  // 326: shale.ProducerService.RenewCertificate:output_type -> shale.ProducerRenewCertificateResponse
+	89,  // 327: shale.ProducerService.Heartbeat:output_type -> shale.ProducerHeartbeatResponse
+	92,  // 328: shale.ProducerService.Relay:output_type -> shale.ProducerRelayResponse
+	162, // 329: shale.ReaderService.Add:output_type -> shale.Reader
+	162, // 330: shale.ReaderService.Get:output_type -> shale.Reader
+	162, // 331: shale.ReaderService.Patch:output_type -> shale.Reader
+	99,  // 332: shale.ReaderService.Erase:output_type -> shale.ReaderEraseResponse
+	101, // 333: shale.ReaderService.List:output_type -> shale.ReaderListResponse
+	104, // 334: shale.ReaderService.Watch:output_type -> shale.ReaderWatchResponse
+	107, // 335: shale.ReaderService.Join:output_type -> shale.ReaderJoinResponse
+	162, // 336: shale.ReaderService.Adopt:output_type -> shale.Reader
+	110, // 337: shale.ReaderService.RenewCertificate:output_type -> shale.ReaderRenewCertificateResponse
+	112, // 338: shale.ReaderService.Heartbeat:output_type -> shale.ReaderHeartbeatResponse
+	282, // [282:339] is the sub-list for method output_type
+	225, // [225:282] is the sub-list for method input_type
+	225, // [225:225] is the sub-list for extension type_name
+	225, // [225:225] is the sub-list for extension extendee
+	0,   // [0:225] is the sub-list for field type_name
 }
 
 func init() { file_shale_host_svc_g_proto_init() }
@@ -21230,7 +21494,7 @@ func file_shale_host_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_host_svc_g_proto_rawDesc), len(file_shale_host_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   128,
+			NumMessages:   130,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

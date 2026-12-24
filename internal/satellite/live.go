@@ -59,6 +59,10 @@ const (
 	feedRetryMax = 30 * time.Second
 	// refreshEvery bounds how often the feeds ask the CP for fresh tokens.
 	feedRefreshEvery = time.Second
+	// unconnectedAfter is how long a stream to a relay may go without
+	// coming up before the heartbeat says so (§41.8): longer than a relay
+	// takes to restart.
+	unconnectedAfter = 10 * time.Second
 )
 
 // liveFeeds is every producer's stream to its relay.
@@ -194,6 +198,34 @@ func (lf *liveFeeds) feeding() int {
 	return n
 }
 
+// unfed are the producers whose relay the satellite has not reached for
+// unconnectedAfter, as of now (§41.8).
+func (lf *liveFeeds) unfed(now time.Time) []*api.Unfed {
+	lf.mu.Lock()
+	links := make([]*feedLink, 0, len(lf.links))
+	for _, l := range lf.links {
+		links = append(links, l)
+	}
+	lf.mu.Unlock()
+	var out []*api.Unfed
+	for _, l := range links {
+		l.mu.Lock()
+		if l.assignment != nil && !l.down.IsZero() && now.Sub(l.down) >= unconnectedAfter {
+			why := l.why
+			if why == "" {
+				why = "the relay has not answered"
+			}
+			out = append(out, api.Unfed_builder{
+				ProducerId: l.producer.Bytes(), RelayId: l.assignment.GetRelayId(),
+				Reason: api.UnfedReason_UNFED_REASON_RELAY_UNCONNECTED, Error: why, DateSince: timestamppb.New(l.down),
+			}.Build())
+		}
+		l.mu.Unlock()
+	}
+
+	return out
+}
+
 // relays is the relay ingest each producer's stream last dialed.
 func (lf *liveFeeds) relays() map[pdid.Id]string {
 	lf.mu.Lock()
@@ -270,6 +302,11 @@ type feedLink struct {
 	// feeds that it is to be told what the satellite feeds now.
 	reauthorize bool
 	feeds       bool
+	// down is since when the relay was not reached: the first attempt
+	// after the last stream it welcomed, or at a relay just assigned; zero
+	// while a stream is up. why is what the last attempt failed with.
+	down time.Time
+	why  string
 	// dialed is the relay ingest the last stream dialed, host:port.
 	dialed   string
 	changed  chan struct{}
@@ -336,6 +373,7 @@ func (l *feedLink) set(ra *api.RelayAssignment, claims *api.TokenClaims) {
 	if ra == nil {
 		if l.assignment != nil {
 			l.assignment, l.claims = nil, nil
+			l.down, l.why = time.Time{}, ""
 			signal(l.changed)
 		}
 		for _, fs := range l.sources {
@@ -346,6 +384,7 @@ func (l *feedLink) set(ra *api.RelayAssignment, claims *api.TokenClaims) {
 	same := l.assignment != nil && bytes.Equal(l.assignment.GetRelayId(), ra.GetRelayId()) && sameEndpoints(l.assignment.GetEndpoints(), ra.GetEndpoints())
 	l.assignment, l.claims = ra, claims
 	if !same {
+		l.down, l.why = time.Time{}, ""
 		signal(l.changed)
 	} else if l.sent != nil && renew(l.sent, claims, time.Now()) {
 		l.reauthorize = true
@@ -475,6 +514,7 @@ func (l *feedLink) run(ctx context.Context) {
 			}
 			continue
 		}
+		l.connecting(ra)
 		up, err := l.attach(ctx, ra)
 		if ctx.Err() != nil {
 			return
@@ -483,6 +523,7 @@ func (l *feedLink) run(ctx context.Context) {
 			wait = feedRetry
 		}
 		if err != nil {
+			l.failed(ra, err)
 			l.lf.log.Warn("live feed", "producer", l.producer.String(), "relay", mustId(ra.GetRelayId()).String(), "code", status.Code(err).String(), "err", err.Error(), "retry_in", wait.String())
 			// A token the relay refused may name an older capture, or have
 			// expired: ask the CP for the assignment again.
@@ -496,6 +537,31 @@ func (l *feedLink) run(ctx context.Context) {
 		case <-time.After(wait):
 			wait = min(wait*2, feedRetryMax)
 		}
+	}
+}
+
+// connecting notes an attempt to reach the relay, connected that it
+// welcomed the stream, and failed why one ended, unless the CP named
+// another relay meanwhile.
+func (l *feedLink) connecting(ra *api.RelayAssignment) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.down.IsZero() && l.assignment != nil && bytes.Equal(l.assignment.GetRelayId(), ra.GetRelayId()) {
+		l.down = time.Now()
+	}
+}
+
+func (l *feedLink) connected() {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.down, l.why = time.Time{}, ""
+}
+
+func (l *feedLink) failed(ra *api.RelayAssignment, err error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.assignment != nil && bytes.Equal(l.assignment.GetRelayId(), ra.GetRelayId()) {
+		l.why = status.Convert(err).Message()
 	}
 }
 
@@ -599,6 +665,7 @@ func (l *feedLink) attach(ctx context.Context, ra *api.RelayAssignment) (up bool
 			switch {
 			case msg.GetWelcome() != nil:
 				welcomed.Store(true)
+				l.connected()
 				l.lf.log.Info("feeding the relay", "producer", l.producer.String(), "relay", mustId(ra.GetRelayId()).String(), "sources", len(msg.GetWelcome().GetSources()))
 			case msg.GetStart() != nil:
 				if id, err := pdid.From(msg.GetStart().GetSourceId()); err == nil {

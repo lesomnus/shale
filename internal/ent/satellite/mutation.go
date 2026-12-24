@@ -41,6 +41,7 @@ type Mutation struct {
 	version           *string
 	upload_address    *string
 	status            **api.SatelliteStatus
+	relay_selector    *map[string]string
 	clearedFields     map[string]struct{}
 	exprs             map[string]sql.Querier
 	predicates        []predicate.Satellite
@@ -700,6 +701,42 @@ func (m *Mutation) ResetStatus() {
 	delete(m.exprs, FieldStatus)
 }
 
+// SetRelaySelector sets the "relay_selector" field.
+func (m *Mutation) SetRelaySelector(value map[string]string) {
+	m.relay_selector = &value
+	delete(m.clearedFields, FieldRelaySelector)
+	delete(m.exprs, FieldRelaySelector)
+}
+
+// RelaySelector returns the value of the "relay_selector" field in the mutation.
+func (m *Mutation) RelaySelector() (r map[string]string, exists bool) {
+	v := m.relay_selector
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRelaySelector clears the value of the "relay_selector" field.
+func (m *Mutation) ClearRelaySelector() {
+	m.relay_selector = nil
+	delete(m.exprs, FieldRelaySelector)
+	m.clearedFields[FieldRelaySelector] = struct{}{}
+}
+
+// RelaySelectorCleared returns if the "relay_selector" field was cleared in this mutation.
+func (m *Mutation) RelaySelectorCleared() bool {
+	_, ok := m.clearedFields[FieldRelaySelector]
+	return ok
+}
+
+// ResetRelaySelector resets all changes to the "relay_selector" field.
+func (m *Mutation) ResetRelaySelector() {
+	m.relay_selector = nil
+	delete(m.clearedFields, FieldRelaySelector)
+	delete(m.exprs, FieldRelaySelector)
+}
+
 // Where appends a list predicates to the Mutation builder.
 func (m *Mutation) Where(ps ...predicate.Satellite) {
 	m.predicates = append(m.predicates, ps...)
@@ -734,7 +771,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 21)
+	fields := make([]string, 0, 22)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -798,6 +835,9 @@ func (m *Mutation) Fields() []string {
 	if m.status != nil || m.exprs[FieldStatus] != nil {
 		fields = append(fields, FieldStatus)
 	}
+	if m.relay_selector != nil || m.exprs[FieldRelaySelector] != nil {
+		fields = append(fields, FieldRelaySelector)
+	}
 	return fields
 }
 
@@ -854,6 +894,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.UploadAddress()
 	case FieldStatus:
 		return m.Status()
+	case FieldRelaySelector:
+		return m.RelaySelector()
 	}
 	return nil, false
 }
@@ -1083,6 +1125,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetStatus(v)
 		return nil
+	case FieldRelaySelector:
+		v, ok := value.(map[string]string)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelaySelector(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Satellite field %s", name)
 }
@@ -1147,6 +1199,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetUploadAddress()
 	case FieldStatus:
 		m.ResetStatus()
+	case FieldRelaySelector:
+		m.ResetRelaySelector()
 	default:
 		return fmt.Errorf("unknown Satellite field %s", name)
 	}
@@ -1228,6 +1282,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldStatus]; ok {
 		fields = append(fields, FieldStatus)
 	}
+	if _, ok := m.exprs[FieldRelaySelector]; ok {
+		fields = append(fields, FieldRelaySelector)
+	}
 	return fields
 }
 
@@ -1302,6 +1359,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldStatus) {
 		fields = append(fields, FieldStatus)
 	}
+	if m.FieldCleared(FieldRelaySelector) {
+		fields = append(fields, FieldRelaySelector)
+	}
 	return fields
 }
 
@@ -1345,6 +1405,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldStatus:
 		m.ClearStatus()
+		return nil
+	case FieldRelaySelector:
+		m.ClearRelaySelector()
 		return nil
 	}
 	return fmt.Errorf("unknown Satellite nullable field %s", name)
@@ -1416,6 +1479,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldStatus:
 		m.ResetStatus()
+		return nil
+	case FieldRelaySelector:
+		m.ResetRelaySelector()
 		return nil
 	}
 	return fmt.Errorf("unknown Satellite field %s", name)

@@ -17,16 +17,16 @@ import { useCall, useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { Set as SetEntity } from '../gen/entities.js'
-import { HardwareIdKind } from '../gen/shale/common_pb.js'
-import { HostState, type Node, type Producer, type Reader, type Relay } from '../gen/shale/host_pb.js'
+import { HardwareIdKind, UnfedReason } from '../gen/shale/common_pb.js'
+import { HostState, type Node, type Producer, type Reader, type Relay, type Satellite } from '../gen/shale/host_pb.js'
 import type { HostJoin } from '../gen/shale/common_pb.js'
-import { NodeService, ProducerService, ReaderService, RelayService } from '../gen/shale/host_svc_pb.js'
+import { NodeService, ProducerService, ReaderService, RelayService, SatelliteService } from '../gen/shale/host_svc_pb.js'
 import type { Set } from '../gen/shale/set_pb.js'
 import { SetService } from '../gen/shale/set_svc_pb.js'
 
 import { tenantOf } from './session.js'
 import { On, useSurfaces } from './surface.js'
-import { Ago, Badge, Empty, Err, HOSTS_DENIED, Loading, byId, bytes, date, denied, hex, useNow, usePolled } from './ui.js'
+import { Ago, Badge, Empty, Err, HOSTS_DENIED, Loading, byId, bytes, date, denied, hex, short, useNow, usePolled } from './ui.js'
 
 const DOWN_AFTER_MS = 90_000
 
@@ -38,7 +38,7 @@ export function Hosts(): ReactNode {
 				A host joins on its own and waits to be adopted. Check the hostname, the hardware identity and the key fingerprint it printed in its
 				log before you adopt it; a known host back with a new key continues its old row.
 			</p>
-			<On surface="cluster" note="Nodes and relays are the cluster's: sign in to the cluster API as an operator to see them.">
+			<On surface="cluster" note="Nodes, relays and satellites are the cluster's: sign in to the cluster API as an operator to see them.">
 				<ClusterHosts />
 			</On>
 			<On surface="tenant" note="Producers and readers belong to a tenant: sign in to the tenant API to see them.">
@@ -102,19 +102,42 @@ function CertExpiry(props: { at: Node['dateCertExpired'] }): ReactNode {
 	return <span className={days < 14 ? 'warn' : 'dim'}>{days < 0 ? 'expired' : `${Math.floor(days)} d`}</span>
 }
 
+/** labelled is a selector as it is read: `key=value`, and any relay when it is empty. */
+function labelled(v: Record<string, string>): ReactNode {
+	const all = Object.entries(v)
+
+	return all.length === 0 ? <span className="dim">any relay</span> : <span className="mono">{all.map(([k, w]) => `${k}=${w}`).join(' ')}</span>
+}
+
+/** unfedBecause says why a satellite does not feed a producer's relay (§41.8). */
+function unfedBecause(v: UnfedReason): string {
+	switch (v) {
+		case UnfedReason.RELAY_UNREACHABLE:
+			return 'the relay does not carry the labels of the satellite\'s relay_selector'
+		case UnfedReason.RELAY_UNCONNECTED:
+			return 'the satellite cannot connect to the relay'
+		default:
+			return 'the satellite does not feed the relay'
+	}
+}
+
 // ---- the cluster's hosts -------------------------------------------------
 
 function ClusterHosts(): ReactNode {
 	const nodes = usePolled(NodeService.method.list, { filters: [], size: 200 })
 	const relays = usePolled(RelayService.method.list, { filters: [], size: 200 })
+	const satellites = usePolled(SatelliteService.method.list, { filters: [], size: 200 })
 	if (nodes.state === 'error') return <Err error={nodes.error} />
 	if (relays.state === 'error') return <Err error={relays.error} />
-	if (nodes.data === undefined || relays.data === undefined) return <Loading />
+	if (satellites.state === 'error') return <Err error={satellites.error} />
+	if (nodes.data === undefined || relays.data === undefined || satellites.data === undefined) return <Loading />
 
 	const pendingNodes = nodes.data.items.filter((v) => v.state === HostState.PENDING)
 	const pendingRelays = relays.data.items.filter((v) => v.state === HostState.PENDING)
 	const adoptedNodes = nodes.data.items.filter((v) => v.state === HostState.ADOPTED)
 	const adoptedRelays = relays.data.items.filter((v) => v.state === HostState.ADOPTED)
+	const adoptedSatellites = satellites.data.items.filter((v) => v.state === HostState.ADOPTED)
+	const relayName = (id: Uint8Array): string => relays.data?.items.find((v) => hex(v.id) === hex(id))?.alias ?? short(id)
 
 	return (
 		<>
@@ -213,7 +236,9 @@ function ClusterHosts(): ReactNode {
 						<tbody>
 							{adoptedRelays.map((v) => (
 								<tr key={key(v.id)}>
-									<td>{v.alias}</td>
+									<td>
+										{v.alias} <span className="dim mono">{short(v.id)}</span>
+									</td>
 									<td>{v.hostname}</td>
 									<td>
 										<Seen at={v.dateSeen} adopted />
@@ -235,7 +260,67 @@ function ClusterHosts(): ReactNode {
 					</table>
 				</div>
 			)}
+
+			<h2>Satellites</h2>
+			{adoptedSatellites.length === 0 ? (
+				<Empty>No satellite: producers upload to the storage nodes themselves (§41).</Empty>
+			) : (
+				<div className="wrap">
+					<table>
+						<thead>
+							<tr>
+								<th>alias</th>
+								<th>hostname</th>
+								<th>state</th>
+								<th>producers</th>
+								<th>relays it reaches</th>
+								<th>live</th>
+								<th>certificate</th>
+							</tr>
+						</thead>
+						<tbody>
+							{adoptedSatellites.map((v) => (
+								<SatelliteRow key={key(v.id)} satellite={v} relayName={relayName} />
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
 		</>
+	)
+}
+
+/** SatelliteRow is an adopted satellite, and under its live each producer whose relay it does not feed, and why. */
+function SatelliteRow(props: { satellite: Satellite; relayName: (id: Uint8Array) => string }): ReactNode {
+	const v = props.satellite
+
+	return (
+		<tr>
+			<td>
+				{v.alias} <span className="dim mono">{short(v.id)}</span>
+			</td>
+			<td>
+				{v.hostname} <span className="dim mono">{v.uploadAddress}</span>
+			</td>
+			<td>
+				<Seen at={v.dateSeen} adopted />
+			</td>
+			<td className="num">{v.status?.producers ?? '-'}</td>
+			<td>{labelled(v.relaySelector)}</td>
+			<td>
+				{v.status?.liveSources ?? '-'} <span className="dim">sources fed</span>
+				{(v.status?.unfed ?? []).map((u) => (
+					<div key={hex(u.producerId)} className="warn">
+						producer <span className="mono">{short(u.producerId)}</span> feeds {props.relayName(u.relayId)} itself, its uplink carrying live twice:{' '}
+						{unfedBecause(u.reason)}
+						{u.error !== '' && `, ${u.error}`} <Ago at={u.dateSince} className="dim" />
+					</div>
+				))}
+			</td>
+			<td>
+				<CertExpiry at={v.dateCertExpired} />
+			</td>
+		</tr>
 	)
 }
 
@@ -381,6 +466,7 @@ function TenantHosts(): ReactNode {
 								<th>state</th>
 								<th>set</th>
 								<th>cameras</th>
+								<th>satellite / relay</th>
 								<th>host</th>
 								<th>version</th>
 								<th>certificate</th>
@@ -454,6 +540,9 @@ function ProducerRow(props: { producer: Producer }): ReactNode {
 					</>
 				)}
 			</td>
+			<td>
+				<Pair producer={v} />
+			</td>
 			<td className="dim num">
 				{st?.load === undefined ? '-' : `cpu ${st.load.cpu.toFixed(2)} · ${st.load.temperature > 0 ? `${st.load.temperature.toFixed(0)} °C · ` : ''}${bytes(st.load.uplinkBps / 8n)}/s up`}
 			</td>
@@ -462,6 +551,29 @@ function ProducerRow(props: { producer: Producer }): ReactNode {
 				<CertExpiry at={v.dateCertExpired} />
 			</td>
 		</tr>
+	)
+}
+
+/** Pair is the satellite a producer uploads through and the relay its live is on (§41.2), and why the one does not feed the other. */
+function Pair(props: { producer: Producer }): ReactNode {
+	const v = props.producer
+	const satellite = v.satellite?.id ?? new Uint8Array()
+	const relay = v.relay?.id ?? new Uint8Array()
+
+	return (
+		<>
+			<span className="dim mono">
+				{satellite.length === 0 ? 'direct' : short(satellite)} / {relay.length === 0 ? '-' : short(relay)}
+			</span>
+			{v.unfed !== UnfedReason.UNSPECIFIED && (
+				<>
+					{' '}
+					<Badge tone="warn" title={`${unfedBecause(v.unfed)}: this producer feeds it itself, and its uplink carries live twice`}>
+						live twice
+					</Badge>
+				</>
+			)}
+		</>
 	)
 }
 

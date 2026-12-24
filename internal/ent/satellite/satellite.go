@@ -55,6 +55,8 @@ const (
 	FieldUploadAddress = "upload_address"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldRelaySelector holds the string denoting the relay_selector field in the database.
+	FieldRelaySelector = "relay_selector"
 	// Table holds the table name of the satellite in the database.
 	Table = "satellite"
 )
@@ -83,6 +85,7 @@ var Columns = []string{
 	FieldVersion,
 	FieldUploadAddress,
 	FieldStatus,
+	FieldRelaySelector,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).

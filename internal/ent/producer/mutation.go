@@ -39,6 +39,9 @@ type Mutation struct {
 	live              *int32
 	addlive           *int32
 	ca_hash           *string
+	unfed             *int32
+	addunfed          *int32
+	relay_pinned      *bool
 	clearedFields     map[string]struct{}
 	exprs             map[string]sql.Querier
 	tenant            *uuid.UUID
@@ -655,6 +658,99 @@ func (m *Mutation) ResetCaHash() {
 	delete(m.exprs, FieldCaHash)
 }
 
+// SetUnfed sets the "unfed" field.
+func (m *Mutation) SetUnfed(i int32) {
+	m.unfed = &i
+	m.addunfed = nil
+	delete(m.clearedFields, FieldUnfed)
+	delete(m.exprs, FieldUnfed)
+}
+
+// Unfed returns the value of the "unfed" field in the mutation.
+func (m *Mutation) Unfed() (r int32, exists bool) {
+	v := m.unfed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// AddUnfed adds i to the "unfed" field.
+func (m *Mutation) AddUnfed(i int32) {
+	if m.addunfed != nil {
+		*m.addunfed += i
+	} else {
+		m.addunfed = &i
+	}
+}
+
+// AddedUnfed returns the value that was added to the "unfed" field in this mutation.
+func (m *Mutation) AddedUnfed() (r int32, exists bool) {
+	v := m.addunfed
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearUnfed clears the value of the "unfed" field.
+func (m *Mutation) ClearUnfed() {
+	m.unfed = nil
+	m.addunfed = nil
+	delete(m.exprs, FieldUnfed)
+	m.clearedFields[FieldUnfed] = struct{}{}
+}
+
+// UnfedCleared returns if the "unfed" field was cleared in this mutation.
+func (m *Mutation) UnfedCleared() bool {
+	_, ok := m.clearedFields[FieldUnfed]
+	return ok
+}
+
+// ResetUnfed resets all changes to the "unfed" field.
+func (m *Mutation) ResetUnfed() {
+	m.unfed = nil
+	m.addunfed = nil
+	delete(m.clearedFields, FieldUnfed)
+	delete(m.exprs, FieldUnfed)
+}
+
+// SetRelayPinned sets the "relay_pinned" field.
+func (m *Mutation) SetRelayPinned(b bool) {
+	m.relay_pinned = &b
+	delete(m.clearedFields, FieldRelayPinned)
+	delete(m.exprs, FieldRelayPinned)
+}
+
+// RelayPinned returns the value of the "relay_pinned" field in the mutation.
+func (m *Mutation) RelayPinned() (r bool, exists bool) {
+	v := m.relay_pinned
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRelayPinned clears the value of the "relay_pinned" field.
+func (m *Mutation) ClearRelayPinned() {
+	m.relay_pinned = nil
+	delete(m.exprs, FieldRelayPinned)
+	m.clearedFields[FieldRelayPinned] = struct{}{}
+}
+
+// RelayPinnedCleared returns if the "relay_pinned" field was cleared in this mutation.
+func (m *Mutation) RelayPinnedCleared() bool {
+	_, ok := m.clearedFields[FieldRelayPinned]
+	return ok
+}
+
+// ResetRelayPinned resets all changes to the "relay_pinned" field.
+func (m *Mutation) ResetRelayPinned() {
+	m.relay_pinned = nil
+	delete(m.clearedFields, FieldRelayPinned)
+	delete(m.exprs, FieldRelayPinned)
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (m *Mutation) SetTenantId(u uuid.UUID) {
 	m.tenant = &u
@@ -975,7 +1071,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 24)
+	fields := make([]string, 0, 26)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -1032,6 +1128,12 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.ca_hash != nil || m.exprs[FieldCaHash] != nil {
 		fields = append(fields, FieldCaHash)
+	}
+	if m.unfed != nil || m.exprs[FieldUnfed] != nil {
+		fields = append(fields, FieldUnfed)
+	}
+	if m.relay_pinned != nil || m.exprs[FieldRelayPinned] != nil {
+		fields = append(fields, FieldRelayPinned)
 	}
 	if m.tenant != nil {
 		fields = append(fields, FieldTenantId)
@@ -1100,6 +1202,10 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.Live()
 	case FieldCaHash:
 		return m.CaHash()
+	case FieldUnfed:
+		return m.Unfed()
+	case FieldRelayPinned:
+		return m.RelayPinned()
 	case FieldTenantId:
 		return m.TenantId()
 	case FieldSiteId:
@@ -1319,6 +1425,26 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCaHash(v)
 		return nil
+	case FieldUnfed:
+		v, ok := value.(int32)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetUnfed(v)
+		return nil
+	case FieldRelayPinned:
+		v, ok := value.(bool)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRelayPinned(v)
+		return nil
 	case FieldTenantId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -1429,6 +1555,10 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetLive()
 	case FieldCaHash:
 		m.ResetCaHash()
+	case FieldUnfed:
+		m.ResetUnfed()
+	case FieldRelayPinned:
+		m.ResetRelayPinned()
 	case FieldTenantId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldSiteId:
@@ -1514,6 +1644,12 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldCaHash]; ok {
 		fields = append(fields, FieldCaHash)
 	}
+	if _, ok := m.exprs[FieldUnfed]; ok {
+		fields = append(fields, FieldUnfed)
+	}
+	if _, ok := m.exprs[FieldRelayPinned]; ok {
+		fields = append(fields, FieldRelayPinned)
+	}
 	return fields
 }
 
@@ -1527,6 +1663,9 @@ func (m *Mutation) AddedFields() []string {
 	if m.addlive != nil {
 		fields = append(fields, FieldLive)
 	}
+	if m.addunfed != nil {
+		fields = append(fields, FieldUnfed)
+	}
 	return fields
 }
 
@@ -1539,6 +1678,8 @@ func (m *Mutation) AddedField(name string) (ent.Value, bool) {
 		return m.AddedState()
 	case FieldLive:
 		return m.AddedLive()
+	case FieldUnfed:
+		return m.AddedUnfed()
 	}
 	return nil, false
 }
@@ -1561,6 +1702,13 @@ func (m *Mutation) AddField(name string, value ent.Value) error {
 			return fmt.Errorf("unexpected type %T for field %s", value, name)
 		}
 		m.AddLive(v)
+		return nil
+	case FieldUnfed:
+		v, ok := value.(int32)
+		if !ok {
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.AddUnfed(v)
 		return nil
 	}
 	return fmt.Errorf("unknown Producer numeric field %s", name)
@@ -1599,6 +1747,12 @@ func (m *Mutation) ClearedFields() []string {
 	}
 	if m.FieldCleared(FieldCaHash) {
 		fields = append(fields, FieldCaHash)
+	}
+	if m.FieldCleared(FieldUnfed) {
+		fields = append(fields, FieldUnfed)
+	}
+	if m.FieldCleared(FieldRelayPinned) {
+		fields = append(fields, FieldRelayPinned)
 	}
 	if m.FieldCleared(FieldSiteId) {
 		fields = append(fields, FieldSiteId)
@@ -1655,6 +1809,12 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldCaHash:
 		m.ClearCaHash()
+		return nil
+	case FieldUnfed:
+		m.ClearUnfed()
+		return nil
+	case FieldRelayPinned:
+		m.ClearRelayPinned()
 		return nil
 	case FieldSiteId:
 		m.ClearSiteId()
@@ -1732,6 +1892,12 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldCaHash:
 		m.ResetCaHash()
+		return nil
+	case FieldUnfed:
+		m.ResetUnfed()
+		return nil
+	case FieldRelayPinned:
+		m.ResetRelayPinned()
 		return nil
 	case FieldTenantId:
 		m.ResetTenantId()

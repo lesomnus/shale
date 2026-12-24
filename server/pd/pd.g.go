@@ -44952,6 +44952,8 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource.Guard, r
 				{Number: 23, Name: entProducer.FieldLive, Type: 14, Nullable: false, Key: 0},
 				{Number: 24, Name: entProducer.FieldCaHash, Type: 9, Nullable: false, Key: 0},
 				{Number: 25, Name: entProducer.SatelliteColumn, Type: 64, Nullable: true, Key: 1},
+				{Number: 26, Name: entProducer.FieldUnfed, Type: 14, Nullable: false, Key: 0},
+				{Number: 27, Name: entProducer.FieldRelayPinned, Type: 8, Nullable: false, Key: 0},
 			}, v)
 			if err != nil {
 				return nil, err

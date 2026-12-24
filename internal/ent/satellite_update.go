@@ -344,6 +344,18 @@ func (_u *SatelliteUpdate) ClearStatus() *SatelliteUpdate {
 	return _u
 }
 
+// SetRelaySelector sets the "relay_selector" field.
+func (_u *SatelliteUpdate) SetRelaySelector(v map[string]string) *SatelliteUpdate {
+	_u.mutation.SetRelaySelector(v)
+	return _u
+}
+
+// ClearRelaySelector clears the value of the "relay_selector" field.
+func (_u *SatelliteUpdate) ClearRelaySelector() *SatelliteUpdate {
+	_u.mutation.ClearRelaySelector()
+	return _u
+}
+
 // Mutation returns the SatelliteMutation object of the builder.
 func (_u *SatelliteUpdate) Mutation() *SatelliteMutation {
 	return _u.mutation
@@ -574,6 +586,15 @@ func (_u *SatelliteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entsatellite.FieldStatus, field.TypeJson)
+	}
+	if value, ok := _u.mutation.RelaySelector(); ok {
+		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldRelaySelector); ok {
+		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, e)
+	}
+	if _u.mutation.RelaySelectorCleared() {
+		_spec.ClearField(entsatellite.FieldRelaySelector, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -910,6 +931,18 @@ func (_u *SatelliteUpdateOne) ClearStatus() *SatelliteUpdateOne {
 	return _u
 }
 
+// SetRelaySelector sets the "relay_selector" field.
+func (_u *SatelliteUpdateOne) SetRelaySelector(v map[string]string) *SatelliteUpdateOne {
+	_u.mutation.SetRelaySelector(v)
+	return _u
+}
+
+// ClearRelaySelector clears the value of the "relay_selector" field.
+func (_u *SatelliteUpdateOne) ClearRelaySelector() *SatelliteUpdateOne {
+	_u.mutation.ClearRelaySelector()
+	return _u
+}
+
 // Mutation returns the SatelliteMutation object of the builder.
 func (_u *SatelliteUpdateOne) Mutation() *SatelliteMutation {
 	return _u.mutation
@@ -1170,6 +1203,15 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entsatellite.FieldStatus, field.TypeJson)
+	}
+	if value, ok := _u.mutation.RelaySelector(); ok {
+		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldRelaySelector); ok {
+		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, e)
+	}
+	if _u.mutation.RelaySelectorCleared() {
+		_spec.ClearField(entsatellite.FieldRelaySelector, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Satellite{config: _u.config}

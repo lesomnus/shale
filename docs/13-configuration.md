@@ -196,6 +196,7 @@ deployment runs well on them, and changes them only for a reason.
 | Satellite | `satellite.token_skew` | 1 min | the clock skew a put token's expiry is allowed, as a node's | satellite | [§41.3](18-satellite.md#413-the-upload-proxy) |
 | Satellite | `control.satellite_down_after` | 6 s (three satellite heartbeats) | how long a satellite may go unheard before it is down: it is assigned no producer, and its producers are assigned another or none | control | [§41.2](18-satellite.md#412-assignment), [§41.6](18-satellite.md#416-failures) |
 | Satellite | `satellite_selector` | none (any satellite) | labels | site | [§41.2](18-satellite.md#412-assignment) |
+| Satellite | `relay_selector` | none (any relay) | labels a relay must carry to be one the satellite can reach | satellite row, an operator's to patch | [§41.2](18-satellite.md#412-assignment) |
 | Satellite | assignment expiry | 30 min after the answer that carried it | — | — | [§41.2](18-satellite.md#412-assignment) |
 | Satellite | route expiry | 1 min; used for 1 h more while the CP cannot be asked | — | — | [§41.3](18-satellite.md#413-the-upload-proxy) |
 | Security | `rpc_rate` | 20 calls/s per actor, burst 100; 2,000/s per tenant | — | cluster | [§35.1](12-api.md#351-conventions) |

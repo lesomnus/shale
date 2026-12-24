@@ -531,6 +531,7 @@ func (s *Satellite) heartbeat(ctx context.Context) error {
 		GivenUp:        givenUp,
 		Passed:         passed,
 		Accept:         !s.cfg.RefuseAccepted,
+		Unfed:          s.live.unfed(time.Now()),
 	}.Build()
 	s.m.inFlight.Record(ctx, used)
 	s.m.budget.Record(ctx, budget)

@@ -22,6 +22,7 @@ const certsDueWithin = 30 * 24 * time.Hour
 
 // gauges are the control plane's gauges of §31 that are read off the rows
 // once a tick of the leader's jobs: certificates due, producers per relay,
+// producers whose satellite does not feed their relay,
 // directives pending, reconciliation lag, and the capacity runway.
 func (j *Jobs) gauges(ctx context.Context, now time.Time) {
 	m := j.d.metrics()
@@ -44,10 +45,15 @@ func (j *Jobs) gauges(ctx context.Context, now time.Time) {
 
 	if ps, err := j.d.Ent.Producer.Query().Where(producer.DateErasedIsNil(), producer.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED))).All(ctx); err == nil {
 		per := map[[16]byte]int64{}
+		unfed := map[api.UnfedReason]int64{}
 		for _, p := range ps {
 			if !isZero(p.RelayId) {
 				per[p.RelayId]++
 			}
+			unfed[api.UnfedReason(p.Unfed)]++
+		}
+		for _, v := range []api.UnfedReason{api.UnfedReason_UNFED_REASON_RELAY_UNREACHABLE, api.UnfedReason_UNFED_REASON_RELAY_UNCONNECTED} {
+			m.ProducersUnfed.Record(ctx, unfed[v], idAttr("reason", unfedReason(v)))
 		}
 		for id, n := range per {
 			m.ProducersPerRelay.Record(ctx, n, idAttr("relay", pdid.Id(id).String()))

@@ -93,6 +93,36 @@ is down, erased, or no longer adopted, when an operator moves the producer
   when no other matches. The CP never assigns one that is erased, not
   adopted, or silent: unheard for `control.satellite_down_after` (6 s,
   three of its 2 s heartbeats, as a relay).
+- **Which relay goes with it.** A `Satellite` may carry a `relay_selector`,
+  labels a relay must carry to be one the satellite can reach. An operator
+  sets it, with the relays' `labels`; empty, the default, means any relay.
+  The pair is chosen together: the satellite first, as above and whatever
+  its selector says, since the upload path matters more, then the
+  producer's relay among those that match the site's `relay_selector`
+  **and** the satellite's, by the rules of
+  [§39.2](16-relay.md#392-assignment) (alive, room before none, the least
+  loaded).
+  - **No relay matches both.** The satellite is assigned all the same, and
+    the relay by the site's rule alone, as if the satellite said nothing;
+    a producer that has a live relay keeps it. The satellite is given no
+    feed for it, the producer's own stream feeds it
+    ([§41.8](#418-live-fan-out)), and both rows say so: `RELAY_UNREACHABLE`,
+    in the producer's `unfed` and the satellite's `status.unfed`. Live is
+    not lost; the producer's uplink carries it twice until an operator
+    labels a relay the satellite reaches, starts one, or corrects the
+    selector.
+  - **When it is looked at again.** At each negotiation, heartbeat and
+    `ProducerService.Relay` of the producer. A producer whose relay
+    matches its satellite's selector is not moved. One whose relay does
+    not match (the satellite changed, or the selector or a relay's labels
+    did) is moved as soon as a live relay matches both selectors, and only
+    then. What a satellite's heartbeat reports moves nobody.
+  - **An operator's move stands.** A producer moved by `shale relay assign`
+    (`relay_pinned` on its row) stays on that relay though the selector
+    does not match, until the relay is down or its satellite changes.
+  - A patch replaces a selector and does not empty one, as with every map
+    of a row: a satellite that is to reach any relay again is given a label
+    every relay carries, or erased and adopted again.
 - **How the producer learns it.** The `Negotiate` answer and every
   `ProducerService.Heartbeat` answer carry a `SatelliteAssignment`: the
   satellite's id, its upload listener resolved for the producer's network
@@ -304,6 +334,7 @@ failures are in [§41.9](#419-retain-accepted).
 | Satellite erased | the CP stops assigning it and its certificate is refused at the cluster API | its producers are assigned another, or none, at their next heartbeat |
 | Satellite dies while it feeds the relay | its relay streams end; the relay hands each source back to the producer's own stream at once ([§41.8](#418-live-fan-out)) | the producer's tee feeds from its next keyframe: a viewer waits a keyframe interval at most; the producer's uploads go as the rows above say |
 | A live upload through it breaks | it stops feeding the source at once, and the relay hands it back to the producer's stream | it feeds again from the request that resumes, past any backlog older than 2 s |
+| Satellite cannot reach the producer's relay | the producer's own stream feeds it: live is not lost, and its uplink carries it twice. The producer's `unfed` and the satellite's `status.unfed` say why ([§41.8](#418-live-fan-out)) | a `relay_selector` that says what the satellite reaches ([§41.2](#412-assignment)); the satellite goes on trying a relay the selector allows |
 | Relay behind | the satellite drops live fragments beyond 32 queued, counted (`live_dropped`); the uploads are not held | the relay sees the gaps as a torn fragment sequence, as from a producer's tee ([§39.3](16-relay.md#393-from-the-producer)) |
 
 ### 41.7 Security
@@ -396,8 +427,28 @@ takes it only from the satellite's client certificate
 ([§39.7](16-relay.md#397-security)); it lives ten minutes and every
 heartbeat brings a fresh one, which the satellite sends on its stream when
 it says something new, or half its life is gone. None is given for a
-relay that predates satellites (it says, in its heartbeat, that it takes
-them); such a relay would refuse the operation anyway.
+relay the satellite's `relay_selector` does not match
+([§41.2](#412-assignment)), nor for one that predates satellites (it says,
+in its heartbeat, that it takes them); such a relay would refuse the
+operation anyway.
+
+**When it does not feed.** A producer that hands the satellite live that the
+satellite does not feed sends it twice, and nothing breaks, so it is said.
+At each heartbeat of the satellite the CP keeps, for each such producer,
+an entry in the satellite's `status.unfed` (the producer, its relay, the
+reason, since when), and the reason on the producer's row, `unfed`:
+
+| `unfed` | Why | What to do |
+|---|---|---|
+| `RELAY_UNREACHABLE` | the producer's relay does not match the satellite's `relay_selector`: no live relay matches it and the site's, or an operator moved the producer there | label or start a relay the satellite reaches, or correct a selector |
+| `RELAY_UNCONNECTED` | the selector allows the relay, and the satellite's stream to it has not come up for 10 s; the entry carries the last error. The satellite reports it, and goes on trying | mend the network between them, or have the `relay_selector` say that the satellite does not reach it |
+
+Both go as soon as they no longer hold, and when the producer's satellite
+changes. The CP logs each change, and counts the producers by reason
+(`shale.cp.producers_unfed{reason}`,
+[§31](09-operations.md#31-observability)). A satellite that predates this
+does not report a stream that did not come up; the first reason is the
+CP's own to find.
 
 **The stream.** The satellite keeps one stream per such producer to its
 relay, the producer's tee's protocol ([§39.3](16-relay.md#393-from-the-producer)):
