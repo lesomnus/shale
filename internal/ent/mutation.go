@@ -4701,6 +4701,23 @@ func (m *CameraJobMutation) OldPinnedPreset(ctx context.Context) (v *api.CameraR
 	return oldValue.PinnedPreset, nil
 }
 
+// OldRetry returns the old "retry" field's value of the CameraJob entity.
+// If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraJobMutation) OldRetry(ctx context.Context) (v *api.CameraJobRetry, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRetry is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRetry requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetry: %w", err)
+	}
+	return oldValue.Retry, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the CameraJob entity.
 // If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -4861,6 +4878,8 @@ func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldLastOperationHash(ctx)
 	case entcamerajob.FieldPinnedPreset:
 		return m.OldPinnedPreset(ctx)
+	case entcamerajob.FieldRetry:
+		return m.OldRetry(ctx)
 	case entcamerajob.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entcamerajob.FieldDateErased:

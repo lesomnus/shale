@@ -652,6 +652,7 @@ var (
 		{Name: "last_operation_key", Type: field.TypeString},
 		{Name: "last_operation_hash", Type: field.TypeBytes, Nullable: true},
 		{Name: "pinned_preset", Type: field.TypeJson, Nullable: true},
+		{Name: "retry", Type: field.TypeJson, Nullable: true},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
@@ -668,25 +669,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "camerajob_tenant_tenant",
-				Columns:    []*schema.Column{CamerajobColumns[22]},
+				Columns:    []*schema.Column{CamerajobColumns[23]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerajob_site_site",
-				Columns:    []*schema.Column{CamerajobColumns[23]},
+				Columns:    []*schema.Column{CamerajobColumns[24]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "camerajob_camerabinding_binding",
-				Columns:    []*schema.Column{CamerajobColumns[24]},
+				Columns:    []*schema.Column{CamerajobColumns[25]},
 				RefColumns: []*schema.Column{CamerabindingColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerajob_cameraassignment_assignment",
-				Columns:    []*schema.Column{CamerajobColumns[25]},
+				Columns:    []*schema.Column{CamerajobColumns[26]},
 				RefColumns: []*schema.Column{CameraassignmentColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -695,12 +696,12 @@ var (
 			{
 				Name:    "camerajob_page",
 				Unique:  false,
-				Columns: []*schema.Column{CamerajobColumns[22], CamerajobColumns[21], CamerajobColumns[0]},
+				Columns: []*schema.Column{CamerajobColumns[23], CamerajobColumns[22], CamerajobColumns[0]},
 			},
 			{
 				Name:    "camerajob_intent",
 				Unique:  true,
-				Columns: []*schema.Column{CamerajobColumns[22], CamerajobColumns[5]},
+				Columns: []*schema.Column{CamerajobColumns[23], CamerajobColumns[5]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},

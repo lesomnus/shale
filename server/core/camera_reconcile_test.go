@@ -1,6 +1,7 @@
 package core
 
 import (
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -260,6 +261,111 @@ func TestCameraReconcileGivesWayToAnOperator(t *testing.T) {
 	_, err = claim(theirs.GetId())
 	require.NoError(t, err)
 	require.Len(t, x.jobs(), 1)
+}
+
+// failedOnce is j reported by its Worker as failed with code and still
+// unfinished, asking for after.
+func (x *reconcileFixture) failedOnce(j *api.CameraJob, stage api.CameraJobStage, code string, after time.Duration) *api.CameraJob {
+	x.t.Helper()
+	out, err := x.core.CameraJob().Report(x.as(x.worker.GetId(), x.worker), api.CameraJobReportRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), ExpectedVersion: j.GetDateUpdated(), OperationKey: "failed-" + strconv.FormatInt(x.now.UnixNano(), 10), LeaseGeneration: j.GetLeaseGeneration(), AssignmentGeneration: j.GetAssignmentGeneration(), Stage: stage, Observed: api.CameraJobObservation_builder{Code: code}.Build(), RetryAfterMs: z.Ptr(after.Milliseconds())}.Build())
+	require.NoError(x.t, err)
+	return out
+}
+
+func (x *reconcileFixture) offered() []*api.CameraWorkerWork {
+	x.t.Helper()
+	out, err := x.core.CameraWorker().Poll(x.as(x.worker.GetId(), x.worker), api.CameraWorkerPollRequest_builder{Reconcile: true}.Build())
+	require.NoError(x.t, err)
+	return out.GetJobs()
+}
+
+func TestCameraReconcileIsBoundedByItsOwnTimeAndNotParked(t *testing.T) {
+	x := newReconcileFixture(t, &api.CameraReconcilePolicy{})
+	x.now = time.Now().Truncate(time.Second) // the store dates a row by its own clock
+	id := x.drift(0).GetJobId()
+	key := 0
+	for n := int32(1); n <= cameraJobMaxFailures+2; n++ {
+		require.Len(t, x.offered(), 1)
+		key++
+		j := x.job(id)
+		j, err := x.core.CameraJob().Claim(x.as(x.worker.GetId(), x.worker), api.CameraJobClaimRequest_builder{Ref: api.CameraJobRef_builder{Id: id}.Build(), LeaseSeconds: 60, OperationKey: "claim-" + strings.Repeat("x", key), ExpectedVersion: j.GetDateUpdated()}.Build())
+		require.NoError(t, err)
+		j = x.failedOnce(j, api.CameraJobStage_CAMERA_JOB_STAGE_WAITING, "interrupted", time.Hour)
+		require.Equal(t, n, j.GetRetry().GetFailures())
+		require.False(t, j.GetRetry().GetParked())
+		require.True(t, j.GetRetry().GetDateNext().AsTime().Equal(x.now.Add(time.Minute)), "an hour is longer than it has")
+		require.Empty(t, x.offered())
+		require.Equal(t, int32(1), x.binding().GetMedia().GetReconcile().GetAttempts(), "one attempt, however often it is executed")
+		x.now = x.now.Add(time.Minute)
+	}
+
+	// Its time ends it while it waits for another execution, too.
+	x.worked(id, api.CameraJobPatchRequest_builder{Retry: api.CameraJobRetry_builder{Failures: 1, Code: "interrupted", DateNext: timestamppb.New(x.now.Add(time.Hour))}.Build()})
+	x.now = x.now.Add(cameraReconcileLimit)
+	require.Empty(t, x.offered())
+	require.Equal(t, api.CameraJobStage_CAMERA_JOB_STAGE_FAILED, x.job(id).GetStage())
+	require.Equal(t, "timeout", x.binding().GetMedia().GetReconcile().GetCode())
+	_, err := x.core.CameraJob().Resume(x.asOperator(), api.CameraJobResumeRequest_builder{Ref: api.CameraJobRef_builder{Id: id}.Build()}.Build())
+	require.Equal(t, codes.FailedPrecondition, status.Code(err), "a finished repair is not resumed")
+}
+
+func TestCameraReconcileCanceledByAnOperator(t *testing.T) {
+	x := newReconcileFixture(t, &api.CameraReconcilePolicy{})
+	repair, err := x.asWorker()(x.drift(0).GetJobId())
+	require.NoError(t, err)
+	before := x.binding()
+	cancel := api.CameraJobCancelRequest_builder{Ref: api.CameraJobRef_builder{Id: repair.GetId()}.Build()}.Build()
+	canceled, err := x.core.CameraJob().Cancel(x.asOperator(), cancel)
+	require.NoError(t, err)
+	require.Equal(t, api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED, canceled.GetStage())
+	require.Equal(t, "canceled", canceled.GetObserved().GetCode())
+	again, err := x.core.CameraJob().Cancel(x.asOperator(), cancel)
+	require.NoError(t, err)
+	require.True(t, proto.Equal(canceled, again), "canceling again changes nothing")
+	require.Error(t, x.check(repair), "its Worker starts no further write")
+	require.True(t, proto.Equal(before.GetDesired(), x.binding().GetDesired()))
+	require.True(t, x.binding().GetCollect())
+
+	state := x.binding().GetMedia().GetReconcile()
+	require.Equal(t, "canceled", state.GetCode())
+	require.Equal(t, "canceled", state.GetRecent()[0].GetCode())
+	require.True(t, state.GetExhausted())
+
+	// The next job waits out the write that may still be under way.
+	theirs, err := x.core.CameraJob().Create(x.asOperator(), api.CameraJobCreateRequest_builder{Binding: api.CameraBindingRef_builder{Id: x.bound.GetId()}.Build(), RequestKey: "mine", Inputs: x.enrolled.GetInputs()}.Build())
+	require.NoError(t, err)
+	_, err = x.asWorker()(theirs.GetId())
+	require.Equal(t, codes.FailedPrecondition, status.Code(err))
+	x.now = x.now.Add(time.Minute + time.Second)
+	_, err = x.asWorker()(theirs.GetId())
+	require.NoError(t, err)
+	x.ended(theirs.GetId(), api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED, "", false)
+
+	// The canceled repair is not made again in its episode, and is in the next.
+	for range 5 {
+		require.Equal(t, "canceled", x.drift(5*time.Hour).GetCode())
+	}
+	require.Len(t, x.jobs(), 1)
+	x.now = x.now.Add(time.Minute)
+	x.report("conforming", x.measured())
+	require.Equal(t, "scheduled", x.drift(5*time.Minute).GetCode())
+}
+
+func TestCameraReconcileResumedByAnOperator(t *testing.T) {
+	x := newReconcileFixture(t, &api.CameraReconcilePolicy{})
+	repair, err := x.asWorker()(x.drift(0).GetJobId())
+	require.NoError(t, err)
+	x.failedOnce(repair, api.CameraJobStage_CAMERA_JOB_STAGE_WAITING, "interrupted", time.Minute)
+	require.Empty(t, x.offered())
+	resume := api.CameraJobResumeRequest_builder{Ref: api.CameraJobRef_builder{Id: repair.GetId()}.Build()}.Build()
+	j, err := x.core.CameraJob().Resume(x.asOperator(), resume)
+	require.NoError(t, err)
+	require.Nil(t, j.GetRetry())
+	require.Len(t, x.offered(), 1)
+
+	x.activate(nil)
+	_, err = x.core.CameraJob().Resume(x.asOperator(), resume)
+	require.Equal(t, codes.FailedPrecondition, status.Code(err), "what fences it is not lifted")
 }
 
 func TestCameraReconcileFences(t *testing.T) {

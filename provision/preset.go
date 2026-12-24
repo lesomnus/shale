@@ -22,29 +22,30 @@ func unsupportedSetting(err error) bool {
 	if !errors.Is(err, camera.ErrUnsupported) {
 		return false
 	}
-	var supportedLeaves func(error) bool
-	supportedLeaves = func(err error) bool {
-		if err == camera.ErrUnsupported || err == errAlternativeAvailable {
-			return true
+	return onlyLeaves(err, func(err error) bool { return err == camera.ErrUnsupported || err == errAlternativeAvailable })
+}
+
+// onlyLeaves says whether every error err is made of satisfies leaf.
+func onlyLeaves(err error, leaf func(error) bool) bool {
+	if leaf(err) {
+		return true
+	}
+	if multi, ok := err.(interface{ Unwrap() []error }); ok {
+		children := multi.Unwrap()
+		if len(children) == 0 {
+			return false
 		}
-		if multi, ok := err.(interface{ Unwrap() []error }); ok {
-			children := multi.Unwrap()
-			if len(children) == 0 {
+		for _, child := range children {
+			if child != nil && !onlyLeaves(child, leaf) {
 				return false
 			}
-			for _, child := range children {
-				if child != nil && !supportedLeaves(child) {
-					return false
-				}
-			}
-			return true
 		}
-		if single, ok := err.(interface{ Unwrap() error }); ok {
-			return supportedLeaves(single.Unwrap())
-		}
-		return false
+		return true
 	}
-	return supportedLeaves(err)
+	if single, ok := err.(interface{ Unwrap() error }); ok {
+		return onlyLeaves(single.Unwrap(), leaf)
+	}
+	return false
 }
 
 // configure shares the normal read-back path between direct requests and
@@ -87,6 +88,9 @@ func (e *Engine) configure(ctx context.Context, r *Run, inspection camera.Inspec
 		if err != nil {
 			return inspection, camera.DesiredState{}, false, err
 		}
+		if e.Reconcile != nil {
+			candidates = candidates[:1] // the published settings, or none
+		}
 	}
 	if r.CandidateIndex < 0 || r.CandidateIndex >= len(candidates) {
 		return inspection, camera.DesiredState{}, false, camera.ErrConflict
@@ -97,10 +101,7 @@ func (e *Engine) configure(ctx context.Context, r *Run, inspection camera.Inspec
 	for index := r.CandidateIndex; index < len(candidates); index++ {
 		candidate := candidates[index]
 		if q.UsePreset && (r.Effective == nil || r.CandidateIndex != index) {
-			r.CandidateIndex, r.Effective = index, &candidate
-			r.Warnings = camera.WarningsFor(candidates[0], candidate)
-			r.InitializationPlan, r.Initialized, r.Plan, r.Verified, r.TimeSync = nil, nil, nil, nil, nil
-			if err := e.save(ctx, r, Inspecting, "preset_candidate_selected"); err != nil {
+			if err := e.selectCandidate(ctx, r, candidates, index, ""); err != nil {
 				return inspection, candidate.Video, false, err
 			}
 		}
@@ -183,6 +184,22 @@ func (e *Engine) configure(ctx context.Context, r *Run, inspection camera.Inspec
 		return readback, candidate.Video, true, nil
 	}
 	return inspection, camera.DesiredState{}, false, camera.ErrUnsupported
+}
+
+// selectCandidate makes candidates[index] the run's, durably, before anything
+// is written for it. A reason says in its warnings why the one before it was
+// given up, when a measurement did that.
+func (e *Engine) selectCandidate(ctx context.Context, r *Run, candidates []camera.PresetSettings, index int, reason string) error {
+	candidate := candidates[index]
+	r.CandidateIndex, r.Effective = index, &candidate
+	r.Warnings = camera.WarningsFor(candidates[0], candidate)
+	if reason != "" {
+		for i := range r.Warnings {
+			r.Warnings[i].Reason = reason
+		}
+	}
+	r.InitializationPlan, r.Initialized, r.Plan, r.Verified, r.TimeSync = nil, nil, nil, nil, nil
+	return e.save(ctx, r, Inspecting, "preset_candidate_selected")
 }
 
 // initialize is deliberately separate from password activation. A frequency

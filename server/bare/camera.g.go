@@ -3363,6 +3363,9 @@ func (st CameraJobServiceServer) create(ctx context.Context, req *api.CameraJobA
 	if req.HasPinnedPreset() {
 		q.SetPinnedPreset(req.GetPinnedPreset())
 	}
+	if req.HasRetry() {
+		q.SetRetry(req.GetRetry())
+	}
 	q.SetDateUpdated(st.now())
 	if req.HasDateCreated() {
 		q.SetDateCreated(written(req.GetDateCreated().AsTime()))
@@ -3552,6 +3555,9 @@ func CameraJobSelectedFields(m *api.CameraJobSelect) []string {
 	if m.GetPinnedPreset() {
 		vs = append(vs, entCameraJob.FieldPinnedPreset)
 	}
+	if m.GetRetry() {
+		vs = append(vs, entCameraJob.FieldRetry)
+	}
 	if m.GetDateUpdated() {
 		vs = append(vs, entCameraJob.FieldDateUpdated)
 	}
@@ -3696,7 +3702,7 @@ func CameraJobGetKey(ctx context.Context, db *ent.Client, ref *api.CameraJobRef)
 var cameraJobOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_proto, "CameraJob")
 
 var cameraJobPatchColumns = entpatch.Columns{
-	1: entCameraJob.FieldId, 2: entCameraJob.TenantColumn, 3: entCameraJob.SiteColumn, 4: entCameraJob.FieldAlias, 5: entCameraJob.FieldName, 6: entCameraJob.FieldDesc, 7: entCameraJob.FieldLabels, 8: entCameraJob.BindingColumn, 9: entCameraJob.AssignmentColumn, 10: entCameraJob.FieldRequestKey, 11: entCameraJob.FieldRequestHash, 12: entCameraJob.FieldStage, 16: entCameraJob.FieldLeaseGeneration, 17: entCameraJob.FieldAssignmentGeneration, 18: entCameraJob.FieldLeaseOwner, 19: entCameraJob.FieldDateLeaseExpired, 20: entCameraJob.FieldInputs, 21: entCameraJob.FieldObserved, 22: entCameraJob.FieldPublishedRevision, 23: entCameraJob.FieldDatePublished, 24: entCameraJob.FieldLastOperationKey, 25: entCameraJob.FieldLastOperationHash, 26: entCameraJob.FieldPinnedPreset, 13: entCameraJob.FieldDateUpdated, 14: entCameraJob.FieldDateErased, 15: entCameraJob.FieldDateCreated}
+	1: entCameraJob.FieldId, 2: entCameraJob.TenantColumn, 3: entCameraJob.SiteColumn, 4: entCameraJob.FieldAlias, 5: entCameraJob.FieldName, 6: entCameraJob.FieldDesc, 7: entCameraJob.FieldLabels, 8: entCameraJob.BindingColumn, 9: entCameraJob.AssignmentColumn, 10: entCameraJob.FieldRequestKey, 11: entCameraJob.FieldRequestHash, 12: entCameraJob.FieldStage, 16: entCameraJob.FieldLeaseGeneration, 17: entCameraJob.FieldAssignmentGeneration, 18: entCameraJob.FieldLeaseOwner, 19: entCameraJob.FieldDateLeaseExpired, 20: entCameraJob.FieldInputs, 21: entCameraJob.FieldObserved, 22: entCameraJob.FieldPublishedRevision, 23: entCameraJob.FieldDatePublished, 24: entCameraJob.FieldLastOperationKey, 25: entCameraJob.FieldLastOperationHash, 26: entCameraJob.FieldPinnedPreset, 27: entCameraJob.FieldRetry, 13: entCameraJob.FieldDateUpdated, 14: entCameraJob.FieldDateErased, 15: entCameraJob.FieldDateCreated}
 
 func (s CameraJobServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraJobRef) (uuid.UUID, error) {
 	if ref.HasId() {

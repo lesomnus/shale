@@ -1,0 +1,140 @@
+// test/export-parts.mjs: the Playback page's export across a change of the
+// encoder (§40), in headless Chromium: the page itself, with its APIs and a
+// Storage Node answered here, over two recordings ffmpeg makes, of different
+// picture sizes. The page must stay, say why, and offer the two sides, and
+// each must download -- where the Control Plane exports, and where the page
+// joins the file itself.
+//
+//   node test/export-parts.mjs
+//
+// Needs ffmpeg and ffprobe on PATH and `npx playwright install chromium`.
+import { execFileSync } from 'node:child_process'
+import { mkdirSync, readFileSync } from 'node:fs'
+import { join as path } from 'node:path'
+import { chromium } from 'playwright'
+import { createServer } from 'vite'
+
+const OUT = process.env.OUT ?? 'test/shots-export'
+mkdirSync(OUT, { recursive: true })
+
+let failed = 0
+function check(what, ok, detail = '') {
+	console.log(`${ok ? 'ok  ' : 'FAIL'} ${what}${detail === '' ? '' : `: ${detail}`}`)
+	if (!ok) failed++
+}
+
+const MINUTE = 60_000
+const T0 = Math.floor(Date.now() / 1000) * 1000 - 10 * MINUTE
+const change = T0 + 2 * MINUTE
+const laminae = [
+	{ id: 1, name: 'side-a.mp4', size: '320x180', start: T0 },
+	{ id: 2, name: 'side-b.mp4', size: '640x360', start: change },
+].map((l) => {
+	const file = path(OUT, l.name)
+	execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-f', 'lavfi', '-i', `testsrc2=size=${l.size}:rate=10`, '-t', '120', '-c:v', 'libx264', '-preset', 'ultrafast', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-g', '10', '-movflags', '+frag_keyframe+empty_moov+default_base_moof', file])
+	return { ...l, bytes: readFileSync(file) }
+})
+
+const id = (n) => Buffer.alloc(16, n).toString('base64')
+const iso = (ms) => new Date(ms).toISOString()
+const source = { id: id(9), alias: 'door', ordinal: 0, set: { id: id(8) } }
+/** Whether the Control Plane exports, and what it was asked. */
+let exporting = true
+const exports = []
+const urls = []
+const answers = {
+	'/session/ways': () => ({ password: true, sso: false }),
+	'/session': () => ({ who: '@acme/admin', identity: 'test', sso: false, operator: false }),
+	'/shale.SetService/Get': () => ({ id: id(8), alias: 'gate' }),
+	'/shale.SetService/List': () => ({ items: [{ id: id(8), alias: 'gate' }] }),
+	'/shale.SetService/Live': () => ({ sources: [] }),
+	'/shale.SourceService/List': () => ({ items: [source] }),
+	'/shale.LaminaService/Timeline': () => ({
+		sources: [{ sourceId: id(9), laminae: laminae.map((l) => ({ laminaId: id(l.id), dateStarted: iso(l.start), dateEnded: iso(l.start + 2 * MINUTE), size: `${l.bytes.length}`, url: `http://node.test/${l.name}`, state: 'READ_STATE_AVAILABLE' })) }],
+	}),
+	'/shale.LaminaService/Export': (body) => {
+		if (!exporting) return undefined
+		exports.push([Date.parse(body.dateFrom), Date.parse(body.dateTo)])
+		return { url: `/exports/recording.mp4?token=${exports.length}`, dateExpired: iso(Date.now() + MINUTE) }
+	},
+}
+
+const vite = await createServer({ server: { port: 0, host: '127.0.0.1' }, logLevel: 'error' })
+await vite.listen()
+const base = `http://127.0.0.1:${vite.httpServer.address().port}`
+const browser = await chromium.launch()
+const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
+page.on('pageerror', (e) => check('no page error', false, String(e)))
+await page.route('http://node.test/**', (route) => {
+	const l = laminae.find((x) => route.request().url().includes(x.name))
+	const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Range' }
+	if (l === undefined || route.request().method() !== 'GET') return route.fulfill({ status: 204, headers: cors })
+	const [, from, to] = route.request().headers().range.match(/^bytes=(\d+)-(\d+)$/)
+	return route.fulfill({ status: 206, headers: cors, body: l.bytes.subarray(Number(from), Number(to) + 1) })
+})
+await page.route(
+	(u) => u.origin === base && (u.pathname.startsWith('/shale.') || u.pathname.startsWith('/session') || u.pathname.startsWith('/exports/')),
+	(route) => {
+		const u = new URL(route.request().url())
+		if (u.pathname === '/exports/recording.mp4') {
+			const [from, to] = exports[Number(u.searchParams.get('token')) - 1]
+			const asks = u.searchParams.get('check') === '1'
+			urls.push({ from, to, asks })
+			if (from < change && to > change) {
+				const said = { error: 'encoder_changed', message: '', changes: [iso(change)], parts: [{ from: iso(from), to: iso(change) }, { from: iso(change), to: iso(to) }] }
+				return route.fulfill({ status: 422, contentType: 'application/json', body: JSON.stringify(said) })
+			}
+			if (asks) return route.fulfill({ status: 204 })
+			return route.fulfill({ contentType: 'video/mp4', headers: { 'Content-Disposition': 'attachment; filename="door.mp4"' }, body: 'a file' })
+		}
+		const answer = answers[u.pathname]?.(route.request().postDataJSON?.() ?? {})
+		if (answer !== undefined) return route.fulfill({ json: answer })
+		const code = u.pathname.endsWith('/Export') ? 'failed_precondition' : 'unimplemented'
+		return route.fulfill({ status: 400, json: { code, message: 'not here' } })
+	},
+)
+
+await page.goto(`${base}/#/playback/${Buffer.alloc(16, 8).toString('hex')}`)
+await page.waitForSelector('.axis rect.lamina', { timeout: 30_000 })
+await page.selectOption('select[aria-label=span]', { label: '15 min' })
+const axis = page.locator('.axis svg')
+/** mark picks a moment `ago` ms back on the axis and marks it. */
+async function mark(ago, button) {
+	const box = await axis.boundingBox()
+	const before = await page.locator('.deck .under .mono').textContent()
+	await axis.click({ position: { x: box.width * (1 - ago / (15 * MINUTE)), y: box.height / 2 } })
+	await page.waitForFunction((b) => document.querySelector('.deck .under .mono').textContent !== b, before, { timeout: 30_000 })
+	await page.waitForTimeout(500)
+	await page.click(`button:has-text("${button}")`)
+}
+await mark(9 * MINUTE, 'mark start')
+await mark(7 * MINUTE, 'mark end')
+
+const offered = page.locator('.parts button')
+for (const by of ['the Control Plane', 'the page']) {
+	exporting = by === 'the Control Plane'
+	await page.click('button:has-text("download MP4")')
+	await offered.first().waitFor({ timeout: 30_000 })
+	const labels = await offered.allTextContents()
+	const at = await page.evaluate((ms) => new Date(ms).toLocaleTimeString(), change)
+	check(`${by}: offers up to the change and from it`, labels.join('|') === `up to ${at}|from ${at}`, labels.join('|'))
+	check(`${by}: the page stays`, page.url().startsWith(`${base}/#/playback/`))
+	await page.screenshot({ path: `${OUT}/export-parts.png`, fullPage: true })
+	for (const [i, size] of ['320,180', '640,360'].entries()) {
+		const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), offered.nth(i).click()])
+		check(`${by}: "${labels[i]}" downloads`, (await download.failure()) === null, download.suggestedFilename())
+		if (!exporting) {
+			const file = path(OUT, `part-${i}.mp4`)
+			await download.saveAs(file)
+			const is = execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'stream=width,height', '-of', 'csv=p=0', file]).toString().trim()
+			check(`${by}: "${labels[i]}" is its side of the change`, is === size, is)
+		}
+		check(`${by}: both sides are still offered`, (await offered.count()) === 2 && (await offered.nth(1 - i).isEnabled()))
+	}
+}
+check('the Control Plane was sent to no refusal', urls.filter((u) => !u.asks).every((u) => u.to <= change || u.from >= change) && urls.filter((u) => !u.asks).length === 2, JSON.stringify(urls.map((u) => u.asks)))
+
+await browser.close()
+await vite.close()
+console.log(failed === 0 ? 'all passed' : `${failed} failed`)
+process.exit(failed === 0 ? 0 : 1)

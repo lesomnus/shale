@@ -289,6 +289,9 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 			return err
 		}
 		now := c.d.now()
+		if err := cameraJobDue(j, now); err != nil {
+			return err
+		}
 		if j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
 			return failed("enrollment job is leased to another executor")
 		}
@@ -372,6 +375,9 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 	if err := cameraObservation(r.GetObserved(), false); err != nil {
 		return nil, err
 	}
+	if err := cameraReportedFailure(r); err != nil {
+		return nil, err
+	}
 	canonical := proto.Clone(r).(*api.CameraJobReportRequest)
 	canonical.ClearExpectedVersion()
 	hash := cameraHash(canonical)
@@ -431,19 +437,29 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 				return err
 			}
 		}
-		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
+		patch := api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}
+		if r.HasRetryAfterMs() {
+			// The execution is over: nothing holds the camera between tries,
+			// and a late report of it is fenced.
+			now := c.d.now()
+			patch.Retry = cameraRetryAfter(j, r.GetObserved().GetCode(), time.Duration(r.GetRetryAfterMs())*time.Millisecond, now)
+			patch.DateLeaseExpired = timestamppb.New(now)
+		} else if r.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE && j.GetRetry() != nil {
+			patch.RetryNull = z.Ptr(true)
+		}
+		out, err = nx.CameraJob().Patch(ctx, patch.Build())
 		if err != nil {
 			return err
 		}
-		patch := api.CameraBindingPatchRequest_builder{Ref: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), DateUpdated: b.GetDateUpdated()}
+		bound := api.CameraBindingPatchRequest_builder{Ref: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), DateUpdated: b.GetDateUpdated()}
 		if r.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE {
-			patch.Observed = r.GetObserved()
+			bound.Observed = r.GetObserved()
 		}
 		if cameraReconciles(j) && cameraTerminalStage(r.GetStage()) {
-			patch.Media = cameraReconcileOutcome(b.GetMedia(), out)
+			bound.Media = cameraReconcileOutcome(b.GetMedia(), out)
 		}
-		if patch.Observed != nil || patch.Media != nil {
-			_, err = nx.CameraBinding().Patch(ctx, patch.Build())
+		if bound.Observed != nil || bound.Media != nil {
+			_, err = nx.CameraBinding().Patch(ctx, bound.Build())
 		}
 		return err
 	})

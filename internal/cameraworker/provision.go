@@ -42,8 +42,10 @@ func (p Provisioner) Execute(ctx context.Context, e *Execution) error {
 	engine.Reconcile = reconcile(e.Snapshot().GetJob().GetInputs().GetReconcile())
 	_, err = engine.Execute(ctx, q, true)
 	if engine.Reconcile != nil && settled(e.Snapshot().GetJob().GetStage()) {
-		// Its outcome is in the job. A repair that could not be made is no
-		// reason to start the Worker's session over.
+		// The checkpoint ended the job with its outcome, so there is no
+		// failure left to report for another try (outcome.go): the CP decides
+		// when there is another repair. One that is still unfinished, cut off
+		// or published and not yet ready, is tried again like any job.
 		return nil
 	}
 	return err

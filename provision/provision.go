@@ -320,6 +320,7 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 			if errors.Is(err, camera.ErrTLSIdentityChanged) {
 				err = e.changedTLS(ctx, &out, err)
 			}
+			out.Warnings = mismatchWarnings(out.Warnings, err)
 			stage, code := failure(err)
 			// A canceled request must still leave a durable recovery checkpoint.
 			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -437,40 +438,69 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 	if err != nil || stop {
 		return out, err
 	}
-	readback, desired, configured, err := e.configure(ctx, &out, inspection, resolved, lease, apply)
-	if err != nil || !configured {
-		return out, err
-	}
-	if err = e.syncTime(ctx, &out, readback, &lease, acquire); err != nil {
-		return out, err
-	}
-	check := *out.Plan
-	profile, ok := profileFor(readback.Current, check.ProfileToken)
-	if !ok || profile.StreamURI == "" {
-		return out, camera.ErrUnsupported
-	}
-	if e.Verifier == nil || e.Publisher == nil {
-		return out, camera.ErrInvalid
-	}
-	stream, err := camera.Acquire(ctx, e.Auth, camera.AuthRequest{Scope: q.Scope, Device: readback.Device, Purpose: camera.AuthStreaming, Requirement: camera.AuthRequirement{Access: camera.AccessRead, Recoverable: true}, ExistingRef: out.StreamingRef})
-	if err != nil {
-		return out, err
-	}
-	sref := stream.Ref()
-	stream.Close()
-	out.StreamingRef = &sref
-	if err = e.save(ctx, &out, Verifying, "media_probe"); err != nil {
-		return out, err
-	}
 	d := q.ProbeDuration
 	if d == 0 {
 		d = 5 * time.Second
 	}
-	verified, err := e.Verifier.Verify(ctx, camera.MediaRequest{Scope: q.Scope, Device: readback.Device, Profile: profile, Desired: desired, CredentialRef: &sref, NetworkScope: q.Scope.NetworkID, Duration: d, RequireDecode: true})
-	if err != nil {
-		return out, err
+	var (
+		readback camera.Inspection
+		desired  camera.DesiredState
+		profile  camera.MediaProfile
+		verified camera.VerifiedState
+		sref     camera.CredentialRef
+	)
+	// Once per candidate: a rate the camera reads back and does not deliver
+	// tries the next listed alternative (media_check.go).
+	for {
+		var configured bool
+		readback, desired, configured, err = e.configure(ctx, &out, inspection, resolved, lease, apply)
+		if err != nil || !configured {
+			return out, err
+		}
+		if err = e.syncTime(ctx, &out, readback, &lease, acquire); err != nil {
+			return out, err
+		}
+		var ok bool
+		profile, ok = profileFor(readback.Current, out.Plan.ProfileToken)
+		if !ok || profile.StreamURI == "" {
+			return out, camera.ErrUnsupported
+		}
+		if e.Verifier == nil || e.Publisher == nil {
+			return out, camera.ErrInvalid
+		}
+		stream, se := camera.Acquire(ctx, e.Auth, camera.AuthRequest{Scope: q.Scope, Device: readback.Device, Purpose: camera.AuthStreaming, Requirement: camera.AuthRequirement{Access: camera.AccessRead, Recoverable: true}, ExistingRef: out.StreamingRef})
+		if se != nil {
+			return out, se
+		}
+		ref := stream.Ref()
+		stream.Close()
+		sref, out.StreamingRef = ref, &ref
+		if err = e.save(ctx, &out, Verifying, "media_probe"); err != nil {
+			return out, err
+		}
+		verified, err = e.Verifier.Verify(ctx, camera.MediaRequest{Scope: q.Scope, Device: readback.Device, Profile: profile, Desired: desired, CredentialRef: &sref, NetworkScope: q.Scope.NetworkID, Duration: d, RequireDecode: true})
+		if err == nil {
+			break
+		}
+		next, ne := e.nextAfterMismatch(ctx, &out, err)
+		if ne != nil {
+			return out, ne
+		}
+		if !next {
+			return out, err
+		}
+		if err = renew(ctx, &lease, acquire, leaseMargin); err != nil {
+			return out, err
+		}
+		inspection = readback
 	}
-	if e.Reconcile != nil && !e.Reconcile.verified(verified.Profile) || !verified.Complete || !verified.Decoded || verified.ObservedAt.IsZero() || verified.Duration < d*8/10 || !verifiedMatches(profile, verified.Profile, desired) {
+	out.Warnings = mismatchWarnings(out.Warnings, nil)
+	if e.Reconcile != nil && verified.Complete {
+		if err = e.Reconcile.verified(verified.Profile); err != nil {
+			return out, err
+		}
+	}
+	if !verified.Complete || !verified.Decoded || verified.ObservedAt.IsZero() || verified.Duration < d*8/10 || !verifiedMatches(profile, verified.Profile, desired) {
 		return out, ErrNotReady
 	}
 	if verified.Firmware != readback.Current.Firmware || verified.ProfileRevision != desired.Revision {
@@ -631,6 +661,13 @@ func verifiedMatches(reported, actual camera.MediaProfile, w camera.DesiredState
 	}
 	return true
 }
+
+// Code is the stable code a run that failed with err records.
+func Code(err error) string {
+	_, code := failure(err)
+	return code
+}
+
 func failure(err error) (Stage, string) {
 	switch {
 	case errors.Is(err, camera.ErrAuthRequired), errors.Is(err, camera.ErrExpired):
@@ -653,6 +690,12 @@ func failure(err error) (Stage, string) {
 		return Failed, "firmware_image_unavailable"
 	case errors.Is(err, camera.ErrTLSIdentityChanged):
 		return WaitingInput, "tls_key_changed"
+	case errors.Is(err, camera.ErrMediaMismatch):
+		return Failed, CodeMediaMismatch
+	case errors.Is(err, camera.ErrMediaIncomplete):
+		return Failed, "media_incomplete"
+	case errors.Is(err, camera.ErrMediaDecode):
+		return Failed, "media_undecodable"
 	default:
 		return Failed, "operation_failed"
 	}
@@ -667,7 +710,7 @@ func (e operationError) Error() string { return fmt.Sprintf("camera provisioning
 func (e operationError) Unwrap() error { return e.kind }
 func safeError(err error) error {
 	_, code := failure(err)
-	for _, kind := range []error{camera.ErrAuthRequired, camera.ErrExpired, camera.ErrNeedsUserInput, camera.ErrManualActivation, camera.ErrAmbiguousIdentity, camera.ErrUnsupported, camera.ErrForbidden, camera.ErrConflict, ErrConflict, ErrNotReady, ErrFirmwareNotApplied, camera.ErrFirmwareImage, camera.ErrTLSIdentityChanged, context.Canceled, context.DeadlineExceeded} {
+	for _, kind := range []error{camera.ErrAuthRequired, camera.ErrExpired, camera.ErrNeedsUserInput, camera.ErrManualActivation, camera.ErrAmbiguousIdentity, camera.ErrUnsupported, camera.ErrForbidden, camera.ErrConflict, ErrConflict, ErrNotReady, ErrFirmwareNotApplied, camera.ErrFirmwareImage, camera.ErrTLSIdentityChanged, camera.ErrMediaMismatch, camera.ErrMediaIncomplete, camera.ErrMediaDecode, context.Canceled, context.DeadlineExceeded} {
 		if errors.Is(err, kind) {
 			return operationError{kind, code}
 		}

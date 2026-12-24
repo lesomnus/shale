@@ -23,12 +23,13 @@ import (
 // A managed camera's settings are changed behind the control plane's back, and
 // are put back: one job, one write, the same Source, live and recording again.
 // Then a dark scene slows the same camera with its settings as they were: it is
-// read, and neither written nor reconnected (docs/camera-policy.md,
-// "Reconciling drift").
+// read, and neither written nor reconnected. Then both at once: the settings are
+// put back, and the job fails with what was measured, without a retry, an
+// alternative or a publication (docs/camera-policy.md, "Reconciling drift").
 func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
 	_, _ = exportPlaybackTools(t)
 	c := start(t)
-	ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
+	ctx, cancel := context.WithTimeout(t.Context(), 9*time.Minute)
 	defer cancel()
 	admin := c.dial("@acme/admin")
 	smallLaminae(t, ctx, c)
@@ -193,6 +194,39 @@ func TestCameraReconcileRepairsSettingsAndLeavesTheSceneAlone(t *testing.T) {
 	media.Drift(approved.FPS)
 	require.True(t, assertEventually(time.Minute, func() bool { return binding().GetMedia().GetState() == "conforming" }), "and ends with the lights on")
 	require.Len(t, list(), 3)
+
+	// Somebody changes the settings again, and it is dark as well.
+	written, _ = onvif.Writes()
+	require.NoError(t, media.SetProfile(ctx, changed))
+	onvif.SetVideo(media.Profile())
+	light, dim := context.WithCancel(ctx)
+	defer dim()
+	go func() {
+		// Whatever the camera is set to, it delivers no more than this.
+		for light.Err() == nil {
+			media.Drift(6)
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	media.Disconnect()
+	failed := settles(4*time.Minute, "media_mismatch")
+	require.Len(t, list(), 4)
+	attempt, err := jobs.Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: failed.GetMedia().GetReconcile().GetJobId()}.Build()}.Build())
+	require.NoError(t, err)
+	require.Equal(t, api.CameraJobStage_CAMERA_JOB_STAGE_FAILED, attempt.GetStage())
+	require.Nil(t, attempt.GetRetry(), "its episode's attempts bound it, not a back-off")
+	require.Zero(t, attempt.GetPublishedRevision())
+	require.Zero(t, attempt.GetObserved().GetProgress().GetCandidateIndex())
+	said := map[string]string{}
+	for _, w := range attempt.GetObserved().GetWarnings() {
+		require.Equal(t, "media_mismatch", w.GetCode())
+		said[w.GetField()] = w.GetRequested()
+	}
+	require.Equal(t, "10", said[cameramodel.PresetFieldFPS])
+	now, _ = onvif.Writes()
+	require.Equal(t, written+1, now, "the write stands")
+	require.InDelta(t, approved.FPS, media.Profile().FPS, 0)
+	require.Equal(t, dark.GetDesired().GetRevision(), failed.GetDesired().GetRevision(), "and nothing is published")
 }
 
 func assertEventually(d time.Duration, f func() bool) bool {

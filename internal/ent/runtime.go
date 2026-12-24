@@ -119,6 +119,9 @@ func init() {
 	// camerajobDescPinnedPreset is the schema descriptor for pinned_preset field.
 	camerajobDescPinnedPreset := camerajobFields[18].Descriptor()
 	entcamerajob.ValueScanner.PinnedPreset = camerajobDescPinnedPreset.ValueScanner.(field.TypeValueScanner[*api.CameraResolvedPreset])
+	// camerajobDescRetry is the schema descriptor for retry field.
+	camerajobDescRetry := camerajobFields[19].Descriptor()
+	entcamerajob.ValueScanner.Retry = camerajobDescRetry.ValueScanner.(field.TypeValueScanner[*api.CameraJobRetry])
 	camerapolicyFields := schema.CameraPolicy{}.Fields()
 	_ = camerapolicyFields
 	// camerapolicyDescEnrollment is the schema descriptor for enrollment field.

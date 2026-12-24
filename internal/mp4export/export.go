@@ -76,8 +76,9 @@ type Source struct {
 
 var (
 	ErrEmpty = errors.New("mp4export: no samples in the requested range")
-	// ErrChanged is a range across a change of the encoder's configuration,
-	// which one init segment cannot describe.
+	// ErrChanged is a range across a change of the encoder's configuration
+	// that one init segment cannot describe. Prepare says it as a
+	// *ChangedError, with the parts that export.
 	ErrChanged = errors.New("mp4export: encoder configuration changed")
 	errLong    = errors.New("mp4export: the range is too long for this recording to export in one file")
 )
@@ -108,7 +109,8 @@ type trackInfo struct {
 	timescale uint32
 	duration  uint32 // `trex`'s default sample duration
 	// config is what has to be the same for fragments to share the init
-	// segment: the handler, the sample entries, the `trex` defaults.
+	// segment: the handler, how the samples are decoded (sampleEntries),
+	// the `trex` defaults.
 	config [3][]byte
 }
 
@@ -149,6 +151,9 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 	a, b := float64(start.UnixMilli()), float64(end.UnixMilli())
 	p := &Plan{sources: ordered}
 	var last float64 // ms: the wall clock time where the last piece ends
+	var changes []change
+	var have map[uint32]trackInfo // the piece before's
+	var over time.Time            // when every recording so far has ended
 	for i, s := range ordered {
 		// As the console picks recordings: those that overlap the range.
 		if !s.End.IsZero() && float64(s.End.UnixMilli()) <= a {
@@ -157,6 +162,9 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 		m := recs[i]
 		first := m.keys[0]
 		begun := float64(s.Start.UnixMilli())
+		if begun >= b {
+			continue
+		}
 		wall := func(k fmp4.KeyAt) float64 {
 			return begun + float64(k.Time-first.Time)/float64(m.timescale)*1000
 		}
@@ -180,8 +188,16 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 		}
 		if len(p.pieces) == 0 {
 			p.have = m.have
-		} else if !sameTracks(p.have, m.have) {
-			return nil, fmt.Errorf("%w at %s", ErrChanged, s.Start.UTC().Format(time.RFC3339Nano))
+		} else if !sameTracks(have, m.have) {
+			c := change{at: s.Start, from: s.Start}
+			if over.After(c.from) {
+				c.from = over
+			}
+			changes = append(changes, c)
+		}
+		have = m.have
+		if s.End.After(over) {
+			over = s.End
 		}
 		p.pieces = append(p.pieces, piece{source: i, from: from, to: to, zero: begun - float64(first.Time)/float64(m.timescale)*1000, have: m.have})
 		p.size += to - from
@@ -189,6 +205,9 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 	}
 	if len(p.pieces) == 0 {
 		return nil, ErrEmpty
+	}
+	if len(changes) > 0 {
+		return nil, changed(changes, start, end)
 	}
 
 	// The output begins at the earliest first sample of any track.
@@ -782,7 +801,11 @@ func tracks(init []byte) (map[uint32]trackInfo, uint32, error) {
 			return nil, 0, errors.New("a track without a timescale")
 		}
 		handler := init[hdlr.Off+hdlr.Hdr+8 : hdlr.Off+hdlr.Hdr+12]
-		info := trackInfo{timescale: scale, config: [3][]byte{handler, init[stsd.Off:stsd.End], nil}}
+		entries := init[stsd.Off:stsd.End]
+		if string(handler) == "vide" && stsd.Hdr == 8 {
+			entries = sampleEntries(entries)
+		}
+		info := trackInfo{timescale: scale, config: [3][]byte{handler, entries, nil}}
 		if x, ok := trex[id]; ok {
 			info.duration = be32(init, x.Off+x.Hdr+12)
 			info.config[2] = init[x.Off:x.End]

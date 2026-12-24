@@ -4,6 +4,7 @@ package exporthttp
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"log/slog"
@@ -41,7 +42,9 @@ type Request struct {
 }
 
 // Handler streams a fragmented MP4, the console's export: an init segment,
-// then the recordings' fragments as they are read. Configuration fields must
+// then the recordings' fragments as they are read. With `check=1` it only
+// plans the export, and answers 204 or what the download would be refused
+// with, so a page can say why instead of leaving for an error. Configuration fields must
 // not change after the first request. Limits are per CP process.
 type Handler struct {
 	Resolve       func(context.Context, string) (*Request, error)
@@ -99,6 +102,9 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	w.Header().Set("Referrer-Policy", "no-referrer")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("Accept-Ranges", "none")
+	// The capability is in the URL and no cookie is read, so any origin may
+	// read the answer, as at a Storage Node.
+	w.Header().Set("Access-Control-Allow-Origin", "*")
 	if r.Method != http.MethodGet {
 		w.Header().Set("Allow", "GET")
 		http.Error(w, "exports accept GET only", http.StatusMethodNotAllowed)
@@ -122,6 +128,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		busy(w)
 		return
 	}
+	release = sync.OnceFunc(release)
 	defer release()
 	duration := h.MaxDuration
 	if duration <= 0 {
@@ -152,6 +159,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		busy(w)
 		return
 	}
+	releaseActor = sync.OnceFunc(releaseActor)
 	defer releaseActor()
 	// Clone the client configuration so credentials cannot follow a
 	// redirect, including when a caller supplied the test transport.
@@ -170,6 +178,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		sources = append(sources, mp4export.Source{Reader: reader, Size: recording.Size, Start: recording.Start, End: recording.End})
 	}
 	plan, err := mp4export.Prepare(ctx, sources, request.From, request.To)
+	check := r.URL.Query().Get("check") == "1"
+	if check {
+		// The download may come as soon as the answer is read.
+		releaseActor()
+		release()
+	}
 	if err != nil {
 		code := http.StatusUnprocessableEntity
 		message := "cannot export this recording range: " + err.Error()
@@ -182,7 +196,19 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			code = http.StatusRequestTimeout
 			message = "export preparation canceled or timed out"
 		}
+		var changed *mp4export.ChangedError
+		if code == http.StatusUnprocessableEntity && errors.As(err, &changed) {
+			message += "; export up to the change and from it separately"
+			if check {
+				refuseChange(w, message, changed)
+				return
+			}
+		}
 		http.Error(w, message, code)
+		return
+	}
+	if check {
+		w.WriteHeader(http.StatusNoContent)
 		return
 	}
 	name := safeName(request.Source) + "-" + plan.Start().UTC().Format("20060102T150405Z") + ".mp4"
@@ -195,6 +221,34 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		slog.WarnContext(ctx, "MP4 export interrupted", "actor", request.Actor, "source", request.Source)
 		panic(http.ErrAbortHandler)
 	}
+}
+
+// Changed is the 422 a check answers where the encoder's configuration
+// changes within the range: when, and the parts that each export as one file.
+type Changed struct {
+	Error   string      `json:"error"` // "encoder_changed"
+	Message string      `json:"message"`
+	Changes []time.Time `json:"changes"`
+	Parts   []Part      `json:"parts"`
+}
+
+// Part is [From, To) of the wall clock, as an export asks for it.
+type Part struct {
+	From time.Time `json:"from"`
+	To   time.Time `json:"to"`
+}
+
+func refuseChange(w http.ResponseWriter, message string, e *mp4export.ChangedError) {
+	out := Changed{Error: "encoder_changed", Message: message, Parts: []Part{}}
+	for _, at := range e.Changes {
+		out.Changes = append(out.Changes, at.UTC())
+	}
+	for _, p := range e.Parts {
+		out.Parts = append(out.Parts, Part{From: p.From.UTC(), To: p.To.UTC()})
+	}
+	w.Header().Set("Content-Type", "application/json")
+	w.WriteHeader(http.StatusUnprocessableEntity)
+	_ = json.NewEncoder(w).Encode(out)
 }
 
 func busy(w http.ResponseWriter) {

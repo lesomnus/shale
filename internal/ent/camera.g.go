@@ -294,6 +294,9 @@ func (e *CameraJob) Proto() *api.CameraJob {
 	if e.PinnedPreset != nil {
 		x.SetPinnedPreset(e.PinnedPreset)
 	}
+	if e.Retry != nil {
+		x.SetRetry(e.Retry)
+	}
 	x.SetDateUpdated(timestamppb.New(e.DateUpdated))
 	if e.DateErased != nil {
 		x.SetDateErased(timestamppb.New(*e.DateErased))

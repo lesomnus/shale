@@ -509,6 +509,14 @@ shale lamina reschedule --set <set>|--source <source> --from <t> --to <t> --expi
 shale lamina reschedule ... --delete-now --reason <text>   # both dates to now (§20.3)
                                          # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h)
 shale lamina timeline '{"set":{"id":"<set>"},"dateFrom":"<t>","dateTo":"<t>","size":n,"after":"<cursor>"}'
+shale camera-worker pending|adopt|revoke  # and the rest of an edge's cameras (docs/camera-policy.md, "Enrolling a camera through an edge")
+shale camera-network configure [<network>]
+shale camera-device claim|observe
+shale camera-assignment assign|snapshot|handover
+shale camera-binding bind|set-collect
+shale camera-credential import|verify|revoke  # an account from a private file; no command prints one
+shale camera-preset publish|create
+shale camera-policy create|activate|enroll|approve-tls
 shale live [--for d] <set>               # a WebRTC viewer per source, for a look (§39.4)
 ```
 

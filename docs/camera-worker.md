@@ -24,7 +24,7 @@ local plaintext credential provider is silently substituted. The normal host CA
 pinning behavior applies; configuring `ca_hash` verifies first contact.
 
 Run the Worker, compare its printed hardware/key fingerprint with the pending CP
-row, then approve it using `shale camera-worker adopt @<alias>` (or the
+row (`shale camera-worker pending`), then approve it using `shale camera-worker adopt @<alias>` (or the
 `CameraWorkerService.Adopt` RPC). Adopt can select a site. That approved site is
 fixed for this identity; a site-less Worker can serve only site-less assignments.
 Use a replacement identity for another site. A new key needs explicit operator
@@ -42,7 +42,9 @@ path, so a lost renewal response can recover the CP's already-issued certificate
 Generated Add/Patch/Erase are closed. Operators revoke with
 `CameraWorkerService.Revoke` and its expected version.
 
-Assign the adopted Worker ID through `CameraAssignmentService.Assign`, together
+Assign the adopted Worker through `CameraAssignmentService.Assign`
+(`shale camera-assignment assign`; the whole flow is
+[enrolling a camera through an edge](camera-policy.md#enrolling-a-camera-through-an-edge)), together
 with the intended network, Producer and routing label. The CP verifies adoption
 and exact tenant/site equality. `worker_slot` remains an operator label, not an
 identity. Changing the Worker increments the assignment generation. Producer
@@ -98,14 +100,22 @@ progress before a later device write; `Publish` and `Observe` are job scoped.
 Stable operation keys must be retained when retrying uncertain responses.
 
 The runtime renews the lease, polls assignments and heartbeats concurrently.
-Identity loss, CP failure, lease/fence rejection or assignment replacement cancels
-ongoing execution. It runs one local executor at a time. A reconnect/restart
+Identity loss, CP failure, lease/fence rejection, cancellation of the job or
+assignment replacement cancels ongoing execution. It runs one local executor at a time. A reconnect/restart
 resumes the same unfinished CP job and pinned inputs; it never creates a new job
 or replaces an unsettled physical-camera intent. An executor which yields WAITING
 is retried after a reconnect/restart, rather than continuously reclaiming its job.
+A job that fails does not end the session. The Worker reports the failure's code
+and asks for a delay that starts at `retry_interval` and doubles with each
+failure in a row up to one hour (a longer `retry_interval` is kept as it is).
+The CP counts the failures and does not offer the job again before then; after
+16 it parks the job (`docs/camera-control-plane.md`, "Failed executions").
+The Worker logs `camera job failed` with the job, code and count, never the
+device's own error text. `camera worker connection stopped` is only about its
+session with the CP, which it opens again after `retry_interval`.
 Each fresh job list is visited after the last attempted job, including across
-session reconnects. A repeatedly failing camera therefore leaves other assigned
-cameras a turn; Claim, current CheckJob and physical-device fences still precede
+session reconnects. Jobs that failed less go first. A repeatedly failing camera therefore leaves
+other assigned cameras a turn; Claim, current CheckJob and physical-device fences still precede
 every execution. The cursor retains only one job ID and forgets removed work.
 
 The bare `cameraworker.New` library with no injected executor reports WAITING with
@@ -134,7 +144,7 @@ through the same engine, checkpoints, leases and device steps as an enrollment,
 with these differences:
 
 - The preset snapshot is the job's own pinned settings, and there is no
-  fallback.
+  fallback, for an unsupported setting or for a measured rate.
 - The camera is read and planned first. With nothing to change the job ends
   CANCELED with `configuration_matches`, and with a result other than the
   approved profile `configuration_unmanaged`. The CP refuses the checkpoint
@@ -143,12 +153,13 @@ with these differences:
   job's saved `apply_started` leads it on to verification and publication.
 - What an enrollment waits for an operator with (a refused credential, a changed
   key, unsupported settings, media that does not verify) ends it FAILED before
-  its publication. After it, readiness is waited for as usual.
+  its publication. After it, readiness is waited for as usual, and so is
+  another try of an execution that was cut off: the Worker reports those with
+  `retry_after_ms`, of which the CP grants a minute at most, and it never parks
+  the job (`docs/camera-control-plane.md`, "Reconciliation jobs").
 - CheckJob, and so every device step, and Publish refuse it once the published
   specification, the assignment generation, collection or the active policy's
   leave are no longer those it was made under. Poll settles such a job.
-
-A Worker keeps its session when such a job fails.
 
 ## Optional outbound discovery
 

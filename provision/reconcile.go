@@ -2,6 +2,7 @@ package provision
 
 import (
 	"math"
+	"strconv"
 	"strings"
 	"time"
 
@@ -13,6 +14,9 @@ import (
 // the camera first and writes only what differs from the resolved settings.
 // Where nothing does, or what differs is not the settings' to change, it ends
 // Canceled with nothing written, nothing published and no capture disturbed.
+//
+// It never takes a preset's alternative, neither for an unsupported setting nor
+// for a measured rate: it restores the published profile or fails.
 type Reconcile struct {
 	// Approved is the published capture profile: after the planned write the
 	// camera must be set to exactly this. A zero field is not known.
@@ -77,8 +81,13 @@ func (c Reconcile) complete(p camera.MediaProfile) camera.MediaProfile {
 // verified holds a repaired camera's media to the tolerance its capture is
 // acknowledged with, which is narrower than an enrollment's: publishing what
 // the Producer could not acknowledge would only cut the running capture short.
-func (c Reconcile) verified(p camera.MediaProfile) bool {
-	return c.Approved.FPS <= 0 || math.Abs(p.FPS-c.Approved.FPS) <= math.Max(0.5, c.Approved.FPS*0.05)
+// Its refusal is the same mismatch the verifier's own is, and says as much.
+func (c Reconcile) verified(p camera.MediaProfile) error {
+	if c.Approved.FPS <= 0 || math.Abs(p.FPS-c.Approved.FPS) <= math.Max(0.5, c.Approved.FPS*0.05) {
+		return nil
+	}
+	number := func(v float64) string { return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64) }
+	return &camera.MediaMismatchError{Differences: []camera.MediaDifference{{Field: camera.PresetFieldFPS, Expected: number(c.Approved.FPS), Measured: number(p.FPS)}}}
 }
 
 // stop is the code a run ends with before it writes, empty when it goes on.

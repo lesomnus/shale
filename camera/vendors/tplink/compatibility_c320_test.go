@@ -2,8 +2,10 @@ package tplink
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/netip"
+	"reflect"
 	"testing"
 
 	"github.com/lesomnus/shale/camera"
@@ -164,19 +166,58 @@ func TestC320FrequencyPermitsThirtyFPS(t *testing.T) {
 	}
 }
 
+// The encoder state and the write are those of the two units (PROTOCOL.md).
+func TestC320SmartCodecOff(t *testing.T) {
+	for name, settings := range map[string]camera.DeviceSettings{
+		"smart codec":               {SmartCodec: "off"},
+		"smart codec and frequency": {SmartCodec: "off", PowerLineFrequency: 60},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newSmartCodecFixture(t)
+			f.base.model, f.base.firmware, f.base.challengeCode = c320Hint().Model, c320Hint().Firmware, -40407
+			f.video.FrameRate, f.extraField = "65566", true
+			d, lease := f.base.driver(), f.base.lease()
+			defer lease.Close()
+			d.CompatibilityProfile = ProfileC320V120
+			p, err := d.PlanInitialization(t.Context(), c320Hint(), lease, settings)
+			if err != nil || p.Before.SmartCodec != "on" || p.Revision != smartCodecPlanRevisionC320 || f.writes != 0 || f.base.writes != 0 {
+				t.Fatalf("read-only plan: %+v %v writes=%d", p, err, f.writes)
+			}
+			// A plan journaled for the other model is not this camera's, nor
+			// this one the C420's.
+			foreign := p
+			foreign.Revision = smartCodecPlanRevision
+			if _, err := d.ApplyInitialization(t.Context(), c320Hint(), lease, foreign); !errors.Is(err, camera.ErrConflict) || f.writes != 0 {
+				t.Fatalf("C420 plan applied to a C320: %v", err)
+			}
+			if _, err := f.base.driver().ApplyInitialization(t.Context(), testHint(), lease, p); !errors.Is(err, camera.ErrConflict) || f.writes != 0 {
+				t.Fatalf("C320 plan applied to a C420: %v", err)
+			}
+			for range 2 { // the second finds it off and writes nothing
+				got, err := d.ApplyInitialization(t.Context(), c320Hint(), lease, p)
+				if err != nil || got != settings || f.writes != 1 {
+					t.Fatalf("smart codec: %+v %v writes=%d", got, err, f.writes)
+				}
+			}
+			var sent map[string]any
+			raw, _ := json.Marshal(f.setBodies[0])
+			_ = json.Unmarshal(raw, &sent)
+			want := map[string]any{"encode_type": "H264", "resolution": "1920*1080", "frame_rate": "65566", "quality": "3", "bitrate_type": "vbr", "bitrate": 4096.0, "smart_codec": "off"}
+			if !reflect.DeepEqual(sent, want) {
+				t.Fatalf("write is not the one the 1.2.0 UI sends: %s", raw)
+			}
+			if f.base.unexpected != 0 || f.base.logins != f.base.logouts {
+				t.Fatalf("unexpected=%d logins=%d logouts=%d", f.base.unexpected, f.base.logins, f.base.logouts)
+			}
+		})
+	}
+}
+
 func TestC320UnqualifiedFeaturesDoNotContactTheCamera(t *testing.T) {
 	f := newC320Fixture(t)
 	d, lease := f.driver(), f.lease()
 	defer lease.Close()
 	d.CompatibilityProfile = ProfileC320V120
-	for name, settings := range map[string]camera.DeviceSettings{
-		"smart codec":               {SmartCodec: "off"},
-		"smart codec and frequency": {SmartCodec: "off", PowerLineFrequency: 60},
-	} {
-		if _, err := d.PlanInitialization(t.Context(), c320Hint(), lease, settings); !errors.Is(err, camera.ErrUnsupported) {
-			t.Errorf("%s: %v", name, err)
-		}
-	}
 	if err := d.UpgradeFirmware(t.Context(), c320Hint(), lease, camera.FirmwareFile{Name: "fw.bin", Data: []byte("image")}); !errors.Is(err, camera.ErrUnsupported) {
 		t.Errorf("firmware upgrade: %v", err)
 	}

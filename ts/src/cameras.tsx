@@ -4,8 +4,8 @@
  * rate against the ceiling, a scene gone dark (§38.10), the suggestion a
  * starved source earns with the raise auto_raise applied or the limit that
  * held it (§38.5), and why cameras the producer's catalog names are not
- * recording yet. Above them, the camera jobs that stopped and wait on an
- * operator, with why: a TLS key a job's pin does not name is shown beside
+ * recording yet. Above them, the camera jobs that stopped or keep failing,
+ * with why (docs/camera-control-plane.md, "Failed executions"): a TLS key a job's pin does not name is shown beside
  * that pin (docs/camera-tls-identity.md). And the cameras seen at another
  * address, with what checking their key there came to
  * (docs/camera-worker.md, "Transport candidates"). Each camera with a camera
@@ -15,7 +15,7 @@
  * @module
  */
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
@@ -64,8 +64,14 @@ export function Cameras(): ReactNode {
 	)
 }
 
+/** unfinished says whether a job may still be tried, resumed or canceled. */
+function unfinished(j: CameraJob): boolean {
+	return j.stage !== CameraJobStage.ACTIVE && j.stage !== CameraJobStage.FAILED && j.stage !== CameraJobStage.CANCELED
+}
+
 /**
- * StoppedJobs are the tenant's camera jobs waiting on an operator. Reading
+ * StoppedJobs are the tenant's camera jobs waiting on an operator, or on
+ * their next try after a failure. Reading
  * them is a camera grant at roster, so a person without one sees nothing
  * here rather than an error.
  */
@@ -74,7 +80,7 @@ function StoppedJobs(): ReactNode {
 	const tenant = tenantOf(s.sessions.tenant?.session.who ?? '')
 	const jobs = usePolled(CameraJobService.method.list, { filters: [{ tenant: { key: { case: 'alias' as const, value: tenant } } }], size: 500, reverse: true }, 15000)
 	if (jobs.state === 'error' || jobs.data === undefined) return null
-	const stopped = jobs.data.items.filter((j) => j.stage === CameraJobStage.WAITING)
+	const stopped = jobs.data.items.filter((j) => unfinished(j) && (j.stage === CameraJobStage.WAITING || j.retry !== undefined))
 	if (stopped.length === 0) return null
 
 	return (
@@ -93,13 +99,17 @@ function StoppedJobs(): ReactNode {
  * StoppedJob is one job and why it stopped. One that met a changed TLS key
  * shows the key it pins and the key the camera presents instead; nothing was
  * sent to the camera over it. Only `camera-policy approve-tls` with exactly
- * that key lets the camera's next job pin it.
+ * that key lets the camera's next job pin it. Otherwise what differed is
+ * listed, asked against measured or applied, with when the job is tried again
+ * or that it is parked, and the two commands that settle it.
  */
 function StoppedJob(props: { job: CameraJob }): ReactNode {
 	const j = props.job
 	const binding = useRow<CameraBinding>(CameraBindingEntity.typeName, j.binding?.id)
 	const progress = j.observed?.progress
 	const changed = progress?.changedTlsIdentity
+	const retry = j.retry
+	const why = retry?.code || j.observed?.code || 'waiting'
 	// After its own firmware upgrade a job pins the key that upgrade accepted.
 	const pinned = progress?.firmware?.complete === true && progress.firmware.tlsIdentity !== undefined ? progress.firmware.tlsIdentity : j.inputs?.deviceTlsIdentity
 
@@ -107,15 +117,45 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 		<div className="card">
 			<div className="title">
 				<b>{binding?.sourceAlias || short(j.id)}</b>
-				<Badge tone={changed === undefined ? 'warn' : 'bad'}>{changed === undefined ? `stopped: ${j.observed?.code || 'waiting'}` : 'TLS key changed'}</Badge>
+				<Badge tone={changed === undefined && retry?.parked !== true ? 'warn' : 'bad'}>{changed === undefined ? `${retry === undefined ? 'stopped' : retry.parked ? 'parked' : 'failing'}: ${why}` : 'TLS key changed'}</Badge>
 			</div>
 			<dl>
 				<dt>job</dt>
 				<dd className="mono">{hex(j.id)}</dd>
 				<dt>since</dt>
 				<dd>
-					<Ago at={j.dateUpdated} />
+					<Ago at={retry?.dateFailed ?? j.dateUpdated} />
 				</dd>
+				{retry !== undefined && (
+					<>
+						<dt>failures</dt>
+						<dd>
+							{retry.failures} in a row, {retry.parked || retry.dateNext === undefined ? 'parked until resumed' : `next try from ${new Date(Number(retry.dateNext.seconds) * 1000).toLocaleTimeString()}`}
+						</dd>
+					</>
+				)}
+				{(j.observed?.warnings ?? []).map((w, i) => (
+					<Fragment key={i}>
+						<dt>{w.field || w.code}</dt>
+						<dd title={w.reason}>
+							asked {w.requested}, {w.code === 'media_mismatch' ? 'measured' : 'applied'} {w.applied}
+						</dd>
+					</Fragment>
+				))}
+				{changed === undefined && (
+					<>
+						<dt>to settle</dt>
+						<dd className="mono key dim">
+							{retry !== undefined && (
+								<>
+									shale camera-job resume {hex(j.id)}
+									<br />
+								</>
+							)}
+							shale camera-job cancel {hex(j.id)}
+						</dd>
+					</>
+				)}
 				{changed !== undefined && (
 					<>
 						<dt>pinned key</dt>

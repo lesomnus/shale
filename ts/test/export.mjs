@@ -16,18 +16,19 @@ const OUT = process.env.OUT ?? 'test/shots-export'
 mkdirSync(OUT, { recursive: true })
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { join, joins, Changed } = await vite.ssrLoadModule('/src/export.ts')
+const { join, joins, split, admit, Apart, Changed } = await vite.ssrLoadModule('/src/export.ts')
 const { boxes } = await vite.ssrLoadModule('/src/fmp4.ts')
 
 /** record is 15 s of a picture and a tone as the producer writes them (§38.1). */
-function record(name, size = '320x180') {
+function record(name, size = '320x180', rate = 10, more = []) {
 	const file = path(OUT, name)
 	execFileSync('ffmpeg', [
 		'-loglevel', 'error', '-y',
-		'-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=10`,
+		'-f', 'lavfi', '-i', `testsrc2=size=${size}:rate=${rate}`,
 		'-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000',
 		'-t', '15',
-		'-c:v', 'libx264', '-profile:v', 'baseline', '-pix_fmt', 'yuv420p', '-g', '10', '-bf', '0',
+		'-c:v', 'libx264', '-profile:v', 'baseline', '-level', '4.0', '-pix_fmt', 'yuv420p', '-g', `${rate}`, '-bf', '0', ...more,
+		'-video_track_timescale', '90000',
 		'-c:a', 'aac',
 		'-movflags', '+frag_keyframe+empty_moov+default_base_moof',
 		file,
@@ -176,6 +177,87 @@ function write(name, pieces) {
 	check('changed: known from the init segments', !joins(a.init, b.init) && joins(a.init, record('c.mp4').init))
 }
 
+// Another frame rate, and a bitrate (`btrt`), is decoded the same: one file.
+{
+	const b = record('rate.mp4', '320x180', 15, ['-maxrate', '3M', '-bufsize', '6M'])
+	const entries = (init) => Buffer.from(init.subarray(Buffer.from(init).indexOf('stsd')))
+	check('rate: the init segments differ', !entries(a.init).equals(entries(b.init)))
+	const p = write('rate.joined.mp4', [piece(a, T0), piece(b, T0 + 15_000)])
+	check('rate: every packet', p.video.length === 15 * 10 + 15 * 15, `${p.video.length}`)
+	check('rate: decode times rise', rising(p.video) && rising(p.audio))
+	check('rate: a frame each 1/10 s, then 1/15 s', near(p.video[50].dts - p.video[49].dts, 1 / 10, 0.001) && near(p.video[250].dts - p.video[249].dts, 1 / 15, 0.001))
+	check('rate: 30 s long', near(p.duration, 30), `${p.duration}`)
+	const pictures = (file) =>
+		execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-map', '0:v', '-fps_mode', 'passthrough', '-f', 'framemd5', '-'])
+			.toString()
+			.split('\n')
+			.filter((l) => l !== '' && !l.startsWith('#'))
+			.map((l) => l.split(',').at(-1).trim())
+	const got = pictures(files['rate.joined.mp4']).slice(150)
+	check('rate: the pictures after the change are as recorded', got.length === 225 && got.join() === pictures(path(OUT, 'rate.mp4')).join())
+}
+
+// The two SPSs of internal/mp4export/config_test.go: one camera at 25 and at 30 fps.
+{
+	const { sampleEntries } = await vite.ssrLoadModule('/src/config.ts')
+	const box = (type, ...parts) => {
+		const body = Buffer.concat([Buffer.from(type), ...parts])
+		const size = Buffer.alloc(4)
+		size.writeUInt32BE(body.length + 4)
+		return Buffer.concat([size, body])
+	}
+	const stsd = (sps, pps) => {
+		const [s, p] = [Buffer.from(sps, 'hex'), Buffer.from(pps, 'hex')]
+		return box('stsd', Buffer.from([0, 0, 0, 0, 0, 0, 0, 1]), box('avc1', Buffer.alloc(78), box('avcC', Buffer.from([1, s[1], s[2], s[3], 0xff, 0xe1, 0, s.length]), s, Buffer.from([1, 0, p.length]), p)))
+	}
+	const compare = (x, y) => Buffer.from(sampleEntries(x)).equals(Buffer.from(sampleEntries(y)))
+	const at25 = stsd('67640028acd381e0089f96100000030010000003032840', '68ee3cb0')
+	check('sps: 25 and 30 fps are decoded the same', compare(at25, stsd('67640028acd381e0089f961000003e90000ea9c840', '68ee3cb0')))
+	check('sps: another PPS is not', !compare(at25, stsd('67640028acd381e0089f96100000030010000003032840', '68ee3c80')))
+	check('sps: another level is not', !compare(at25, stsd('6764002aacd381e0089f96100000030010000003032840', '68ee3cb0')))
+	check('sps: what does not read is compared as it is', !compare(at25, stsd('67640028acd381', '68ee3cb0')))
+}
+
+// What a range across a change is offered as, as internal/mp4export's Prepare says it.
+{
+	const other = { init: record('d.mp4', '640x360').init }
+	const l = (r, start, end) => ({ init: r.init, start, end })
+	const said = (ls, a, b) => split(ls, a, b).map((p) => `${p.from}-${p.to}`).join(' ')
+	check('split: no change', said([l(a, 10, 20), l(a, 20, 30)], 12, 28) === '12-28')
+	check('split: one change', said([l(a, 10, 20), l(other, 20, 30)], 12, 28) === '12-20 20-28')
+	check('split: and back', said([l(a, 10, 20), l(other, 20, 30), l(a, 30, 40)], 0, 50) === '0-20 20-30 30-50')
+	check('split: overlapping', said([l(a, 10, 22), l(other, 20, 30)], 12, 28) === '12-20 22-28')
+}
+
+// Asking the Control Plane first: what it answers, and that a failure to ask is no refusal.
+{
+	const { createServer: serve } = await import('node:http')
+	const answers = {
+		'/ok': [204, {}, ''],
+		'/file': [200, { 'Content-Type': 'video/mp4' }, 'an older server sends the file'],
+		'/apart': [422, { 'Content-Type': 'application/json' }, JSON.stringify({ error: 'encoder_changed', parts: [{ from: '2026-10-05T01:00:00Z', to: '2026-10-05T01:00:20.5Z' }, { from: '2026-10-05T01:00:20.5Z', to: '2026-10-05T01:01:00Z' }] })],
+		'/busy': [429, { 'Content-Type': 'text/plain' }, 'too many concurrent exports\n'],
+	}
+	const asked = []
+	const s = serve((req, res) => {
+		asked.push(req.url)
+		const [code, headers, body] = answers[req.url.split('?')[0]]
+		res.writeHead(code, headers).end(body)
+	})
+	await new Promise((ok) => s.listen(0, '127.0.0.1', ok))
+	const base = `http://127.0.0.1:${s.address().port}`
+	const ask = (p) => admit(`${base}${p}?token=t`).then(() => 'admitted', (e) => e)
+	check('admit: 204', (await ask('/ok')) === 'admitted' && asked[0] === '/ok?token=t&check=1', asked[0])
+	check('admit: a server that does not know check', (await ask('/file')) === 'admitted')
+	const apart = await ask('/apart')
+	check('admit: the parts', apart instanceof Apart && apart.parts.length === 2 && apart.parts[0].to === T0 + 20_500 && apart.parts[1].from === T0 + 20_500, JSON.stringify(apart.parts))
+	const busy = await ask('/busy')
+	check('admit: any other refusal says why', busy instanceof Error && busy.message === 'too many concurrent exports', String(busy))
+	s.closeAllConnections()
+	await new Promise((ok) => s.close(ok))
+	check('admit: no answer decides nothing', (await ask('/ok')) === 'admitted')
+}
+
 // Chromium plays the files as they are, through the gap.
 {
 	const browser = await chromium.launch()
@@ -196,7 +278,7 @@ function write(name, pieces) {
 		})
 	})
 	await page.goto('http://export.test/')
-	for (const [name, until] of [['restart.mp4', 29], ['gap.mp4', 39]]) {
+	for (const [name, until] of [['restart.mp4', 29], ['gap.mp4', 39], ['rate.joined.mp4', 29]]) {
 		const r = await page.evaluate(
 			async ([name, until]) => {
 				const v = document.getElementById('v')

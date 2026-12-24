@@ -412,6 +412,8 @@ func errorCode(err error) string {
 		return "not_found"
 	case errors.Is(err, provision.ErrNotReady):
 		return "media_not_ready"
+	case errors.Is(err, camera.ErrMediaMismatch), errors.Is(err, camera.ErrMediaIncomplete), errors.Is(err, camera.ErrMediaDecode):
+		return provision.Code(err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return "interrupted"
 	default:

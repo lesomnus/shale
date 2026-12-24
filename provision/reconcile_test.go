@@ -75,10 +75,52 @@ func TestReconcilePublishesOnlyMediaItsCaptureWouldMeet(t *testing.T) {
 	q, d, p, e := reconcileFixture(t, 30, 25)
 	e.Verifier = slowVerifier{fps: 19.9}
 	r, err := e.Execute(t.Context(), q, true)
-	require.Error(t, err)
-	require.NotEqual(t, provision.Active, r.Stage)
+	require.ErrorIs(t, err, camera.ErrMediaMismatch)
+	require.Equal(t, "media_mismatch", provision.Code(err))
+	require.Equal(t, provision.Failed, r.Stage)
+	require.Equal(t, []camera.PresetWarning{mismatchWarning(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "19.9"})}, r.Warnings, "said as an enrollment says it")
 	require.Equal(t, 1, d.writes)
 	require.Empty(t, p.last.Profile.Codec, "the running capture is not replaced")
+}
+
+func TestReconcileNeverTakesAnAlternative(t *testing.T) {
+	// Its preset lists none. Even one that did would not be followed.
+	alternatives := func(e *provision.Engine) {
+		e.Presets = presetProvider(func(context.Context, camera.EnrollmentScope, camera.DeviceHint) (camera.DevicePreset, error) {
+			return camera.DevicePreset{Ref: camera.PresetRef{ID: "job/1", Revision: "reconcile-v1"}, Requested: camera.PresetSettings{Video: camera.DesiredState{ProfileToken: "main", Codec: "h264", FPS: 25}}, Fallbacks: []camera.PresetSettings{{Video: camera.DesiredState{FPS: 15}}}}, nil
+		})
+	}
+	t.Run("for a measured rate", func(t *testing.T) {
+		q, d, p, e := reconcileFixture(t, 30, 25)
+		// Nothing is known to hold a plan back, so the alternative would pass.
+		e.Reconcile.Approved = camera.MediaProfile{}
+		alternatives(e)
+		var probed []float64
+		e.Verifier = measured(func(q camera.MediaRequest) error {
+			if probed = append(probed, q.Desired.FPS); q.Desired.FPS == 25 {
+				return mismatch(camera.MediaDifference{Field: camera.PresetFieldFPS, Expected: "25", Measured: "15"})
+			}
+			return nil
+		})
+		r, err := e.Execute(t.Context(), q, true)
+		require.ErrorIs(t, err, camera.ErrMediaMismatch)
+		require.Equal(t, provision.Failed, r.Stage)
+		require.Equal(t, []float64{25}, probed)
+		require.Zero(t, r.CandidateIndex)
+		require.Equal(t, 1, d.writes)
+		require.Zero(t, p.deploys)
+	})
+	t.Run("for an unsupported setting", func(t *testing.T) {
+		q, d, p, e := reconcileFixture(t, 15, 25)
+		e.Reconcile.Approved = camera.MediaProfile{}
+		alternatives(e)
+		d.maxFPS = 20
+		r, err := e.Execute(t.Context(), q, true)
+		require.ErrorIs(t, err, camera.ErrUnsupported)
+		require.Zero(t, r.CandidateIndex)
+		require.Zero(t, d.writes)
+		require.Zero(t, p.deploys)
+	})
 }
 
 func TestReconcileAgrees(t *testing.T) {

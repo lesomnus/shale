@@ -40,6 +40,8 @@ const (
 	cameraReconcileLimit = 30 * time.Minute
 	// cameraReconcileDay is what the bounds across episodes are of.
 	cameraReconcileDay = 24 * time.Hour
+	// cameraReconcileMaxDelay is the longest one waits between two executions.
+	cameraReconcileMaxDelay = time.Minute
 
 	cameraReconcileAttempts = 4
 	cameraReconcileRetry    = 15 * time.Minute
@@ -177,6 +179,17 @@ func (s Core) cameraEndReconcile(ctx context.Context, j *api.CameraJob, code str
 	return s.Next().CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), Stage: z.Ptr(stage), Observed: observed, DateUpdated: j.GetDateUpdated()}.Build())
 }
 
+// cameraCancelReconcile settles the job for an operator who wants no repair, so
+// the episode it is of has had its last attempt.
+func (s Core) cameraCancelReconcile(ctx context.Context, j *api.CameraJob, b *api.CameraBinding) error {
+	if state := b.GetMedia().GetReconcile(); bytes.Equal(state.GetJobId(), j.GetId()) {
+		b = proto.Clone(b).(*api.CameraBinding)
+		b.GetMedia().GetReconcile().SetExhausted(true)
+		b.GetMedia().GetReconcile().ClearDateNext()
+	}
+	return s.cameraSettleReconcile(ctx, j, b, reconcileCanceled, api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED)
+}
+
 // cameraSettleReconcile settles the job and says so on its binding.
 func (s Core) cameraSettleReconcile(ctx context.Context, j *api.CameraJob, b *api.CameraBinding, code string, stage api.CameraJobStage) error {
 	j, err := s.cameraEndReconcile(ctx, j, code, stage)
@@ -222,8 +235,8 @@ func (s Core) cameraCutLease(active *api.CameraJob) error {
 		return nil
 	}
 	switch active.GetObserved().GetCode() {
-	case reconcileSuperseded, reconcileWithdrawn, reconcileTimeout:
-		return failed("a superseded reconciliation holds the camera until its lease expires")
+	case reconcileSuperseded, reconcileWithdrawn, reconcileTimeout, reconcileCanceled:
+		return failed("an ended reconciliation holds the camera until its lease expires")
 	}
 	return nil
 }

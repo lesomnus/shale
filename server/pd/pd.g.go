@@ -33931,6 +33931,22 @@ func (s guardedCameraJob) Publish(ctx context.Context, req *api.CameraJobPublish
 	return s.CameraJobServiceServer.Publish(ctx, req)
 }
 
+func (s guardedCameraJob) Cancel(ctx context.Context, req *api.CameraJobCancelRequest) (*api.CameraJob, error) {
+	if err := gate.Direct(ctx, api.CameraJobService_Cancel_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraJobServiceServer.Cancel(ctx, req)
+}
+
+func (s guardedCameraJob) Resume(ctx context.Context, req *api.CameraJobResumeRequest) (*api.CameraJob, error) {
+	if err := gate.Direct(ctx, api.CameraJobService_Resume_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraJobServiceServer.Resume(ctx, req)
+}
+
 // guardedCameraWorker enforces method declarations on in-process calls too.
 type guardedCameraWorker struct{ api.CameraWorkerServiceServer }
 
@@ -41250,6 +41266,16 @@ func (s interceptCameraJob) Report(ctx context.Context, req *api.CameraJobReport
 func (s interceptCameraJob) Publish(ctx context.Context, req *api.CameraJobPublishRequest) (*api.CameraJobPublishResponse, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
 		api.CameraJobService_Publish_FullMethodName, req, s.CameraJobServiceServer.Publish)
+}
+
+func (s interceptCameraJob) Cancel(ctx context.Context, req *api.CameraJobCancelRequest) (*api.CameraJob, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
+		api.CameraJobService_Cancel_FullMethodName, req, s.CameraJobServiceServer.Cancel)
+}
+
+func (s interceptCameraJob) Resume(ctx context.Context, req *api.CameraJobResumeRequest) (*api.CameraJob, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
+		api.CameraJobService_Resume_FullMethodName, req, s.CameraJobServiceServer.Resume)
 }
 
 func (s Intercept) CameraWorker() api.CameraWorkerServiceServer {

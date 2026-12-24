@@ -189,6 +189,15 @@ func (s Core) currentSourcePublishGrant(ctx context.Context, src *api.Source, pr
 	return grant, true, nil
 }
 
+// cameraManagedSet says whether the set ever had a camera assignment, one
+// since erased included: a managed set does not go back to Sources its
+// Producer's configuration defines (docs/camera-control-plane.md, "A managed
+// set stays managed"). No operation ends an assignment, and leaving erased
+// rows out here would not be one. A bound Source keeps its binding for good
+// (cameraHasBinding), so a set given back this way would hold Sources whose
+// allocation fails, and the set's prefetch with it; the retired capture epochs
+// would lose the assignment their drain is authorized by; and the set's
+// negotiation would agree profiles for Sources the catalog fixed.
 func (s Core) cameraManagedSet(ctx context.Context, set []byte) (bool, error) {
 	return s.ent(ctx).CameraAssignment.Query().Where(cameraassignment.SetIdEQ(mustId(set).Uuid())).Exist(ctx)
 }
