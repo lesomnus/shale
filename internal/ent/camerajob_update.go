@@ -279,6 +279,18 @@ func (_u *CameraJobUpdate) ClearPinnedPreset() *CameraJobUpdate {
 	return _u
 }
 
+// SetRetry sets the "retry" field.
+func (_u *CameraJobUpdate) SetRetry(v *api.CameraJobRetry) *CameraJobUpdate {
+	_u.mutation.SetRetry(v)
+	return _u
+}
+
+// ClearRetry clears the value of the "retry" field.
+func (_u *CameraJobUpdate) ClearRetry() *CameraJobUpdate {
+	_u.mutation.ClearRetry()
+	return _u
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_u *CameraJobUpdate) SetDateUpdated(v time.Time) *CameraJobUpdate {
 	_u.mutation.SetDateUpdated(v)
@@ -516,6 +528,22 @@ func (_u *CameraJobUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.PinnedPresetCleared() {
 		_spec.ClearField(entcamerajob.FieldPinnedPreset, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Retry(); ok {
+		vv, err := entcamerajob.ValueScanner.Retry.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entcamerajob.FieldRetry, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldRetry); ok {
+		_spec.SetField(entcamerajob.FieldRetry, field.TypeJson, e)
+	}
+	if _u.mutation.RetryCleared() {
+		_spec.ClearField(entcamerajob.FieldRetry, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, value)
@@ -805,6 +833,18 @@ func (_u *CameraJobUpdateOne) ClearPinnedPreset() *CameraJobUpdateOne {
 	return _u
 }
 
+// SetRetry sets the "retry" field.
+func (_u *CameraJobUpdateOne) SetRetry(v *api.CameraJobRetry) *CameraJobUpdateOne {
+	_u.mutation.SetRetry(v)
+	return _u
+}
+
+// ClearRetry clears the value of the "retry" field.
+func (_u *CameraJobUpdateOne) ClearRetry() *CameraJobUpdateOne {
+	_u.mutation.ClearRetry()
+	return _u
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_u *CameraJobUpdateOne) SetDateUpdated(v time.Time) *CameraJobUpdateOne {
 	_u.mutation.SetDateUpdated(v)
@@ -1072,6 +1112,22 @@ func (_u *CameraJobUpdateOne) sqlSave(ctx context.Context) (_node *CameraJob, er
 	}
 	if _u.mutation.PinnedPresetCleared() {
 		_spec.ClearField(entcamerajob.FieldPinnedPreset, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Retry(); ok {
+		vv, err := entcamerajob.ValueScanner.Retry.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entcamerajob.FieldRetry, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcamerajob.FieldRetry); ok {
+		_spec.SetField(entcamerajob.FieldRetry, field.TypeJson, e)
+	}
+	if _u.mutation.RetryCleared() {
+		_spec.ClearField(entcamerajob.FieldRetry, field.TypeJson)
 	}
 	if value, ok := _u.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, value)

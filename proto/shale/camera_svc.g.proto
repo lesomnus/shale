@@ -181,6 +181,12 @@ service CameraJobService {
   rpc Claim(CameraJobClaimRequest) returns (CameraJob);
   rpc Report(CameraJobReportRequest) returns (CameraJob);
   rpc Publish(CameraJobPublishRequest) returns (CameraJobPublishResponse);
+  // Settles an unfinished job as canceled and fences its executor. The
+  // binding, its published specification and its recording stay as they are.
+  rpc Cancel(CameraJobCancelRequest) returns (CameraJob);
+  // Offers a parked or waiting job to its Worker again at once, with its
+  // failures forgotten and its pinned inputs and checkpoint kept.
+  rpc Resume(CameraJobResumeRequest) returns (CameraJob);
 }
 
 message CameraNetworkAddRequest {
@@ -1136,6 +1142,7 @@ message CameraJobAddRequest {
   string last_operation_key = 24 [features.field_presence = IMPLICIT];
   bytes last_operation_hash = 25;
   CameraResolvedPreset pinned_preset = 26;
+  CameraJobRetry retry = 27;
   google.protobuf.Timestamp date_created = 15;
 }
 
@@ -1180,6 +1187,7 @@ message CameraJobSelect {
   bool last_operation_key = 24;
   bool last_operation_hash = 25;
   bool pinned_preset = 26;
+  bool retry = 27;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -1232,6 +1240,12 @@ message CameraJobPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and pinned_preset clears.
   bool pinned_preset_null = 53;
+  CameraJobRetry retry = 54;
+  // Clear retry instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and retry clears.
+  bool retry_null = 55;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.
@@ -1374,6 +1388,10 @@ message CameraJobReportRequest {
   int64 assignment_generation = 5 [features.field_presence = IMPLICIT];
   CameraJobStage stage = 6 [features.field_presence = IMPLICIT];
   CameraJobObservation observed = 7;
+  // Present when this execution failed. It ends the lease; the CP counts the
+  // failure under observed.code and offers the job again no sooner than this,
+  // or parks it.
+  int64 retry_after_ms = 8;
 }
 
 message CameraJobPublishRequest {
@@ -1390,4 +1408,17 @@ message CameraJobPublishResponse {
   CameraJob job = 1;
   CameraBinding binding = 2;
   int64 catalog_revision = 3 [features.field_presence = IMPLICIT];
+}
+
+message CameraJobCancelRequest {
+  CameraJobRef ref = 1;
+  // Optional: a running Worker moves the row, and canceling is final either
+  // way. When present it must be the row's date_updated.
+  google.protobuf.Timestamp expected_version = 2;
+}
+
+message CameraJobResumeRequest {
+  CameraJobRef ref = 1;
+  // Optional, as in CameraJobCancelRequest.
+  google.protobuf.Timestamp expected_version = 2;
 }

@@ -96,14 +96,22 @@ progress before a later device write; `Publish` and `Observe` are job scoped.
 Stable operation keys must be retained when retrying uncertain responses.
 
 The runtime renews the lease, polls assignments and heartbeats concurrently.
-Identity loss, CP failure, lease/fence rejection or assignment replacement cancels
-ongoing execution. It runs one local executor at a time. A reconnect/restart
+Identity loss, CP failure, lease/fence rejection, cancellation of the job or
+assignment replacement cancels ongoing execution. It runs one local executor at a time. A reconnect/restart
 resumes the same unfinished CP job and pinned inputs; it never creates a new job
 or replaces an unsettled physical-camera intent. An executor which yields WAITING
 is retried after a reconnect/restart, rather than continuously reclaiming its job.
+A job that fails does not end the session. The Worker reports the failure's code
+and asks for a delay that starts at `retry_interval` and doubles with each
+failure in a row up to one hour (a longer `retry_interval` is kept as it is).
+The CP counts the failures and does not offer the job again before then; after
+16 it parks the job ([failed executions](camera-control-plane.md#failed-executions)).
+The Worker logs `camera job failed` with the job, code and count, never the
+device's own error text. `camera worker connection stopped` is only about its
+session with the CP, which it opens again after `retry_interval`.
 Each fresh job list is visited after the last attempted job, including across
-session reconnects. A repeatedly failing camera therefore leaves other assigned
-cameras a turn; Claim, current CheckJob and physical-device fences still precede
+session reconnects. Jobs that failed less go first. A repeatedly failing camera therefore leaves
+other assigned cameras a turn; Claim, current CheckJob and physical-device fences still precede
 every execution. The cursor retains only one job ID and forgets removed work.
 
 The bare `cameraworker.New` library with no injected executor reports WAITING with

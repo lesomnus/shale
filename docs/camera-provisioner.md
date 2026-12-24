@@ -328,9 +328,27 @@ content and resolved-snapshot digests, so editing a file without bumping its
 human revision still produces a different reference. A
 fallback records the requested and effective settings separately and still has
 to pass read-back and actual media qualification before enrollment becomes
-`active`. Unsupported settings may select a listed alternative. Authentication,
-identity, authorization or transport failures do not silently select another
-profile; an uncertain write is re-inspected on resume.
+`active`. Unsupported settings may select a listed alternative, and so may a
+measured rate: when the camera reads back a frame rate, bitrate or keyframe
+interval but its media does not deliver it (low light lowers many cameras'
+frame rate), the next alternative in order is selected, applied and measured.
+Authentication, identity, authorization or transport failures do not silently
+select another profile, alone or together with a mismatch, and neither does
+media of another codec or resolution than the camera read back. After a
+publication was prepared the selection is final. An uncertain write is
+re-inspected on resume.
+
+A media check that fails ends with one of these codes:
+
+| Code | Meaning |
+| --- | --- |
+| `media_mismatch` | the media was measured and is not what was asked, by the last alternative too |
+| `media_incomplete` | the check ended before it saw enough of the stream |
+| `media_undecodable` | the stream could not be decoded independently |
+
+A `media_mismatch` run also carries one warning of that code for each setting
+that differs, with the expected value as `requested` and the measured value as
+`applied`; the next check replaces them.
 
 `GET /v1/runs` and `GET /v1/runs/{id}` include `run.preset`, `run.effective`,
 `run.initialized` and `run.warnings`. Successful fallback remains `active` with
@@ -519,6 +537,9 @@ Bearer clients see only their exact configured assignments/networks.
 `credentials_required` and `input_required` preserve successful steps and exact
 references. Restore the named credential version/provider access and resume.
 `media_not_ready` retains deployment/binding history for readiness retry.
+`media_mismatch` names each differing setting in `run.warnings`: allow a
+fallback the camera can deliver under a new request, or resume when the scene
+changed.
 `unsupported`, `forbidden` and `conflict` require an explicit policy/device
 decision, not password guessing, resetting, or silently adopting another Source.
 Restart resumes jobs interrupted while running. A canceled operation must settle

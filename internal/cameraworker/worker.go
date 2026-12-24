@@ -2,12 +2,14 @@ package cameraworker
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"encoding/hex"
 	"errors"
 	"log/slog"
 	"net/http"
+	"slices"
 	"sync"
 	"time"
 
@@ -236,22 +238,22 @@ func (w *Worker) heartbeat(ctx context.Context, conn *grpc.ClientConn) error {
 	}
 }
 
-func (w *Worker) execute(ctx context.Context, conn *grpc.ClientConn, work *api.CameraWorkerWork, finished chan<- error) {
-	ctx, cancel := context.WithCancel(ctx)
+func (w *Worker) execute(ctx context.Context, conn *grpc.ClientConn, work *api.CameraWorkerWork, finished chan<- outcome) {
+	life, cancel := context.WithCancel(ctx)
 	defer cancel()
-	e := &Execution{life: ctx, work: work, workers: api.NewCameraWorkerServiceClient(conn), jobs: api.NewCameraJobServiceClient(conn), presets: api.NewCameraPresetServiceClient(conn), credentials: api.NewCameraCredentialServiceClient(conn), leaseSeconds: w.cfg.LeaseSeconds, cancel: cancel}
+	e := &Execution{life: life, work: work, workers: api.NewCameraWorkerServiceClient(conn), jobs: api.NewCameraJobServiceClient(conn), presets: api.NewCameraPresetServiceClient(conn), credentials: api.NewCameraCredentialServiceClient(conn), leaseSeconds: w.cfg.LeaseSeconds, cancel: cancel}
 	keepDone := make(chan error, 1)
-	go func() { keepDone <- e.keep(ctx) }()
-	err := w.cfg.Executor.Execute(ctx, e)
+	go func() { keepDone <- e.keep(life) }()
+	err := w.cfg.Executor.Execute(life, e)
 	cancel()
 	keepErr := <-keepDone
 	if (err == nil || errors.Is(err, context.Canceled)) && keepErr != nil && !errors.Is(keepErr, context.Canceled) {
 		err = keepErr
 	}
-	finished <- err
+	finished <- w.settle(ctx, e, err)
 }
 
-func (w *Worker) startExecution(ctx context.Context, conn *grpc.ClientConn, work *api.CameraWorkerWork, finished chan<- error) context.CancelFunc {
+func (w *Worker) startExecution(ctx context.Context, conn *grpc.ClientConn, work *api.CameraWorkerWork, finished chan<- outcome) context.CancelFunc {
 	execCtx, stop := context.WithCancel(ctx)
 	go w.execute(execCtx, conn, work, finished)
 	return stop
@@ -261,7 +263,7 @@ func (w *Worker) startExecution(ctx context.Context, conn *grpc.ClientConn, work
 // Missing jobs carry no local scheduling state; yielded remains bounded by the
 // current snapshot (the CP permits at most 500 jobs), never by process lifetime.
 // Neither the cursor nor a snapshot authorizes execution: Claim and CheckJob do.
-func (w *Worker) pollStart(work []*api.CameraWorkerWork, yielded map[string]bool) int {
+func (w *Worker) pollStart(work []*api.CameraWorkerWork, yielded map[string]time.Time) int {
 	start, found := 0, false
 	present := make(map[string]bool, len(work))
 	for i, v := range work {
@@ -284,17 +286,19 @@ func (w *Worker) pollStart(work []*api.CameraWorkerWork, yielded map[string]bool
 
 // One serial execution per Worker avoids local overlap; the CP's physical-device
 // fence also protects against competing Workers and restarts. Terminal or
-// superseded work is canceled before another executor starts.
+// superseded work is canceled before another executor starts. A job's own
+// failure is recorded on the job (outcome.go) and ends no session.
 func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 	client := api.NewCameraWorkerServiceClient(conn)
 	jobs := api.NewCameraJobServiceClient(conn)
 	var revision string
 	var active *api.CameraWorkerWork
 	var stop context.CancelFunc
-	finished := make(chan error, 1)
+	finished := make(chan outcome, 1)
 	// An executor which yielded WAITING is resumed on reconnect/restart. It must
-	// not busy-loop against a job whose pinned inputs have not changed.
-	yielded := map[string]bool{}
+	// not busy-loop against a job whose pinned inputs have not changed. A zero
+	// time is until then; another is when the job may be claimed again.
+	yielded := map[string]time.Time{}
 	defer func() {
 		if stop != nil {
 			stop()
@@ -303,16 +307,22 @@ func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 	}()
 	for {
 		select {
-		case err := <-finished:
+		case end := <-finished:
 			if stop != nil {
 				stop()
 			}
 			stop = nil
-			if err != nil {
-				return err
+			if end.err != nil {
+				return end.err
 			}
 			if active != nil {
-				yielded[string(active.GetJob().GetId())] = true
+				switch id := string(active.GetJob().GetId()); end.kind {
+				case jobYielded:
+					yielded[id] = time.Time{}
+				case jobReleased:
+					yielded[id] = w.now().Add(w.cfg.RetryInterval)
+				case jobDeferred: // the CP offers it again when it is due
+				}
 			}
 			active = nil
 		default:
@@ -334,22 +344,30 @@ func (w *Worker) poll(ctx context.Context, conn *grpc.ClientConn) error {
 			}
 			if !valid {
 				stop()
-				err := <-finished
+				end := <-finished
 				stop = nil
 				active = nil
-				if err != nil && !errors.Is(err, context.Canceled) {
-					return err
+				if end.err != nil && !errors.Is(end.err, context.Canceled) {
+					return end.err
 				}
 			}
 		}
 		if active != nil {
 			continue
 		}
-		for offset := range pending {
-			v := pending[(start+offset)%len(pending)]
+		// A job that has failed waits behind those that have failed less, so
+		// one coming due again cannot keep another from its turn.
+		order := slices.Concat(pending[start:], pending[:start])
+		slices.SortStableFunc(order, func(a, b *api.CameraWorkerWork) int {
+			return cmp.Compare(a.GetJob().GetRetry().GetFailures(), b.GetJob().GetRetry().GetFailures())
+		})
+		for _, v := range order {
 			j := v.GetJob()
-			if yielded[string(j.GetId())] {
-				continue
+			if until, ok := yielded[string(j.GetId())]; ok {
+				if until.IsZero() || w.now().Before(until) {
+					continue
+				}
+				delete(yielded, string(j.GetId()))
 			}
 			// Never take over another live lease, even within this assigned location.
 			if len(j.GetLeaseOwner()) > 0 && !bytes.Equal(j.GetLeaseOwner(), w.ID().Bytes()) && j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(time.Now()) {

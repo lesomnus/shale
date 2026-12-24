@@ -398,6 +398,8 @@ func (CameraJob) Fields() []ent.Field {
 			Optional(),
 		field.Json("pinned_preset", &api.CameraResolvedPreset{}).ValueScanner(entpb.ValueScanner[*api.CameraResolvedPreset]{}).
 			Optional(),
+		field.Json("retry", &api.CameraJobRetry{}).ValueScanner(entpb.ValueScanner[*api.CameraJobRetry]{}).
+			Optional(),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

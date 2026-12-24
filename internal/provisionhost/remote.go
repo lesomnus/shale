@@ -239,6 +239,12 @@ func codeError(code string) error {
 		return provision.ErrNotFound
 	case "media_not_ready":
 		return provision.ErrNotReady
+	case "media_mismatch":
+		return camera.ErrMediaMismatch
+	case "media_incomplete":
+		return camera.ErrMediaIncomplete
+	case "media_undecodable":
+		return camera.ErrMediaDecode
 	case "interrupted":
 		return context.Canceled
 	default:

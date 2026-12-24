@@ -160,6 +160,12 @@ func (_c *CameraJobCreate) SetPinnedPreset(v *api.CameraResolvedPreset) *CameraJ
 	return _c
 }
 
+// SetRetry sets the "retry" field.
+func (_c *CameraJobCreate) SetRetry(v *api.CameraJobRetry) *CameraJobCreate {
+	_c.mutation.SetRetry(v)
+	return _c
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_c *CameraJobCreate) SetDateUpdated(v time.Time) *CameraJobCreate {
 	_c.mutation.SetDateUpdated(v)
@@ -486,6 +492,17 @@ func (_c *CameraJobCreate) createSpec() (*CameraJob, *sqlgraph.CreateSpec, error
 		}
 		_spec.SetField(entcamerajob.FieldPinnedPreset, field.TypeJson, vv)
 		_node.PinnedPreset = value
+	}
+	if value, ok := _c.mutation.Retry(); ok {
+		vv, err := entcamerajob.ValueScanner.Retry.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entcamerajob.FieldRetry, field.TypeJson, vv)
+		_node.Retry = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerajob.FieldDateUpdated, field.TypeTime, value)

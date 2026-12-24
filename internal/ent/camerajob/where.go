@@ -926,6 +926,16 @@ func PinnedPresetNotNil() predicate.CameraJob {
 	return predicate.CameraJob(sql.FieldNotNull(FieldPinnedPreset))
 }
 
+// RetryIsNil applies the IsNil predicate on the "retry" field.
+func RetryIsNil() predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldIsNull(FieldRetry))
+}
+
+// RetryNotNil applies the NotNil predicate on the "retry" field.
+func RetryNotNil() predicate.CameraJob {
+	return predicate.CameraJob(sql.FieldNotNull(FieldRetry))
+}
+
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.
 func DateUpdatedEQ(v time.Time) predicate.CameraJob {
 	return predicate.CameraJob(sql.FieldEQ(FieldDateUpdated, v))

@@ -80,6 +80,11 @@ func (s coreCameraWorker) Poll(ctx context.Context, r *api.CameraWorkerPollReque
 					if err != nil {
 						return err
 					}
+					// Absent, not marked: the CP's clock alone says when a failed
+					// job is due, and its return wakes the waiting poll.
+					if cameraJobDue(j, c.d.now()) != nil {
+						continue
+					}
 					jobs = append(jobs, api.CameraWorkerWork_builder{Job: j, Assignment: a, Network: n, Binding: b, Device: d}.Build())
 				}
 			}

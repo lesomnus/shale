@@ -261,6 +261,9 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 			return failed("terminal enrollment job cannot be claimed")
 		}
 		now := c.d.now()
+		if err := cameraJobDue(j, now); err != nil {
+			return err
+		}
 		if j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
 			return failed("enrollment job is leased to another executor")
 		}
@@ -341,6 +344,9 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 	if err := cameraObservation(r.GetObserved(), false); err != nil {
 		return nil, err
 	}
+	if err := cameraReportedFailure(r); err != nil {
+		return nil, err
+	}
 	canonical := proto.Clone(r).(*api.CameraJobReportRequest)
 	canonical.ClearExpectedVersion()
 	hash := cameraHash(canonical)
@@ -395,7 +401,17 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 				return err
 			}
 		}
-		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
+		patch := api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}
+		if r.HasRetryAfterMs() {
+			// The execution is over: nothing holds the camera between tries,
+			// and a late report of it is fenced.
+			now := c.d.now()
+			patch.Retry = cameraRetryAfter(j.GetRetry(), r.GetObserved().GetCode(), time.Duration(r.GetRetryAfterMs())*time.Millisecond, now)
+			patch.DateLeaseExpired = timestamppb.New(now)
+		} else if r.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE && j.GetRetry() != nil {
+			patch.RetryNull = z.Ptr(true)
+		}
+		out, err = nx.CameraJob().Patch(ctx, patch.Build())
 		if err != nil {
 			return err
 		}
