@@ -21,7 +21,7 @@ const timeSyncPlanRevision = "tplink/c420/onvif-time-sync-v1"
 type TimeServerFunc func(ctx context.Context, hint camera.DeviceHint, ntp string) (netip.Addr, error)
 
 // timeSyncTarget is the one build time sync is qualified for: HW1.0 firmware
-// 1.2.2 Build260624, as smart codec. SetNTP and SetSystemDateAndTime are
+// 1.2.2 Build260624 of the C420. SetNTP and SetSystemDateAndTime are
 // standard device-service operations, and this build takes both; it keeps a
 // time zone only when it is named GMT or UTC (PROTOCOL.md, "Time sync"). A
 // write it declines or drops is a warning, not a failed enrollment.

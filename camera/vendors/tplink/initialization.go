@@ -31,7 +31,18 @@ func frequencyRevision(hint camera.DeviceHint) string {
 	return frequencyPlanRevision
 }
 
-const smartCodecPlanRevision = "tplink/c420/video-initialization-v1"
+const (
+	smartCodecPlanRevision     = "tplink/c420/video-initialization-v1"
+	smartCodecPlanRevisionC320 = "tplink/c320/video-initialization-v1"
+)
+
+// smartCodecRevision is frequencyRevision for a plan that names a smart codec.
+func smartCodecRevision(hint camera.DeviceHint) string {
+	if modelOf(hint) == modelC320 {
+		return smartCodecPlanRevisionC320
+	}
+	return smartCodecPlanRevision
+}
 
 var _ camera.DeviceInitializer = (*Driver)(nil)
 
@@ -87,7 +98,7 @@ func (d *Driver) PlanInitialization(ctx context.Context, hint camera.DeviceHint,
 	}
 	plan := camera.InitializationPlan{Before: before, After: desired, Revision: frequencyRevision(hint), VideoMainBefore: video}
 	if desired.SmartCodec != "" {
-		plan.Revision = smartCodecPlanRevision
+		plan.Revision = smartCodecRevision(hint)
 	}
 	if before.PowerLineFrequency != desired.PowerLineFrequency {
 		plan.Changes = append(plan.Changes, "power_line_frequency")
@@ -124,7 +135,7 @@ func (d *Driver) ApplyInitialization(ctx context.Context, hint camera.DeviceHint
 	}
 	wantRevision := frequencyRevision(hint)
 	if plan.After.SmartCodec != "" {
-		wantRevision = smartCodecPlanRevision
+		wantRevision = smartCodecRevision(hint)
 	}
 	if plan.Revision != wantRevision {
 		return camera.DeviceSettings{}, camera.ErrConflict
