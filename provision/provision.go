@@ -183,6 +183,8 @@ type Engine struct {
 	Publisher    SourcePublisher
 	Presets      camera.DevicePresetProvider
 	Initializer  camera.DeviceInitializer
+	// Reconcile makes the run a repair of a recording camera (reconcile.go).
+	Reconcile *Reconcile
 	// Firmware and Images perform a preset's firmware requirement. Without
 	// them a device that the preset requires to upgrade is unsupported.
 	Firmware camera.FirmwareUpgrader
@@ -468,7 +470,7 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 	if err != nil {
 		return out, err
 	}
-	if !verified.Complete || !verified.Decoded || verified.ObservedAt.IsZero() || verified.Duration < d*8/10 || !verifiedMatches(profile, verified.Profile, desired) {
+	if e.Reconcile != nil && !e.Reconcile.verified(verified.Profile) || !verified.Complete || !verified.Decoded || verified.ObservedAt.IsZero() || verified.Duration < d*8/10 || !verifiedMatches(profile, verified.Profile, desired) {
 		return out, ErrNotReady
 	}
 	if verified.Firmware != readback.Current.Firmware || verified.ProfileRevision != desired.Revision {
@@ -479,6 +481,9 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 	// Some standard profiles omit rate-control facts. Complete the capture
 	// specification from independent observations without rewriting Current.
 	captureProfile := profile
+	if e.Reconcile != nil {
+		captureProfile = e.Reconcile.complete(captureProfile)
+	}
 	if captureProfile.Codec == "" {
 		captureProfile.Codec = verified.Profile.Codec
 	}

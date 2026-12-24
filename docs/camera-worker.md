@@ -57,7 +57,9 @@ after a timeout it returns that current view again. Responses are limited to 100
 assignments and 500 unfinished jobs. It exposes only assignments whose current
 `worker_id` matches the authenticated Worker. An unassigned Worker receives an
 empty view. No generic Source, Set, Lamina, inventory, or credential read API is
-opened. Producer permissions are unchanged.
+opened. Producer permissions are unchanged. A Worker that runs
+[reconciliation jobs](#reconciliation-jobs) says so with `reconcile`; one that
+does not is shown none.
 
 A Worker can call its heartbeat, renewal, Poll, CheckJob, ObserveJob,
 assignment-scoped policy Observe and ObserveClock, job Claim/Report/Publish, and
@@ -123,6 +125,30 @@ an uncertain mutation, a later executor must reconcile this same pinned job and
 recoverable credentials before another write. Previously issued data-plane
 capabilities last until their bounded expiry; already-started streams are not
 instantly revoked. This role does not claim immediate data-plane revocation.
+
+## Reconciliation jobs
+
+A job with `inputs.reconcile` puts back a recording camera's settings after its
+media drifted ([reconciling drift](camera-policy.md#reconciling-drift)). It runs
+through the same engine, checkpoints, leases and device steps as an enrollment,
+with these differences:
+
+- The preset snapshot is the job's own pinned settings, and there is no
+  fallback.
+- The camera is read and planned first. With nothing to change the job ends
+  CANCELED with `configuration_matches`, and with a result other than the
+  approved profile `configuration_unmanaged`. The CP refuses the checkpoint
+  before a write whose plan is not the approved profile.
+- A write that was started and cut off is not taken for a matching camera: the
+  job's saved `apply_started` leads it on to verification and publication.
+- What an enrollment waits for an operator with (a refused credential, a changed
+  key, unsupported settings, media that does not verify) ends it FAILED before
+  its publication. After it, readiness is waited for as usual.
+- CheckJob, and so every device step, and Publish refuse it once the published
+  specification, the assignment generation, collection or the active policy's
+  leave are no longer those it was made under. Poll settles such a job.
+
+A Worker keeps its session when such a job fails.
 
 ## Optional outbound discovery
 

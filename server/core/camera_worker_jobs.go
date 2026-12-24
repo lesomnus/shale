@@ -80,6 +80,21 @@ func (s coreCameraWorker) Poll(ctx context.Context, r *api.CameraWorkerPollReque
 					if err != nil {
 						return err
 					}
+					if cameraReconciles(j) {
+						code, stage, err := c.cameraReconcileEnd(ctx, j, a, b)
+						if err != nil {
+							return err
+						}
+						if code != "" {
+							if err := c.cameraSettleReconcile(ctx, j, b, code, stage); err != nil {
+								return err
+							}
+							continue
+						}
+						if !r.GetReconcile() {
+							continue
+						}
+					}
 					jobs = append(jobs, api.CameraWorkerWork_builder{Job: j, Assignment: a, Network: n, Binding: b, Device: d}.Build())
 				}
 			}
@@ -121,6 +136,9 @@ func (s Core) cameraWorkerWork(ctx context.Context, r *api.CameraWorkerCheckJobR
 		return nil, err
 	}
 	if err := s.cameraLease(j, a, d, mustId(w.GetId()), r.GetLeaseGeneration(), r.GetAssignmentGeneration()); err != nil {
+		return nil, err
+	}
+	if err := s.cameraReconcileCurrent(ctx, j, a, b); err != nil {
 		return nil, err
 	}
 	n, err := s.Next().CameraNetwork().Get(ctx, api.CameraNetworkGetRequest_builder{Ref: api.CameraNetworkRef_builder{Id: a.GetNetwork().GetId()}.Build()}.Build())

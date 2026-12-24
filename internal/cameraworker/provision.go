@@ -39,6 +39,27 @@ func (p Provisioner) Execute(ctx context.Context, e *Execution) error {
 	d := p.Devices
 	d.Execution = e
 	engine := provision.Engine{Store: store, Auth: p.Auth(e), Inspector: d, Configurator: d, Bootstrapper: d, Verifier: d, Initializer: d, Presets: JobPresets{Execution: e, Client: p.Presets}, Publisher: p.Publisher(e), Firmware: d, Images: p.Images, TLSObserver: d, Clock: d, TimeSyncWait: p.TimeSyncWait, TimeSyncPoll: p.TimeSyncPoll}
+	engine.Reconcile = reconcile(e.Snapshot().GetJob().GetInputs().GetReconcile())
 	_, err = engine.Execute(ctx, q, true)
+	if engine.Reconcile != nil && settled(e.Snapshot().GetJob().GetStage()) {
+		// Its outcome is in the job. A repair that could not be made is no
+		// reason to start the Worker's session over.
+		return nil
+	}
 	return err
+}
+
+func reconcile(in *api.CameraReconcileInputs) *provision.Reconcile {
+	if in == nil {
+		return nil
+	}
+	p := in.GetProfile()
+	return &provision.Reconcile{
+		Approved:         camera.MediaProfile{Codec: p.GetCodec(), Width: int(p.GetWidth()), Height: int(p.GetHeight()), FPS: p.GetFps(), Bitrate: p.GetMaxBitrateBps()},
+		KeyframeInterval: time.Duration(p.GetKeyframeIntervalMs()) * time.Millisecond,
+	}
+}
+
+func settled(v api.CameraJobStage) bool {
+	return v == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE || v == api.CameraJobStage_CAMERA_JOB_STAGE_FAILED || v == api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED
 }

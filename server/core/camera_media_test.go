@@ -36,7 +36,7 @@ func newMediaFixture(t *testing.T) *mediaFixture {
 	ctx := t.Context()
 	tenant := api.TenantRef_builder{Id: x.tenant.GetId()}.Build()
 	var err error
-	x.worker, err = x.sink.CameraWorker().Add(ctx, api.CameraWorkerAddRequest_builder{Tenant: tenant, Alias: "yard-worker", HardwareId: "yard-worker", State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "1", DateCertExpired: timestamppb.New(x.now.Add(1000 * time.Hour))}.Build())
+	x.worker, err = x.sink.CameraWorker().Add(ctx, api.CameraWorkerAddRequest_builder{Tenant: tenant, Alias: "yard-worker", HardwareId: "yard-worker", State: api.HostState_HOST_STATE_ADOPTED, CertSerial: "1", DateCertExpired: timestamppb.New(x.now.Add(100000 * time.Hour))}.Build())
 	require.NoError(t, err)
 	x.network, err = x.sink.CameraNetwork().Add(ctx, api.CameraNetworkAddRequest_builder{Tenant: tenant, Alias: "yard-lan", Cidrs: []string{"192.0.2.0/24"}, Revision: 1}.Build())
 	require.NoError(t, err)

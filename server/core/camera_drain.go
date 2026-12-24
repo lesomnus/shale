@@ -34,6 +34,15 @@ func (s Core) cameraRetireAssignmentApplications(ctx context.Context, nx api.Ser
 	}
 	now := s.d.now()
 	for _, row := range rows {
+		// It was made for the assignment that ends here.
+		if err := s.cameraSupersedeReconcile(ctx, row.Id[:]); err != nil {
+			return err
+		}
+	}
+	if rows, err = s.ent(ctx).CameraBinding.Query().Where(camerabinding.AssignmentIdEQ(mustId(a.GetId()).Uuid()), camerabinding.DateErasedIsNil()).All(ctx); err != nil {
+		return err
+	}
+	for _, row := range rows {
 		if row.StartingApplication == nil && row.AppliedApplication == nil {
 			continue
 		}

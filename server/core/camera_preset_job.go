@@ -130,6 +130,15 @@ func (s Core) cameraResolvePreset(ctx context.Context, j *api.CameraJob, a *api.
 	if err := cameraPresetIdentity(identity); err != nil {
 		return nil, err
 	}
+	if cameraReconciles(j) {
+		// The settings the camera was published with, whatever the preset's
+		// rules make of its identity now.
+		resolved, err := cameraReconcilePreset(j)
+		if err != nil {
+			return nil, failed("reconciliation settings are invalid")
+		}
+		return presetwire.EncodeSnapshot(resolved)
+	}
 	if ref := j.GetInputs().GetPreset(); ref != nil {
 		id, err := cameraPresetID(ref.GetId(), DomCameraPreset)
 		if err != nil {
@@ -226,6 +235,9 @@ func (s coreCameraPreset) ResolveForJob(ctx context.Context, r *api.CameraPreset
 }
 
 func cameraPresetReferenceMatches(v *api.CameraResolvedPreset, j *api.CameraJob) bool {
+	if cameraReconciles(j) {
+		return v.GetId() == "job/"+mustId(j.GetId()).String() && v.GetRevision() == cameraReconcileRevision
+	}
 	if p := j.GetInputs().GetPreset(); p != nil {
 		return v.GetId() == p.GetId() && strings.HasPrefix(v.GetRevision(), p.GetRevision()+"~")
 	}

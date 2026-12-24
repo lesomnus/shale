@@ -64,6 +64,11 @@ func (s coreCameraAssignment) ReportMedia(ctx context.Context, r *api.CameraRepo
 			out = &api.CameraMediaHealth{}
 			return nil
 		}
+		if state == catalog.MediaMismatch {
+			if err := New(nx, s.d).cameraReconcile(ctx, a, b, next); err != nil {
+				return err
+			}
+		}
 		if proto.Equal(next, b.GetMedia()) {
 			out = next
 			return nil
@@ -99,13 +104,18 @@ func cameraMediaEpisode(b *api.CameraBinding, seen *api.CameraMediaHealth) *api.
 	if cameraSameEpisode(prior, seen) {
 		seen.SetDateBegan(prior.GetDateBegan())
 	}
+	cameraReconcileCarry(prior, seen, seen.GetDateObserved().AsTime())
 	return seen
 }
 
 // cameraSameEpisode says a report goes on with the prior one's: the same state
-// of the same specification, differing in the same way.
+// of the same specification, differing in the same way. A specification a repair
+// of this episode published again is the same one.
 func cameraSameEpisode(prior, seen *api.CameraMediaHealth) bool {
-	return prior.GetState() == seen.GetState() && prior.GetSpecRevision() == seen.GetSpecRevision() && slices.Equal(cameraDifference(prior), cameraDifference(seen))
+	same := prior.GetSpecRevision() == seen.GetSpecRevision() || slices.ContainsFunc(prior.GetReconcile().GetRecent(), func(v *api.CameraReconcileAttempt) bool {
+		return v.GetPublishedRevision() == seen.GetSpecRevision()
+	})
+	return same && prior.GetState() == seen.GetState() && slices.Equal(cameraDifference(prior), cameraDifference(seen))
 }
 
 // cameraDifference is what tells one episode's trouble from another's. A

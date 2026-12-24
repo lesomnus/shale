@@ -128,8 +128,13 @@ func (e *Engine) configure(ctx context.Context, r *Run, inspection camera.Inspec
 		if err = e.save(ctx, r, Planned, "plan_ready"); err != nil || !apply {
 			return inspection, candidate.Video, false, err
 		}
+		if e.Reconcile != nil {
+			if code := e.Reconcile.stop(r); code != "" {
+				return inspection, candidate.Video, false, e.save(ctx, r, Canceled, code)
+			}
+		}
 		if len(plan.Changes) != 0 {
-			if err = e.save(ctx, r, Applying, "apply_started"); err != nil {
+			if err = e.save(ctx, r, Applying, eventApply); err != nil {
 				return inspection, candidate.Video, false, err
 			}
 			if err = e.Store.BeginMutation(ctx, q); err != nil {
@@ -215,7 +220,7 @@ func (e *Engine) initialize(ctx context.Context, r *Run, inspection camera.Inspe
 		if err = e.save(ctx, r, Planned, "initialization_planned"); err != nil || !apply {
 			return inspection, false, err
 		}
-		if err = e.save(ctx, r, Initializing, "initialization_started"); err != nil {
+		if err = e.save(ctx, r, Initializing, eventInitialize); err != nil {
 			return inspection, false, err
 		}
 		if err = e.Store.BeginMutation(ctx, r.Request); err != nil {

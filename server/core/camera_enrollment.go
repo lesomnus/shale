@@ -37,7 +37,7 @@ func cameraEnrollmentInputs(p *api.CameraPolicy, preset *api.CameraPreset, activ
 // current assignment. Credential preparation and job creation share the same
 // recorded transaction; no camera operation can see its references before commit.
 func (s Core) cameraEnrollJob(ctx context.Context, a *api.CameraAssignment, b *api.CameraBinding, p *api.CameraPolicy, key string, activation bool, reuse *api.CameraJobInputs) (*api.CameraJob, error) {
-	if err := cameraToken("request_key", key); err != nil {
+	if err := cameraRequestKey(key); err != nil {
 		return nil, err
 	}
 	if err := cameraSameScope(p.GetTenant().GetId(), p.GetSite().GetId(), a.GetTenant().GetId(), a.GetSite().GetId()); err != nil {

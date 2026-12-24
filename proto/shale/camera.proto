@@ -195,6 +195,35 @@ message CameraMediaHealth {
   google.protobuf.Timestamp date_began = 7;
   google.protobuf.Timestamp date_observed = 8;
   google.protobuf.Timestamp date_ended = 9;
+  CameraReconcileState reconcile = 10;
+}
+// What was done about a mismatch, and why nothing is
+// (docs/camera-policy.md, "Reconciling drift").
+message CameraReconcileState {
+  // The latest decision or the latest attempt's outcome.
+  string code = 1;
+  bytes job_id = 2;
+  // What the camera said it was set to when it was last read, before any
+  // write. Absent until it was read.
+  CameraCaptureProfile readback = 3;
+  // Attempts in this episode.
+  int32 attempts = 4;
+  // When the next one may be made. Absent when none is planned.
+  google.protobuf.Timestamp date_next = 5;
+  // This episode has had all its attempts: nothing more is tried in it.
+  bool exhausted = 6;
+  // The attempts of the last day, of any episode, which are what bounds them
+  // across episodes.
+  repeated CameraReconcileAttempt recent = 7;
+}
+message CameraReconcileAttempt {
+  google.protobuf.Timestamp date_attempted = 1;
+  bytes job_id = 2;
+  // "scheduled" until the job is settled.
+  string code = 3;
+  // A write to the camera was started.
+  bool wrote = 4;
+  int64 published_revision = 5;
 }
 message CameraIdentityEvidence {
   string manufacturer = 1;
@@ -265,6 +294,21 @@ message CameraJobInputs {
   // The pinned policy's tls_verification, exactly; "skip" only from a policy
   // that says so, and never together with device_tls_identity.
   string tls_verification = 11;
+  // Present only on a job this CP made itself to put back a camera whose
+  // media drifted (docs/camera-policy.md, "Reconciling drift"). No caller may
+  // set it.
+  CameraReconcileInputs reconcile = 12;
+}
+// What a reconciliation puts back, and what it was made for. The settings are
+// those the published specification was made with, so they stay the answer
+// whatever the preset's rules would resolve to now.
+message CameraReconcileInputs {
+  CameraPresetSettings settings = 1;
+  // The published profile. The job publishes this one again or nothing.
+  CameraCaptureProfile profile = 2;
+  int64 spec_revision = 3;
+  string capture_epoch = 4;
+  int64 assignment_generation = 5;
 }
 message CameraJobObservation {
   CameraCaptureProfile effective = 1;

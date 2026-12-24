@@ -121,6 +121,14 @@ stopped: resume and reconcile the same pinned job first. SetCollect(false) cance
 cannot silently reenable collection. Stopping collection never erases the Source
 or its recordings.
 
+A job the CP made itself to [reconcile drift](camera-policy.md#reconciling-drift)
+gives way to one somebody asks for. Creating theirs, or handing the assignment
+over, settles it CANCELED with `superseded` in the same transaction, after which
+its Worker's CheckJob and Publish are refused. A write it had already sent may
+still be under way, so its lease keeps its expiry and Claim of the next job waits
+for that. A binding has at most one such job, and none while any other is
+unfinished: it is made in the Producer's report, under the assignment's lock.
+
 ## Publication, snapshots and readiness
 
 Publish requires a verifying job, bounded independently decoded media evidence,

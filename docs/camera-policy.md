@@ -236,7 +236,93 @@ disables first-time activation. For a camera with a per-device key, a verified
 [transport candidate](camera-worker.md#transport-candidates) creates that job
 itself; otherwise it follows the operator's `CameraDevice.Observe`. A terminal failure is not an implicit retry:
 an operator creates a new enrollment intent. An active-policy edit alone never
-reapplies settings to an existing camera.
+reapplies settings to an existing camera; one that allows it lets the CP put back
+the settings a camera was published with ([reconciling drift](#reconciling-drift)).
+
+## Reconciling drift
+
+A recording camera's media can leave its published profile for two reasons that
+look the same from the stream. Somebody, or the camera itself, changed its
+settings; or its settings are as published and the scene does it. A camera
+lengthens its exposure in the dark: one set to 25 fps gave 19.9 for hours, and
+25 again with the lights on. Only the first is a settings write's to change, so
+the camera's own answer decides, never the measurement:
+
+1. The Producer's [media health](producer-lifecycle.md#media-health) says that
+   the media has differed for a minute. `unproven` and `unacknowledged` media
+   and a camera that cannot be reached start nothing.
+2. Where the policy allows it, the CP makes a job for the assigned Worker.
+3. The Worker reads the camera's configured settings. Set as published, the job
+   ends `configuration_matches`: nothing is written or published, and the
+   capture is not cut.
+4. Set otherwise, it writes the managed fields that differ, reads them back,
+   decodes the media, and publishes the same profile as a new specification
+   revision. The Producer starts one new capture of it on the same Source, and
+   the job is ACTIVE only with that capture applied, live and recorded, as an
+   enrollment is.
+
+`CameraEnrollmentPolicy.reconcile` allows it, on a network whose active policy
+has it. Absent, as in every policy made before it, a drift is only reported and
+the outcome is `report_only`. An empty `{}` takes the defaults:
+
+| Field | Default | Bounds | |
+| --- | --- | --- | --- |
+| `max_attempts` | 4 | 1–10 | attempts in one episode of drift, and jobs that wrote one camera in 24 hours |
+| `retry_seconds` | 900 | 60–86400 | the wait after the first attempt; four times as long after each one, a day at most |
+
+An episode that has had its attempts is `exhausted` and gets no more. A new one
+begins when the media has conformed again, or differs in another way
+([media health](producer-lifecycle.md#media-health)); one that comes back after
+a repair's own publication is still the same episode. Reading is bounded across
+episodes too, at four times `max_attempts` in 24 hours, so a room whose lights go
+on and off is not a poll of the camera. Attempts are made when a Producer
+reports, every five minutes, so a wait is that much longer at most.
+
+A job puts back what the published specification was made with: the settings the
+publishing job ended with, a fallback it took included, the same policy and
+preset revisions and the same credential versions. It never activates a camera,
+upgrades firmware or sets a clock, and an edited preset or policy changes
+nothing it writes: that takes an [enrollment](#publishing-a-declarative-preset).
+The encoder profile is the one being captured. A plan whose result is not the
+approved profile, as when a field the preset leaves alone was changed, ends
+`configuration_unmanaged` with no video setting written. (A preset's power-line
+frequency and smart codec are read, and put back, before the video is planned.) The repaired media is held to the
+tolerances of the Producer's own proof. Media that does not meet them, as in a
+dark room, is not published: the write stands and the running capture goes on.
+
+The job is a CameraJob with `inputs.reconcile`, under a request key beginning
+`reconcile/`, which callers may neither use nor imitate. Somebody's own job for
+the binding ends it at once ([fencing](camera-control-plane.md#durable-jobs-and-fencing)),
+and it waits for nobody: an authentication failure, a changed TLS key or
+unsupported settings fail it. It ends after 30 minutes in any case.
+
+`CameraBinding.media.reconcile` shows what was decided: the `code`, the job, the
+settings read back, the attempts of the episode, when the next is due, whether it
+is exhausted, and the attempts of the last 24 hours.
+
+| Code | What it says |
+| --- | --- |
+| `report_only` | the active policy does not allow it |
+| `scheduled` | a job is under way |
+| `repaired` | the settings differed and were put back |
+| `configuration_matches` | the camera is set as published; look at the scene or the camera |
+| `configuration_unmanaged` | it is set otherwise in a field its preset does not manage |
+| `job_active` | another job has the camera |
+| `worker_unassigned` | no Worker is assigned |
+| `configuration_unpinned` | the specification was published without a typed configuration: enroll the camera again |
+| `unavailable` | its policy, preset or trust no longer allows the pinned job: enroll it again |
+| `rate_limited` | the bounds of 24 hours were reached; `date_next` says when they allow one |
+| `superseded`, `policy_withdrawn`, `timeout` | the job was ended before it was done |
+| any other | the code the job failed with, as `credentials_required` or `media_not_ready` |
+
+A mismatch with `configuration_matches` stays visible for as long as it lasts, and
+is what an operator answers with light, a fixed shutter or a profile the camera
+can keep at night. A camera that reconnects while its media differs is recorded,
+but its new capture is not acknowledged, and so not live, until the media
+conforms ([applied](producer-lifecycle.md#starting-applied-and-active)).
+
+Upgrade the CP first, then the Workers, and then allow it in the policy. A Worker
+says in its Poll that it runs these jobs and is shown none before.
 
 ## Publishing a declarative preset
 

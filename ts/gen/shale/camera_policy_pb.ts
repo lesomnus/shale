@@ -25,7 +25,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/camera_policy.proto.
  */
 export const file_shale_camera_policy: GenFile = /*@__PURE__*/
-  fileDesc("ChlzaGFsZS9jYW1lcmFfcG9saWN5LnByb3RvEgVzaGFsZSLdAgoWQ2FtZXJhRW5yb2xsbWVudFBvbGljeRIRCglhdXRvbWF0aWMYASABKAgSGAoQYWxsb3dfYWN0aXZhdGlvbhgCIAEoCBITCgttYXhfZGV2aWNlcxgDIAEoBRIqCghlbGlnaWJsZRgEIAMoCzIYLnNoYWxlLkNhbWVyYVByZXNldE1hdGNoEhEKCWFsbG93X2FueRgFIAEoCBIYChBpbml0aWFsX3VzZXJuYW1lGAYgASgJEjAKCWJvb3RzdHJhcBgHIAEoCzIdLnNoYWxlLkNhbWVyYUJvb3RzdHJhcFByb2ZpbGUSPQoVZGV2aWNlX3Rsc19pZGVudGl0aWVzGAggAygLMh4uc2hhbGUuQ2FtZXJhRGV2aWNlVExTSWRlbnRpdHkSHQoVdHJ1c3RfbmV3X2ZhY3RvcnlfdGxzGAkgASgIEhgKEHRsc192ZXJpZmljYXRpb24YCiABKAkiwQYKDENhbWVyYVBvbGljeRIXCgJpZBgBIAEoDEIL6oIWBxBAKAGCAQASJQoGdGVuYW50GAIgASgLMg0uc2hhbGUuVGVuYW50QgbyghYCQAESIwoEc2l0ZRgDIAEoCzILLnNoYWxlLlNpdGVCCPKCFgQ4AUABEg0KBWFsaWFzGAQgASgJEgwKBG5hbWUYBSABKAkSDAoEZGVzYxgGIAEoCRIvCgZsYWJlbHMYByADKAsyHy5zaGFsZS5DYW1lcmFQb2xpY3kuTGFiZWxzRW50cnkSLQoHbmV0d29yaxgIIAEoCzIULnNoYWxlLkNhbWVyYU5ldHdvcmtCBvKCFgJAARIaCgpwb2xpY3lfa2V5GAkgASgJQgbqghYCQAESGAoIcmV2aXNpb24YCiABKAlCBuqCFgJAARIrCgZwcmVzZXQYCyABKAsyEy5zaGFsZS5DYW1lcmFQcmVzZXRCBvKCFgJAARI5CgplbnJvbGxtZW50GAwgASgLMh0uc2hhbGUuQ2FtZXJhRW5yb2xsbWVudFBvbGljeUIG6oIWAkABEjkKDGRhdGVfdXBkYXRlZBgNIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOKAQASOAoLZGF0ZV9lcmFzZWQYDiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wQgfqghYDkgEAEjsKDGRhdGVfY3JlYXRlZBgPIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCCeqCFgVAAYIBABotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBOsEByvwVcBIGggEAigEAGiwSBHBhZ2UaCgoGdGVuYW50EAIaEAoMZGF0ZV9jcmVhdGVkEA8aBgoCaWQQARo4EghyZXZpc2lvbhoKCgZ0ZW5hbnQQAhoOCgpwb2xpY3lfa2V5EAkaDAoIcmV2aXNpb24QCjABUAGKuxZJCCkyQwoQCg4KDGRhdGVfY3JlYXRlZAoGCgQKAmlkGgUKA3JlZhoICgZ0ZW5hbnQaBgoEc2l0ZRoJCgduZXR3b3JrIDIo9AM6AEIkWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaZIDAggCYghlZGl0aW9uc3DoBw", [file_google_protobuf_timestamp, file_orm, file_payday, file_shale_payday_tenant, file_shale_site, file_shale_camera, file_shale_camera_preset, file_shale_camera_bootstrap]);
+  fileDesc("ChlzaGFsZS9jYW1lcmFfcG9saWN5LnByb3RvEgVzaGFsZSKOAwoWQ2FtZXJhRW5yb2xsbWVudFBvbGljeRIRCglhdXRvbWF0aWMYASABKAgSGAoQYWxsb3dfYWN0aXZhdGlvbhgCIAEoCBITCgttYXhfZGV2aWNlcxgDIAEoBRIqCghlbGlnaWJsZRgEIAMoCzIYLnNoYWxlLkNhbWVyYVByZXNldE1hdGNoEhEKCWFsbG93X2FueRgFIAEoCBIYChBpbml0aWFsX3VzZXJuYW1lGAYgASgJEjAKCWJvb3RzdHJhcBgHIAEoCzIdLnNoYWxlLkNhbWVyYUJvb3RzdHJhcFByb2ZpbGUSPQoVZGV2aWNlX3Rsc19pZGVudGl0aWVzGAggAygLMh4uc2hhbGUuQ2FtZXJhRGV2aWNlVExTSWRlbnRpdHkSHQoVdHJ1c3RfbmV3X2ZhY3RvcnlfdGxzGAkgASgIEhgKEHRsc192ZXJpZmljYXRpb24YCiABKAkSLwoJcmVjb25jaWxlGAsgASgLMhwuc2hhbGUuQ2FtZXJhUmVjb25jaWxlUG9saWN5IkQKFUNhbWVyYVJlY29uY2lsZVBvbGljeRIUCgxtYXhfYXR0ZW1wdHMYASABKAUSFQoNcmV0cnlfc2Vjb25kcxgCIAEoBSLBBgoMQ2FtZXJhUG9saWN5EhcKAmlkGAEgASgMQgvqghYHEEAoAYIBABIlCgZ0ZW5hbnQYAiABKAsyDS5zaGFsZS5UZW5hbnRCBvKCFgJAARIjCgRzaXRlGAMgASgLMgsuc2hhbGUuU2l0ZUII8oIWBDgBQAESDQoFYWxpYXMYBCABKAkSDAoEbmFtZRgFIAEoCRIMCgRkZXNjGAYgASgJEi8KBmxhYmVscxgHIAMoCzIfLnNoYWxlLkNhbWVyYVBvbGljeS5MYWJlbHNFbnRyeRItCgduZXR3b3JrGAggASgLMhQuc2hhbGUuQ2FtZXJhTmV0d29ya0IG8oIWAkABEhoKCnBvbGljeV9rZXkYCSABKAlCBuqCFgJAARIYCghyZXZpc2lvbhgKIAEoCUIG6oIWAkABEisKBnByZXNldBgLIAEoCzITLnNoYWxlLkNhbWVyYVByZXNldEIG8oIWAkABEjkKCmVucm9sbG1lbnQYDCABKAsyHS5zaGFsZS5DYW1lcmFFbnJvbGxtZW50UG9saWN5QgbqghYCQAESOQoMZGF0ZV91cGRhdGVkGA0gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIH6oIWA4oBABI4CgtkYXRlX2VyYXNlZBgOIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXBCB+qCFgOSAQASOwoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcEIJ6oIWBUABggEAGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAE6wQHK/BVwEgaCAQCKAQAaLBIEcGFnZRoKCgZ0ZW5hbnQQAhoQCgxkYXRlX2NyZWF0ZWQQDxoGCgJpZBABGjgSCHJldmlzaW9uGgoKBnRlbmFudBACGg4KCnBvbGljeV9rZXkQCRoMCghyZXZpc2lvbhAKMAFQAYq7FkkIKTJDChAKDgoMZGF0ZV9jcmVhdGVkCgYKBAoCaWQaBQoDcmVmGggKBnRlbmFudBoGCgRzaXRlGgkKB25ldHdvcmsgMij0AzoAQiRaHWdpdGh1Yi5jb20vbGVzb21udXMvc2hhbGUvYXBpkgMCCAJiCGVkaXRpb25zcOgH", [file_google_protobuf_timestamp, file_orm, file_payday, file_shale_payday_tenant, file_shale_site, file_shale_camera, file_shale_camera_preset, file_shale_camera_bootstrap]);
 
 /**
  * Matching hints do not authenticate identity or authorize existing secrets.
@@ -102,6 +102,16 @@ export type CameraEnrollmentPolicy = Message<"shale.CameraEnrollmentPolicy"> & {
    * @generated from field: string tls_verification = 10;
    */
   tlsVerification: string;
+
+  /**
+   * Present lets this CP make jobs that put back the camera settings of a
+   * recording camera whose media drifted, on this network while this policy is
+   * its active one (docs/camera-policy.md, "Reconciling drift"). Absent, a
+   * drift is only reported.
+   *
+   * @generated from field: shale.CameraReconcilePolicy reconcile = 11;
+   */
+  reconcile?: CameraReconcilePolicy | undefined;
 };
 
 /**
@@ -110,6 +120,36 @@ export type CameraEnrollmentPolicy = Message<"shale.CameraEnrollmentPolicy"> & {
  */
 export const CameraEnrollmentPolicySchema: GenMessage<CameraEnrollmentPolicy> = /*@__PURE__*/
   messageDesc(file_shale_camera_policy, 0);
+
+/**
+ * Bounds of reconciliation. Zero is the default.
+ *
+ * @generated from message shale.CameraReconcilePolicy
+ */
+export type CameraReconcilePolicy = Message<"shale.CameraReconcilePolicy"> & {
+  /**
+   * Attempts in one episode of drift, and writes to one camera in a day: 1 to
+   * 10, 4 by default.
+   *
+   * @generated from field: int32 max_attempts = 1;
+   */
+  maxAttempts: number;
+
+  /**
+   * The wait after the first attempt, four times as long after each one: 60 to
+   * 86400 seconds, 900 by default.
+   *
+   * @generated from field: int32 retry_seconds = 2;
+   */
+  retrySeconds: number;
+};
+
+/**
+ * Describes the message shale.CameraReconcilePolicy.
+ * Use `create(CameraReconcilePolicySchema)` to create a new message.
+ */
+export const CameraReconcilePolicySchema: GenMessage<CameraReconcilePolicy> = /*@__PURE__*/
+  messageDesc(file_shale_camera_policy, 1);
 
 /**
  * One immutable policy revision. The network selects its active policy by CAS.
@@ -198,5 +238,5 @@ export type CameraPolicy = Message<"shale.CameraPolicy"> & {
  * Use `create(CameraPolicySchema)` to create a new message.
  */
 export const CameraPolicySchema: GenMessage<CameraPolicy> = /*@__PURE__*/
-  messageDesc(file_shale_camera_policy, 1);
+  messageDesc(file_shale_camera_policy, 2);
 
