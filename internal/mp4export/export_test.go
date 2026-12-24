@@ -47,6 +47,7 @@ func TestWholeRecording(t *testing.T) {
 			if !ok || mehd.Off != 0 {
 				t.Fatal("no mehd first in mvex")
 			}
+			noDurations(t, out[:header])
 			mvhd, _ := fmp4.Find(moov, "mvhd")
 			m := mvhd.Payload(moov)
 			scale := binary.BigEndian.Uint32(m[12:])
@@ -63,6 +64,47 @@ func TestWholeRecording(t *testing.T) {
 				t.Fatalf("starts %s from date_started", d)
 			}
 		})
+	}
+}
+
+// Whatever durations the source's init segment says, `moov` has no samples and
+// says 0; the length, the longest track's, is in the `mehd` alone.
+func TestHeaderSaysTheLengthOnce(t *testing.T) {
+	src, _ := parts(t, fixture(t, "av"))
+	have, _, err := tracks(src)
+	if err != nil {
+		t.Fatal(err)
+	}
+	end := map[uint32]int64{}
+	for id, tr := range have {
+		end[id] = int64(id) * int64(tr.timescale) // track 1 is 1 s long, 2 is 2 s
+	}
+	moov, _ := find(src, box{End: len(src)}, "moov")
+	mvhd, _ := find(src, moov, "mvhd")
+	want := uint64(len(have)) * uint64(be32(src, field(src, mvhd, 12, 20)))
+	// An mehd is added where there is none, and written over where there is one.
+	for _, name := range []string{"added", "replaced"} {
+		for _, d := range durations(t, src) {
+			d[len(d)-1] = 123
+		}
+		out, err := initHeader(src, float64(testStart.UnixMilli()), end)
+		if err != nil {
+			t.Fatal(err)
+		}
+		top, ok := find(out, box{End: len(out)}, "moov")
+		if !ok || top.End != len(out) {
+			t.Fatalf("%s: moov does not end the init segment", name)
+		}
+		noDurations(t, out)
+		mvex, _ := find(out, top, "mvex")
+		mehd, ok := find(out, mvex, "mehd")
+		if !ok {
+			t.Fatalf("%s: no mehd", name)
+		}
+		if got := binary.BigEndian.Uint64(out[mehd.Off+mehd.Hdr+4:]); got != want {
+			t.Fatalf("%s: mehd says %d, want %d", name, got, want)
+		}
+		src = out
 	}
 }
 

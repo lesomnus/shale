@@ -69,6 +69,24 @@ function check(what, ok, detail = '') {
 }
 const near = (a, b, e = 0.15) => Math.abs(a - b) <= e
 
+/** durations is what an init segment says in `mvhd` and each track's `tkhd` and `mdhd`. */
+function durations(b) {
+	const v = new DataView(b.buffer, b.byteOffset, b.byteLength)
+	const children = (x) => boxes(b, x.off + x.hdr, x.end)
+	const one = (xs, type) => xs.find((x) => x.type === type)
+	const at = (x, v0, v1) => {
+		const p = x.off + x.hdr
+		return b[p] === 1 ? v.getBigUint64(p + v1) : BigInt(v.getUint32(p + v0))
+	}
+	const moov = children(one(boxes(b), 'moov'))
+	const out = [at(one(moov, 'mvhd'), 16, 24)]
+	for (const trak of moov.filter((x) => x.type === 'trak').map(children)) {
+		out.push(at(one(trak, 'tkhd'), 20, 28), at(one(children(one(trak, 'mdia')), 'mdhd'), 16, 24))
+	}
+
+	return out
+}
+
 /** rising is whether decode times only go up. */
 const rising = (ps) => ps.every((p, i) => i === 0 || p.dts > ps[i - 1].dts)
 
@@ -93,6 +111,8 @@ function write(name, pieces) {
 	const r = join(pieces)
 	files[name] = path(OUT, name)
 	writeFileSync(files[name], r.bytes)
+	const said = durations(r.bytes)
+	check(`${name}: no duration but the mehd's`, said.length === 5 && said.every((d) => d === 0n), said.join(' '))
 	return { ...probe(files[name]), start: r.start }
 }
 
@@ -163,7 +183,17 @@ function write(name, pieces) {
 	await page.route('http://export.test/**', (route) => {
 		const name = new URL(route.request().url()).pathname.slice(1)
 		if (name === '') return route.fulfill({ contentType: 'text/html', body: '<video id=v muted></video>' })
-		return route.fulfill({ contentType: 'video/mp4', body: readFileSync(files[name]) })
+		// In ranges, as a file on disk is read: Chromium does not read `mehd`,
+		// and guesses short from a stream it cannot seek.
+		const b = readFileSync(files[name])
+		const [, from, to] = route.request().headers().range?.match(/^bytes=(\d+)-(\d*)$/) ?? [null, '0', '']
+		const end = to === '' ? b.length - 1 : Math.min(Number(to), b.length - 1)
+		return route.fulfill({
+			status: 206,
+			contentType: 'video/mp4',
+			headers: { 'Accept-Ranges': 'bytes', 'Content-Range': `bytes ${from}-${end}/${b.length}` },
+			body: b.subarray(Number(from), end + 1),
+		})
 	})
 	await page.goto('http://export.test/')
 	for (const [name, until] of [['restart.mp4', 29], ['gap.mp4', 39]]) {
