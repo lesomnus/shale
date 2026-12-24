@@ -21,9 +21,9 @@ import (
 )
 
 var (
-	ErrIncomplete = errors.New("media qualification ended before a complete observation")
-	ErrMismatch   = errors.New("media does not match requested profile")
-	ErrDecode     = errors.New("media could not be independently decoded")
+	ErrIncomplete = camera.ErrMediaIncomplete
+	ErrMismatch   = camera.ErrMediaMismatch
+	ErrDecode     = camera.ErrMediaDecode
 )
 
 // Verifier runs bounded ffprobe and, when requested, an independent ffmpeg
@@ -72,6 +72,7 @@ func (v *Verifier) Verify(ctx context.Context, request camera.MediaRequest) (cam
 	// Work on a copy. Never return an input credential even for legacy URLs.
 	request.Profile.StreamURI = camera.SanitizeURI(raw)
 	result = camera.VerifiedState{Profile: request.Profile, ObservedAt: time.Now().UTC(), Firmware: request.Device.Firmware, ProfileRevision: request.Desired.Revision}
+	var mismatch *camera.MediaMismatchError
 	operation := func(input string, sanitize credential.Sanitizer) error {
 		if isFile {
 			input = u.Path
@@ -103,8 +104,9 @@ func (v *Verifier) Verify(ctx context.Context, request camera.MediaRequest) (cam
 			result.Complete = false
 			return ErrIncomplete
 		}
-		if !matches(result.Profile, request.Desired, request.Profile) {
-			return ErrMismatch
+		if d := differences(result.Profile, request.Desired, request.Profile); len(d) != 0 {
+			mismatch = &camera.MediaMismatchError{Differences: d}
+			return mismatch
 		}
 		if request.RequireDecode {
 			frames, decodeErr := v.decode(ctx, input, d, sanitize, isFile)
@@ -131,6 +133,11 @@ func (v *Verifier) Verify(ctx context.Context, request camera.MediaRequest) (cam
 		// A legacy URL's own credential stays out of the tools' arguments too.
 		err = credential.SanitizeError(credential.Hidden(ctx, raw, func(input string) error { return operation(input, sanitize) }), sanitize)
 	}
+	// The sanitizer keeps an error's class and hides its structure. This one
+	// holds nothing but measured and expected settings, so it is given back.
+	if mismatch != nil && errors.Is(err, ErrMismatch) {
+		err = mismatch
+	}
 	return result, err
 }
 
@@ -143,7 +150,10 @@ func canonicalCodec(s string) string {
 	}
 	return strings.ToLower(s)
 }
-func matches(got camera.MediaProfile, desired camera.DesiredState, reported camera.MediaProfile) bool {
+
+// differences are the settings got does not deliver, each with what was
+// expected of it: the desired value, or the camera's own where none is asked.
+func differences(got camera.MediaProfile, desired camera.DesiredState, reported camera.MediaProfile) []camera.MediaDifference {
 	codec := desired.Codec
 	if codec == "" {
 		codec = reported.Codec
@@ -159,24 +169,41 @@ func matches(got camera.MediaProfile, desired camera.DesiredState, reported came
 	if fps == 0 {
 		fps = reported.FPS
 	}
+	var out []camera.MediaDifference
+	differ := func(field, expected, measured string) {
+		out = append(out, camera.MediaDifference{Field: field, Expected: expected, Measured: measured})
+	}
 	if codec != "" && canonicalCodec(codec) != canonicalCodec(got.Codec) {
-		return false
+		measured := canonicalCodec(got.Codec)
+		if measured == "" {
+			measured = "unknown"
+		}
+		differ(camera.PresetFieldCodec, canonicalCodec(codec), measured)
 	}
 	if width > 0 && width != got.Width || height > 0 && height != got.Height {
-		return false
+		differ(camera.PresetFieldResolution, resolution(width, height), resolution(got.Width, got.Height))
 	}
 	if fps > 0 && (got.FPS < fps*.85 || got.FPS > fps*1.15) {
-		return false
+		differ(camera.PresetFieldFPS, rate(fps), rate(got.FPS))
 	}
 	// Camera VBR may use less than its configured ceiling; it may not exceed an
 	// explicit requested ceiling beyond bounded container/measurement overhead.
 	if desired.Bitrate > 0 && got.Bitrate > desired.Bitrate*13/10 {
-		return false
+		differ(camera.PresetFieldBitrate, strconv.FormatInt(desired.Bitrate, 10), strconv.FormatInt(got.Bitrate, 10))
 	}
 	if desired.GOP > 0 && got.GOP > desired.GOP+2 {
-		return false
+		differ(camera.PresetFieldGOP, strconv.Itoa(desired.GOP), strconv.Itoa(got.GOP))
 	}
-	return true
+	return out
+}
+
+func resolution(width, height int) string {
+	return strconv.Itoa(width) + "x" + strconv.Itoa(height)
+}
+
+// rate is a frame rate to two decimals, without trailing zeros.
+func rate(v float64) string {
+	return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64)
 }
 
 type packetStats struct {

@@ -12012,6 +12012,7 @@ type CameraJobAddRequest struct {
 	xxx_hidden_LastOperationKey     string                 `protobuf:"bytes,24,opt,name=last_operation_key,json=lastOperationKey"`
 	xxx_hidden_LastOperationHash    []byte                 `protobuf:"bytes,25,opt,name=last_operation_hash,json=lastOperationHash"`
 	xxx_hidden_PinnedPreset         *CameraResolvedPreset  `protobuf:"bytes,26,opt,name=pinned_preset,json=pinnedPreset"`
+	xxx_hidden_Retry                *CameraJobRetry        `protobuf:"bytes,27,opt,name=retry"`
 	xxx_hidden_DateCreated          *timestamppb.Timestamp `protobuf:"bytes,15,opt,name=date_created,json=dateCreated"`
 	XXX_raceDetectHookData          protoimpl.RaceDetectHookData
 	XXX_presence                    [1]uint32
@@ -12205,6 +12206,13 @@ func (x *CameraJobAddRequest) GetPinnedPreset() *CameraResolvedPreset {
 	return nil
 }
 
+func (x *CameraJobAddRequest) GetRetry() *CameraJobRetry {
+	if x != nil {
+		return x.xxx_hidden_Retry
+	}
+	return nil
+}
+
 func (x *CameraJobAddRequest) GetDateCreated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateCreated
@@ -12217,7 +12225,7 @@ func (x *CameraJobAddRequest) SetId(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 25)
 }
 
 func (x *CameraJobAddRequest) SetTenant(v *TenantRef) {
@@ -12280,7 +12288,7 @@ func (x *CameraJobAddRequest) SetLeaseOwner(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_LeaseOwner = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 25)
 }
 
 func (x *CameraJobAddRequest) SetDateLeaseExpired(v *timestamppb.Timestamp) {
@@ -12312,11 +12320,15 @@ func (x *CameraJobAddRequest) SetLastOperationHash(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_LastOperationHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 25)
 }
 
 func (x *CameraJobAddRequest) SetPinnedPreset(v *CameraResolvedPreset) {
 	x.xxx_hidden_PinnedPreset = v
+}
+
+func (x *CameraJobAddRequest) SetRetry(v *CameraJobRetry) {
+	x.xxx_hidden_Retry = v
 }
 
 func (x *CameraJobAddRequest) SetDateCreated(v *timestamppb.Timestamp) {
@@ -12407,6 +12419,13 @@ func (x *CameraJobAddRequest) HasPinnedPreset() bool {
 	return x.xxx_hidden_PinnedPreset != nil
 }
 
+func (x *CameraJobAddRequest) HasRetry() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Retry != nil
+}
+
 func (x *CameraJobAddRequest) HasDateCreated() bool {
 	if x == nil {
 		return false
@@ -12465,6 +12484,10 @@ func (x *CameraJobAddRequest) ClearPinnedPreset() {
 	x.xxx_hidden_PinnedPreset = nil
 }
 
+func (x *CameraJobAddRequest) ClearRetry() {
+	x.xxx_hidden_Retry = nil
+}
+
 func (x *CameraJobAddRequest) ClearDateCreated() {
 	x.xxx_hidden_DateCreated = nil
 }
@@ -12495,6 +12518,7 @@ type CameraJobAddRequest_builder struct {
 	LastOperationKey     string
 	LastOperationHash    []byte
 	PinnedPreset         *CameraResolvedPreset
+	Retry                *CameraJobRetry
 	DateCreated          *timestamppb.Timestamp
 }
 
@@ -12503,7 +12527,7 @@ func (b0 CameraJobAddRequest_builder) Build() *CameraJobAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 25)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Tenant = b.Tenant
@@ -12520,7 +12544,7 @@ func (b0 CameraJobAddRequest_builder) Build() *CameraJobAddRequest {
 	x.xxx_hidden_LeaseGeneration = b.LeaseGeneration
 	x.xxx_hidden_AssignmentGeneration = b.AssignmentGeneration
 	if b.LeaseOwner != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 25)
 		x.xxx_hidden_LeaseOwner = b.LeaseOwner
 	}
 	x.xxx_hidden_DateLeaseExpired = b.DateLeaseExpired
@@ -12530,10 +12554,11 @@ func (b0 CameraJobAddRequest_builder) Build() *CameraJobAddRequest {
 	x.xxx_hidden_DatePublished = b.DatePublished
 	x.xxx_hidden_LastOperationKey = b.LastOperationKey
 	if b.LastOperationHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 25)
 		x.xxx_hidden_LastOperationHash = b.LastOperationHash
 	}
 	x.xxx_hidden_PinnedPreset = b.PinnedPreset
+	x.xxx_hidden_Retry = b.Retry
 	x.xxx_hidden_DateCreated = b.DateCreated
 	return m0
 }
@@ -12929,6 +12954,7 @@ type CameraJobSelect struct {
 	xxx_hidden_LastOperationKey     bool                    `protobuf:"varint,24,opt,name=last_operation_key,json=lastOperationKey"`
 	xxx_hidden_LastOperationHash    bool                    `protobuf:"varint,25,opt,name=last_operation_hash,json=lastOperationHash"`
 	xxx_hidden_PinnedPreset         bool                    `protobuf:"varint,26,opt,name=pinned_preset,json=pinnedPreset"`
+	xxx_hidden_Retry                bool                    `protobuf:"varint,27,opt,name=retry"`
 	xxx_hidden_DateUpdated          bool                    `protobuf:"varint,13,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateErased           bool                    `protobuf:"varint,14,opt,name=date_erased,json=dateErased"`
 	xxx_hidden_DateCreated          bool                    `protobuf:"varint,15,opt,name=date_created,json=dateCreated"`
@@ -13124,6 +13150,13 @@ func (x *CameraJobSelect) GetPinnedPreset() bool {
 	return false
 }
 
+func (x *CameraJobSelect) GetRetry() bool {
+	if x != nil {
+		return x.xxx_hidden_Retry
+	}
+	return false
+}
+
 func (x *CameraJobSelect) GetDateUpdated() bool {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -13147,7 +13180,7 @@ func (x *CameraJobSelect) GetDateCreated() bool {
 
 func (x *CameraJobSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 27)
 }
 
 func (x *CameraJobSelect) SetTenant(v *TenantSelect) {
@@ -13160,22 +13193,22 @@ func (x *CameraJobSelect) SetSite(v *SiteSelect) {
 
 func (x *CameraJobSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 27)
 }
 
 func (x *CameraJobSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 27)
 }
 
 func (x *CameraJobSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 27)
 }
 
 func (x *CameraJobSelect) SetLabels(v bool) {
 	x.xxx_hidden_Labels = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 27)
 }
 
 func (x *CameraJobSelect) SetBinding(v *CameraBindingSelect) {
@@ -13188,87 +13221,92 @@ func (x *CameraJobSelect) SetAssignment(v *CameraAssignmentSelect) {
 
 func (x *CameraJobSelect) SetRequestKey(v bool) {
 	x.xxx_hidden_RequestKey = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 27)
 }
 
 func (x *CameraJobSelect) SetRequestHash(v bool) {
 	x.xxx_hidden_RequestHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 27)
 }
 
 func (x *CameraJobSelect) SetStage(v bool) {
 	x.xxx_hidden_Stage = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 27)
 }
 
 func (x *CameraJobSelect) SetLeaseGeneration(v bool) {
 	x.xxx_hidden_LeaseGeneration = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 27)
 }
 
 func (x *CameraJobSelect) SetAssignmentGeneration(v bool) {
 	x.xxx_hidden_AssignmentGeneration = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 27)
 }
 
 func (x *CameraJobSelect) SetLeaseOwner(v bool) {
 	x.xxx_hidden_LeaseOwner = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 27)
 }
 
 func (x *CameraJobSelect) SetDateLeaseExpired(v bool) {
 	x.xxx_hidden_DateLeaseExpired = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 27)
 }
 
 func (x *CameraJobSelect) SetInputs(v bool) {
 	x.xxx_hidden_Inputs = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
 }
 
 func (x *CameraJobSelect) SetObserved(v bool) {
 	x.xxx_hidden_Observed = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 27)
 }
 
 func (x *CameraJobSelect) SetPublishedRevision(v bool) {
 	x.xxx_hidden_PublishedRevision = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 27)
 }
 
 func (x *CameraJobSelect) SetDatePublished(v bool) {
 	x.xxx_hidden_DatePublished = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 27)
 }
 
 func (x *CameraJobSelect) SetLastOperationKey(v bool) {
 	x.xxx_hidden_LastOperationKey = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 27)
 }
 
 func (x *CameraJobSelect) SetLastOperationHash(v bool) {
 	x.xxx_hidden_LastOperationHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 27)
 }
 
 func (x *CameraJobSelect) SetPinnedPreset(v bool) {
 	x.xxx_hidden_PinnedPreset = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 27)
+}
+
+func (x *CameraJobSelect) SetRetry(v bool) {
+	x.xxx_hidden_Retry = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 27)
 }
 
 func (x *CameraJobSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 27)
 }
 
 func (x *CameraJobSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 27)
 }
 
 func (x *CameraJobSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 27)
 }
 
 func (x *CameraJobSelect) HasAll() bool {
@@ -13432,25 +13470,32 @@ func (x *CameraJobSelect) HasPinnedPreset() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 22)
 }
 
-func (x *CameraJobSelect) HasDateUpdated() bool {
+func (x *CameraJobSelect) HasRetry() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 23)
 }
 
-func (x *CameraJobSelect) HasDateErased() bool {
+func (x *CameraJobSelect) HasDateUpdated() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 24)
 }
 
-func (x *CameraJobSelect) HasDateCreated() bool {
+func (x *CameraJobSelect) HasDateErased() bool {
 	if x == nil {
 		return false
 	}
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 25)
+}
+
+func (x *CameraJobSelect) HasDateCreated() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 26)
 }
 
 func (x *CameraJobSelect) ClearAll() {
@@ -13564,18 +13609,23 @@ func (x *CameraJobSelect) ClearPinnedPreset() {
 	x.xxx_hidden_PinnedPreset = false
 }
 
-func (x *CameraJobSelect) ClearDateUpdated() {
+func (x *CameraJobSelect) ClearRetry() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 23)
+	x.xxx_hidden_Retry = false
+}
+
+func (x *CameraJobSelect) ClearDateUpdated() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 24)
 	x.xxx_hidden_DateUpdated = false
 }
 
 func (x *CameraJobSelect) ClearDateErased() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 24)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 25)
 	x.xxx_hidden_DateErased = false
 }
 
 func (x *CameraJobSelect) ClearDateCreated() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 25)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 26)
 	x.xxx_hidden_DateCreated = false
 }
 
@@ -13605,6 +13655,7 @@ type CameraJobSelect_builder struct {
 	LastOperationKey     *bool
 	LastOperationHash    *bool
 	PinnedPreset         *bool
+	Retry                *bool
 	DateUpdated          *bool
 	DateErased           *bool
 	DateCreated          *bool
@@ -13615,95 +13666,99 @@ func (b0 CameraJobSelect_builder) Build() *CameraJobSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 27)
 		x.xxx_hidden_All = *b.All
 	}
 	x.xxx_hidden_Tenant = b.Tenant
 	x.xxx_hidden_Site = b.Site
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 27)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 27)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 27)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Labels != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 27)
 		x.xxx_hidden_Labels = *b.Labels
 	}
 	x.xxx_hidden_Binding = b.Binding
 	x.xxx_hidden_Assignment = b.Assignment
 	if b.RequestKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 27)
 		x.xxx_hidden_RequestKey = *b.RequestKey
 	}
 	if b.RequestHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 27)
 		x.xxx_hidden_RequestHash = *b.RequestHash
 	}
 	if b.Stage != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 27)
 		x.xxx_hidden_Stage = *b.Stage
 	}
 	if b.LeaseGeneration != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 27)
 		x.xxx_hidden_LeaseGeneration = *b.LeaseGeneration
 	}
 	if b.AssignmentGeneration != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 27)
 		x.xxx_hidden_AssignmentGeneration = *b.AssignmentGeneration
 	}
 	if b.LeaseOwner != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 27)
 		x.xxx_hidden_LeaseOwner = *b.LeaseOwner
 	}
 	if b.DateLeaseExpired != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 27)
 		x.xxx_hidden_DateLeaseExpired = *b.DateLeaseExpired
 	}
 	if b.Inputs != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
 		x.xxx_hidden_Inputs = *b.Inputs
 	}
 	if b.Observed != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 27)
 		x.xxx_hidden_Observed = *b.Observed
 	}
 	if b.PublishedRevision != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 27)
 		x.xxx_hidden_PublishedRevision = *b.PublishedRevision
 	}
 	if b.DatePublished != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 27)
 		x.xxx_hidden_DatePublished = *b.DatePublished
 	}
 	if b.LastOperationKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 27)
 		x.xxx_hidden_LastOperationKey = *b.LastOperationKey
 	}
 	if b.LastOperationHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 27)
 		x.xxx_hidden_LastOperationHash = *b.LastOperationHash
 	}
 	if b.PinnedPreset != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 27)
 		x.xxx_hidden_PinnedPreset = *b.PinnedPreset
 	}
+	if b.Retry != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 27)
+		x.xxx_hidden_Retry = *b.Retry
+	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 27)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 27)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 27)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	return m0
@@ -13733,6 +13788,8 @@ type CameraJobPatchRequest struct {
 	xxx_hidden_LastOperationHashNull bool                   `protobuf:"varint,51,opt,name=last_operation_hash_null,json=lastOperationHashNull"`
 	xxx_hidden_PinnedPreset          *CameraResolvedPreset  `protobuf:"bytes,52,opt,name=pinned_preset,json=pinnedPreset"`
 	xxx_hidden_PinnedPresetNull      bool                   `protobuf:"varint,53,opt,name=pinned_preset_null,json=pinnedPresetNull"`
+	xxx_hidden_Retry                 *CameraJobRetry        `protobuf:"bytes,54,opt,name=retry"`
+	xxx_hidden_RetryNull             bool                   `protobuf:"varint,55,opt,name=retry_null,json=retryNull"`
 	xxx_hidden_DateUpdated           *timestamppb.Timestamp `protobuf:"bytes,26,opt,name=date_updated,json=dateUpdated"`
 	xxx_hidden_DateUpdatedForce      bool                   `protobuf:"varint,27,opt,name=date_updated_force,json=dateUpdatedForce"`
 	XXX_raceDetectHookData           protoimpl.RaceDetectHookData
@@ -13934,6 +13991,20 @@ func (x *CameraJobPatchRequest) GetPinnedPresetNull() bool {
 	return false
 }
 
+func (x *CameraJobPatchRequest) GetRetry() *CameraJobRetry {
+	if x != nil {
+		return x.xxx_hidden_Retry
+	}
+	return nil
+}
+
+func (x *CameraJobPatchRequest) GetRetryNull() bool {
+	if x != nil {
+		return x.xxx_hidden_RetryNull
+	}
+	return false
+}
+
 func (x *CameraJobPatchRequest) GetDateUpdated() *timestamppb.Timestamp {
 	if x != nil {
 		return x.xxx_hidden_DateUpdated
@@ -13954,17 +14025,17 @@ func (x *CameraJobPatchRequest) SetRef(v *CameraJobRef) {
 
 func (x *CameraJobPatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 26)
 }
 
 func (x *CameraJobPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 26)
 }
 
 func (x *CameraJobPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLabels(v map[string]string) {
@@ -13973,17 +14044,17 @@ func (x *CameraJobPatchRequest) SetLabels(v map[string]string) {
 
 func (x *CameraJobPatchRequest) SetStage(v CameraJobStage) {
 	x.xxx_hidden_Stage = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLeaseGeneration(v int64) {
 	x.xxx_hidden_LeaseGeneration = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 26)
 }
 
 func (x *CameraJobPatchRequest) SetAssignmentGeneration(v int64) {
 	x.xxx_hidden_AssignmentGeneration = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLeaseOwner(v []byte) {
@@ -13991,12 +14062,12 @@ func (x *CameraJobPatchRequest) SetLeaseOwner(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_LeaseOwner = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLeaseOwnerNull(v bool) {
 	x.xxx_hidden_LeaseOwnerNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 26)
 }
 
 func (x *CameraJobPatchRequest) SetDateLeaseExpired(v *timestamppb.Timestamp) {
@@ -14005,7 +14076,7 @@ func (x *CameraJobPatchRequest) SetDateLeaseExpired(v *timestamppb.Timestamp) {
 
 func (x *CameraJobPatchRequest) SetDateLeaseExpiredNull(v bool) {
 	x.xxx_hidden_DateLeaseExpiredNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 26)
 }
 
 func (x *CameraJobPatchRequest) SetObserved(v *CameraJobObservation) {
@@ -14014,12 +14085,12 @@ func (x *CameraJobPatchRequest) SetObserved(v *CameraJobObservation) {
 
 func (x *CameraJobPatchRequest) SetObservedNull(v bool) {
 	x.xxx_hidden_ObservedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 26)
 }
 
 func (x *CameraJobPatchRequest) SetPublishedRevision(v int64) {
 	x.xxx_hidden_PublishedRevision = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 26)
 }
 
 func (x *CameraJobPatchRequest) SetDatePublished(v *timestamppb.Timestamp) {
@@ -14028,12 +14099,12 @@ func (x *CameraJobPatchRequest) SetDatePublished(v *timestamppb.Timestamp) {
 
 func (x *CameraJobPatchRequest) SetDatePublishedNull(v bool) {
 	x.xxx_hidden_DatePublishedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLastOperationKey(v string) {
 	x.xxx_hidden_LastOperationKey = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLastOperationHash(v []byte) {
@@ -14041,12 +14112,12 @@ func (x *CameraJobPatchRequest) SetLastOperationHash(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_LastOperationHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 26)
 }
 
 func (x *CameraJobPatchRequest) SetLastOperationHashNull(v bool) {
 	x.xxx_hidden_LastOperationHashNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 26)
 }
 
 func (x *CameraJobPatchRequest) SetPinnedPreset(v *CameraResolvedPreset) {
@@ -14055,7 +14126,16 @@ func (x *CameraJobPatchRequest) SetPinnedPreset(v *CameraResolvedPreset) {
 
 func (x *CameraJobPatchRequest) SetPinnedPresetNull(v bool) {
 	x.xxx_hidden_PinnedPresetNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 26)
+}
+
+func (x *CameraJobPatchRequest) SetRetry(v *CameraJobRetry) {
+	x.xxx_hidden_Retry = v
+}
+
+func (x *CameraJobPatchRequest) SetRetryNull(v bool) {
+	x.xxx_hidden_RetryNull = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 26)
 }
 
 func (x *CameraJobPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -14064,7 +14144,7 @@ func (x *CameraJobPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *CameraJobPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 24)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 26)
 }
 
 func (x *CameraJobPatchRequest) HasRef() bool {
@@ -14214,6 +14294,20 @@ func (x *CameraJobPatchRequest) HasPinnedPresetNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 21)
 }
 
+func (x *CameraJobPatchRequest) HasRetry() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Retry != nil
+}
+
+func (x *CameraJobPatchRequest) HasRetryNull() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 23)
+}
+
 func (x *CameraJobPatchRequest) HasDateUpdated() bool {
 	if x == nil {
 		return false
@@ -14225,7 +14319,7 @@ func (x *CameraJobPatchRequest) HasDateUpdatedForce() bool {
 	if x == nil {
 		return false
 	}
-	return protoimpl.X.Present(&(x.XXX_presence[0]), 23)
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 25)
 }
 
 func (x *CameraJobPatchRequest) ClearRef() {
@@ -14328,12 +14422,21 @@ func (x *CameraJobPatchRequest) ClearPinnedPresetNull() {
 	x.xxx_hidden_PinnedPresetNull = false
 }
 
+func (x *CameraJobPatchRequest) ClearRetry() {
+	x.xxx_hidden_Retry = nil
+}
+
+func (x *CameraJobPatchRequest) ClearRetryNull() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 23)
+	x.xxx_hidden_RetryNull = false
+}
+
 func (x *CameraJobPatchRequest) ClearDateUpdated() {
 	x.xxx_hidden_DateUpdated = nil
 }
 
 func (x *CameraJobPatchRequest) ClearDateUpdatedForce() {
-	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 23)
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 25)
 	x.xxx_hidden_DateUpdatedForce = false
 }
 
@@ -14386,6 +14489,12 @@ type CameraJobPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and pinned_preset clears.
 	PinnedPresetNull *bool
+	Retry            *CameraJobRetry
+	// Clear retry instead of writing it.
+	// It takes a field of its own because an unset value already means
+	// "leave it alone", so no value could have meant NULL. It wins
+	// outright: setting both this and retry clears.
+	RetryNull *bool
 	// The version this update requires the stored date_updated to be.
 	// It is a precondition, not a write: the update applies only if the row
 	// still holds this value, and the server stamps the new version itself.
@@ -14408,77 +14517,82 @@ func (b0 CameraJobPatchRequest_builder) Build() *CameraJobPatchRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 26)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 26)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 26)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	x.xxx_hidden_Labels = b.Labels
 	if b.Stage != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 26)
 		x.xxx_hidden_Stage = *b.Stage
 	}
 	if b.LeaseGeneration != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 26)
 		x.xxx_hidden_LeaseGeneration = *b.LeaseGeneration
 	}
 	if b.AssignmentGeneration != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 26)
 		x.xxx_hidden_AssignmentGeneration = *b.AssignmentGeneration
 	}
 	if b.LeaseOwner != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 26)
 		x.xxx_hidden_LeaseOwner = b.LeaseOwner
 	}
 	if b.LeaseOwnerNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 26)
 		x.xxx_hidden_LeaseOwnerNull = *b.LeaseOwnerNull
 	}
 	x.xxx_hidden_DateLeaseExpired = b.DateLeaseExpired
 	if b.DateLeaseExpiredNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 26)
 		x.xxx_hidden_DateLeaseExpiredNull = *b.DateLeaseExpiredNull
 	}
 	x.xxx_hidden_Observed = b.Observed
 	if b.ObservedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 26)
 		x.xxx_hidden_ObservedNull = *b.ObservedNull
 	}
 	if b.PublishedRevision != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 26)
 		x.xxx_hidden_PublishedRevision = *b.PublishedRevision
 	}
 	x.xxx_hidden_DatePublished = b.DatePublished
 	if b.DatePublishedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
 		x.xxx_hidden_DatePublishedNull = *b.DatePublishedNull
 	}
 	if b.LastOperationKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 26)
 		x.xxx_hidden_LastOperationKey = b.LastOperationKey
 	}
 	if b.LastOperationHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 26)
 		x.xxx_hidden_LastOperationHash = b.LastOperationHash
 	}
 	if b.LastOperationHashNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 26)
 		x.xxx_hidden_LastOperationHashNull = *b.LastOperationHashNull
 	}
 	x.xxx_hidden_PinnedPreset = b.PinnedPreset
 	if b.PinnedPresetNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 26)
 		x.xxx_hidden_PinnedPresetNull = *b.PinnedPresetNull
+	}
+	x.xxx_hidden_Retry = b.Retry
+	if b.RetryNull != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 26)
+		x.xxx_hidden_RetryNull = *b.RetryNull
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 24)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 26)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	return m0
@@ -15398,6 +15512,9 @@ type CameraJobReportRequest struct {
 	xxx_hidden_AssignmentGeneration int64                  `protobuf:"varint,5,opt,name=assignment_generation,json=assignmentGeneration"`
 	xxx_hidden_Stage                CameraJobStage         `protobuf:"varint,6,opt,name=stage,enum=shale.CameraJobStage"`
 	xxx_hidden_Observed             *CameraJobObservation  `protobuf:"bytes,7,opt,name=observed"`
+	xxx_hidden_RetryAfterMs         int64                  `protobuf:"varint,8,opt,name=retry_after_ms,json=retryAfterMs"`
+	XXX_raceDetectHookData          protoimpl.RaceDetectHookData
+	XXX_presence                    [1]uint32
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -15476,6 +15593,13 @@ func (x *CameraJobReportRequest) GetObserved() *CameraJobObservation {
 	return nil
 }
 
+func (x *CameraJobReportRequest) GetRetryAfterMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_RetryAfterMs
+	}
+	return 0
+}
+
 func (x *CameraJobReportRequest) SetRef(v *CameraJobRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -15504,6 +15628,11 @@ func (x *CameraJobReportRequest) SetObserved(v *CameraJobObservation) {
 	x.xxx_hidden_Observed = v
 }
 
+func (x *CameraJobReportRequest) SetRetryAfterMs(v int64) {
+	x.xxx_hidden_RetryAfterMs = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 8)
+}
+
 func (x *CameraJobReportRequest) HasRef() bool {
 	if x == nil {
 		return false
@@ -15525,6 +15654,13 @@ func (x *CameraJobReportRequest) HasObserved() bool {
 	return x.xxx_hidden_Observed != nil
 }
 
+func (x *CameraJobReportRequest) HasRetryAfterMs() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 7)
+}
+
 func (x *CameraJobReportRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -15537,6 +15673,11 @@ func (x *CameraJobReportRequest) ClearObserved() {
 	x.xxx_hidden_Observed = nil
 }
 
+func (x *CameraJobReportRequest) ClearRetryAfterMs() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 7)
+	x.xxx_hidden_RetryAfterMs = 0
+}
+
 type CameraJobReportRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -15547,6 +15688,10 @@ type CameraJobReportRequest_builder struct {
 	AssignmentGeneration int64
 	Stage                CameraJobStage
 	Observed             *CameraJobObservation
+	// Present when this execution failed. It ends the lease; the CP counts the
+	// failure under observed.code and offers the job again no sooner than this,
+	// or parks it.
+	RetryAfterMs *int64
 }
 
 func (b0 CameraJobReportRequest_builder) Build() *CameraJobReportRequest {
@@ -15560,6 +15705,10 @@ func (b0 CameraJobReportRequest_builder) Build() *CameraJobReportRequest {
 	x.xxx_hidden_AssignmentGeneration = b.AssignmentGeneration
 	x.xxx_hidden_Stage = b.Stage
 	x.xxx_hidden_Observed = b.Observed
+	if b.RetryAfterMs != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 8)
+		x.xxx_hidden_RetryAfterMs = *b.RetryAfterMs
+	}
 	return m0
 }
 
@@ -15852,6 +16001,195 @@ func (b0 CameraJobPublishResponse_builder) Build() *CameraJobPublishResponse {
 	x.xxx_hidden_Job = b.Job
 	x.xxx_hidden_Binding = b.Binding
 	x.xxx_hidden_CatalogRevision = b.CatalogRevision
+	return m0
+}
+
+type CameraJobCancelRequest struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref             *CameraJobRef          `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_ExpectedVersion *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expected_version,json=expectedVersion"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *CameraJobCancelRequest) Reset() {
+	*x = CameraJobCancelRequest{}
+	mi := &file_shale_camera_svc_g_proto_msgTypes[77]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CameraJobCancelRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CameraJobCancelRequest) ProtoMessage() {}
+
+func (x *CameraJobCancelRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_camera_svc_g_proto_msgTypes[77]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *CameraJobCancelRequest) GetRef() *CameraJobRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *CameraJobCancelRequest) GetExpectedVersion() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_ExpectedVersion
+	}
+	return nil
+}
+
+func (x *CameraJobCancelRequest) SetRef(v *CameraJobRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *CameraJobCancelRequest) SetExpectedVersion(v *timestamppb.Timestamp) {
+	x.xxx_hidden_ExpectedVersion = v
+}
+
+func (x *CameraJobCancelRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *CameraJobCancelRequest) HasExpectedVersion() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ExpectedVersion != nil
+}
+
+func (x *CameraJobCancelRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+func (x *CameraJobCancelRequest) ClearExpectedVersion() {
+	x.xxx_hidden_ExpectedVersion = nil
+}
+
+type CameraJobCancelRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref *CameraJobRef
+	// Optional: a running Worker moves the row, and canceling is final either
+	// way. When present it must be the row's date_updated.
+	ExpectedVersion *timestamppb.Timestamp
+}
+
+func (b0 CameraJobCancelRequest_builder) Build() *CameraJobCancelRequest {
+	m0 := &CameraJobCancelRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	x.xxx_hidden_ExpectedVersion = b.ExpectedVersion
+	return m0
+}
+
+type CameraJobResumeRequest struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref             *CameraJobRef          `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_ExpectedVersion *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=expected_version,json=expectedVersion"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *CameraJobResumeRequest) Reset() {
+	*x = CameraJobResumeRequest{}
+	mi := &file_shale_camera_svc_g_proto_msgTypes[78]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CameraJobResumeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CameraJobResumeRequest) ProtoMessage() {}
+
+func (x *CameraJobResumeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_camera_svc_g_proto_msgTypes[78]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *CameraJobResumeRequest) GetRef() *CameraJobRef {
+	if x != nil {
+		return x.xxx_hidden_Ref
+	}
+	return nil
+}
+
+func (x *CameraJobResumeRequest) GetExpectedVersion() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_ExpectedVersion
+	}
+	return nil
+}
+
+func (x *CameraJobResumeRequest) SetRef(v *CameraJobRef) {
+	x.xxx_hidden_Ref = v
+}
+
+func (x *CameraJobResumeRequest) SetExpectedVersion(v *timestamppb.Timestamp) {
+	x.xxx_hidden_ExpectedVersion = v
+}
+
+func (x *CameraJobResumeRequest) HasRef() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Ref != nil
+}
+
+func (x *CameraJobResumeRequest) HasExpectedVersion() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_ExpectedVersion != nil
+}
+
+func (x *CameraJobResumeRequest) ClearRef() {
+	x.xxx_hidden_Ref = nil
+}
+
+func (x *CameraJobResumeRequest) ClearExpectedVersion() {
+	x.xxx_hidden_ExpectedVersion = nil
+}
+
+type CameraJobResumeRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Ref *CameraJobRef
+	// Optional, as in CameraJobCancelRequest.
+	ExpectedVersion *timestamppb.Timestamp
+}
+
+func (b0 CameraJobResumeRequest_builder) Build() *CameraJobResumeRequest {
+	m0 := &CameraJobResumeRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Ref = b.Ref
+	x.xxx_hidden_ExpectedVersion = b.ExpectedVersion
 	return m0
 }
 
@@ -16370,7 +16708,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x1eCameraBindingSetCollectRequest\x12)\n" +
 	"\x03ref\x18\x01 \x01(\v2\x17.shale.CameraBindingRefR\x03ref\x12E\n" +
 	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12\x1f\n" +
-	"\acollect\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\acollect\"\xe7\t\n" +
+	"\acollect\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\acollect\"\x94\n" +
+	"\n" +
 	"\x13CameraJobAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -16399,7 +16738,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x0edate_published\x18\x17 \x01(\v2\x1a.google.protobuf.TimestampR\rdatePublished\x123\n" +
 	"\x12last_operation_key\x18\x18 \x01(\tB\x05\xaa\x01\x02\b\x02R\x10lastOperationKey\x12.\n" +
 	"\x13last_operation_hash\x18\x19 \x01(\fR\x11lastOperationHash\x12@\n" +
-	"\rpinned_preset\x18\x1a \x01(\v2\x1b.shale.CameraResolvedPresetR\fpinnedPreset\x12=\n" +
+	"\rpinned_preset\x18\x1a \x01(\v2\x1b.shale.CameraResolvedPresetR\fpinnedPreset\x12+\n" +
+	"\x05retry\x18\x1b \x01(\v2\x15.shale.CameraJobRetryR\x05retry\x12=\n" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampR\vdateCreated\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
@@ -16415,7 +16755,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\x1f\n" +
 	"\vrequest_key\x18\n" +
 	" \x01(\tR\n" +
-	"requestKey\"\xbf\a\n" +
+	"requestKey\"\xd5\a\n" +
 	"\x0fCameraJobSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -16444,11 +16784,13 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x0edate_published\x18\x17 \x01(\bR\rdatePublished\x12,\n" +
 	"\x12last_operation_key\x18\x18 \x01(\bR\x10lastOperationKey\x12.\n" +
 	"\x13last_operation_hash\x18\x19 \x01(\bR\x11lastOperationHash\x12#\n" +
-	"\rpinned_preset\x18\x1a \x01(\bR\fpinnedPreset\x12!\n" +
+	"\rpinned_preset\x18\x1a \x01(\bR\fpinnedPreset\x12\x14\n" +
+	"\x05retry\x18\x1b \x01(\bR\x05retry\x12!\n" +
 	"\fdate_updated\x18\r \x01(\bR\vdateUpdated\x12\x1f\n" +
 	"\vdate_erased\x18\x0e \x01(\bR\n" +
 	"dateErased\x12!\n" +
-	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\xce\t\n" +
+	"\fdate_created\x18\x0f \x01(\bR\vdateCreated\"\x9a\n" +
+	"\n" +
 	"\x15CameraJobPatchRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12\x14\n" +
 	"\x05alias\x18\b \x01(\tR\x05alias\x12\x12\n" +
@@ -16473,7 +16815,10 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x13last_operation_hash\x182 \x01(\fR\x11lastOperationHash\x127\n" +
 	"\x18last_operation_hash_null\x183 \x01(\bR\x15lastOperationHashNull\x12@\n" +
 	"\rpinned_preset\x184 \x01(\v2\x1b.shale.CameraResolvedPresetR\fpinnedPreset\x12,\n" +
-	"\x12pinned_preset_null\x185 \x01(\bR\x10pinnedPresetNull\x12=\n" +
+	"\x12pinned_preset_null\x185 \x01(\bR\x10pinnedPresetNull\x12+\n" +
+	"\x05retry\x186 \x01(\v2\x15.shale.CameraJobRetryR\x05retry\x12\x1d\n" +
+	"\n" +
+	"retry_null\x187 \x01(\bR\tretryNull\x12=\n" +
 	"\fdate_updated\x18\x1a \x01(\v2\x1a.google.protobuf.TimestampR\vdateUpdated\x12,\n" +
 	"\x12date_updated_force\x18\x1b \x01(\bR\x10dateUpdatedForce\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
@@ -16514,7 +16859,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12E\n" +
 	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12*\n" +
 	"\roperation_key\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\foperationKey\x12*\n" +
-	"\rlease_seconds\x18\x04 \x01(\x03B\x05\xaa\x01\x02\b\x02R\fleaseSeconds\"\x8d\x03\n" +
+	"\rlease_seconds\x18\x04 \x01(\x03B\x05\xaa\x01\x02\b\x02R\fleaseSeconds\"\xb3\x03\n" +
 	"\x16CameraJobReportRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12E\n" +
 	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12*\n" +
@@ -16522,7 +16867,8 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x10lease_generation\x18\x04 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0fleaseGeneration\x12:\n" +
 	"\x15assignment_generation\x18\x05 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x14assignmentGeneration\x122\n" +
 	"\x05stage\x18\x06 \x01(\x0e2\x15.shale.CameraJobStageB\x05\xaa\x01\x02\b\x02R\x05stage\x127\n" +
-	"\bobserved\x18\a \x01(\v2\x1b.shale.CameraJobObservationR\bobserved\"\x88\x03\n" +
+	"\bobserved\x18\a \x01(\v2\x1b.shale.CameraJobObservationR\bobserved\x12$\n" +
+	"\x0eretry_after_ms\x18\b \x01(\x03R\fretryAfterMs\"\x88\x03\n" +
 	"\x17CameraJobPublishRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12E\n" +
 	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\x12*\n" +
@@ -16534,7 +16880,13 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x18CameraJobPublishResponse\x12\"\n" +
 	"\x03job\x18\x01 \x01(\v2\x10.shale.CameraJobR\x03job\x12.\n" +
 	"\abinding\x18\x02 \x01(\v2\x14.shale.CameraBindingR\abinding\x120\n" +
-	"\x10catalog_revision\x18\x03 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0fcatalogRevision2\xb5\x03\n" +
+	"\x10catalog_revision\x18\x03 \x01(\x03B\x05\xaa\x01\x02\b\x02R\x0fcatalogRevision\"\x86\x01\n" +
+	"\x16CameraJobCancelRequest\x12%\n" +
+	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12E\n" +
+	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion\"\x86\x01\n" +
+	"\x16CameraJobResumeRequest\x12%\n" +
+	"\x03ref\x18\x01 \x01(\v2\x13.shale.CameraJobRefR\x03ref\x12E\n" +
+	"\x10expected_version\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\x0fexpectedVersion2\xb5\x03\n" +
 	"\x14CameraNetworkService\x12;\n" +
 	"\x03Add\x12\x1e.shale.CameraNetworkAddRequest\x1a\x14.shale.CameraNetwork\x12;\n" +
 	"\x03Get\x12\x1e.shale.CameraNetworkGetRequest\x1a\x14.shale.CameraNetwork\x12?\n" +
@@ -16571,7 +16923,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x05Watch\x12 .shale.CameraBindingWatchRequest\x1a!.shale.CameraBindingWatchResponse0\x01\x12=\n" +
 	"\x04Bind\x12\x1f.shale.CameraBindingBindRequest\x1a\x14.shale.CameraBinding\x12I\n" +
 	"\n" +
-	"SetCollect\x12%.shale.CameraBindingSetCollectRequest\x1a\x14.shale.CameraBinding2\xbb\x04\n" +
+	"SetCollect\x12%.shale.CameraBindingSetCollectRequest\x1a\x14.shale.CameraBinding2\xb1\x05\n" +
 	"\x10CameraJobService\x123\n" +
 	"\x03Add\x12\x1a.shale.CameraJobAddRequest\x1a\x10.shale.CameraJob\x123\n" +
 	"\x03Get\x12\x1a.shale.CameraJobGetRequest\x1a\x10.shale.CameraJob\x127\n" +
@@ -16581,9 +16933,11 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x06Create\x12\x1d.shale.CameraJobCreateRequest\x1a\x10.shale.CameraJob\x127\n" +
 	"\x05Claim\x12\x1c.shale.CameraJobClaimRequest\x1a\x10.shale.CameraJob\x129\n" +
 	"\x06Report\x12\x1d.shale.CameraJobReportRequest\x1a\x10.shale.CameraJob\x12J\n" +
-	"\aPublish\x12\x1e.shale.CameraJobPublishRequest\x1a\x1f.shale.CameraJobPublishResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
+	"\aPublish\x12\x1e.shale.CameraJobPublishRequest\x1a\x1f.shale.CameraJobPublishResponse\x129\n" +
+	"\x06Cancel\x12\x1d.shale.CameraJobCancelRequest\x1a\x10.shale.CameraJob\x129\n" +
+	"\x06Resume\x12\x1d.shale.CameraJobResumeRequest\x1a\x10.shale.CameraJobB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
-var file_shale_camera_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 87)
+var file_shale_camera_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 89)
 var file_shale_camera_svc_g_proto_goTypes = []any{
 	(*CameraNetworkAddRequest)(nil),         // 0: shale.CameraNetworkAddRequest
 	(*CameraNetworkGetRequest)(nil),         // 1: shale.CameraNetworkGetRequest
@@ -16662,353 +17016,366 @@ var file_shale_camera_svc_g_proto_goTypes = []any{
 	(*CameraJobReportRequest)(nil),          // 74: shale.CameraJobReportRequest
 	(*CameraJobPublishRequest)(nil),         // 75: shale.CameraJobPublishRequest
 	(*CameraJobPublishResponse)(nil),        // 76: shale.CameraJobPublishResponse
-	nil,                                     // 77: shale.CameraNetworkAddRequest.LabelsEntry
-	nil,                                     // 78: shale.CameraNetworkPatchRequest.LabelsEntry
-	nil,                                     // 79: shale.CameraDeviceAddRequest.LabelsEntry
-	nil,                                     // 80: shale.CameraDevicePatchRequest.LabelsEntry
-	nil,                                     // 81: shale.CameraAssignmentAddRequest.LabelsEntry
-	nil,                                     // 82: shale.CameraAssignmentPatchRequest.LabelsEntry
-	nil,                                     // 83: shale.CameraBindingAddRequest.LabelsEntry
-	nil,                                     // 84: shale.CameraBindingPatchRequest.LabelsEntry
-	nil,                                     // 85: shale.CameraJobAddRequest.LabelsEntry
-	nil,                                     // 86: shale.CameraJobPatchRequest.LabelsEntry
-	(*TenantRef)(nil),                       // 87: shale.TenantRef
-	(*SiteRef)(nil),                         // 88: shale.SiteRef
-	(*timestamppb.Timestamp)(nil),           // 89: google.protobuf.Timestamp
-	(*TenantSelect)(nil),                    // 90: shale.TenantSelect
-	(*SiteSelect)(nil),                      // 91: shale.SiteSelect
-	(*CameraNetwork)(nil),                   // 92: shale.CameraNetwork
-	(*CameraIdentityEvidence)(nil),          // 93: shale.CameraIdentityEvidence
-	(*CameraObservedEndpoint)(nil),          // 94: shale.CameraObservedEndpoint
-	(*CameraEnrollmentObservation)(nil),     // 95: shale.CameraEnrollmentObservation
-	(*CameraFactoryTLSState)(nil),           // 96: shale.CameraFactoryTLSState
-	(*CameraFirmwareTLSState)(nil),          // 97: shale.CameraFirmwareTLSState
-	(*CameraTransportState)(nil),            // 98: shale.CameraTransportState
-	(*CameraClockObservation)(nil),          // 99: shale.CameraClockObservation
-	(*CameraDevice)(nil),                    // 100: shale.CameraDevice
-	(*SetRef)(nil),                          // 101: shale.SetRef
-	(*ProducerRef)(nil),                     // 102: shale.ProducerRef
-	(*SetSelect)(nil),                       // 103: shale.SetSelect
-	(*ProducerSelect)(nil),                  // 104: shale.ProducerSelect
-	(*CameraAssignment)(nil),                // 105: shale.CameraAssignment
-	(*CameraCaptureSpec)(nil),               // 106: shale.CameraCaptureSpec
-	(*CameraApplyTarget)(nil),               // 107: shale.CameraApplyTarget
-	(*CameraRuntimeMedia)(nil),              // 108: shale.CameraRuntimeMedia
-	(*CameraCredentialReference)(nil),       // 109: shale.CameraCredentialReference
-	(*SourceRef)(nil),                       // 110: shale.SourceRef
-	(*CameraJobObservation)(nil),            // 111: shale.CameraJobObservation
-	(*CameraApplication)(nil),               // 112: shale.CameraApplication
-	(*SourceSelect)(nil),                    // 113: shale.SourceSelect
-	(*CameraBinding)(nil),                   // 114: shale.CameraBinding
-	(CameraJobStage)(0),                     // 115: shale.CameraJobStage
-	(*CameraJobInputs)(nil),                 // 116: shale.CameraJobInputs
-	(*CameraResolvedPreset)(nil),            // 117: shale.CameraResolvedPreset
-	(*CameraJob)(nil),                       // 118: shale.CameraJob
-	(*CameraApplyState)(nil),                // 119: shale.CameraApplyState
+	(*CameraJobCancelRequest)(nil),          // 77: shale.CameraJobCancelRequest
+	(*CameraJobResumeRequest)(nil),          // 78: shale.CameraJobResumeRequest
+	nil,                                     // 79: shale.CameraNetworkAddRequest.LabelsEntry
+	nil,                                     // 80: shale.CameraNetworkPatchRequest.LabelsEntry
+	nil,                                     // 81: shale.CameraDeviceAddRequest.LabelsEntry
+	nil,                                     // 82: shale.CameraDevicePatchRequest.LabelsEntry
+	nil,                                     // 83: shale.CameraAssignmentAddRequest.LabelsEntry
+	nil,                                     // 84: shale.CameraAssignmentPatchRequest.LabelsEntry
+	nil,                                     // 85: shale.CameraBindingAddRequest.LabelsEntry
+	nil,                                     // 86: shale.CameraBindingPatchRequest.LabelsEntry
+	nil,                                     // 87: shale.CameraJobAddRequest.LabelsEntry
+	nil,                                     // 88: shale.CameraJobPatchRequest.LabelsEntry
+	(*TenantRef)(nil),                       // 89: shale.TenantRef
+	(*SiteRef)(nil),                         // 90: shale.SiteRef
+	(*timestamppb.Timestamp)(nil),           // 91: google.protobuf.Timestamp
+	(*TenantSelect)(nil),                    // 92: shale.TenantSelect
+	(*SiteSelect)(nil),                      // 93: shale.SiteSelect
+	(*CameraNetwork)(nil),                   // 94: shale.CameraNetwork
+	(*CameraIdentityEvidence)(nil),          // 95: shale.CameraIdentityEvidence
+	(*CameraObservedEndpoint)(nil),          // 96: shale.CameraObservedEndpoint
+	(*CameraEnrollmentObservation)(nil),     // 97: shale.CameraEnrollmentObservation
+	(*CameraFactoryTLSState)(nil),           // 98: shale.CameraFactoryTLSState
+	(*CameraFirmwareTLSState)(nil),          // 99: shale.CameraFirmwareTLSState
+	(*CameraTransportState)(nil),            // 100: shale.CameraTransportState
+	(*CameraClockObservation)(nil),          // 101: shale.CameraClockObservation
+	(*CameraDevice)(nil),                    // 102: shale.CameraDevice
+	(*SetRef)(nil),                          // 103: shale.SetRef
+	(*ProducerRef)(nil),                     // 104: shale.ProducerRef
+	(*SetSelect)(nil),                       // 105: shale.SetSelect
+	(*ProducerSelect)(nil),                  // 106: shale.ProducerSelect
+	(*CameraAssignment)(nil),                // 107: shale.CameraAssignment
+	(*CameraCaptureSpec)(nil),               // 108: shale.CameraCaptureSpec
+	(*CameraApplyTarget)(nil),               // 109: shale.CameraApplyTarget
+	(*CameraRuntimeMedia)(nil),              // 110: shale.CameraRuntimeMedia
+	(*CameraCredentialReference)(nil),       // 111: shale.CameraCredentialReference
+	(*SourceRef)(nil),                       // 112: shale.SourceRef
+	(*CameraJobObservation)(nil),            // 113: shale.CameraJobObservation
+	(*CameraApplication)(nil),               // 114: shale.CameraApplication
+	(*SourceSelect)(nil),                    // 115: shale.SourceSelect
+	(*CameraBinding)(nil),                   // 116: shale.CameraBinding
+	(CameraJobStage)(0),                     // 117: shale.CameraJobStage
+	(*CameraJobInputs)(nil),                 // 118: shale.CameraJobInputs
+	(*CameraResolvedPreset)(nil),            // 119: shale.CameraResolvedPreset
+	(*CameraJobRetry)(nil),                  // 120: shale.CameraJobRetry
+	(*CameraJob)(nil),                       // 121: shale.CameraJob
+	(*CameraApplyState)(nil),                // 122: shale.CameraApplyState
 }
 var file_shale_camera_svc_g_proto_depIdxs = []int32{
-	87,  // 0: shale.CameraNetworkAddRequest.tenant:type_name -> shale.TenantRef
-	88,  // 1: shale.CameraNetworkAddRequest.site:type_name -> shale.SiteRef
-	77,  // 2: shale.CameraNetworkAddRequest.labels:type_name -> shale.CameraNetworkAddRequest.LabelsEntry
-	89,  // 3: shale.CameraNetworkAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	89,  // 0: shale.CameraNetworkAddRequest.tenant:type_name -> shale.TenantRef
+	90,  // 1: shale.CameraNetworkAddRequest.site:type_name -> shale.SiteRef
+	79,  // 2: shale.CameraNetworkAddRequest.labels:type_name -> shale.CameraNetworkAddRequest.LabelsEntry
+	91,  // 3: shale.CameraNetworkAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	2,   // 4: shale.CameraNetworkGetRequest.ref:type_name -> shale.CameraNetworkRef
 	3,   // 5: shale.CameraNetworkGetRequest.select:type_name -> shale.CameraNetworkSelect
-	90,  // 6: shale.CameraNetworkSelect.tenant:type_name -> shale.TenantSelect
-	91,  // 7: shale.CameraNetworkSelect.site:type_name -> shale.SiteSelect
+	92,  // 6: shale.CameraNetworkSelect.tenant:type_name -> shale.TenantSelect
+	93,  // 7: shale.CameraNetworkSelect.site:type_name -> shale.SiteSelect
 	2,   // 8: shale.CameraNetworkPatchRequest.ref:type_name -> shale.CameraNetworkRef
-	78,  // 9: shale.CameraNetworkPatchRequest.labels:type_name -> shale.CameraNetworkPatchRequest.LabelsEntry
-	89,  // 10: shale.CameraNetworkPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	80,  // 9: shale.CameraNetworkPatchRequest.labels:type_name -> shale.CameraNetworkPatchRequest.LabelsEntry
+	91,  // 10: shale.CameraNetworkPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	7,   // 11: shale.CameraNetworkListRequest.filters:type_name -> shale.CameraNetworkFilter
 	3,   // 12: shale.CameraNetworkListRequest.select:type_name -> shale.CameraNetworkSelect
-	92,  // 13: shale.CameraNetworkListResponse.items:type_name -> shale.CameraNetwork
+	94,  // 13: shale.CameraNetworkListResponse.items:type_name -> shale.CameraNetwork
 	2,   // 14: shale.CameraNetworkFilter.ref:type_name -> shale.CameraNetworkRef
-	87,  // 15: shale.CameraNetworkFilter.tenant:type_name -> shale.TenantRef
-	88,  // 16: shale.CameraNetworkFilter.site:type_name -> shale.SiteRef
+	89,  // 15: shale.CameraNetworkFilter.tenant:type_name -> shale.TenantRef
+	90,  // 16: shale.CameraNetworkFilter.site:type_name -> shale.SiteRef
 	7,   // 17: shale.CameraNetworkWatchRequest.filters:type_name -> shale.CameraNetworkFilter
 	10,  // 18: shale.CameraNetworkWatchResponse.items:type_name -> shale.CameraNetworkWatchItem
-	92,  // 19: shale.CameraNetworkWatchItem.value:type_name -> shale.CameraNetwork
+	94,  // 19: shale.CameraNetworkWatchItem.value:type_name -> shale.CameraNetwork
 	2,   // 20: shale.CameraNetworkConfigureRequest.ref:type_name -> shale.CameraNetworkRef
-	87,  // 21: shale.CameraNetworkConfigureRequest.tenant:type_name -> shale.TenantRef
-	88,  // 22: shale.CameraNetworkConfigureRequest.site:type_name -> shale.SiteRef
-	89,  // 23: shale.CameraNetworkConfigureRequest.expected_version:type_name -> google.protobuf.Timestamp
-	87,  // 24: shale.CameraDeviceAddRequest.tenant:type_name -> shale.TenantRef
-	88,  // 25: shale.CameraDeviceAddRequest.site:type_name -> shale.SiteRef
-	79,  // 26: shale.CameraDeviceAddRequest.labels:type_name -> shale.CameraDeviceAddRequest.LabelsEntry
+	89,  // 21: shale.CameraNetworkConfigureRequest.tenant:type_name -> shale.TenantRef
+	90,  // 22: shale.CameraNetworkConfigureRequest.site:type_name -> shale.SiteRef
+	91,  // 23: shale.CameraNetworkConfigureRequest.expected_version:type_name -> google.protobuf.Timestamp
+	89,  // 24: shale.CameraDeviceAddRequest.tenant:type_name -> shale.TenantRef
+	90,  // 25: shale.CameraDeviceAddRequest.site:type_name -> shale.SiteRef
+	81,  // 26: shale.CameraDeviceAddRequest.labels:type_name -> shale.CameraDeviceAddRequest.LabelsEntry
 	2,   // 27: shale.CameraDeviceAddRequest.network:type_name -> shale.CameraNetworkRef
-	93,  // 28: shale.CameraDeviceAddRequest.identity:type_name -> shale.CameraIdentityEvidence
-	94,  // 29: shale.CameraDeviceAddRequest.endpoints:type_name -> shale.CameraObservedEndpoint
-	95,  // 30: shale.CameraDeviceAddRequest.enrollment:type_name -> shale.CameraEnrollmentObservation
-	96,  // 31: shale.CameraDeviceAddRequest.factory_tls:type_name -> shale.CameraFactoryTLSState
-	97,  // 32: shale.CameraDeviceAddRequest.firmware_tls:type_name -> shale.CameraFirmwareTLSState
-	98,  // 33: shale.CameraDeviceAddRequest.transport:type_name -> shale.CameraTransportState
-	99,  // 34: shale.CameraDeviceAddRequest.clock:type_name -> shale.CameraClockObservation
-	89,  // 35: shale.CameraDeviceAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	95,  // 28: shale.CameraDeviceAddRequest.identity:type_name -> shale.CameraIdentityEvidence
+	96,  // 29: shale.CameraDeviceAddRequest.endpoints:type_name -> shale.CameraObservedEndpoint
+	97,  // 30: shale.CameraDeviceAddRequest.enrollment:type_name -> shale.CameraEnrollmentObservation
+	98,  // 31: shale.CameraDeviceAddRequest.factory_tls:type_name -> shale.CameraFactoryTLSState
+	99,  // 32: shale.CameraDeviceAddRequest.firmware_tls:type_name -> shale.CameraFirmwareTLSState
+	100, // 33: shale.CameraDeviceAddRequest.transport:type_name -> shale.CameraTransportState
+	101, // 34: shale.CameraDeviceAddRequest.clock:type_name -> shale.CameraClockObservation
+	91,  // 35: shale.CameraDeviceAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	14,  // 36: shale.CameraDeviceGetRequest.ref:type_name -> shale.CameraDeviceRef
 	16,  // 37: shale.CameraDeviceGetRequest.select:type_name -> shale.CameraDeviceSelect
 	15,  // 38: shale.CameraDeviceRef.identity:type_name -> shale.CameraDeviceRefByIdentity
 	2,   // 39: shale.CameraDeviceRefByIdentity.network:type_name -> shale.CameraNetworkRef
-	90,  // 40: shale.CameraDeviceSelect.tenant:type_name -> shale.TenantSelect
-	91,  // 41: shale.CameraDeviceSelect.site:type_name -> shale.SiteSelect
+	92,  // 40: shale.CameraDeviceSelect.tenant:type_name -> shale.TenantSelect
+	93,  // 41: shale.CameraDeviceSelect.site:type_name -> shale.SiteSelect
 	3,   // 42: shale.CameraDeviceSelect.network:type_name -> shale.CameraNetworkSelect
 	14,  // 43: shale.CameraDevicePatchRequest.ref:type_name -> shale.CameraDeviceRef
-	80,  // 44: shale.CameraDevicePatchRequest.labels:type_name -> shale.CameraDevicePatchRequest.LabelsEntry
-	93,  // 45: shale.CameraDevicePatchRequest.identity:type_name -> shale.CameraIdentityEvidence
-	94,  // 46: shale.CameraDevicePatchRequest.endpoints:type_name -> shale.CameraObservedEndpoint
-	95,  // 47: shale.CameraDevicePatchRequest.enrollment:type_name -> shale.CameraEnrollmentObservation
-	96,  // 48: shale.CameraDevicePatchRequest.factory_tls:type_name -> shale.CameraFactoryTLSState
-	97,  // 49: shale.CameraDevicePatchRequest.firmware_tls:type_name -> shale.CameraFirmwareTLSState
-	98,  // 50: shale.CameraDevicePatchRequest.transport:type_name -> shale.CameraTransportState
-	99,  // 51: shale.CameraDevicePatchRequest.clock:type_name -> shale.CameraClockObservation
-	89,  // 52: shale.CameraDevicePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	82,  // 44: shale.CameraDevicePatchRequest.labels:type_name -> shale.CameraDevicePatchRequest.LabelsEntry
+	95,  // 45: shale.CameraDevicePatchRequest.identity:type_name -> shale.CameraIdentityEvidence
+	96,  // 46: shale.CameraDevicePatchRequest.endpoints:type_name -> shale.CameraObservedEndpoint
+	97,  // 47: shale.CameraDevicePatchRequest.enrollment:type_name -> shale.CameraEnrollmentObservation
+	98,  // 48: shale.CameraDevicePatchRequest.factory_tls:type_name -> shale.CameraFactoryTLSState
+	99,  // 49: shale.CameraDevicePatchRequest.firmware_tls:type_name -> shale.CameraFirmwareTLSState
+	100, // 50: shale.CameraDevicePatchRequest.transport:type_name -> shale.CameraTransportState
+	101, // 51: shale.CameraDevicePatchRequest.clock:type_name -> shale.CameraClockObservation
+	91,  // 52: shale.CameraDevicePatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	20,  // 53: shale.CameraDeviceListRequest.filters:type_name -> shale.CameraDeviceFilter
 	16,  // 54: shale.CameraDeviceListRequest.select:type_name -> shale.CameraDeviceSelect
-	100, // 55: shale.CameraDeviceListResponse.items:type_name -> shale.CameraDevice
+	102, // 55: shale.CameraDeviceListResponse.items:type_name -> shale.CameraDevice
 	14,  // 56: shale.CameraDeviceFilter.ref:type_name -> shale.CameraDeviceRef
-	87,  // 57: shale.CameraDeviceFilter.tenant:type_name -> shale.TenantRef
-	88,  // 58: shale.CameraDeviceFilter.site:type_name -> shale.SiteRef
+	89,  // 57: shale.CameraDeviceFilter.tenant:type_name -> shale.TenantRef
+	90,  // 58: shale.CameraDeviceFilter.site:type_name -> shale.SiteRef
 	2,   // 59: shale.CameraDeviceFilter.network:type_name -> shale.CameraNetworkRef
 	20,  // 60: shale.CameraDeviceWatchRequest.filters:type_name -> shale.CameraDeviceFilter
 	23,  // 61: shale.CameraDeviceWatchResponse.items:type_name -> shale.CameraDeviceWatchItem
-	100, // 62: shale.CameraDeviceWatchItem.value:type_name -> shale.CameraDevice
+	102, // 62: shale.CameraDeviceWatchItem.value:type_name -> shale.CameraDevice
 	2,   // 63: shale.CameraDeviceClaimRequest.network:type_name -> shale.CameraNetworkRef
-	94,  // 64: shale.CameraDeviceClaimRequest.endpoints:type_name -> shale.CameraObservedEndpoint
+	96,  // 64: shale.CameraDeviceClaimRequest.endpoints:type_name -> shale.CameraObservedEndpoint
 	14,  // 65: shale.CameraDeviceObserveRequest.ref:type_name -> shale.CameraDeviceRef
-	89,  // 66: shale.CameraDeviceObserveRequest.expected_version:type_name -> google.protobuf.Timestamp
-	93,  // 67: shale.CameraDeviceObserveRequest.identity:type_name -> shale.CameraIdentityEvidence
-	94,  // 68: shale.CameraDeviceObserveRequest.endpoints:type_name -> shale.CameraObservedEndpoint
-	87,  // 69: shale.CameraAssignmentAddRequest.tenant:type_name -> shale.TenantRef
-	88,  // 70: shale.CameraAssignmentAddRequest.site:type_name -> shale.SiteRef
-	81,  // 71: shale.CameraAssignmentAddRequest.labels:type_name -> shale.CameraAssignmentAddRequest.LabelsEntry
+	91,  // 66: shale.CameraDeviceObserveRequest.expected_version:type_name -> google.protobuf.Timestamp
+	95,  // 67: shale.CameraDeviceObserveRequest.identity:type_name -> shale.CameraIdentityEvidence
+	96,  // 68: shale.CameraDeviceObserveRequest.endpoints:type_name -> shale.CameraObservedEndpoint
+	89,  // 69: shale.CameraAssignmentAddRequest.tenant:type_name -> shale.TenantRef
+	90,  // 70: shale.CameraAssignmentAddRequest.site:type_name -> shale.SiteRef
+	83,  // 71: shale.CameraAssignmentAddRequest.labels:type_name -> shale.CameraAssignmentAddRequest.LabelsEntry
 	2,   // 72: shale.CameraAssignmentAddRequest.network:type_name -> shale.CameraNetworkRef
-	101, // 73: shale.CameraAssignmentAddRequest.set:type_name -> shale.SetRef
-	102, // 74: shale.CameraAssignmentAddRequest.producer:type_name -> shale.ProducerRef
-	89,  // 75: shale.CameraAssignmentAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	103, // 73: shale.CameraAssignmentAddRequest.set:type_name -> shale.SetRef
+	104, // 74: shale.CameraAssignmentAddRequest.producer:type_name -> shale.ProducerRef
+	91,  // 75: shale.CameraAssignmentAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	28,  // 76: shale.CameraAssignmentGetRequest.ref:type_name -> shale.CameraAssignmentRef
 	30,  // 77: shale.CameraAssignmentGetRequest.select:type_name -> shale.CameraAssignmentSelect
 	29,  // 78: shale.CameraAssignmentRef.set:type_name -> shale.CameraAssignmentRefBySet
-	101, // 79: shale.CameraAssignmentRefBySet.set:type_name -> shale.SetRef
-	90,  // 80: shale.CameraAssignmentSelect.tenant:type_name -> shale.TenantSelect
-	91,  // 81: shale.CameraAssignmentSelect.site:type_name -> shale.SiteSelect
+	103, // 79: shale.CameraAssignmentRefBySet.set:type_name -> shale.SetRef
+	92,  // 80: shale.CameraAssignmentSelect.tenant:type_name -> shale.TenantSelect
+	93,  // 81: shale.CameraAssignmentSelect.site:type_name -> shale.SiteSelect
 	3,   // 82: shale.CameraAssignmentSelect.network:type_name -> shale.CameraNetworkSelect
-	103, // 83: shale.CameraAssignmentSelect.set:type_name -> shale.SetSelect
-	104, // 84: shale.CameraAssignmentSelect.producer:type_name -> shale.ProducerSelect
+	105, // 83: shale.CameraAssignmentSelect.set:type_name -> shale.SetSelect
+	106, // 84: shale.CameraAssignmentSelect.producer:type_name -> shale.ProducerSelect
 	28,  // 85: shale.CameraAssignmentPatchRequest.ref:type_name -> shale.CameraAssignmentRef
-	82,  // 86: shale.CameraAssignmentPatchRequest.labels:type_name -> shale.CameraAssignmentPatchRequest.LabelsEntry
-	102, // 87: shale.CameraAssignmentPatchRequest.producer:type_name -> shale.ProducerRef
-	89,  // 88: shale.CameraAssignmentPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	84,  // 86: shale.CameraAssignmentPatchRequest.labels:type_name -> shale.CameraAssignmentPatchRequest.LabelsEntry
+	104, // 87: shale.CameraAssignmentPatchRequest.producer:type_name -> shale.ProducerRef
+	91,  // 88: shale.CameraAssignmentPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	34,  // 89: shale.CameraAssignmentListRequest.filters:type_name -> shale.CameraAssignmentFilter
 	30,  // 90: shale.CameraAssignmentListRequest.select:type_name -> shale.CameraAssignmentSelect
-	105, // 91: shale.CameraAssignmentListResponse.items:type_name -> shale.CameraAssignment
+	107, // 91: shale.CameraAssignmentListResponse.items:type_name -> shale.CameraAssignment
 	28,  // 92: shale.CameraAssignmentFilter.ref:type_name -> shale.CameraAssignmentRef
-	87,  // 93: shale.CameraAssignmentFilter.tenant:type_name -> shale.TenantRef
-	88,  // 94: shale.CameraAssignmentFilter.site:type_name -> shale.SiteRef
+	89,  // 93: shale.CameraAssignmentFilter.tenant:type_name -> shale.TenantRef
+	90,  // 94: shale.CameraAssignmentFilter.site:type_name -> shale.SiteRef
 	2,   // 95: shale.CameraAssignmentFilter.network:type_name -> shale.CameraNetworkRef
-	102, // 96: shale.CameraAssignmentFilter.producer:type_name -> shale.ProducerRef
-	101, // 97: shale.CameraAssignmentFilter.set:type_name -> shale.SetRef
+	104, // 96: shale.CameraAssignmentFilter.producer:type_name -> shale.ProducerRef
+	103, // 97: shale.CameraAssignmentFilter.set:type_name -> shale.SetRef
 	34,  // 98: shale.CameraAssignmentWatchRequest.filters:type_name -> shale.CameraAssignmentFilter
 	37,  // 99: shale.CameraAssignmentWatchResponse.items:type_name -> shale.CameraAssignmentWatchItem
-	105, // 100: shale.CameraAssignmentWatchItem.value:type_name -> shale.CameraAssignment
+	107, // 100: shale.CameraAssignmentWatchItem.value:type_name -> shale.CameraAssignment
 	28,  // 101: shale.CameraAssignmentAssignRequest.ref:type_name -> shale.CameraAssignmentRef
 	2,   // 102: shale.CameraAssignmentAssignRequest.network:type_name -> shale.CameraNetworkRef
-	102, // 103: shale.CameraAssignmentAssignRequest.producer:type_name -> shale.ProducerRef
-	89,  // 104: shale.CameraAssignmentAssignRequest.expected_version:type_name -> google.protobuf.Timestamp
+	104, // 103: shale.CameraAssignmentAssignRequest.producer:type_name -> shale.ProducerRef
+	91,  // 104: shale.CameraAssignmentAssignRequest.expected_version:type_name -> google.protobuf.Timestamp
 	28,  // 105: shale.CameraAssignmentSnapshotRequest.ref:type_name -> shale.CameraAssignmentRef
-	105, // 106: shale.CameraCatalogSnapshot.assignment:type_name -> shale.CameraAssignment
-	106, // 107: shale.CameraCatalogSnapshot.sources:type_name -> shale.CameraCaptureSpec
+	107, // 106: shale.CameraCatalogSnapshot.assignment:type_name -> shale.CameraAssignment
+	108, // 107: shale.CameraCatalogSnapshot.sources:type_name -> shale.CameraCaptureSpec
 	28,  // 108: shale.CameraAssignmentHandoverRequest.ref:type_name -> shale.CameraAssignmentRef
-	89,  // 109: shale.CameraAssignmentHandoverRequest.expected_version:type_name -> google.protobuf.Timestamp
-	102, // 110: shale.CameraAssignmentHandoverRequest.replacement:type_name -> shale.ProducerRef
-	107, // 111: shale.CameraApplicationRequest.target:type_name -> shale.CameraApplyTarget
-	107, // 112: shale.CameraBeginApplyRequest.target:type_name -> shale.CameraApplyTarget
-	107, // 113: shale.CameraAppliedRequest.target:type_name -> shale.CameraApplyTarget
-	108, // 114: shale.CameraAppliedRequest.media:type_name -> shale.CameraRuntimeMedia
-	109, // 115: shale.CameraAppliedRequest.used_credential:type_name -> shale.CameraCredentialReference
-	87,  // 116: shale.CameraBindingAddRequest.tenant:type_name -> shale.TenantRef
-	88,  // 117: shale.CameraBindingAddRequest.site:type_name -> shale.SiteRef
-	83,  // 118: shale.CameraBindingAddRequest.labels:type_name -> shale.CameraBindingAddRequest.LabelsEntry
+	91,  // 109: shale.CameraAssignmentHandoverRequest.expected_version:type_name -> google.protobuf.Timestamp
+	104, // 110: shale.CameraAssignmentHandoverRequest.replacement:type_name -> shale.ProducerRef
+	109, // 111: shale.CameraApplicationRequest.target:type_name -> shale.CameraApplyTarget
+	109, // 112: shale.CameraBeginApplyRequest.target:type_name -> shale.CameraApplyTarget
+	109, // 113: shale.CameraAppliedRequest.target:type_name -> shale.CameraApplyTarget
+	110, // 114: shale.CameraAppliedRequest.media:type_name -> shale.CameraRuntimeMedia
+	111, // 115: shale.CameraAppliedRequest.used_credential:type_name -> shale.CameraCredentialReference
+	89,  // 116: shale.CameraBindingAddRequest.tenant:type_name -> shale.TenantRef
+	90,  // 117: shale.CameraBindingAddRequest.site:type_name -> shale.SiteRef
+	85,  // 118: shale.CameraBindingAddRequest.labels:type_name -> shale.CameraBindingAddRequest.LabelsEntry
 	28,  // 119: shale.CameraBindingAddRequest.assignment:type_name -> shale.CameraAssignmentRef
 	14,  // 120: shale.CameraBindingAddRequest.device:type_name -> shale.CameraDeviceRef
-	110, // 121: shale.CameraBindingAddRequest.source:type_name -> shale.SourceRef
-	106, // 122: shale.CameraBindingAddRequest.desired:type_name -> shale.CameraCaptureSpec
-	111, // 123: shale.CameraBindingAddRequest.observed:type_name -> shale.CameraJobObservation
-	112, // 124: shale.CameraBindingAddRequest.starting_application:type_name -> shale.CameraApplication
-	112, // 125: shale.CameraBindingAddRequest.applied_application:type_name -> shale.CameraApplication
-	112, // 126: shale.CameraBindingAddRequest.previous_applications:type_name -> shale.CameraApplication
-	89,  // 127: shale.CameraBindingAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	112, // 121: shale.CameraBindingAddRequest.source:type_name -> shale.SourceRef
+	108, // 122: shale.CameraBindingAddRequest.desired:type_name -> shale.CameraCaptureSpec
+	113, // 123: shale.CameraBindingAddRequest.observed:type_name -> shale.CameraJobObservation
+	114, // 124: shale.CameraBindingAddRequest.starting_application:type_name -> shale.CameraApplication
+	114, // 125: shale.CameraBindingAddRequest.applied_application:type_name -> shale.CameraApplication
+	114, // 126: shale.CameraBindingAddRequest.previous_applications:type_name -> shale.CameraApplication
+	91,  // 127: shale.CameraBindingAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	47,  // 128: shale.CameraBindingGetRequest.ref:type_name -> shale.CameraBindingRef
 	50,  // 129: shale.CameraBindingGetRequest.select:type_name -> shale.CameraBindingSelect
 	48,  // 130: shale.CameraBindingRef.logical:type_name -> shale.CameraBindingRefByLogical
 	49,  // 131: shale.CameraBindingRef.source:type_name -> shale.CameraBindingRefBySource
-	87,  // 132: shale.CameraBindingRefByLogical.tenant:type_name -> shale.TenantRef
-	110, // 133: shale.CameraBindingRefBySource.source:type_name -> shale.SourceRef
-	90,  // 134: shale.CameraBindingSelect.tenant:type_name -> shale.TenantSelect
-	91,  // 135: shale.CameraBindingSelect.site:type_name -> shale.SiteSelect
+	89,  // 132: shale.CameraBindingRefByLogical.tenant:type_name -> shale.TenantRef
+	112, // 133: shale.CameraBindingRefBySource.source:type_name -> shale.SourceRef
+	92,  // 134: shale.CameraBindingSelect.tenant:type_name -> shale.TenantSelect
+	93,  // 135: shale.CameraBindingSelect.site:type_name -> shale.SiteSelect
 	30,  // 136: shale.CameraBindingSelect.assignment:type_name -> shale.CameraAssignmentSelect
 	16,  // 137: shale.CameraBindingSelect.device:type_name -> shale.CameraDeviceSelect
-	113, // 138: shale.CameraBindingSelect.source:type_name -> shale.SourceSelect
+	115, // 138: shale.CameraBindingSelect.source:type_name -> shale.SourceSelect
 	47,  // 139: shale.CameraBindingPatchRequest.ref:type_name -> shale.CameraBindingRef
-	84,  // 140: shale.CameraBindingPatchRequest.labels:type_name -> shale.CameraBindingPatchRequest.LabelsEntry
-	106, // 141: shale.CameraBindingPatchRequest.desired:type_name -> shale.CameraCaptureSpec
-	111, // 142: shale.CameraBindingPatchRequest.observed:type_name -> shale.CameraJobObservation
-	112, // 143: shale.CameraBindingPatchRequest.starting_application:type_name -> shale.CameraApplication
-	112, // 144: shale.CameraBindingPatchRequest.applied_application:type_name -> shale.CameraApplication
-	112, // 145: shale.CameraBindingPatchRequest.previous_applications:type_name -> shale.CameraApplication
-	89,  // 146: shale.CameraBindingPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	86,  // 140: shale.CameraBindingPatchRequest.labels:type_name -> shale.CameraBindingPatchRequest.LabelsEntry
+	108, // 141: shale.CameraBindingPatchRequest.desired:type_name -> shale.CameraCaptureSpec
+	113, // 142: shale.CameraBindingPatchRequest.observed:type_name -> shale.CameraJobObservation
+	114, // 143: shale.CameraBindingPatchRequest.starting_application:type_name -> shale.CameraApplication
+	114, // 144: shale.CameraBindingPatchRequest.applied_application:type_name -> shale.CameraApplication
+	114, // 145: shale.CameraBindingPatchRequest.previous_applications:type_name -> shale.CameraApplication
+	91,  // 146: shale.CameraBindingPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	54,  // 147: shale.CameraBindingListRequest.filters:type_name -> shale.CameraBindingFilter
 	50,  // 148: shale.CameraBindingListRequest.select:type_name -> shale.CameraBindingSelect
-	114, // 149: shale.CameraBindingListResponse.items:type_name -> shale.CameraBinding
+	116, // 149: shale.CameraBindingListResponse.items:type_name -> shale.CameraBinding
 	47,  // 150: shale.CameraBindingFilter.ref:type_name -> shale.CameraBindingRef
-	87,  // 151: shale.CameraBindingFilter.tenant:type_name -> shale.TenantRef
-	88,  // 152: shale.CameraBindingFilter.site:type_name -> shale.SiteRef
+	89,  // 151: shale.CameraBindingFilter.tenant:type_name -> shale.TenantRef
+	90,  // 152: shale.CameraBindingFilter.site:type_name -> shale.SiteRef
 	28,  // 153: shale.CameraBindingFilter.assignment:type_name -> shale.CameraAssignmentRef
 	14,  // 154: shale.CameraBindingFilter.device:type_name -> shale.CameraDeviceRef
-	110, // 155: shale.CameraBindingFilter.source:type_name -> shale.SourceRef
+	112, // 155: shale.CameraBindingFilter.source:type_name -> shale.SourceRef
 	54,  // 156: shale.CameraBindingWatchRequest.filters:type_name -> shale.CameraBindingFilter
 	57,  // 157: shale.CameraBindingWatchResponse.items:type_name -> shale.CameraBindingWatchItem
-	114, // 158: shale.CameraBindingWatchItem.value:type_name -> shale.CameraBinding
+	116, // 158: shale.CameraBindingWatchItem.value:type_name -> shale.CameraBinding
 	28,  // 159: shale.CameraBindingBindRequest.assignment:type_name -> shale.CameraAssignmentRef
 	14,  // 160: shale.CameraBindingBindRequest.device:type_name -> shale.CameraDeviceRef
-	110, // 161: shale.CameraBindingBindRequest.source:type_name -> shale.SourceRef
+	112, // 161: shale.CameraBindingBindRequest.source:type_name -> shale.SourceRef
 	47,  // 162: shale.CameraBindingSetCollectRequest.ref:type_name -> shale.CameraBindingRef
-	89,  // 163: shale.CameraBindingSetCollectRequest.expected_version:type_name -> google.protobuf.Timestamp
-	87,  // 164: shale.CameraJobAddRequest.tenant:type_name -> shale.TenantRef
-	88,  // 165: shale.CameraJobAddRequest.site:type_name -> shale.SiteRef
-	85,  // 166: shale.CameraJobAddRequest.labels:type_name -> shale.CameraJobAddRequest.LabelsEntry
+	91,  // 163: shale.CameraBindingSetCollectRequest.expected_version:type_name -> google.protobuf.Timestamp
+	89,  // 164: shale.CameraJobAddRequest.tenant:type_name -> shale.TenantRef
+	90,  // 165: shale.CameraJobAddRequest.site:type_name -> shale.SiteRef
+	87,  // 166: shale.CameraJobAddRequest.labels:type_name -> shale.CameraJobAddRequest.LabelsEntry
 	47,  // 167: shale.CameraJobAddRequest.binding:type_name -> shale.CameraBindingRef
 	28,  // 168: shale.CameraJobAddRequest.assignment:type_name -> shale.CameraAssignmentRef
-	115, // 169: shale.CameraJobAddRequest.stage:type_name -> shale.CameraJobStage
-	89,  // 170: shale.CameraJobAddRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
-	116, // 171: shale.CameraJobAddRequest.inputs:type_name -> shale.CameraJobInputs
-	111, // 172: shale.CameraJobAddRequest.observed:type_name -> shale.CameraJobObservation
-	89,  // 173: shale.CameraJobAddRequest.date_published:type_name -> google.protobuf.Timestamp
-	117, // 174: shale.CameraJobAddRequest.pinned_preset:type_name -> shale.CameraResolvedPreset
-	89,  // 175: shale.CameraJobAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	62,  // 176: shale.CameraJobGetRequest.ref:type_name -> shale.CameraJobRef
-	64,  // 177: shale.CameraJobGetRequest.select:type_name -> shale.CameraJobSelect
-	63,  // 178: shale.CameraJobRef.intent:type_name -> shale.CameraJobRefByIntent
-	87,  // 179: shale.CameraJobRefByIntent.tenant:type_name -> shale.TenantRef
-	90,  // 180: shale.CameraJobSelect.tenant:type_name -> shale.TenantSelect
-	91,  // 181: shale.CameraJobSelect.site:type_name -> shale.SiteSelect
-	50,  // 182: shale.CameraJobSelect.binding:type_name -> shale.CameraBindingSelect
-	30,  // 183: shale.CameraJobSelect.assignment:type_name -> shale.CameraAssignmentSelect
-	62,  // 184: shale.CameraJobPatchRequest.ref:type_name -> shale.CameraJobRef
-	86,  // 185: shale.CameraJobPatchRequest.labels:type_name -> shale.CameraJobPatchRequest.LabelsEntry
-	115, // 186: shale.CameraJobPatchRequest.stage:type_name -> shale.CameraJobStage
-	89,  // 187: shale.CameraJobPatchRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
-	111, // 188: shale.CameraJobPatchRequest.observed:type_name -> shale.CameraJobObservation
-	89,  // 189: shale.CameraJobPatchRequest.date_published:type_name -> google.protobuf.Timestamp
-	117, // 190: shale.CameraJobPatchRequest.pinned_preset:type_name -> shale.CameraResolvedPreset
-	89,  // 191: shale.CameraJobPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	68,  // 192: shale.CameraJobListRequest.filters:type_name -> shale.CameraJobFilter
-	64,  // 193: shale.CameraJobListRequest.select:type_name -> shale.CameraJobSelect
-	118, // 194: shale.CameraJobListResponse.items:type_name -> shale.CameraJob
-	62,  // 195: shale.CameraJobFilter.ref:type_name -> shale.CameraJobRef
-	87,  // 196: shale.CameraJobFilter.tenant:type_name -> shale.TenantRef
-	88,  // 197: shale.CameraJobFilter.site:type_name -> shale.SiteRef
-	28,  // 198: shale.CameraJobFilter.assignment:type_name -> shale.CameraAssignmentRef
-	47,  // 199: shale.CameraJobFilter.binding:type_name -> shale.CameraBindingRef
-	68,  // 200: shale.CameraJobWatchRequest.filters:type_name -> shale.CameraJobFilter
-	71,  // 201: shale.CameraJobWatchResponse.items:type_name -> shale.CameraJobWatchItem
-	118, // 202: shale.CameraJobWatchItem.value:type_name -> shale.CameraJob
-	47,  // 203: shale.CameraJobCreateRequest.binding:type_name -> shale.CameraBindingRef
-	116, // 204: shale.CameraJobCreateRequest.inputs:type_name -> shale.CameraJobInputs
-	62,  // 205: shale.CameraJobClaimRequest.ref:type_name -> shale.CameraJobRef
-	89,  // 206: shale.CameraJobClaimRequest.expected_version:type_name -> google.protobuf.Timestamp
-	62,  // 207: shale.CameraJobReportRequest.ref:type_name -> shale.CameraJobRef
-	89,  // 208: shale.CameraJobReportRequest.expected_version:type_name -> google.protobuf.Timestamp
-	115, // 209: shale.CameraJobReportRequest.stage:type_name -> shale.CameraJobStage
-	111, // 210: shale.CameraJobReportRequest.observed:type_name -> shale.CameraJobObservation
-	62,  // 211: shale.CameraJobPublishRequest.ref:type_name -> shale.CameraJobRef
-	89,  // 212: shale.CameraJobPublishRequest.expected_version:type_name -> google.protobuf.Timestamp
-	106, // 213: shale.CameraJobPublishRequest.spec:type_name -> shale.CameraCaptureSpec
-	111, // 214: shale.CameraJobPublishRequest.observed:type_name -> shale.CameraJobObservation
-	118, // 215: shale.CameraJobPublishResponse.job:type_name -> shale.CameraJob
-	114, // 216: shale.CameraJobPublishResponse.binding:type_name -> shale.CameraBinding
-	0,   // 217: shale.CameraNetworkService.Add:input_type -> shale.CameraNetworkAddRequest
-	1,   // 218: shale.CameraNetworkService.Get:input_type -> shale.CameraNetworkGetRequest
-	4,   // 219: shale.CameraNetworkService.Patch:input_type -> shale.CameraNetworkPatchRequest
-	5,   // 220: shale.CameraNetworkService.List:input_type -> shale.CameraNetworkListRequest
-	8,   // 221: shale.CameraNetworkService.Watch:input_type -> shale.CameraNetworkWatchRequest
-	11,  // 222: shale.CameraNetworkService.Configure:input_type -> shale.CameraNetworkConfigureRequest
-	12,  // 223: shale.CameraDeviceService.Add:input_type -> shale.CameraDeviceAddRequest
-	13,  // 224: shale.CameraDeviceService.Get:input_type -> shale.CameraDeviceGetRequest
-	17,  // 225: shale.CameraDeviceService.Patch:input_type -> shale.CameraDevicePatchRequest
-	18,  // 226: shale.CameraDeviceService.List:input_type -> shale.CameraDeviceListRequest
-	21,  // 227: shale.CameraDeviceService.Watch:input_type -> shale.CameraDeviceWatchRequest
-	24,  // 228: shale.CameraDeviceService.Claim:input_type -> shale.CameraDeviceClaimRequest
-	25,  // 229: shale.CameraDeviceService.Observe:input_type -> shale.CameraDeviceObserveRequest
-	26,  // 230: shale.CameraAssignmentService.Add:input_type -> shale.CameraAssignmentAddRequest
-	27,  // 231: shale.CameraAssignmentService.Get:input_type -> shale.CameraAssignmentGetRequest
-	31,  // 232: shale.CameraAssignmentService.Patch:input_type -> shale.CameraAssignmentPatchRequest
-	32,  // 233: shale.CameraAssignmentService.List:input_type -> shale.CameraAssignmentListRequest
-	35,  // 234: shale.CameraAssignmentService.Watch:input_type -> shale.CameraAssignmentWatchRequest
-	38,  // 235: shale.CameraAssignmentService.Assign:input_type -> shale.CameraAssignmentAssignRequest
-	39,  // 236: shale.CameraAssignmentService.Snapshot:input_type -> shale.CameraAssignmentSnapshotRequest
-	41,  // 237: shale.CameraAssignmentService.Handover:input_type -> shale.CameraAssignmentHandoverRequest
-	42,  // 238: shale.CameraAssignmentService.Application:input_type -> shale.CameraApplicationRequest
-	43,  // 239: shale.CameraAssignmentService.BeginApply:input_type -> shale.CameraBeginApplyRequest
-	44,  // 240: shale.CameraAssignmentService.Applied:input_type -> shale.CameraAppliedRequest
-	45,  // 241: shale.CameraBindingService.Add:input_type -> shale.CameraBindingAddRequest
-	46,  // 242: shale.CameraBindingService.Get:input_type -> shale.CameraBindingGetRequest
-	51,  // 243: shale.CameraBindingService.Patch:input_type -> shale.CameraBindingPatchRequest
-	52,  // 244: shale.CameraBindingService.List:input_type -> shale.CameraBindingListRequest
-	55,  // 245: shale.CameraBindingService.Watch:input_type -> shale.CameraBindingWatchRequest
-	58,  // 246: shale.CameraBindingService.Bind:input_type -> shale.CameraBindingBindRequest
-	59,  // 247: shale.CameraBindingService.SetCollect:input_type -> shale.CameraBindingSetCollectRequest
-	60,  // 248: shale.CameraJobService.Add:input_type -> shale.CameraJobAddRequest
-	61,  // 249: shale.CameraJobService.Get:input_type -> shale.CameraJobGetRequest
-	65,  // 250: shale.CameraJobService.Patch:input_type -> shale.CameraJobPatchRequest
-	66,  // 251: shale.CameraJobService.List:input_type -> shale.CameraJobListRequest
-	69,  // 252: shale.CameraJobService.Watch:input_type -> shale.CameraJobWatchRequest
-	72,  // 253: shale.CameraJobService.Create:input_type -> shale.CameraJobCreateRequest
-	73,  // 254: shale.CameraJobService.Claim:input_type -> shale.CameraJobClaimRequest
-	74,  // 255: shale.CameraJobService.Report:input_type -> shale.CameraJobReportRequest
-	75,  // 256: shale.CameraJobService.Publish:input_type -> shale.CameraJobPublishRequest
-	92,  // 257: shale.CameraNetworkService.Add:output_type -> shale.CameraNetwork
-	92,  // 258: shale.CameraNetworkService.Get:output_type -> shale.CameraNetwork
-	92,  // 259: shale.CameraNetworkService.Patch:output_type -> shale.CameraNetwork
-	6,   // 260: shale.CameraNetworkService.List:output_type -> shale.CameraNetworkListResponse
-	9,   // 261: shale.CameraNetworkService.Watch:output_type -> shale.CameraNetworkWatchResponse
-	92,  // 262: shale.CameraNetworkService.Configure:output_type -> shale.CameraNetwork
-	100, // 263: shale.CameraDeviceService.Add:output_type -> shale.CameraDevice
-	100, // 264: shale.CameraDeviceService.Get:output_type -> shale.CameraDevice
-	100, // 265: shale.CameraDeviceService.Patch:output_type -> shale.CameraDevice
-	19,  // 266: shale.CameraDeviceService.List:output_type -> shale.CameraDeviceListResponse
-	22,  // 267: shale.CameraDeviceService.Watch:output_type -> shale.CameraDeviceWatchResponse
-	100, // 268: shale.CameraDeviceService.Claim:output_type -> shale.CameraDevice
-	100, // 269: shale.CameraDeviceService.Observe:output_type -> shale.CameraDevice
-	105, // 270: shale.CameraAssignmentService.Add:output_type -> shale.CameraAssignment
-	105, // 271: shale.CameraAssignmentService.Get:output_type -> shale.CameraAssignment
-	105, // 272: shale.CameraAssignmentService.Patch:output_type -> shale.CameraAssignment
-	33,  // 273: shale.CameraAssignmentService.List:output_type -> shale.CameraAssignmentListResponse
-	36,  // 274: shale.CameraAssignmentService.Watch:output_type -> shale.CameraAssignmentWatchResponse
-	105, // 275: shale.CameraAssignmentService.Assign:output_type -> shale.CameraAssignment
-	40,  // 276: shale.CameraAssignmentService.Snapshot:output_type -> shale.CameraCatalogSnapshot
-	105, // 277: shale.CameraAssignmentService.Handover:output_type -> shale.CameraAssignment
-	119, // 278: shale.CameraAssignmentService.Application:output_type -> shale.CameraApplyState
-	112, // 279: shale.CameraAssignmentService.BeginApply:output_type -> shale.CameraApplication
-	112, // 280: shale.CameraAssignmentService.Applied:output_type -> shale.CameraApplication
-	114, // 281: shale.CameraBindingService.Add:output_type -> shale.CameraBinding
-	114, // 282: shale.CameraBindingService.Get:output_type -> shale.CameraBinding
-	114, // 283: shale.CameraBindingService.Patch:output_type -> shale.CameraBinding
-	53,  // 284: shale.CameraBindingService.List:output_type -> shale.CameraBindingListResponse
-	56,  // 285: shale.CameraBindingService.Watch:output_type -> shale.CameraBindingWatchResponse
-	114, // 286: shale.CameraBindingService.Bind:output_type -> shale.CameraBinding
-	114, // 287: shale.CameraBindingService.SetCollect:output_type -> shale.CameraBinding
-	118, // 288: shale.CameraJobService.Add:output_type -> shale.CameraJob
-	118, // 289: shale.CameraJobService.Get:output_type -> shale.CameraJob
-	118, // 290: shale.CameraJobService.Patch:output_type -> shale.CameraJob
-	67,  // 291: shale.CameraJobService.List:output_type -> shale.CameraJobListResponse
-	70,  // 292: shale.CameraJobService.Watch:output_type -> shale.CameraJobWatchResponse
-	118, // 293: shale.CameraJobService.Create:output_type -> shale.CameraJob
-	118, // 294: shale.CameraJobService.Claim:output_type -> shale.CameraJob
-	118, // 295: shale.CameraJobService.Report:output_type -> shale.CameraJob
-	76,  // 296: shale.CameraJobService.Publish:output_type -> shale.CameraJobPublishResponse
-	257, // [257:297] is the sub-list for method output_type
-	217, // [217:257] is the sub-list for method input_type
-	217, // [217:217] is the sub-list for extension type_name
-	217, // [217:217] is the sub-list for extension extendee
-	0,   // [0:217] is the sub-list for field type_name
+	117, // 169: shale.CameraJobAddRequest.stage:type_name -> shale.CameraJobStage
+	91,  // 170: shale.CameraJobAddRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
+	118, // 171: shale.CameraJobAddRequest.inputs:type_name -> shale.CameraJobInputs
+	113, // 172: shale.CameraJobAddRequest.observed:type_name -> shale.CameraJobObservation
+	91,  // 173: shale.CameraJobAddRequest.date_published:type_name -> google.protobuf.Timestamp
+	119, // 174: shale.CameraJobAddRequest.pinned_preset:type_name -> shale.CameraResolvedPreset
+	120, // 175: shale.CameraJobAddRequest.retry:type_name -> shale.CameraJobRetry
+	91,  // 176: shale.CameraJobAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	62,  // 177: shale.CameraJobGetRequest.ref:type_name -> shale.CameraJobRef
+	64,  // 178: shale.CameraJobGetRequest.select:type_name -> shale.CameraJobSelect
+	63,  // 179: shale.CameraJobRef.intent:type_name -> shale.CameraJobRefByIntent
+	89,  // 180: shale.CameraJobRefByIntent.tenant:type_name -> shale.TenantRef
+	92,  // 181: shale.CameraJobSelect.tenant:type_name -> shale.TenantSelect
+	93,  // 182: shale.CameraJobSelect.site:type_name -> shale.SiteSelect
+	50,  // 183: shale.CameraJobSelect.binding:type_name -> shale.CameraBindingSelect
+	30,  // 184: shale.CameraJobSelect.assignment:type_name -> shale.CameraAssignmentSelect
+	62,  // 185: shale.CameraJobPatchRequest.ref:type_name -> shale.CameraJobRef
+	88,  // 186: shale.CameraJobPatchRequest.labels:type_name -> shale.CameraJobPatchRequest.LabelsEntry
+	117, // 187: shale.CameraJobPatchRequest.stage:type_name -> shale.CameraJobStage
+	91,  // 188: shale.CameraJobPatchRequest.date_lease_expired:type_name -> google.protobuf.Timestamp
+	113, // 189: shale.CameraJobPatchRequest.observed:type_name -> shale.CameraJobObservation
+	91,  // 190: shale.CameraJobPatchRequest.date_published:type_name -> google.protobuf.Timestamp
+	119, // 191: shale.CameraJobPatchRequest.pinned_preset:type_name -> shale.CameraResolvedPreset
+	120, // 192: shale.CameraJobPatchRequest.retry:type_name -> shale.CameraJobRetry
+	91,  // 193: shale.CameraJobPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	68,  // 194: shale.CameraJobListRequest.filters:type_name -> shale.CameraJobFilter
+	64,  // 195: shale.CameraJobListRequest.select:type_name -> shale.CameraJobSelect
+	121, // 196: shale.CameraJobListResponse.items:type_name -> shale.CameraJob
+	62,  // 197: shale.CameraJobFilter.ref:type_name -> shale.CameraJobRef
+	89,  // 198: shale.CameraJobFilter.tenant:type_name -> shale.TenantRef
+	90,  // 199: shale.CameraJobFilter.site:type_name -> shale.SiteRef
+	28,  // 200: shale.CameraJobFilter.assignment:type_name -> shale.CameraAssignmentRef
+	47,  // 201: shale.CameraJobFilter.binding:type_name -> shale.CameraBindingRef
+	68,  // 202: shale.CameraJobWatchRequest.filters:type_name -> shale.CameraJobFilter
+	71,  // 203: shale.CameraJobWatchResponse.items:type_name -> shale.CameraJobWatchItem
+	121, // 204: shale.CameraJobWatchItem.value:type_name -> shale.CameraJob
+	47,  // 205: shale.CameraJobCreateRequest.binding:type_name -> shale.CameraBindingRef
+	118, // 206: shale.CameraJobCreateRequest.inputs:type_name -> shale.CameraJobInputs
+	62,  // 207: shale.CameraJobClaimRequest.ref:type_name -> shale.CameraJobRef
+	91,  // 208: shale.CameraJobClaimRequest.expected_version:type_name -> google.protobuf.Timestamp
+	62,  // 209: shale.CameraJobReportRequest.ref:type_name -> shale.CameraJobRef
+	91,  // 210: shale.CameraJobReportRequest.expected_version:type_name -> google.protobuf.Timestamp
+	117, // 211: shale.CameraJobReportRequest.stage:type_name -> shale.CameraJobStage
+	113, // 212: shale.CameraJobReportRequest.observed:type_name -> shale.CameraJobObservation
+	62,  // 213: shale.CameraJobPublishRequest.ref:type_name -> shale.CameraJobRef
+	91,  // 214: shale.CameraJobPublishRequest.expected_version:type_name -> google.protobuf.Timestamp
+	108, // 215: shale.CameraJobPublishRequest.spec:type_name -> shale.CameraCaptureSpec
+	113, // 216: shale.CameraJobPublishRequest.observed:type_name -> shale.CameraJobObservation
+	121, // 217: shale.CameraJobPublishResponse.job:type_name -> shale.CameraJob
+	116, // 218: shale.CameraJobPublishResponse.binding:type_name -> shale.CameraBinding
+	62,  // 219: shale.CameraJobCancelRequest.ref:type_name -> shale.CameraJobRef
+	91,  // 220: shale.CameraJobCancelRequest.expected_version:type_name -> google.protobuf.Timestamp
+	62,  // 221: shale.CameraJobResumeRequest.ref:type_name -> shale.CameraJobRef
+	91,  // 222: shale.CameraJobResumeRequest.expected_version:type_name -> google.protobuf.Timestamp
+	0,   // 223: shale.CameraNetworkService.Add:input_type -> shale.CameraNetworkAddRequest
+	1,   // 224: shale.CameraNetworkService.Get:input_type -> shale.CameraNetworkGetRequest
+	4,   // 225: shale.CameraNetworkService.Patch:input_type -> shale.CameraNetworkPatchRequest
+	5,   // 226: shale.CameraNetworkService.List:input_type -> shale.CameraNetworkListRequest
+	8,   // 227: shale.CameraNetworkService.Watch:input_type -> shale.CameraNetworkWatchRequest
+	11,  // 228: shale.CameraNetworkService.Configure:input_type -> shale.CameraNetworkConfigureRequest
+	12,  // 229: shale.CameraDeviceService.Add:input_type -> shale.CameraDeviceAddRequest
+	13,  // 230: shale.CameraDeviceService.Get:input_type -> shale.CameraDeviceGetRequest
+	17,  // 231: shale.CameraDeviceService.Patch:input_type -> shale.CameraDevicePatchRequest
+	18,  // 232: shale.CameraDeviceService.List:input_type -> shale.CameraDeviceListRequest
+	21,  // 233: shale.CameraDeviceService.Watch:input_type -> shale.CameraDeviceWatchRequest
+	24,  // 234: shale.CameraDeviceService.Claim:input_type -> shale.CameraDeviceClaimRequest
+	25,  // 235: shale.CameraDeviceService.Observe:input_type -> shale.CameraDeviceObserveRequest
+	26,  // 236: shale.CameraAssignmentService.Add:input_type -> shale.CameraAssignmentAddRequest
+	27,  // 237: shale.CameraAssignmentService.Get:input_type -> shale.CameraAssignmentGetRequest
+	31,  // 238: shale.CameraAssignmentService.Patch:input_type -> shale.CameraAssignmentPatchRequest
+	32,  // 239: shale.CameraAssignmentService.List:input_type -> shale.CameraAssignmentListRequest
+	35,  // 240: shale.CameraAssignmentService.Watch:input_type -> shale.CameraAssignmentWatchRequest
+	38,  // 241: shale.CameraAssignmentService.Assign:input_type -> shale.CameraAssignmentAssignRequest
+	39,  // 242: shale.CameraAssignmentService.Snapshot:input_type -> shale.CameraAssignmentSnapshotRequest
+	41,  // 243: shale.CameraAssignmentService.Handover:input_type -> shale.CameraAssignmentHandoverRequest
+	42,  // 244: shale.CameraAssignmentService.Application:input_type -> shale.CameraApplicationRequest
+	43,  // 245: shale.CameraAssignmentService.BeginApply:input_type -> shale.CameraBeginApplyRequest
+	44,  // 246: shale.CameraAssignmentService.Applied:input_type -> shale.CameraAppliedRequest
+	45,  // 247: shale.CameraBindingService.Add:input_type -> shale.CameraBindingAddRequest
+	46,  // 248: shale.CameraBindingService.Get:input_type -> shale.CameraBindingGetRequest
+	51,  // 249: shale.CameraBindingService.Patch:input_type -> shale.CameraBindingPatchRequest
+	52,  // 250: shale.CameraBindingService.List:input_type -> shale.CameraBindingListRequest
+	55,  // 251: shale.CameraBindingService.Watch:input_type -> shale.CameraBindingWatchRequest
+	58,  // 252: shale.CameraBindingService.Bind:input_type -> shale.CameraBindingBindRequest
+	59,  // 253: shale.CameraBindingService.SetCollect:input_type -> shale.CameraBindingSetCollectRequest
+	60,  // 254: shale.CameraJobService.Add:input_type -> shale.CameraJobAddRequest
+	61,  // 255: shale.CameraJobService.Get:input_type -> shale.CameraJobGetRequest
+	65,  // 256: shale.CameraJobService.Patch:input_type -> shale.CameraJobPatchRequest
+	66,  // 257: shale.CameraJobService.List:input_type -> shale.CameraJobListRequest
+	69,  // 258: shale.CameraJobService.Watch:input_type -> shale.CameraJobWatchRequest
+	72,  // 259: shale.CameraJobService.Create:input_type -> shale.CameraJobCreateRequest
+	73,  // 260: shale.CameraJobService.Claim:input_type -> shale.CameraJobClaimRequest
+	74,  // 261: shale.CameraJobService.Report:input_type -> shale.CameraJobReportRequest
+	75,  // 262: shale.CameraJobService.Publish:input_type -> shale.CameraJobPublishRequest
+	77,  // 263: shale.CameraJobService.Cancel:input_type -> shale.CameraJobCancelRequest
+	78,  // 264: shale.CameraJobService.Resume:input_type -> shale.CameraJobResumeRequest
+	94,  // 265: shale.CameraNetworkService.Add:output_type -> shale.CameraNetwork
+	94,  // 266: shale.CameraNetworkService.Get:output_type -> shale.CameraNetwork
+	94,  // 267: shale.CameraNetworkService.Patch:output_type -> shale.CameraNetwork
+	6,   // 268: shale.CameraNetworkService.List:output_type -> shale.CameraNetworkListResponse
+	9,   // 269: shale.CameraNetworkService.Watch:output_type -> shale.CameraNetworkWatchResponse
+	94,  // 270: shale.CameraNetworkService.Configure:output_type -> shale.CameraNetwork
+	102, // 271: shale.CameraDeviceService.Add:output_type -> shale.CameraDevice
+	102, // 272: shale.CameraDeviceService.Get:output_type -> shale.CameraDevice
+	102, // 273: shale.CameraDeviceService.Patch:output_type -> shale.CameraDevice
+	19,  // 274: shale.CameraDeviceService.List:output_type -> shale.CameraDeviceListResponse
+	22,  // 275: shale.CameraDeviceService.Watch:output_type -> shale.CameraDeviceWatchResponse
+	102, // 276: shale.CameraDeviceService.Claim:output_type -> shale.CameraDevice
+	102, // 277: shale.CameraDeviceService.Observe:output_type -> shale.CameraDevice
+	107, // 278: shale.CameraAssignmentService.Add:output_type -> shale.CameraAssignment
+	107, // 279: shale.CameraAssignmentService.Get:output_type -> shale.CameraAssignment
+	107, // 280: shale.CameraAssignmentService.Patch:output_type -> shale.CameraAssignment
+	33,  // 281: shale.CameraAssignmentService.List:output_type -> shale.CameraAssignmentListResponse
+	36,  // 282: shale.CameraAssignmentService.Watch:output_type -> shale.CameraAssignmentWatchResponse
+	107, // 283: shale.CameraAssignmentService.Assign:output_type -> shale.CameraAssignment
+	40,  // 284: shale.CameraAssignmentService.Snapshot:output_type -> shale.CameraCatalogSnapshot
+	107, // 285: shale.CameraAssignmentService.Handover:output_type -> shale.CameraAssignment
+	122, // 286: shale.CameraAssignmentService.Application:output_type -> shale.CameraApplyState
+	114, // 287: shale.CameraAssignmentService.BeginApply:output_type -> shale.CameraApplication
+	114, // 288: shale.CameraAssignmentService.Applied:output_type -> shale.CameraApplication
+	116, // 289: shale.CameraBindingService.Add:output_type -> shale.CameraBinding
+	116, // 290: shale.CameraBindingService.Get:output_type -> shale.CameraBinding
+	116, // 291: shale.CameraBindingService.Patch:output_type -> shale.CameraBinding
+	53,  // 292: shale.CameraBindingService.List:output_type -> shale.CameraBindingListResponse
+	56,  // 293: shale.CameraBindingService.Watch:output_type -> shale.CameraBindingWatchResponse
+	116, // 294: shale.CameraBindingService.Bind:output_type -> shale.CameraBinding
+	116, // 295: shale.CameraBindingService.SetCollect:output_type -> shale.CameraBinding
+	121, // 296: shale.CameraJobService.Add:output_type -> shale.CameraJob
+	121, // 297: shale.CameraJobService.Get:output_type -> shale.CameraJob
+	121, // 298: shale.CameraJobService.Patch:output_type -> shale.CameraJob
+	67,  // 299: shale.CameraJobService.List:output_type -> shale.CameraJobListResponse
+	70,  // 300: shale.CameraJobService.Watch:output_type -> shale.CameraJobWatchResponse
+	121, // 301: shale.CameraJobService.Create:output_type -> shale.CameraJob
+	121, // 302: shale.CameraJobService.Claim:output_type -> shale.CameraJob
+	121, // 303: shale.CameraJobService.Report:output_type -> shale.CameraJob
+	76,  // 304: shale.CameraJobService.Publish:output_type -> shale.CameraJobPublishResponse
+	121, // 305: shale.CameraJobService.Cancel:output_type -> shale.CameraJob
+	121, // 306: shale.CameraJobService.Resume:output_type -> shale.CameraJob
+	265, // [265:307] is the sub-list for method output_type
+	223, // [223:265] is the sub-list for method input_type
+	223, // [223:223] is the sub-list for extension type_name
+	223, // [223:223] is the sub-list for extension extendee
+	0,   // [0:223] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_svc_g_proto_init() }
@@ -17048,7 +17415,7 @@ func file_shale_camera_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_camera_svc_g_proto_rawDesc), len(file_shale_camera_svc_g_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   87,
+			NumMessages:   89,
 			NumExtensions: 0,
 			NumServices:   5,
 		},

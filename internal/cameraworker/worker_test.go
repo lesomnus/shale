@@ -8,8 +8,10 @@ import (
 	"log/slog"
 	"net/url"
 	"testing"
+	"time"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/provision"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
@@ -30,16 +32,20 @@ func TestExecutorErrorLogsNeverContainCameraSecrets(t *testing.T) {
 		t.Run(makeError.name, func(t *testing.T) {
 			var logs bytes.Buffer
 			injected := makeError.error(rawURL + " " + escapedURL)
-			w := &Worker{cfg: Config{LeaseSeconds: 30, Log: slog.New(slog.NewJSONHandler(&logs, nil)), Executor: ExecutorFunc(func(context.Context, *Execution) error { return injected })}}
-			finished := make(chan error, 1)
-			// The executor result travels through the same execution completion path
-			// consumed by poll/session/Run. No device/CP operation is needed here.
-			w.execute(context.Background(), nil, api.CameraWorkerWork_builder{}.Build(), finished)
-			returned := <-finished
-			require.True(t, errors.Is(returned, injected), "logging must not replace the error used for auth/retry control flow")
-			require.Equal(t, status.Code(injected), status.Code(returned))
-			w.logSessionFailure(returned)
+			w := &Worker{cfg: Config{LeaseSeconds: 30, RetryInterval: time.Second, Log: slog.New(slog.NewJSONHandler(&logs, nil))}}
+			e, life := executionFixture(t)
+			e.jobs = jobClient{report: func(_ context.Context, r *api.CameraJobReportRequest) (*api.CameraJob, error) {
+				require.NotContains(t, r.String(), secret)
+				require.Equal(t, provision.Code(injected), r.GetObserved().GetCode())
+				return api.CameraJob_builder{Retry: api.CameraJobRetry_builder{Failures: 1, Code: r.GetObserved().GetCode()}.Build()}.Build(), nil
+			}}
+			// A job's own failure is recorded and never ends the session, even
+			// when a driver wraps it in a gRPC status.
+			require.Equal(t, outcome{kind: jobDeferred}, w.settle(life, e, injected))
+			require.NotContains(t, logs.String(), "connection")
+			w.logSessionFailure(injected)
 			output := logs.String()
+			require.Contains(t, output, "camera job failed")
 			require.Contains(t, output, "camera worker connection stopped")
 			for _, sensitive := range []string{secret, url.QueryEscape(secret), rawURL, escapedURL, "operator", "camera.example", "camera probe failed"} {
 				require.NotContains(t, output, sensitive)

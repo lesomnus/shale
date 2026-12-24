@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"log/slog"
 	"net"
 	"sync"
 	"testing"
@@ -30,6 +31,7 @@ type pollServer struct {
 	mu        sync.Mutex
 	work      []*api.CameraWorkerWork
 	deny      map[string]bool
+	refuse    error // what Report answers
 	trace     []string
 	reports   chan string
 	afterWait chan struct{}
@@ -43,7 +45,14 @@ func (s *pollServer) Poll(ctx context.Context, _ *api.CameraWorkerPollRequest) (
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	out := api.CameraWorkerPollResponse_builder{Revision: "fixed", Jobs: s.work}.Build()
+	var due []*api.CameraWorkerWork
+	for _, work := range s.work {
+		// As the CP does: a failed job is absent until it is due.
+		if r := work.GetJob().GetRetry(); !r.GetParked() && !r.GetDateNext().AsTime().After(time.Now()) {
+			due = append(due, work)
+		}
+	}
+	out := api.CameraWorkerPollResponse_builder{Revision: "fixed", Jobs: due}.Build()
 	if s.afterWait != nil && len(s.trace) > 0 {
 		allWaiting := true
 		for _, work := range s.work {
@@ -95,8 +104,15 @@ func (s pollJobs) Claim(_ context.Context, r *api.CameraJobClaimRequest) (*api.C
 func (s pollJobs) Report(_ context.Context, r *api.CameraJobReportRequest) (*api.CameraJob, error) {
 	s.server.mu.Lock()
 	defer s.server.mu.Unlock()
+	if s.server.refuse != nil {
+		return nil, s.server.refuse
+	}
 	for _, work := range s.server.work {
 		if bytes.Equal(work.GetJob().GetId(), r.GetRef().GetId()) {
+			if r.HasRetryAfterMs() {
+				now := time.Now()
+				work.GetJob().SetRetry(api.CameraJobRetry_builder{Failures: work.GetJob().GetRetry().GetFailures() + 1, Code: r.GetObserved().GetCode(), DateFailed: timestamppb.New(now), DateNext: timestamppb.New(now.Add(time.Duration(r.GetRetryAfterMs()) * time.Millisecond))}.Build())
+			}
 			work.GetJob().SetStage(r.GetStage())
 			work.GetJob().SetObserved(r.GetObserved())
 			s.server.reports <- string(work.GetJob().GetId())
@@ -140,36 +156,113 @@ func (s *pollServer) events() []string {
 	return append([]string(nil), s.trace...)
 }
 
-func TestPollExecutorErrorRotatesAcrossReconnects(t *testing.T) {
-	for _, failure := range []error{media.ErrMismatch, camera.ErrUnsupported} {
-		t.Run(failure.Error(), func(t *testing.T) {
+// pollUntil runs one session until stop closes, and answers how it ended.
+func pollUntil(t *testing.T, w *Worker, conn *grpc.ClientConn, stop <-chan struct{}) error {
+	t.Helper()
+	ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+	defer cancel()
+	done := make(chan error, 1)
+	go func() { done <- w.poll(ctx, conn) }()
+	select {
+	case <-stop:
+	case err := <-done:
+		return err
+	case <-ctx.Done():
+		t.Fatal("the session did not get there")
+	}
+	cancel()
+	return <-done
+}
+
+func TestPollJobFailureKeepsItsSessionAndLetsPeersRun(t *testing.T) {
+	for failure, code := range map[error]string{
+		&camera.MediaMismatchError{Differences: []camera.MediaDifference{{Field: camera.PresetFieldFPS, Expected: "30", Measured: "19.94"}}}: "media_mismatch",
+		media.ErrIncomplete:   "media_incomplete",
+		camera.ErrUnsupported: "unsupported",
+		errors.New("device answered rtsp://operator:secret@camera"): "operation_failed",
+	} {
+		t.Run(code, func(t *testing.T) {
 			w, server, conn := pollFixture(t)
+			var logs bytes.Buffer
+			w.cfg.Log = slog.New(slog.NewJSONHandler(&logs, nil))
+			w.cfg.RetryInterval = 20 * time.Millisecond
 			bad, good := string(server.work[0].GetJob().GetId()), string(server.work[1].GetJob().GetId())
 			var executed []string
+			stop := make(chan struct{})
 			w.cfg.Executor = ExecutorFunc(func(ctx context.Context, e *Execution) error {
-				return e.Step(ctx, func(_ context.Context, work *api.CameraWorkerWork) error {
+				return e.Step(ctx, func(ctx context.Context, work *api.CameraWorkerWork) error {
 					id := string(work.GetJob().GetId())
 					server.executed(id)
 					executed = append(executed, id)
+					if len(executed) == 4 {
+						close(stop)
+						<-ctx.Done()
+						return ctx.Err()
+					}
 					if id == bad {
 						return failure
 					}
 					return nil
 				})
 			})
-			ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
-			defer cancel()
-			require.ErrorIs(t, w.poll(ctx, conn), failure)
-			// A new poll invocation has fresh session-local yielded state, just as
-			// after Run reconnects its gRPC session following the driver's error.
-			require.ErrorIs(t, w.poll(ctx, conn), failure)
-			require.Equal(t, []string{bad, good, bad}, executed)
-			require.Equal(t, []string{"claim:" + bad, "check:" + bad, "check:" + bad, "device:" + bad,
-				"claim:" + good, "check:" + good, "check:" + good, "device:" + good,
-				"claim:" + bad, "check:" + bad, "check:" + bad, "device:" + bad}, server.events(),
+			err := pollUntil(t, w, conn, stop)
+			require.True(t, errors.Is(err, context.Canceled) || status.Code(err) == codes.Canceled, "only the test ended the session: %v", err)
+			require.Equal(t, []string{bad, good, bad, bad}, executed)
+			require.Equal(t, []string{"claim:" + bad, "check:" + bad, "check:" + bad, "device:" + bad, "check:" + bad,
+				"claim:" + good, "check:" + good, "check:" + good, "device:" + good}, server.events()[:9],
 				"rotation must still Claim and freshly CheckJob before each device operation")
+			retry := server.work[0].GetJob().GetRetry()
+			require.Equal(t, int32(2), retry.GetFailures(), "a withdrawn execution is no failure")
+			require.Equal(t, code, retry.GetCode())
+			require.Equal(t, code, server.work[0].GetJob().GetObserved().GetCode())
+			require.Equal(t, 40*time.Millisecond, retry.GetDateNext().AsTime().Sub(retry.GetDateFailed().AsTime()))
+			require.Contains(t, logs.String(), "camera job failed; trying again later")
+			require.Contains(t, logs.String(), `"code":"`+code+`"`)
+			require.NotContains(t, logs.String(), "connection")
+			require.NotContains(t, logs.String(), "secret")
 		})
 	}
+}
+
+func TestPollGrantEndedUnderAFailureIsNotRecordedAndKeepsTheSession(t *testing.T) {
+	w, server, conn := pollFixture(t)
+	server.work = server.work[:1]
+	server.refuse = status.Error(codes.FailedPrecondition, "enrollment job is terminal")
+	w.cfg.RetryInterval = 30 * time.Millisecond
+	stop := make(chan struct{})
+	var runs []time.Time
+	w.cfg.Executor = ExecutorFunc(func(ctx context.Context, _ *Execution) error {
+		if runs = append(runs, time.Now()); len(runs) == 2 {
+			close(stop)
+			<-ctx.Done()
+			return ctx.Err()
+		}
+		return media.ErrMismatch
+	})
+	err := pollUntil(t, w, conn, stop)
+	require.True(t, errors.Is(err, context.Canceled) || status.Code(err) == codes.Canceled, "%v", err)
+	require.GreaterOrEqual(t, runs[1].Sub(runs[0]), 30*time.Millisecond, "a refused record must not busy-loop")
+	require.Nil(t, server.work[0].GetJob().GetRetry())
+}
+
+func TestPollLostControlPlaneEndsTheSessionWithItsOwnCode(t *testing.T) {
+	w, server, conn := pollFixture(t)
+	server.refuse = status.Error(codes.Unavailable, "control plane is going away")
+	w.cfg.Executor = ExecutorFunc(func(ctx context.Context, e *Execution) error {
+		_, err := e.Checkpoint(ctx, "checkpoint", api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING, nil)
+		return errors.Join(errors.New("camera provisioning: operation_failed"), err)
+	})
+	require.Equal(t, codes.Unavailable, status.Code(pollUntil(t, w, conn, nil)))
+	require.Nil(t, server.work[0].GetJob().GetRetry(), "the camera did nothing wrong")
+}
+
+func TestJobDelayDoublesFromTheRetryIntervalToACap(t *testing.T) {
+	require.Equal(t, time.Second, jobDelay(time.Second, 0))
+	require.Equal(t, 2*time.Second, jobDelay(time.Second, 1))
+	require.Equal(t, 1024*time.Second, jobDelay(time.Second, 10))
+	require.Equal(t, time.Hour, jobDelay(time.Second, 15))
+	require.Equal(t, time.Hour, jobDelay(time.Second, 1<<30))
+	require.Equal(t, 2*time.Hour, jobDelay(2*time.Hour, 3), "the configured interval is the floor")
 }
 
 func TestPollRotatesAfterDeniedGrantWithoutDeviceOperation(t *testing.T) {
@@ -186,9 +279,10 @@ func TestPollRotatesAfterDeniedGrantWithoutDeviceOperation(t *testing.T) {
 	defer cancel()
 	require.Equal(t, codes.PermissionDenied, status.Code(w.poll(ctx, conn)))
 	require.Equal(t, []string{"claim:" + bad, "check:" + bad}, server.events())
-	require.ErrorIs(t, w.poll(ctx, conn), media.ErrMismatch)
-	events := server.events()
-	require.Equal(t, "device:"+good, events[len(events)-1])
+	server.refuse = status.Error(codes.PermissionDenied, "grant revoked")
+	require.Equal(t, codes.PermissionDenied, status.Code(w.poll(ctx, conn)))
+	require.Contains(t, server.events(), "device:"+good)
+	require.NotContains(t, server.events(), "device:"+bad)
 }
 
 func TestPollSkipsOtherLiveOwnerBeforeClaim(t *testing.T) {
@@ -203,8 +297,9 @@ func TestPollSkipsOtherLiveOwnerBeforeClaim(t *testing.T) {
 	})
 	ctx, cancel := context.WithTimeout(t.Context(), 3*time.Second)
 	defer cancel()
-	require.ErrorIs(t, w.poll(ctx, conn), media.ErrMismatch)
-	require.Equal(t, []string{"claim:" + good, "check:" + good, "check:" + good, "device:" + good}, server.events())
+	server.refuse = status.Error(codes.PermissionDenied, "grant revoked")
+	require.Equal(t, codes.PermissionDenied, status.Code(w.poll(ctx, conn)))
+	require.Equal(t, []string{"claim:" + good, "check:" + good, "check:" + good, "device:" + good, "check:" + good}, server.events())
 }
 
 func TestPollPendingExecutorYieldsEachJobUntilReconnect(t *testing.T) {
@@ -239,19 +334,19 @@ func TestPollPendingExecutorYieldsEachJobUntilReconnect(t *testing.T) {
 
 func TestPollCursorFollowsIdentityAndForgetsMissingJobs(t *testing.T) {
 	w := &Worker{}
-	yielded := map[string]bool{}
+	yielded := map[string]time.Time{}
 	var previous []*api.CameraWorkerWork
 	for range 500 {
 		j := api.CameraJob_builder{Id: pdid.New(30).Bytes()}.Build()
 		previous = append(previous, api.CameraWorkerWork_builder{Job: j}.Build())
-		yielded[string(j.GetId())] = true
+		yielded[string(j.GetId())] = time.Time{}
 	}
 	retained := previous[170]
 	w.lastAttempted = string(retained.GetJob().GetId())
 	fresh := api.CameraWorkerWork_builder{Job: api.CameraJob_builder{Id: pdid.New(30).Bytes()}.Build()}.Build()
 	next := []*api.CameraWorkerWork{fresh, retained}
 	require.Equal(t, 0, w.pollStart(next, yielded))
-	require.Equal(t, map[string]bool{w.lastAttempted: true}, yielded,
+	require.Equal(t, map[string]time.Time{w.lastAttempted: {}}, yielded,
 		"removed jobs must not accumulate yielded state across snapshots")
 	// Insertion/reordering must use job identity, not an index from an old list.
 	require.Equal(t, 1, w.pollStart([]*api.CameraWorkerWork{retained, fresh}, yielded))

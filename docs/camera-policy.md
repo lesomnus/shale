@@ -221,6 +221,14 @@ insufficient authorization. Unchanged historical checkpoints still validate the
 same capture declaration: changing only outer summaries cannot publish a
 different profile or bypass preset resolution and candidate selection.
 
+A preset's alternatives are tried in order when the camera does not support a
+setting or when its measured rate is not the one it read back
+([the provisioner guide](camera-provisioner.md)). The selection is checkpointed
+before the next device write and only moves forward, so a job that fell back in
+the dark does not return to the requested settings by itself. The
+`preset_adjusted` warnings of a job say what was requested and what was applied,
+and a `media_mismatch` warning what the last check expected and measured.
+
 Checkpoint validation preserves activation-attempt flags, candidate order,
 resolved intent, authenticated identity and structured fallback warnings. Outer
 verification must match the saved independently decoded frame count, duration,

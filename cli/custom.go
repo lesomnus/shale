@@ -29,6 +29,8 @@ var custom = map[string]string{
 	"camera-policy/enroll":      "shale.CameraPolicyService.Enroll",
 	"camera-policy/approve-tls": "shale.CameraPolicyService.ApproveTLS",
 	"camera-device/observe":     "shale.CameraDeviceService.Observe",
+	"camera-job/cancel":         "shale.CameraJobService.Cancel",
+	"camera-job/resume":         "shale.CameraJobService.Resume",
 	"camera-worker/adopt":       "shale.CameraWorkerService.Adopt",
 	"camera-worker/revoke":      "shale.CameraWorkerService.Revoke",
 	"node/adopt":                "shale.NodeService.Adopt",

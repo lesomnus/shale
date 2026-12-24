@@ -33,6 +33,12 @@ service CameraJobService {
   rpc Claim(CameraJobClaimRequest) returns (CameraJob);
   rpc Report(CameraJobReportRequest) returns (CameraJob);
   rpc Publish(CameraJobPublishRequest) returns (CameraJobPublishResponse);
+  // Settles an unfinished job as canceled and fences its executor. The
+  // binding, its published specification and its recording stay as they are.
+  rpc Cancel(CameraJobCancelRequest) returns (CameraJob);
+  // Offers a parked or waiting job to its Worker again at once, with its
+  // failures forgotten and its pinned inputs and checkpoint kept.
+  rpc Resume(CameraJobResumeRequest) returns (CameraJob);
 }
 message CameraNetworkConfigureRequest {
   CameraNetworkRef ref = 1;
@@ -116,6 +122,21 @@ message CameraJobReportRequest {
   int64 assignment_generation = 5 [features.field_presence = IMPLICIT];
   CameraJobStage stage = 6 [features.field_presence = IMPLICIT];
   CameraJobObservation observed = 7;
+  // Present when this execution failed. It ends the lease; the CP counts the
+  // failure under observed.code and offers the job again no sooner than this,
+  // or parks it.
+  int64 retry_after_ms = 8;
+}
+message CameraJobCancelRequest {
+  CameraJobRef ref = 1;
+  // Optional: a running Worker moves the row, and canceling is final either
+  // way. When present it must be the row's date_updated.
+  google.protobuf.Timestamp expected_version = 2;
+}
+message CameraJobResumeRequest {
+  CameraJobRef ref = 1;
+  // Optional, as in CameraJobCancelRequest.
+  google.protobuf.Timestamp expected_version = 2;
 }
 message CameraJobPublishRequest {
   CameraJobRef ref = 1;

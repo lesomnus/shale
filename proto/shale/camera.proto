@@ -453,6 +453,19 @@ message CameraBinding {
   };
 }
 
+// The consecutive failed executions of an unfinished job, and when the next
+// may start (docs/camera-control-plane.md, "Failed executions").
+message CameraJobRetry {
+  int32 failures = 1;
+  // Why the last one failed: a stable code, as observed.code was then.
+  string code = 2;
+  google.protobuf.Timestamp date_failed = 3;
+  // No Worker is offered the job before this. Absent when parked.
+  google.protobuf.Timestamp date_next = 4;
+  // No Worker is offered the job until an operator resumes it.
+  bool parked = 5;
+}
+
 // CameraJob is tenant/site scoped; custom CP operations own its invariants.
 message CameraJob {
   bytes id = 1 [(orm.field) = {type: TYPE_UUID key: true default: ""}];
@@ -481,6 +494,9 @@ message CameraJob {
   // Write-once through a validated leased checkpoint. Later edits of a policy
   // or a different inspection cannot replace a job's resolved settings.
   CameraResolvedPreset pinned_preset = 26;
+  // Absent until an execution failed, and again once the job is resumed or
+  // active. It never changes the stage, so a resumed job goes on from it.
+  CameraJobRetry retry = 27;
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true default: ""}];

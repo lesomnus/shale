@@ -51,7 +51,7 @@ request-supplied ID. See [the outbound Worker contract](camera-worker.md).
 | CameraDevice | Claim, Observe | Stable inventory key in one network, separate authenticated/untrusted identity evidence and mutable endpoints |
 | CameraAssignment | Assign, Snapshot, Handover | One network, one immutable Set, its approved Producer, execution slot and aggregate catalog revision |
 | CameraBinding | Bind, SetCollect | Stable logical role, claimed device and permanent Source identity; desired versus observed/applied state |
-| CameraJob | Create, Claim, Report, Publish | Pinned inputs, durable idempotency, physical-device writer lease, verified results and publication |
+| CameraJob | Create, Claim, Report, Publish, Cancel, Resume | Pinned inputs, durable idempotency, physical-device writer lease, verified results and publication; an operator settles or resumes one |
 
 Creation of an assignment requires an existing adopted Producer for the target
 Set. The empty-Producer runtime bootstrap is #199; this API does not require or
@@ -150,6 +150,44 @@ job is explicitly settled/terminal. Expiry alone does not prove a camera write
 stopped: resume and reconcile the same pinned job first. SetCollect(false) cancels outstanding jobs for that binding so an old publication
 cannot silently reenable collection. Stopping collection never erases the Source
 or its recordings.
+
+### Failed executions
+
+A Worker whose execution failed reports it with `retry_after_ms`. The report
+ends the lease, leaves the stage and the checkpoint, and writes
+`CameraJob.retry`: how many executions failed in a row, the code of the last,
+when it failed and when the next may start by the CP's clock. Until then Poll
+leaves the job out and Claim refuses it. The Worker chooses the delay, a day at
+most ([its back-off](camera-worker.md#execution-and-recovery-seam)); the CP
+keeps the count, so a restarted or replaced Worker does not start it over.
+
+The 16th failure in a row parks the job (`retry.parked`): it stays unfinished
+with everything it knows and no Worker is offered it, however long it waits.
+With the default interval that is about five hours of tries, plus what each
+took. A job that becomes ACTIVE has no `retry`.
+
+What the failure was is in `retry.code`, and for a failed media check in
+`observed.warnings`: one `media_mismatch` for each setting, with the expected
+value as `requested` and the measured one as `applied`. The console's *Cameras*
+page shows them, and so does `shale camera-job get JOB_UUID`.
+
+An operator has two decisions about an unfinished job. Both take the job alone;
+`expected_version` is optional and checked when given.
+
+```sh
+shale --config operator.yaml camera-job resume JOB_UUID
+shale --config operator.yaml camera-job cancel JOB_UUID
+```
+
+Resume clears `retry`, so the job is offered at once, with its pinned inputs,
+checkpoint and selected alternative. Cancel makes the job CANCELED and ends its
+lease: the Worker is refused at its next device step, report or publication. A
+request already sent to the camera is not undone. Unlike SetCollect(false),
+Cancel leaves the binding, its desired specification, the catalog and the
+Producer alone, so a camera that records goes on recording; a specification
+this job already published stays published. A canceled job cannot be resumed and
+discovery does not enroll its camera again by itself: use
+`shale camera-policy enroll`. A Worker may call neither.
 
 ## Publication, snapshots and readiness
 
