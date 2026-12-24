@@ -9,6 +9,10 @@ import (
 	"time"
 )
 
+// extraFiles says a process can be given files beside its standard ones,
+// which the live output is (split.go).
+const extraFiles = true
+
 // stopper ends a capture process the way it asks to be ended (§38.3): an
 // interrupt to its process group, so a shell's pipeline hears it too, and
 // a kill to the group if it is still there after the grace. A stage that

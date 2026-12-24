@@ -133,7 +133,7 @@ func TestRelayLinkEndsWhileSending(t *testing.T) {
 		id := pdid.New(pdid.Domain(23))
 		payload := make([]byte, 1<<10)
 		for feeding.Err() == nil {
-			l.sendData(id, payload)
+			l.sendDataEpoch(id, "", unitKey, payload)
 			time.Sleep(time.Millisecond)
 		}
 	}()

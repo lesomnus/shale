@@ -266,7 +266,9 @@ Findings:
   0.105, within the noise; the stored bitrate was 1.88 Mbps both ways and
   no frame was lost (nine laminae, 30.00 fps). A live viewer is 0.3 s
   nearer the camera, so 200 ms became the default; the Pi then ran on it
-  for 66 hours without a restart.
+  for 66 hours without a restart. Live has had an output of its own since
+  ([§38.7](15-producer.md#387-live-output)), and its cost on a Pi is not
+  measured yet.
 
 ## Caveats
 

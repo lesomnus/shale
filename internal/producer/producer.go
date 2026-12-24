@@ -1079,6 +1079,7 @@ func (p *Producer) newCapture(s *source) *Capture {
 		OnLine: func(line string) bool {
 			return (s.dark != nil && s.dark.observe(line)) || p.discontinuity(s, line)
 		},
+		Live: func(r io.Reader) { p.readLive(s, r) },
 		OnDark: func() {
 			if s.dark != nil {
 				s.dark.darkSecond()
@@ -1236,7 +1237,10 @@ func (p *Producer) readMP4(ctx context.Context, s *source, r io.Reader) {
 			}
 			continue
 		}
-		p.relay.feedEpoch(s, &f, reader.Init(), ticket.Epoch)
+		if s.capture == nil || !s.capture.Split() {
+			// The one stream there is: what is recorded is what live gets.
+			p.relay.feedEpoch(s, &f, reader.Init(), ticket.Epoch)
+		}
 		p.observeApplication(s, &progress, &f, reader.Init())
 		s.accountFrame(&f, 0)
 		p.accountGap(s, &f)
@@ -1256,6 +1260,27 @@ func (p *Producer) readMP4(ctx context.Context, s *source, r io.Reader) {
 	}
 	// The camera stopped: the segment closes where the recording did (§15).
 	cutter.Stop()
+}
+
+// readLive feeds the relay from a capture's live output (split.go) until it
+// ends. It touches nothing of the recording, and the tee it feeds drops
+// rather than waits.
+func (p *Producer) readLive(s *source, r io.Reader) {
+	s.mu.Lock()
+	epoch := s.ticket.Epoch
+	s.mu.Unlock()
+	reader := NewMP4Reader(r)
+	var f Frame
+	for {
+		if err := reader.Next(&f); err != nil {
+			if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, os.ErrClosed) && !errors.Is(err, os.ErrDeadlineExceeded) {
+				p.log.Warn("live output; live goes on from the recording's fragments", "source", s.cfg.Alias, "err", err.Error())
+			}
+			break
+		}
+		p.relay.feedEpoch(s, &f, reader.Init(), epoch)
+	}
+	p.relay.rejoin(s)
 }
 
 // readFrames cuts one raw stream (§38.9) until it ends: frames, cut at

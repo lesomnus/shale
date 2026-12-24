@@ -111,7 +111,7 @@ for as long as it runs (`RelayIngest.Attach`,
 ```text
 Producer  Hello {publish token}          aud = relay, the producer's sources, its live policy
 Relay     Start {source}                 at once under `always`; when someone watches, on demand
-Producer  Data {source, bytes, t1, t2} ... the fragments it stores, Opus among their audio
+Producer  Data {source, bytes, t1, t2} ... fragments of a frame or so, Opus among their audio
 Relay     Stop {source}                  on demand only: nobody has watched for relay_idle_stop
 ```
 
@@ -125,15 +125,21 @@ Relay     Stop {source}                  on demand only: nobody has watched for 
   bytes are playable, and when the last viewer leaves the relay waits
   `relay_idle_stop` (10 s), which absorbs a page reload, then sends
   `Stop`.
-- **The same bytes.** The producer tees the source's fragments
-  ([§38.1](15-producer.md#381-inputs)), the init segment first and then one
-  message per fragment: what goes to the relay is what goes into the
-  lamina, never encoded twice: the video, the archive's audio, and the
+- **The same samples.** The producer sends the source's live fragments, the
+  init segment first and then one message per fragment. They are a frame or
+  so long, whatever the recording's are
+  ([§38.7](15-producer.md#387-live-output)), or, from a source without a
+  live output or from a satellite, the recording's own. The relay is told
+  neither and needs to know neither: a fragment is a fragment, so a producer
+  that predates the live output and a relay that does work with newer ones,
+  in either order. What is in them is what goes into the lamina, never
+  encoded twice: the video, the archive's audio, and the
   Opus track its capture writes beside it for this purpose
   ([§38.7](15-producer.md#387-live-output)). The relay takes the samples
   out of each fragment for WebRTC, with the parameter sets from the init
-  segment in front of every keyframe; a fragment the tee dropped for a
-  slow relay is a skipped fragment number (`mfhd`), which the relay sees. Only a stream the producer
+  segment in front of every keyframe; fragments the tee dropped for a
+  slow relay, up to the next key fragment, are skipped fragment numbers
+  (`mfhd`), which the relay sees. Only a stream the producer
   does not encode is remuxed on its way, by the live helper, when its audio
   is not Opus. On the uplink it costs a camera's bitrate on top of
   recording, every camera under `always` and the watched ones on demand,
@@ -300,8 +306,10 @@ certificate ([§33.1](10-security.md#331-trust-model)).
   Measured by a viewer that loses one video packet in 25 on arrival: every
   frame came whole, where without the responder about one in twenty
   broke.
-- **Paced.** A producer sends a fragment at a time, up to
-  `fragment_duration` of frames (200 ms by default; it was half a second), and the relay sends each sample to the viewers when its
+- **Paced.** A producer's live fragments are a frame or so, which goes on as
+  it comes. One that sends the recording's, or a satellite, sends up to
+  `fragment_duration` of frames at a time (200 ms by default), and the relay
+  sends each sample to the viewers when its
   timestamp says, not the fragment's frames at once. A burst every half
   second made a browser's jitter buffer, which starts small, stall at the
   fragments' pace until it had grown to a fragment: the picture stopped and
