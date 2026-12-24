@@ -97,7 +97,7 @@ bounded and explicitly configured; an authentication, identity, transport or
 uncertain-write failure does not authorize a downgrade.
 
 `DeviceInitializer` plans and applies prerequisites separately from password
-activation and video configuration. The C420 implementation sets an explicit
+activation and video configuration. The TP-Link implementation sets an explicit
 50/60Hz image frequency, reads it back and then refreshes media capabilities
 before video planning. A read-only plan reports prerequisite changes without
 pretending to know the capabilities after a write it has not performed.

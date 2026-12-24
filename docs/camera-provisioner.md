@@ -174,7 +174,24 @@ rules:
     fallbacks:
       - preserve: [initialization.power_line_frequency]
         video: {fps: 25}
+  - id: c320-frequency
+    scope:
+      tenant_id: 00000000-0000-0000-0000-000000000001
+    match:
+      manufacturer: TP-Link
+      model: EasyCam C320
+      hardware: "1.0"
+      firmware: 1.2.0 Build 251020 Rel.55235n
+    settings:
+      initialization:
+        power_line_frequency: 60
+    fallbacks:
+      - preserve: [initialization.power_line_frequency]
+        video: {fps: 25}
 ```
+
+The C320 rule names no `smart_codec`, `time_sync` or `firmware`: that camera is
+[qualified for the frequency alone](#first-time-tp-link-activation).
 
 Scope selectors require a tenant; optional site, Set, Producer and network fields
 narrow a rule further. Device matching supports inventory `device_id`,
@@ -385,7 +402,8 @@ rotation. Releasing a lease never deletes a password already installed on a
 camera. Remove temporary material files when no longer needed using the secret
 store's normal operational policy; do not commit them or include them in jobs.
 
-Run directly without an HTTP listener:
+Run directly without an HTTP listener, which needs no `clients` in the host
+configuration; `camera serve` and `camera worker` do:
 
 ```sh
 shale camera discover --host-config /etc/shale/provisioner.yaml --network floor4
@@ -416,9 +434,20 @@ recording. A row in the CP alone does not complete enrollment.
 
 ## First-time TP-Link activation
 
-The first compatibility profile is the observed EasyCam C420 HW1.0 firmware
-`1.2.2 Build260624`. The pinned adapter uses the verified first-password protocol
-and delegates normal media operations to ONVIF. Add to the corresponding target:
+The pinned adapter uses the verified first-password protocol and delegates normal
+media operations to ONVIF. These exact builds have a compatibility profile, all
+hardware 1.0:
+
+| Camera and firmware | `compatibility_profile` | Beyond activation |
+| --- | --- | --- |
+| EasyCam C420, `1.2.2 Build260624` | `easycam-c420-hw1-1.2.2-260624` | frequency, smart codec, time sync, firmware upgrade |
+| EasyCam C420, `1.2.0 Build251020` | `easycam-c420-hw1-1.2.0-251020` | frequency, firmware upgrade |
+| EasyCam C420, either of the two | `easycam-c420-hw1-known-v1` | as the build it turns out to have |
+| EasyCam C320, `1.2.0 Build251020` | `easycam-c320-hw1-1.2.0-251020` | frequency |
+
+A pin covers its own model alone. Time sync and firmware upgrades also need the
+managed camera worker, and [automatic first trust](camera-first-enrollment-trust.md)
+takes the C420 profiles only. Add to the corresponding target:
 
 ```yaml
 vendor:

@@ -30,6 +30,8 @@ func cameraFactoryTLSPolicy(n *api.CameraNetwork, p *api.CameraEnrollmentPolicy)
 	if !p.GetAutomatic() || !p.GetAllowActivation() || p.GetMaxDevices() < 1 || b.GetWebScheme() != "https" || b.GetWebPort() != 443 {
 		return invalid("trust_new_factory_tls", "automatic activation with an explicit HTTPS port 443 bootstrap is required")
 	}
+	// A profile is listed once first trust is qualified on that camera; the
+	// C320 entry is not (camera/vendors/tplink/PROTOCOL.md).
 	switch b.GetCompatibilityProfile() {
 	case tplink.ProfileC420Known, tplink.ProfileC420V120, tplink.ProfileC420V122:
 	default:

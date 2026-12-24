@@ -76,7 +76,7 @@ func (d *Driver) ConfirmWebIdentity(ctx context.Context, h camera.DeviceHint, le
 	if err != nil {
 		return camera.DeviceTLSIdentity{}, err
 	}
-	if !knownAuthenticated(i.Device) {
+	if !knownAuthenticated(i.Device) || !tplink.MatchFirmwareUpgrade(i.Device) {
 		return camera.DeviceTLSIdentity{}, camera.ErrUnsupported
 	}
 	if err := v.VerifyLogin(ctx, lease); err != nil {

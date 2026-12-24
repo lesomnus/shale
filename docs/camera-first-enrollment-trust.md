@@ -8,6 +8,9 @@ positive device limit, an explicit interface and private CIDRs, and a supported
 C420 bootstrap profile using HTTPS port 443. It cannot be combined with
 `tls_verification: "skip"`, which checks no key at all
 ([camera TLS identity](camera-tls-identity.md#skipping-tls-verification)).
+The EasyCam C320 profile is refused here: first trust has not been exercised on
+that camera, so an operator approves its key
+([explicit device TLS identity](camera-policy.md#explicit-device-tls-identity)).
 
 The CP records discovery inventory first. Before creating a binding, Source,
 job or credential, it returns `factory_tls_required` and a two-minute plan for

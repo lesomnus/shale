@@ -73,7 +73,7 @@ func New(o Options) (*Driver, error) {
 		if err := o.Bootstrap.Validate(); err != nil {
 			return nil, err
 		}
-		if o.Bootstrap.CompatibilityProfile != tplink.ProfileC420V122 && o.Bootstrap.CompatibilityProfile != tplink.ProfileC420V120 && o.Bootstrap.CompatibilityProfile != tplink.ProfileC420Known {
+		if !tplink.KnownProfile(o.Bootstrap.CompatibilityProfile) {
 			return nil, camera.ErrUnsupported
 		}
 	}
@@ -121,7 +121,7 @@ func New(o Options) (*Driver, error) {
 	d.client, d.transport = d.httpClient(o.Roots, o.Timeout)
 	d.baseline = onvif.NewClient(d.client)
 	if d.identity != nil || d.skip {
-		// These explicitly approved C420s can boot with a stale RTC on an
+		// These explicitly approved cameras can boot with a stale RTC on an
 		// isolated LAN. Only WS-Security uses their public UTC sample, and
 		// host-side authorization time is not changed. A preset's time_sync
 		// alone writes the camera clock, and drops the sample when it does.
