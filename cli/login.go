@@ -72,7 +72,9 @@ func NewCmdLogin(c *cmd.Config) *xli.Command {
 			&flg.Switch{Name: "no-browser", Brief: "with --sso: print the address to open, and open nothing"},
 		},
 		Args: arg.Args{
-			&arg.String{Name: "WHO", Brief: "@tenant/alias"},
+			// Not with --sso, where the issuer says who; with a password,
+			// client.as stands in for it, and the handler asks for one.
+			&arg.String{Name: "WHO", Brief: "@tenant/alias; not with --sso", Optional: true},
 		},
 		Handler: xli.OnRun(func(ctx context.Context, self *xli.Command, _ xli.Next) error {
 			cluster, _ := flg.Find[bool](self, "cluster")
