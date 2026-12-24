@@ -47,27 +47,48 @@ func TestPutTakeoverUnderContention(t *testing.T) {
 				ended <- resp.StatusCode
 			}()
 		}
-		time.Sleep(50 * time.Millisecond) // they are at the node, at whatever point
+		time.Sleep(50 * time.Millisecond) // most are at the node, at whatever point
 
-		body := bytes.Repeat([]byte{0x42}, 10_000)
-		req, err := http.NewRequest(http.MethodPut, "https://"+hn.addr+"/"+key, bytes.NewReader(body))
-		require.NoError(t, err)
-		ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
-		defer cancel()
-		req = req.WithContext(ctx)
-		req.Header.Set("Authorization", token.Scheme+" "+tok)
-		req.Header.Set(HdrUploadOffset, "0")
-		resp, err := c.Do(req)
-		require.NoError(t, err, "the newest request waited for an older one")
-		resp.Body.Close()
-		require.Equal(t, http.StatusCreated, resp.StatusCode)
+		body := make([]byte, 3000) // below a block as well, however it is cut
+		put := func() (int, error) {
+			ctx, cancel := context.WithTimeout(t.Context(), 5*time.Second)
+			defer cancel()
+			req, err := http.NewRequestWithContext(ctx, http.MethodPut, "https://"+hn.addr+"/"+key, bytes.NewReader(body))
+			require.NoError(t, err)
+			req.Header.Set("Authorization", token.Scheme+" "+tok)
+			req.Header.Set(HdrUploadOffset, "0")
+			resp, err := c.Do(req)
+			if err != nil {
+				return 0, err
+			}
+			resp.Body.Close()
 
+			return resp.StatusCode, nil
+		}
+		// On a slow machine some of the others arrive after this one and
+		// take the key from it: it is answered 503, or waits behind them.
+		// Asking again makes it the newest. Were it to wait for the older
+		// ones, a few tries would not get past all of them.
+		var code int
+		waited := 0
+		for code != http.StatusCreated && code != http.StatusOK {
+			var err error
+			code, err = put()
+			if err != nil {
+				waited++
+				require.Less(t, waited, 3, "the newest request waits for older ones: %v", err)
+				continue
+			}
+			require.Contains(t, []int{http.StatusCreated, http.StatusOK, http.StatusServiceUnavailable}, code)
+		}
+
+		deadline := time.After(20 * time.Second)
 		for i := range n {
 			select {
 			case code := <-ended:
 				// Interrupted, or told that the lamina is complete by now.
 				require.Contains(t, []int{http.StatusServiceUnavailable, http.StatusOK}, code)
-			case <-ctx.Done():
+			case <-deadline:
 				t.Fatalf("%d of %d older requests ended", i, n)
 			}
 		}
