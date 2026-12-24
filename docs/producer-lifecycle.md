@@ -82,6 +82,18 @@ evidence. Neither a running ffmpeg process nor desired metadata acknowledges
 capture. This container/bitstream progress proof is distinct from independent
 live decoding and from physical USB or vendor qualification.
 
+The measurements are of one bounded window at a time. A window is contiguous
+video that begins at an IDR; a new init segment or a break in the decode
+timeline ends it. It is checked from two seconds of video on, and the first IDR
+after five closes it: it is checked once more with its last GOP complete, and
+that IDR begins the next window, whether or not the closed one conformed. A GOP
+longer than five seconds is therefore a window of its own. Nothing of a window
+is carried into the next, so a capture that leaves its profile, for however
+long, is acknowledged from the media it returns with: the same ticket and epoch,
+no camera write and no reconnect. Until a window conforms the capture stays
+unacknowledged. The profile's tolerances and the current-ticket check are the
+same for every window.
+
 Applied CAS records only the current Producer ticket and the exact credential
 reference actually leased. Duplicate acknowledgments preserve the original
 application timestamp. The optional neutral ApplyObserver receives material-free

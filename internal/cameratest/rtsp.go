@@ -220,10 +220,11 @@ func serveRTSPMedia(conn net.Conn, host, path string, media *rtspMedia, done <-c
 				streamWorkers.Add(1)
 				go func() {
 					defer streamWorkers.Done()
-					ticker := time.NewTicker(time.Duration(float64(time.Second) / media.fps))
+					rate := media.rate()
+					ticker := time.NewTicker(time.Duration(float64(time.Second) / rate))
 					defer ticker.Stop()
 					seq := uint16(0)
-					stamp := uint32(0)
+					stamp := float64(0)
 					for i := 0; ; i++ {
 						select {
 						case <-done:
@@ -243,7 +244,7 @@ func serveRTSPMedia(conn net.Conn, host, path string, media *rtspMedia, done <-c
 									packet[1] |= 0x80
 								}
 								binary.BigEndian.PutUint16(packet[2:4], seq)
-								binary.BigEndian.PutUint32(packet[4:8], stamp)
+								binary.BigEndian.PutUint32(packet[4:8], uint32(uint64(math.Round(stamp))))
 								binary.BigEndian.PutUint32(packet[8:12], 123)
 								copy(packet[12:], payload)
 								seq++
@@ -256,7 +257,11 @@ func serveRTSPMedia(conn net.Conn, host, path string, media *rtspMedia, done <-c
 								}
 							}
 						}
-						stamp = uint32(math.Round(float64(i+1) * 90000 / media.fps))
+						if now := media.rate(); now != rate {
+							rate = now
+							ticker.Reset(time.Duration(float64(time.Second) / rate))
+						}
+						stamp += 90000 / rate
 					}
 				}()
 			}
