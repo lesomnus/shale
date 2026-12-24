@@ -222,12 +222,15 @@ same capture declaration: changing only outer summaries cannot publish a
 different profile or bypass preset resolution and candidate selection.
 
 A preset's alternatives are tried in order when the camera does not support a
-setting or when its measured rate is not the one it read back
-([the provisioner guide](camera-provisioner.md)). The selection is checkpointed
-before the next device write and only moves forward, so a job that fell back in
-the dark does not return to the requested settings by itself. The
-`preset_adjusted` warnings of a job say what was requested and what was applied,
-and a `media_mismatch` warning what the last check expected and measured.
+setting or when its media measures above it. The selection is checkpointed
+before the next device write and only moves forward. A camera that delivers fewer
+frames than it is set to, as in a dark room, takes no alternative: it is published
+as set ([a camera that delivers less](camera-provisioner.md#a-camera-that-delivers-less)).
+The `preset_adjusted` warnings of a job say what was requested and what was applied,
+a `media_mismatch` warning what the last check expected and measured, and a
+`media_rate_reduced` one the rate that is set and the rate measured. A camera that an
+earlier version stepped down in the dark stays at that alternative, which is what
+it was published with: enroll it again to have the requested rate back.
 
 Checkpoint validation preserves activation-attempt flags, candidate order,
 resolved intent, authenticated identity and structured fallback warnings. Outer
@@ -296,10 +299,14 @@ The encoder profile is the one being captured. A plan whose result is not the
 approved profile, as when a field the preset leaves alone was changed, ends
 `configuration_unmanaged` with no video setting written. (A preset's power-line
 frequency and smart codec are read, and put back, before the video is planned.) The repaired media is held to the
-tolerances of the Producer's own proof. Media that does not meet them, as in a
-dark room, is not published: the job fails with the
+tolerances of the Producer's own proof. Media that does not meet them
+is not published: the job fails with the
 code an enrollment has, `media_mismatch` with a warning
 for each setting that differs, the write stands and the running capture goes on.
+Fewer frames than the profile's are not that, there or here: a camera whose
+settings were changed and whose room is dark as well has them put back and
+published, with a `media_rate_reduced` warning. Its media still differs then, and
+the episode's next look ends `configuration_matches`.
 A repair never takes an alternative of the preset, not for a measured rate either.
 
 The job is a CameraJob with `inputs.reconcile`, under a request key beginning
@@ -335,15 +342,16 @@ media conforms again all of this but the last 24 hours' attempts is in
 | `worker_unassigned` | no Worker is assigned |
 | `configuration_unpinned` | the specification was published without a typed configuration: enroll the camera again |
 | `unavailable` | its policy, preset or trust no longer allows the pinned job: enroll it again |
+| `waiting` | nothing was tried in this episode yet: the policy's wait after the last attempt of an earlier one is not over, and `date_next` says when it is |
 | `rate_limited` | the bounds of 24 hours were reached; `date_next` says when they allow one |
 | `superseded`, `policy_withdrawn`, `timeout`, `canceled` | the job was ended before it was done; `canceled` by an operator |
 | any other | the code the job failed with, as `credentials_required` or `media_mismatch` |
 
 A mismatch with `configuration_matches` stays visible for as long as it lasts, and
 is what an operator answers with light, a fixed shutter or a profile the camera
-can keep at night. A camera that reconnects while its media differs is recorded,
-| `waiting` | nothing was tried in this episode yet: the policy's wait after the last attempt of an earlier one is not over, and `date_next` says when it is |
-but its new capture is not acknowledged, and so not live, until the media
+can keep at night. A camera that reconnects in the dark is applied, live and
+recorded all the same. One whose media differs in anything else than fewer frames
+is recorded, but its new capture is not acknowledged, and so not live, until the media
 conforms ([applied](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#starting-applied-and-active)).
 
 Upgrade the CP first, then the Workers, and then allow it in the policy. A Worker

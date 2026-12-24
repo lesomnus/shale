@@ -42,11 +42,11 @@ func (e *MediaMismatchError) Error() string {
 
 func (e *MediaMismatchError) Is(target error) bool { return target == ErrMediaMismatch }
 
-// RatesOnly says whether every difference is a rate the camera accepted and
-// read back but does not deliver: frame rate, bitrate or keyframe interval,
-// which the scene and its light move. Another codec or resolution than the one
-// read back means the stream is not what the camera says it is, which no
-// other setting explains.
+// RatesOnly says whether every difference is a rate above what the camera
+// accepted and read back: a frame rate, a bitrate over its ceiling or a longer
+// keyframe interval, which another setting may bring down. Another codec or
+// resolution than the one read back means the stream is not what the camera
+// says it is, which no other setting explains.
 func (e *MediaMismatchError) RatesOnly() bool {
 	return len(e.Differences) > 0 && !slices.ContainsFunc(e.Differences, func(d MediaDifference) bool {
 		return d.Field != PresetFieldFPS && d.Field != PresetFieldBitrate && d.Field != PresetFieldGOP

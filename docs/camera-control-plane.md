@@ -176,7 +176,11 @@ took. A job that becomes ACTIVE has no `retry`.
 
 What the failure was is in `retry.code`, and for a failed media check in
 `observed.warnings`: one `media_mismatch` for each setting, with the expected
-value as `requested` and the measured one as `applied`. The console's *Cameras*
+value as `requested` and the measured one as `applied`. A camera that only delivers
+fewer frames than it is set to does not fail its job: that ends ACTIVE with a
+`media_rate_reduced` warning of the same shape
+([a camera that delivers less](camera-provisioner.md#a-camera-that-delivers-less)).
+The console's *Cameras*
 page shows them, and so does `shale camera-job get JOB_UUID`.
 
 An operator has two decisions about an unfinished job. Both take the job alone;
@@ -259,10 +263,6 @@ complete event log. A successful empty snapshot is distinct from failure.
 - A fresh assigned Producer heartbeat showing that Source ingesting.
 - A new complete committed lamina whose start and commit are after publication.
 
-What the running capture's media says of the published profile afterwards is in
-`CameraBinding.media`, from the assigned Producer's `ReportMedia`
-([media health](producer-lifecycle.md#media-health)). It is an observation: it
-changes neither the desired specification nor the application, and does not
 The Worker waits for these in the execution that published. The last is what takes
 time: a capture's first lamina is cut at the Source's phase, so it lasts up to one
 segment, which is about two minutes at 4 Mbps and longer below that. The Worker
@@ -272,6 +272,10 @@ five minutes in all at most, since it executes one job at a time. An execution
 that has not seen everything by then fails with `media_not_ready` and is
 [tried again](#failed-executions); the publication stands.
 
+What the running capture's media says of the published profile afterwards is in
+`CameraBinding.media`, from the assigned Producer's `ReportMedia`
+([media health](producer-lifecycle.md#media-health)). It is an observation: it
+changes neither the desired specification nor the application, and does not
 undo ACTIVE.
 
 For #194, applied/live observations are typed acknowledgements from an authorized

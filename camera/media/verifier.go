@@ -153,6 +153,7 @@ func canonicalCodec(s string) string {
 
 // differences are the settings got does not deliver, each with what was
 // expected of it: the desired value, or the camera's own where none is asked.
+// Fewer frames than expected are not among them.
 func differences(got camera.MediaProfile, desired camera.DesiredState, reported camera.MediaProfile) []camera.MediaDifference {
 	codec := desired.Codec
 	if codec == "" {
@@ -183,7 +184,9 @@ func differences(got camera.MediaProfile, desired camera.DesiredState, reported 
 	if width > 0 && width != got.Width || height > 0 && height != got.Height {
 		differ(camera.PresetFieldResolution, resolution(width, height), resolution(got.Width, got.Height))
 	}
-	if fps > 0 && (got.FPS < fps*.85 || got.FPS > fps*1.15) {
+	// Above alone: a camera delivers fewer frames than it is set to whenever its
+	// scene is dark, and got tells the caller so (camera.MediaVerifier).
+	if fps > 0 && got.FPS > fps*1.15 {
 		differ(camera.PresetFieldFPS, rate(fps), rate(got.FPS))
 	}
 	// Camera VBR may use less than its configured ceiling; it may not exceed an

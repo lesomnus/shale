@@ -339,15 +339,56 @@ content and resolved-snapshot digests, so editing a file without bumping its
 human revision still produces a different reference. A
 fallback records the requested and effective settings separately and still has
 to pass read-back and actual media qualification before enrollment becomes
-`active`. Unsupported settings may select a listed alternative, and so may a
-measured rate: when the camera reads back a frame rate, bitrate or keyframe
-interval but its media does not deliver it (low light lowers many cameras'
-frame rate), the next alternative in order is selected, applied and measured.
+`active`. Unsupported settings may select a listed alternative, and so may media
+above its settings: when the camera reads back a frame rate, bitrate or keyframe
+interval but its media measures a higher rate, more than the bitrate ceiling or a
+longer interval, the next alternative in order is selected, applied and measured.
+A frame rate *below* the one read back never does
+([below](#a-camera-that-delivers-less)).
 Authentication, identity, authorization or transport failures do not silently
 select another profile, alone or together with a mismatch, and neither does
 media of another codec or resolution than the camera read back. After a
 publication was prepared the selection is final. An uncertain write is
 re-inspected on resume.
+
+#### A camera that delivers less
+
+A camera lengthens its exposure in the dark and then delivers fewer frames than it
+is set to, whatever that is: an EasyCam C320 set to 30 fps, and reading back 30,
+gave 19.94, and the same set to 25. That is what the scene allows now. It does not
+say that the camera lacks the rate it accepted, and an alternative that passes in
+the dark says no more, but it would stay set in daylight.
+
+So a frame rate below the setting is no mismatch. When the camera has read back
+the settings asked for and everything else of the media is as it should be, the
+run keeps them, publishes them and ends `active`, with a `media_rate_reduced`
+warning: the rate set as `requested` and the rate measured as `applied`. It is
+given from 5% below, or half a frame per second where that is more. There is no
+lower limit but that of a complete check: a gap of two seconds in the video is
+`media_incomplete`. The capture is applied, live and recorded at what the camera
+delivers, and its
+[media health](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#media-health)
+goes on saying so until the camera is back at its rate, with nothing to do.
+
+A camera that accepts and reads back a rate it can never deliver looks the same,
+and stays published at that rate with its health at `mismatch` in daylight too.
+Ask for a lower rate in its preset. A rate the camera *refuses* is an unsupported
+setting, and does select the alternative.
+
+Upgrade the CP before the edges. An older CP refuses the report of a camera that
+delivers less, and does not acknowledge its capture.
+
+What a measurement can fail a run with is what no dark scene does by itself, or
+what must not be exceeded whatever the reason:
+
+| Measured | Outcome |
+| --- | --- |
+| frame rate below the setting | published as set, `media_rate_reduced` |
+| frame rate more than 15% above the setting | the next alternative; `media_mismatch` after the last |
+| bitrate more than 30% above the ceiling | the next alternative; `media_mismatch` after the last |
+| more frames between key frames than an explicit `gop`, by over two | the next alternative; `media_mismatch` after the last |
+| another codec or resolution | `media_mismatch`, no alternative |
+| no complete or decodable video | `media_incomplete` or `media_undecodable`, no alternative |
 
 A media check that fails ends with one of these codes:
 

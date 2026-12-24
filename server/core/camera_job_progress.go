@@ -581,5 +581,12 @@ func cameraProgressMedia(run provision.Run, candidate camera.PresetSettings, obs
 }
 
 func cameraProgressActualMatches(actual camera.MediaProfile, reported *api.CameraCaptureProfile) bool {
-	return reported != nil && actual.Codec == reported.GetCodec() && actual.Width == int(reported.GetWidth()) && actual.Height == int(reported.GetHeight()) && math.Abs(actual.FPS-reported.GetFps()) <= math.Max(0.5, reported.GetFps()*0.05)
+	return reported != nil && actual.Codec == reported.GetCodec() && actual.Width == int(reported.GetWidth()) && actual.Height == int(reported.GetHeight()) && cameraCadenceMatches(actual.FPS, reported.GetFps())
+}
+
+// cameraCadenceMatches says whether a measured cadence is of a capture declared
+// at another. A camera set as declared may deliver less, as in a dark room
+// (docs/camera-provisioner.md, "A camera that delivers less"), and never more.
+func cameraCadenceMatches(actual, declared float64) bool {
+	return actual > 0 && actual <= declared+math.Max(0.5, declared*0.05)
 }

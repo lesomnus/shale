@@ -138,7 +138,7 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 					<Fragment key={i}>
 						<dt>{w.field || w.code}</dt>
 						<dd title={w.reason}>
-							asked {w.requested}, {w.code === 'media_mismatch' ? 'measured' : 'applied'} {w.applied}
+							asked {w.requested}, {w.code === 'media_mismatch' || w.code === 'media_rate_reduced' ? 'measured' : 'applied'} {w.applied}
 						</dd>
 					</Fragment>
 				))}

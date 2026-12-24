@@ -311,6 +311,8 @@ func ProbeWithProvider(ctx context.Context, ffmpeg string, sources []SourceConfi
 			res.Temp = socTemperature()
 			if err != nil {
 				res.Err = err.Error()
+			} else if want := float64(sc.Fps); got.Profile.FPS < want*.85 {
+				res.Err = fmt.Sprintf("%.2f fps measured for %g", got.Profile.FPS, want)
 			}
 			out = append(out, res)
 			continue

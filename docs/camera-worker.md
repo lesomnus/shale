@@ -153,8 +153,10 @@ with these differences:
   job's saved `apply_started` leads it on to verification and publication.
 - What an enrollment waits for an operator with (a refused credential, a changed
   key, unsupported settings, media that does not verify) ends it FAILED before
-  its publication. After it, readiness is waited for as usual, and so is
-  another try of an execution that was cut off: the Worker reports those with
+  its publication. A camera that is set as published and delivers fewer frames is
+  not that: it is published with a `media_rate_reduced` warning. After the
+  publication, readiness is waited for as usual, and so is another try
+  of an execution that was cut off: the Worker reports those with
   `retry_after_ms`, of which the CP grants a minute at most, and it never parks
   the job (`docs/camera-control-plane.md`, "Reconciliation jobs").
 - CheckJob, and so every device step, and Publish refuse it once the published

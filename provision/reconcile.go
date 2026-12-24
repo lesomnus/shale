@@ -2,7 +2,6 @@ package provision
 
 import (
 	"math"
-	"strconv"
 	"strings"
 	"time"
 
@@ -81,12 +80,13 @@ func (c Reconcile) complete(p camera.MediaProfile) camera.MediaProfile {
 // verified holds a repaired camera's media to the tolerance its capture is
 // acknowledged with, which is narrower than an enrollment's: publishing what
 // the Producer could not acknowledge would only cut the running capture short.
-// Its refusal is the same mismatch the verifier's own is, and says as much.
+// Its refusal is the same mismatch the verifier's own is, and says as much. As
+// there, and as the Producer's, fewer frames than approved are no mismatch: the
+// settings are back, and the scene is not theirs.
 func (c Reconcile) verified(p camera.MediaProfile) error {
-	if c.Approved.FPS <= 0 || math.Abs(p.FPS-c.Approved.FPS) <= math.Max(0.5, c.Approved.FPS*0.05) {
+	if c.Approved.FPS <= 0 || p.FPS <= c.Approved.FPS+math.Max(0.5, c.Approved.FPS*0.05) {
 		return nil
 	}
-	number := func(v float64) string { return strconv.FormatFloat(math.Round(v*100)/100, 'f', -1, 64) }
 	return &camera.MediaMismatchError{Differences: []camera.MediaDifference{{Field: camera.PresetFieldFPS, Expected: number(c.Approved.FPS), Measured: number(p.FPS)}}}
 }
 

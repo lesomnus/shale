@@ -171,6 +171,42 @@ func TestCameraMediaHealthIsOneEpisode(t *testing.T) {
 	x.report("unproven", nil)
 	require.Empty(t, x.binding().GetMedia().GetFields())
 	require.Nil(t, x.binding().GetMedia().GetDateEnded())
+	require.Nil(t, x.binding().GetMedia().GetEnded())
+}
+
+// What was stored before the ended episode was kept apart says "conforming"
+// beside the numbers of its trouble. The next report of it puts that right.
+func TestCameraMediaHealthDropsAMixedRecovery(t *testing.T) {
+	x := newMediaFixture(t)
+	mixed := x.report("mismatch", x.measured(fps(19.9)))
+	mixed.SetState("conforming")
+	mixed.SetDateEnded(timestamppb.New(x.now))
+	x.patch(api.CameraBindingPatchRequest_builder{Media: mixed})
+	now := x.report("conforming", x.measured())
+	require.Empty(t, now.GetFields())
+	require.InDelta(t, 25, now.GetMeasured().GetProfile().GetFps(), 0)
+	require.Nil(t, now.GetDateEnded())
+	require.Nil(t, now.GetEnded())
+	require.Len(t, now.GetReconcile().GetRecent(), len(mixed.GetReconcile().GetRecent()))
+}
+
+func TestCameraAppliedInTheDark(t *testing.T) {
+	x := newMediaFixture(t)
+	app := x.bound.GetStartingApplication()
+	ref := api.CameraCredentialReference_builder{Provider: "fixture", Id: "streaming", Version: "1", Purpose: "streaming"}.Build()
+	desired := proto.Clone(x.bound.GetDesired()).(*api.CameraCaptureSpec)
+	desired.SetCredential(ref)
+	x.patch(api.CameraBindingPatchRequest_builder{Desired: desired})
+	apply := func(edit ...func(*api.CameraCaptureProfile)) error {
+		_, err := x.core.CameraAssignment().Applied(x.asProducer(), api.CameraAppliedRequest_builder{Target: app.GetTarget(), Sequence: app.GetSequence(), CaptureEpoch: app.GetCaptureEpoch(), Media: x.measured(edit...), UsedCredential: ref}.Build())
+		return err
+	}
+	slower := func(p *api.CameraCaptureProfile) { p.SetFps(16.6); p.SetKeyframeIntervalMs(3012) }
+	require.Equal(t, codes.FailedPrecondition, status.Code(apply(fps(30))))
+	require.Equal(t, codes.FailedPrecondition, status.Code(apply(slower, func(p *api.CameraCaptureProfile) { p.SetWidth(1280) })))
+	require.NoError(t, apply(slower))
+	require.InDelta(t, 16.6, x.binding().GetAppliedApplication().GetMedia().GetProfile().GetFps(), 0)
+	require.Equal(t, "mismatch", x.report("mismatch", x.measured(slower)).GetState(), "and its health still says it")
 }
 
 func TestCameraMediaHealthFences(t *testing.T) {
