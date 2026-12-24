@@ -248,7 +248,7 @@ lengthens its exposure in the dark: one set to 25 fps gave 19.9 for hours, and
 25 again with the lights on. Only the first is a settings write's to change, so
 the camera's own answer decides, never the measurement:
 
-1. The Producer's [media health](producer-lifecycle.md#media-health) says that
+1. The Producer's [media health](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#media-health) says that
    the media has differed for a minute. `unproven` and `unacknowledged` media
    and a camera that cannot be reached start nothing.
 2. Where the policy allows it, the CP makes a job for the assigned Worker.
@@ -272,7 +272,7 @@ the outcome is `report_only`. An empty `{}` takes the defaults:
 
 An episode that has had its attempts is `exhausted` and gets no more. A new one
 begins when the media has conformed again, or differs in another way
-([media health](producer-lifecycle.md#media-health)); one that comes back after
+([media health](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#media-health)); one that comes back after
 a repair's own publication is still the same episode. Reading is bounded across
 episodes too, at four times `max_attempts` in 24 hours, so a room whose lights go
 on and off is not a poll of the camera. Attempts are made when a Producer
@@ -292,7 +292,7 @@ dark room, is not published: the write stands and the running capture goes on.
 
 The job is a CameraJob with `inputs.reconcile`, under a request key beginning
 `reconcile/`, which callers may neither use nor imitate. Somebody's own job for
-the binding ends it at once ([fencing](camera-control-plane.md#durable-jobs-and-fencing)),
+the binding ends it at once ([fencing](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md#durable-jobs-and-fencing)),
 and it waits for nobody: an authentication failure, a changed TLS key or
 unsupported settings fail it. It ends after 30 minutes in any case.
 
@@ -319,7 +319,7 @@ A mismatch with `configuration_matches` stays visible for as long as it lasts, a
 is what an operator answers with light, a fixed shutter or a profile the camera
 can keep at night. A camera that reconnects while its media differs is recorded,
 but its new capture is not acknowledged, and so not live, until the media
-conforms ([applied](producer-lifecycle.md#starting-applied-and-active)).
+conforms ([applied](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#starting-applied-and-active)).
 
 Upgrade the CP first, then the Workers, and then allow it in the policy. A Worker
 says in its Poll that it runs these jobs and is shown none before.
