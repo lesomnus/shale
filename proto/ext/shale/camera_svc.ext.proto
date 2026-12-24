@@ -65,6 +65,11 @@ message CameraAssignmentAssignRequest {
   string worker_slot = 4 [features.field_presence = IMPLICIT];
   bytes worker_id = 5 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp expected_version = 6;
+  // A set's first assignment makes it camera-managed for good: its Producer
+  // takes Sources from the CP catalog alone, and what a configuration defines
+  // there stops. A set that has Sources no camera is bound to is refused
+  // unless this says the caller knows. Not read for an existing assignment.
+  bool acknowledge_unmanaged_sources = 7 [features.field_presence = IMPLICIT];
 }
 message CameraAssignmentSnapshotRequest { CameraAssignmentRef ref = 1; }
 message CameraCatalogSnapshot {

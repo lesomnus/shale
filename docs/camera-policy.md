@@ -238,6 +238,142 @@ itself; otherwise it follows the operator's `CameraDevice.Observe`. A terminal f
 an operator creates a new enrollment intent. An active-policy edit alone never
 reapplies settings to an existing camera.
 
+## Enrolling a camera through an edge
+
+An operator enrolls the cameras of an edge with the `shale` command alone. The
+edge runs `shale serve edge` ([managed edge roles](managed-edge.md)) and has
+joined; everything below runs on the operator's machine, signed in to the
+tenant API. Identifiers are what each command prints as `id`; a camera
+network, device, assignment, binding, policy and job are named by identifier,
+and flags come before arguments.
+
+**1. The edge's machines.** Compare the fingerprint each printed with the row
+that waits, then adopt both. The producer is adopted for a set that has no
+sources yet:
+
+```sh
+shale producer pending
+shale camera-worker pending
+shale set add @acme/lobby '{"site":"@acme/hq"}'
+shale producer adopt PRODUCER_UUID '{"set":"@acme/lobby","alias":"lobby-producer"}'
+shale camera-worker adopt WORKER_UUID '{"site":"@acme/hq","alias":"lobby-worker"}'
+```
+
+The set, the worker and the camera network below are of the same site, or all
+three of none.
+
+**2. The network.** Its CIDRs bound every address a camera may have:
+
+```sh
+shale camera-network configure --tenant @acme --site @acme/hq --alias lobby-lan \
+  --cidr 192.168.250.0/24 --interface eth1 --multicast
+```
+
+With a network's identifier as its argument the command changes that network,
+and leaves alone what no flag names.
+
+**3. The camera.** The key names the physical camera for good (a serial, a MAC,
+an asset tag), so an IP address is refused:
+
+```sh
+shale camera-device claim --key 3C6A9D000001 --name "Front door" \
+  --endpoint http://192.168.250.42:2020/onvif/device_service NETWORK_UUID
+```
+
+A key already claimed answers the camera it names, unchanged. An operator who
+has to move one to another address does it with `camera-device observe`, which
+takes the whole endpoint list and the row's current `dateUpdated`:
+
+```sh
+shale camera-device observe DEVICE_UUID \
+  '{"expectedVersion":"2026-11-09T12:00:00Z","endpoints":[{"uri":"http://192.168.250.43:2020/onvif/device_service"}]}'
+```
+
+**4. The credential**, for a camera that already has an account. A
+factory-reset camera needs none: its policy allows activation, and the control
+plane makes the first password itself. The account is read from a file only its
+owner may read, or from stdin with `-`, and never from a flag's value:
+
+```sh
+(umask 077; $EDITOR front-door.json)   # {"username":"admin","password":"..."}
+shale camera-credential import --purpose management --access administrator \
+  --key front-door-1 --material-file front-door.json DEVICE_UUID > front-door-ref.json
+shale camera-credential verify --material-file front-door.json front-door-ref.json
+```
+
+`import` prints a reference and no secret. `verify` says `match`, or fails: it
+asks the control plane for the stored account and compares, printing neither.
+That is a recovery, so it is an operator's and it is audited
+([who may recover](camera-credentials.md#prepare-import-and-recover)). A changed
+account is imported under a new `--key` with
+`--expected-current front-door-ref.json`. No separate `streaming` import is
+needed where one account does both: the job shares it.
+
+**5. The assignment**, which gives the producer's set the network's cameras and
+names the worker that runs their jobs:
+
+```sh
+shale camera-assignment assign --network NETWORK_UUID --producer @acme/lobby-producer \
+  --worker @acme/lobby-worker --slot lobby
+```
+
+This makes the set camera-managed for good. A set that has sources no camera is
+bound to is refused, naming them, unless `--acknowledge-unmanaged-sources` is
+given ([a managed set stays managed](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md#a-managed-set-stays-managed)).
+
+**6. The binding**, of the camera to a source of that set:
+
+```sh
+shale camera-binding bind --key lobby/front-door --alias front-door --name "Front door" \
+  ASSIGNMENT_UUID DEVICE_UUID
+```
+
+`--source` goes on with a source the set already has, and its recordings.
+
+**7. The preset and the policy.** The preset is a file
+([publishing](#publishing-a-declarative-preset)); the policy names it and the
+network:
+
+```sh
+shale camera-preset publish --file camera-presets.yaml
+shale camera-policy create -o json - < camera-policy.json
+shale camera-network get -o json NETWORK_UUID '{"select":{"all":true}}'   # its dateUpdated
+shale camera-policy activate POLICY_UUID '{"expectedNetworkVersion":"<dateUpdated>"}'
+```
+
+```json
+{"network": {"id": "NETWORK_UUID"}, "preset": {"id": "PRESET_UUID"},
+ "policyKey": "lobby", "revision": "1", "name": "Lobby",
+ "enrollment": {"maxDevices": 4}}
+```
+
+This one enrolls nothing by itself (`automatic` is off) and activates no factory
+camera. `allowActivation`, `bootstrap` and `deviceTlsIdentities` are the
+reviewed additions for cameras that need them.
+
+**8. Enroll.** This is the first step that writes to the camera. The same
+`requestKey` answers the same job; another try is another key:
+
+```sh
+shale camera-policy enroll '{"binding":{"id":"BINDING_UUID"},"policy":{"id":"POLICY_UUID"},"requestKey":"front-door-1"}'
+```
+
+**9. Status.** The job's `stage` ends at `ACTIVE` once the camera's video is
+live and recorded, and `observed` says what it waits for before that:
+
+```sh
+shale camera-job get JOB_UUID '{"select":{"all":true}}'
+shale camera-job watch JOB_UUID
+shale camera-assignment snapshot ASSIGNMENT_UUID   # what the producer is told to record
+```
+
+Later, `shale camera-binding set-collect BINDING_UUID off` stops recording that
+camera and cancels its unfinished jobs, and `on` records it again;
+`shale camera-assignment handover ASSIGNMENT_UUID PRODUCER_UUID` replaces the
+edge's producer by a pending one, after which
+`shale camera-assignment assign --worker WORKER ASSIGNMENT_UUID` names the
+worker again.
+
 ## Publishing a declarative preset
 
 Keep model defaults in the strict portable `camera/preset` YAML or JSON format
@@ -278,12 +414,14 @@ credentials, or reapply an existing camera. The following normal RPC commands
 are available for those separate, explicit policy operations:
 
 ```sh
-shale --config operator.yaml camera-policy create - -o json < camera-policy.json
-shale --config operator.yaml camera-network get NETWORK_UUID '{"select":{"all":true}}' -o json
-shale --config operator.yaml camera-policy activate POLICY_UUID '{"expectedNetworkVersion":"2026-11-09T12:00:00Z"}' -o json
-shale --config operator.yaml camera-policy enroll - -o json < enrollment-intent.json
-shale --config operator.yaml camera-policy approve-tls JOB_UUID '{"spkiSha256":"sha256:<key>","expectedNetworkVersion":"2026-11-09T12:00:00Z"}' -o json
+shale --config operator.yaml camera-policy create -o json - < camera-policy.json
+shale --config operator.yaml camera-network get -o json NETWORK_UUID '{"select":{"all":true}}'
+shale --config operator.yaml camera-policy activate -o json POLICY_UUID '{"expectedNetworkVersion":"2026-11-09T12:00:00Z"}'
+shale --config operator.yaml camera-policy enroll -o json - < enrollment-intent.json
+shale --config operator.yaml camera-policy approve-tls -o json JOB_UUID '{"spkiSha256":"sha256:<key>","expectedNetworkVersion":"2026-11-09T12:00:00Z"}'
 ```
+
+Flags come before the arguments; the command line refuses one after them.
 
 Replace the example IDs and timestamp with the intended network/policy and the
 network's exact current `dateUpdated`. The create request names the network,

@@ -211,7 +211,7 @@ func TestCameraControlDurablePublication(t *testing.T) {
 	require.NoError(t, err)
 	assignments := api.NewCameraAssignmentServiceClient(admin)
 	assignment, err := assignments.Assign(ctx, api.CameraAssignmentAssignRequest_builder{
-		Network: nref, Producer: api.ProducerRef_builder{Id: host.GetId()}.Build(), WorkerSlot: "floor4",
+		Network: nref, Producer: api.ProducerRef_builder{Id: host.GetId()}.Build(), WorkerSlot: "floor4", AcknowledgeUnmanagedSources: true,
 	}.Build())
 	require.NoError(t, err)
 	aref := api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build()
@@ -351,7 +351,7 @@ func TestCameraControlLeaseFencingAndHandover(t *testing.T) {
 	}.Build())
 	require.NoError(t, err)
 	assignments := api.NewCameraAssignmentServiceClient(admin)
-	assignment, err := assignments.Assign(ctx, api.CameraAssignmentAssignRequest_builder{Network: nref, Producer: api.ProducerRef_builder{Id: old.GetId()}.Build(), WorkerSlot: "old-slot"}.Build())
+	assignment, err := assignments.Assign(ctx, api.CameraAssignmentAssignRequest_builder{Network: nref, Producer: api.ProducerRef_builder{Id: old.GetId()}.Build(), WorkerSlot: "old-slot", AcknowledgeUnmanagedSources: true}.Build())
 	require.NoError(t, err)
 	aref := api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build()
 	binding, err := api.NewCameraBindingServiceClient(admin).Bind(ctx, api.CameraBindingBindRequest_builder{
@@ -505,7 +505,7 @@ func TestCameraControlNewSourceAtomicityAndPendingStop(t *testing.T) {
 	nref := api.CameraNetworkRef_builder{Id: n.GetId()}.Build()
 	device, err := api.NewCameraDeviceServiceClient(admin).Claim(ctx, api.CameraDeviceClaimRequest_builder{Network: nref, DeviceKey: "new-device"}.Build())
 	require.NoError(t, err)
-	assignment, err := api.NewCameraAssignmentServiceClient(admin).Assign(ctx, api.CameraAssignmentAssignRequest_builder{Network: nref, Producer: api.ProducerRef_builder{Id: host.GetId()}.Build(), WorkerSlot: "floor4"}.Build())
+	assignment, err := api.NewCameraAssignmentServiceClient(admin).Assign(ctx, api.CameraAssignmentAssignRequest_builder{Network: nref, Producer: api.ProducerRef_builder{Id: host.GetId()}.Build(), WorkerSlot: "floor4", AcknowledgeUnmanagedSources: true}.Build())
 	require.NoError(t, err)
 	aref := api.CameraAssignmentRef_builder{Id: assignment.GetId()}.Build()
 	bindings := api.NewCameraBindingServiceClient(admin)

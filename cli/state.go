@@ -129,6 +129,24 @@ var stateViews = []stateView{
 			}
 		}
 	}},
+	{"camera-worker", "pending", "camera workers waiting for adoption (§33.4)", false, func(ctx context.Context, conn pdcmd.Conn) ([]stateRow, error) {
+		var out []stateRow
+		after := ""
+		for {
+			vs, err := api.NewCameraWorkerServiceClient(conn).List(ctx, api.CameraWorkerListRequest_builder{Size: 500, After: after}.Build())
+			if err != nil {
+				return nil, err
+			}
+			for _, v := range vs.GetItems() {
+				if v.GetState() == api.HostState_HOST_STATE_PENDING {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				}
+			}
+			if after = vs.GetNext(); after == "" {
+				return out, nil
+			}
+		}
+	}},
 	{"sink", "pending", "sinks reported by a node while their own is down (§28.3)", true, func(ctx context.Context, conn pdcmd.Conn) ([]stateRow, error) {
 		var out []stateRow
 		after := ""
