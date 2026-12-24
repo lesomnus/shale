@@ -174,6 +174,28 @@ message CameraApplyState {
   CameraApplication applied = 2;
 }
 
+// What the Producer's sustained measurement of the current capture says of the
+// published profile (docs/producer-lifecycle.md, "Media health"). It is an
+// observation: it never authorizes a capture, live or a camera write.
+message CameraMediaHealth {
+  // "mismatch": the media differs from the profile in `fields`.
+  // "unproven": video arrives, but never a complete proof window.
+  // "unacknowledged": the media conforms and this CP refuses its proof.
+  // "conforming": the episode is over; the rest is left as it was.
+  string state = 1;
+  // Of codec, resolution, fps, bitrate and keyframe_interval.
+  repeated string fields = 2;
+  CameraCaptureProfile expected = 3;
+  // Absent when there was no complete window to measure.
+  CameraRuntimeMedia measured = 4;
+  int64 spec_revision = 5;
+  string capture_epoch = 6;
+  // This CP's times of the episode: repeated reports move only
+  // date_observed, and a conforming one sets date_ended.
+  google.protobuf.Timestamp date_began = 7;
+  google.protobuf.Timestamp date_observed = 8;
+  google.protobuf.Timestamp date_ended = 9;
+}
 message CameraIdentityEvidence {
   string manufacturer = 1;
   string model = 2;
@@ -432,6 +454,9 @@ message CameraBinding {
   // desired publication or collection re-enable cannot reuse an old admission.
   int64 admitted_spec_revision = 23;
   int64 admitted_assignment_generation = 24;
+  // The latest episode of the published profile and the measured media
+  // differing, kept once it is over. Absent when there never was one.
+  CameraMediaHealth media = 25;
   google.protobuf.Timestamp date_updated = 13 [(orm.field) = {version: {}}];
   google.protobuf.Timestamp date_erased = 14 [(orm.field) = {erased: {}}];
   google.protobuf.Timestamp date_created = 15 [(orm.field) = {immutable: true default: ""}];

@@ -113,6 +113,8 @@ service CameraAssignmentService {
   rpc Application(CameraApplicationRequest) returns (CameraApplyState);
   rpc BeginApply(CameraBeginApplyRequest) returns (CameraApplication);
   rpc Applied(CameraAppliedRequest) returns (CameraApplication);
+  // A sustained observation of the current capture, before and after Applied.
+  rpc ReportMedia(CameraReportMediaRequest) returns (CameraMediaHealth);
 }
 
 service CameraBindingService {
@@ -865,6 +867,16 @@ message CameraAppliedRequest {
   CameraCredentialReference used_credential = 5;
 }
 
+message CameraReportMediaRequest {
+  CameraApplyTarget target = 1;
+  int64 sequence = 2 [features.field_presence = IMPLICIT];
+  string capture_epoch = 3 [features.field_presence = IMPLICIT];
+  // A CameraMediaHealth state. The CP compares `measured` with the profile
+  // itself; what differs is never the Producer's word.
+  string state = 4 [features.field_presence = IMPLICIT];
+  CameraRuntimeMedia measured = 5;
+}
+
 message CameraBindingAddRequest {
   bytes id = 1 [(orm.field) = {type: TYPE_UUID}];
   TenantRef tenant = 2;
@@ -887,6 +899,7 @@ message CameraBindingAddRequest {
   repeated CameraApplication previous_applications = 22;
   int64 admitted_spec_revision = 23 [features.field_presence = IMPLICIT];
   int64 admitted_assignment_generation = 24 [features.field_presence = IMPLICIT];
+  CameraMediaHealth media = 25;
   google.protobuf.Timestamp date_created = 15;
 }
 
@@ -934,6 +947,7 @@ message CameraBindingSelect {
   bool previous_applications = 22;
   bool admitted_spec_revision = 23;
   bool admitted_assignment_generation = 24;
+  bool media = 25;
   bool date_updated = 13;
   bool date_erased = 14;
   bool date_created = 15;
@@ -974,6 +988,12 @@ message CameraBindingPatchRequest {
   repeated CameraApplication previous_applications = 44;
   int64 admitted_spec_revision = 46;
   int64 admitted_assignment_generation = 48;
+  CameraMediaHealth media = 50;
+  // Clear media instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and media clears.
+  bool media_null = 51;
   // The version this update requires the stored date_updated to be.
   // It is a precondition, not a write: the update applies only if the row
   // still holds this value, and the server stamps the new version itself.

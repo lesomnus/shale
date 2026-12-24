@@ -656,6 +656,16 @@ func AdmittedAssignmentGenerationLTE(v int64) predicate.CameraBinding {
 	return predicate.CameraBinding(sql.FieldLTE(FieldAdmittedAssignmentGeneration, v))
 }
 
+// MediaIsNil applies the IsNil predicate on the "media" field.
+func MediaIsNil() predicate.CameraBinding {
+	return predicate.CameraBinding(sql.FieldIsNull(FieldMedia))
+}
+
+// MediaNotNil applies the NotNil predicate on the "media" field.
+func MediaNotNil() predicate.CameraBinding {
+	return predicate.CameraBinding(sql.FieldNotNull(FieldMedia))
+}
+
 // DateUpdatedEQ applies the EQ predicate on the "date_updated" field.
 func DateUpdatedEQ(v time.Time) predicate.CameraBinding {
 	return predicate.CameraBinding(sql.FieldEQ(FieldDateUpdated, v))

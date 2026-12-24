@@ -44,6 +44,8 @@ const (
 	FieldAdmittedSpecRevision = "admitted_spec_revision"
 	// FieldAdmittedAssignmentGeneration holds the string denoting the admitted_assignment_generation field in the database.
 	FieldAdmittedAssignmentGeneration = "admitted_assignment_generation"
+	// FieldMedia holds the string denoting the media field in the database.
+	FieldMedia = "media"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -127,6 +129,7 @@ var Columns = []string{
 	FieldPreviousApplications,
 	FieldAdmittedSpecRevision,
 	FieldAdmittedAssignmentGeneration,
+	FieldMedia,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -155,6 +158,7 @@ var (
 		StartingApplication  field.TypeValueScanner[*api.CameraApplication]
 		AppliedApplication   field.TypeValueScanner[*api.CameraApplication]
 		PreviousApplications field.TypeValueScanner[[]*api.CameraApplication]
+		Media                field.TypeValueScanner[*api.CameraMediaHealth]
 	}
 )
 

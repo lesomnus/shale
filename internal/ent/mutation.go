@@ -2745,6 +2745,23 @@ func (m *CameraBindingMutation) OldAdmittedAssignmentGeneration(ctx context.Cont
 	return oldValue.AdmittedAssignmentGeneration, nil
 }
 
+// OldMedia returns the old "media" field's value of the CameraBinding entity.
+// If the CameraBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraBindingMutation) OldMedia(ctx context.Context) (v *api.CameraMediaHealth, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldMedia is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldMedia requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMedia: %w", err)
+	}
+	return oldValue.Media, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the CameraBinding entity.
 // If the CameraBinding object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -2916,6 +2933,8 @@ func (m *CameraBindingMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldAdmittedSpecRevision(ctx)
 	case entcamerabinding.FieldAdmittedAssignmentGeneration:
 		return m.OldAdmittedAssignmentGeneration(ctx)
+	case entcamerabinding.FieldMedia:
+		return m.OldMedia(ctx)
 	case entcamerabinding.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entcamerabinding.FieldDateErased:

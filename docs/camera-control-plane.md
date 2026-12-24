@@ -164,6 +164,12 @@ complete event log. A successful empty snapshot is distinct from failure.
 - A fresh assigned Producer heartbeat showing that Source ingesting.
 - A new complete committed lamina whose start and commit are after publication.
 
+What the running capture's media says of the published profile afterwards is in
+`CameraBinding.media`, from the assigned Producer's `ReportMedia`
+([media health](producer-lifecycle.md#media-health)). It is an observation: it
+changes neither the desired specification nor the application, and does not
+undo ACTIVE.
+
 For #194, applied/live observations are typed acknowledgements from an authorized
 operator. They are not independently obtained Producer-runtime acknowledgements.
 #198/#199 must correlate the actual Producer-applied binding/catalog revision

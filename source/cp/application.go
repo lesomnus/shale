@@ -59,13 +59,35 @@ func (p *Applications) Begin(ctx context.Context, a source.Application, intent s
 	return source.ApplyTicket{Application: a, Sequence: v.GetSequence(), Epoch: v.GetCaptureEpoch()}, nil
 }
 
+func runtimeMedia(m source.MediaProgress) *api.CameraRuntimeMedia {
+	return api.CameraRuntimeMedia_builder{Profile: api.CameraCaptureProfile_builder{Codec: m.Codec, Width: int32(m.Width), Height: int32(m.Height), Fps: m.FPS, MaxBitrateBps: m.Bitrate, KeyframeIntervalMs: m.KeyframeInterval.Milliseconds()}.Build(), DateFirstMedia: timestamppb.New(m.FirstMediaAt), DateLastMedia: timestamppb.New(m.LastMediaAt), Frames: m.Frames, Keyframes: m.Keyframes}.Build()
+}
+
+// ReportMedia tells the CP what the current capture's media has been for a
+// while. It acknowledges nothing.
+func (p *Applications) ReportMedia(ctx context.Context, r source.MediaReport) error {
+	target, err := applyTarget(r.Application)
+	if err != nil || r.Scope != p.scope || r.Sequence < 1 || len(r.Epoch) != 32 {
+		return source.ErrInvalid
+	}
+	request := api.CameraReportMediaRequest_builder{Target: target, Sequence: r.Sequence, CaptureEpoch: r.Epoch, State: string(r.State)}
+	if r.Media != (source.MediaProgress{}) {
+		request.Measured = runtimeMedia(r.Media)
+	}
+	call, cancel := context.WithTimeout(ctx, p.timeout)
+	defer cancel()
+	if _, err := p.client.ReportMedia(call, request.Build()); err != nil {
+		return rpcError(ctx, err)
+	}
+	return nil
+}
+
 func (p *Applications) Acknowledge(ctx context.Context, proof source.AppliedProof) error {
 	target, err := applyTarget(proof.Application)
 	if err != nil || proof.Scope != p.scope || proof.Sequence < 1 || len(proof.Epoch) != 32 {
 		return source.ErrInvalid
 	}
-	media := proof.Media
-	request := api.CameraAppliedRequest_builder{Target: target, Sequence: proof.Sequence, CaptureEpoch: proof.Epoch, Media: api.CameraRuntimeMedia_builder{Profile: api.CameraCaptureProfile_builder{Codec: media.Codec, Width: int32(media.Width), Height: int32(media.Height), Fps: media.FPS, MaxBitrateBps: media.Bitrate, KeyframeIntervalMs: media.KeyframeInterval.Milliseconds()}.Build(), DateFirstMedia: timestamppb.New(media.FirstMediaAt), DateLastMedia: timestamppb.New(media.LastMediaAt), Frames: media.Frames, Keyframes: media.Keyframes}.Build()}
+	request := api.CameraAppliedRequest_builder{Target: target, Sequence: proof.Sequence, CaptureEpoch: proof.Epoch, Media: runtimeMedia(proof.Media)}
 	if ref := proof.UsedCredentialRef; ref != nil {
 		request.UsedCredential = api.CameraCredentialReference_builder{Provider: ref.Provider, Id: ref.ID, Version: ref.Version, Purpose: ref.Purpose}.Build()
 	}
@@ -81,4 +103,7 @@ func (p *Applications) Acknowledge(ctx context.Context, proof source.AppliedProo
 	return nil
 }
 
-var _ source.ApplyController = (*Applications)(nil)
+var (
+	_ source.ApplyController = (*Applications)(nil)
+	_ source.MediaReporter   = (*Applications)(nil)
+)

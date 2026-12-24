@@ -752,6 +752,7 @@ const (
 	CameraAssignmentService_Application_FullMethodName = "/shale.CameraAssignmentService/Application"
 	CameraAssignmentService_BeginApply_FullMethodName  = "/shale.CameraAssignmentService/BeginApply"
 	CameraAssignmentService_Applied_FullMethodName     = "/shale.CameraAssignmentService/Applied"
+	CameraAssignmentService_ReportMedia_FullMethodName = "/shale.CameraAssignmentService/ReportMedia"
 )
 
 // CameraAssignmentServiceClient is the client API for CameraAssignmentService service.
@@ -793,6 +794,8 @@ type CameraAssignmentServiceClient interface {
 	Application(ctx context.Context, in *CameraApplicationRequest, opts ...grpc.CallOption) (*CameraApplyState, error)
 	BeginApply(ctx context.Context, in *CameraBeginApplyRequest, opts ...grpc.CallOption) (*CameraApplication, error)
 	Applied(ctx context.Context, in *CameraAppliedRequest, opts ...grpc.CallOption) (*CameraApplication, error)
+	// A sustained observation of the current capture, before and after Applied.
+	ReportMedia(ctx context.Context, in *CameraReportMediaRequest, opts ...grpc.CallOption) (*CameraMediaHealth, error)
 }
 
 type cameraAssignmentServiceClient struct {
@@ -922,6 +925,16 @@ func (c *cameraAssignmentServiceClient) Applied(ctx context.Context, in *CameraA
 	return out, nil
 }
 
+func (c *cameraAssignmentServiceClient) ReportMedia(ctx context.Context, in *CameraReportMediaRequest, opts ...grpc.CallOption) (*CameraMediaHealth, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CameraMediaHealth)
+	err := c.cc.Invoke(ctx, CameraAssignmentService_ReportMedia_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CameraAssignmentServiceServer is the server API for CameraAssignmentService service.
 // All implementations must embed UnimplementedCameraAssignmentServiceServer
 // for forward compatibility.
@@ -961,6 +974,8 @@ type CameraAssignmentServiceServer interface {
 	Application(context.Context, *CameraApplicationRequest) (*CameraApplyState, error)
 	BeginApply(context.Context, *CameraBeginApplyRequest) (*CameraApplication, error)
 	Applied(context.Context, *CameraAppliedRequest) (*CameraApplication, error)
+	// A sustained observation of the current capture, before and after Applied.
+	ReportMedia(context.Context, *CameraReportMediaRequest) (*CameraMediaHealth, error)
 	mustEmbedUnimplementedCameraAssignmentServiceServer()
 }
 
@@ -1003,6 +1018,9 @@ func (UnimplementedCameraAssignmentServiceServer) BeginApply(context.Context, *C
 }
 func (UnimplementedCameraAssignmentServiceServer) Applied(context.Context, *CameraAppliedRequest) (*CameraApplication, error) {
 	return nil, status.Error(codes.Unimplemented, "method Applied not implemented")
+}
+func (UnimplementedCameraAssignmentServiceServer) ReportMedia(context.Context, *CameraReportMediaRequest) (*CameraMediaHealth, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportMedia not implemented")
 }
 func (UnimplementedCameraAssignmentServiceServer) mustEmbedUnimplementedCameraAssignmentServiceServer() {
 }
@@ -1217,6 +1235,24 @@ func _CameraAssignmentService_Applied_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CameraAssignmentService_ReportMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CameraReportMediaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CameraAssignmentServiceServer).ReportMedia(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CameraAssignmentService_ReportMedia_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CameraAssignmentServiceServer).ReportMedia(ctx, req.(*CameraReportMediaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CameraAssignmentService_ServiceDesc is the grpc.ServiceDesc for CameraAssignmentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1263,6 +1299,10 @@ var CameraAssignmentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Applied",
 			Handler:    _CameraAssignmentService_Applied_Handler,
+		},
+		{
+			MethodName: "ReportMedia",
+			Handler:    _CameraAssignmentService_ReportMedia_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

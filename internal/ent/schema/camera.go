@@ -285,6 +285,8 @@ func (CameraBinding) Fields() []ent.Field {
 			Optional(),
 		field.Int64("admitted_spec_revision"),
 		field.Int64("admitted_assignment_generation"),
+		field.Json("media", &api.CameraMediaHealth{}).ValueScanner(entpb.ValueScanner[*api.CameraMediaHealth]{}).
+			Optional(),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().

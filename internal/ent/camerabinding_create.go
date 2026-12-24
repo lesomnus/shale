@@ -119,6 +119,12 @@ func (_c *CameraBindingCreate) SetAdmittedAssignmentGeneration(v int64) *CameraB
 	return _c
 }
 
+// SetMedia sets the "media" field.
+func (_c *CameraBindingCreate) SetMedia(v *api.CameraMediaHealth) *CameraBindingCreate {
+	_c.mutation.SetMedia(v)
+	return _c
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (_c *CameraBindingCreate) SetDateUpdated(v time.Time) *CameraBindingCreate {
 	_c.mutation.SetDateUpdated(v)
@@ -461,6 +467,17 @@ func (_c *CameraBindingCreate) createSpec() (*CameraBinding, *sqlgraph.CreateSpe
 	if value, ok := _c.mutation.AdmittedAssignmentGeneration(); ok {
 		_spec.SetField(entcamerabinding.FieldAdmittedAssignmentGeneration, field.TypeInt64, value)
 		_node.AdmittedAssignmentGeneration = value
+	}
+	if value, ok := _c.mutation.Media(); ok {
+		vv, err := entcamerabinding.ValueScanner.Media.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entcamerabinding.FieldMedia, field.TypeJson, vv)
+		_node.Media = value
 	}
 	if value, ok := _c.mutation.DateUpdated(); ok {
 		_spec.SetField(entcamerabinding.FieldDateUpdated, field.TypeTime, value)

@@ -23,6 +23,8 @@ service CameraAssignmentService {
   rpc Application(CameraApplicationRequest) returns (CameraApplyState);
   rpc BeginApply(CameraBeginApplyRequest) returns (CameraApplication);
   rpc Applied(CameraAppliedRequest) returns (CameraApplication);
+  // A sustained observation of the current capture, before and after Applied.
+  rpc ReportMedia(CameraReportMediaRequest) returns (CameraMediaHealth);
 }
 service CameraBindingService {
   rpc Bind(CameraBindingBindRequest) returns (CameraBinding);
@@ -139,4 +141,13 @@ message CameraAppliedRequest {
   string capture_epoch = 3 [features.field_presence = IMPLICIT];
   CameraRuntimeMedia media = 4;
   CameraCredentialReference used_credential = 5;
+}
+message CameraReportMediaRequest {
+  CameraApplyTarget target = 1;
+  int64 sequence = 2 [features.field_presence = IMPLICIT];
+  string capture_epoch = 3 [features.field_presence = IMPLICIT];
+  // A CameraMediaHealth state. The CP compares `measured` with the profile
+  // itself; what differs is never the Producer's word.
+  string state = 4 [features.field_presence = IMPLICIT];
+  CameraRuntimeMedia measured = 5;
 }
