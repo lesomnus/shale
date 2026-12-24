@@ -319,7 +319,7 @@ shale camera-assignment assign --network NETWORK_UUID --producer @acme/lobby-pro
 
 This makes the set camera-managed for good. A set that has sources no camera is
 bound to is refused, naming them, unless `--acknowledge-unmanaged-sources` is
-given ([a managed set stays managed](camera-control-plane.md#a-managed-set-stays-managed)).
+given ([a managed set stays managed](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md#a-managed-set-stays-managed)).
 
 **6. The binding**, of the camera to a source of that set:
 
