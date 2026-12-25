@@ -43,6 +43,7 @@ import (
 // there rather than through `grpcx`, since a message port has no
 // `grpc.ServerOption`.
 func Telemetry(ctx context.Context, c *cmd.Config) (context.Context, func(), error) {
+	readable(&c.Otel.Config)
 	ctx, o, err := c.Otel.Build(ctx, config.Service{
 		Name: cmd.Name,
 
