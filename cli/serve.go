@@ -457,12 +457,16 @@ func serveProducer(ctx context.Context, c *cmd.Config) error {
 	if err != nil {
 		return err
 	}
-	p, err := producer.New(cfg)
-	if err != nil {
-		return err
+	for {
+		p, err := producer.New(cfg)
+		if err != nil {
+			return err
+		}
+		// Said where it is found; it is another producer from here on.
+		if err := p.Run(ctx); !errors.Is(err, producer.ErrReplaced) {
+			return err
+		}
 	}
-
-	return p.Run(ctx)
 }
 
 // ProducerConfig maps the file onto the producer's settings.

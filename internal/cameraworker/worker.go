@@ -140,10 +140,13 @@ func operationKey() string {
 }
 
 func (w *Worker) Run(ctx context.Context) error {
-	bootstrap := false
 	for ctx.Err() == nil {
-		if bootstrap || !w.agent.Ready(time.Now()) {
-			_, err := w.agent.JoinBootstrap(ctx, func(ctx context.Context, conn *grpc.ClientConn, host *api.HostJoin) (hostagent.Answer, error) {
+		// A committed renewal may have lost its response, and an erased Worker
+		// has no row: recover only through the public Join (hostagent.Admit);
+		// never substitute an anonymous or human credential for an ordinary
+		// machine request.
+		if w.agent.MustJoin() {
+			_, err := w.agent.Admit(ctx, func(ctx context.Context, conn *grpc.ClientConn, host *api.HostJoin) (hostagent.Answer, error) {
 				v, err := api.NewCameraWorkerServiceClient(conn).Join(ctx, api.CameraWorkerJoinRequest_builder{Host: host, Tenant: w.cfg.Tenant}.Build())
 				if err != nil {
 					return hostagent.Answer{}, err
@@ -156,7 +159,6 @@ func (w *Worker) Run(ctx context.Context) error {
 				}
 				return err
 			}
-			bootstrap = false
 		}
 		conn, err := w.agent.Dial(ctx)
 		if err == nil {
@@ -166,13 +168,9 @@ func (w *Worker) Run(ctx context.Context) error {
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
-		// A committed renewal may have lost its response. Recover only through
-		// the public approved-key Join; never substitute an anonymous or human
-		// credential for an ordinary machine request.
-		if status.Code(err) == codes.Unauthenticated {
-			bootstrap = true
-		}
 		if !errors.Is(err, errReconnect) {
+			// Whichever of the session's calls was refused first ended it.
+			w.agent.Answered(err)
 			w.logSessionFailure(err)
 		}
 		select {
@@ -220,6 +218,7 @@ func (w *Worker) heartbeat(ctx context.Context, conn *grpc.ClientConn) error {
 		if err != nil {
 			return err
 		}
+		w.agent.Answered(nil)
 		if v.GetRenewCertificate() || w.agent.NeedsRenewal(time.Now()) {
 			err := w.agent.Renew(ctx, conn, func(ctx context.Context, conn *grpc.ClientConn, csr []byte) ([]byte, []byte, error) {
 				v, err := api.NewCameraWorkerServiceClient(conn).RenewCertificate(ctx, api.CameraWorkerRenewCertificateRequest_builder{Csr: csr}.Build())

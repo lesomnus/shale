@@ -792,11 +792,32 @@ signing key -- and, with `--k8s-secret`, the Secret that holds them -- and
 roster, whose operator makes them there (§33.1). It asks
 roster for the tenant (the operators' tenant with `auth.operators`, the
 cluster tenant otherwise) to make its row here early and to check the key,
-and which tenants it serves, and prints what it found; a roster that does
-not answer yet is a warning rather than a failure, since nothing it made
-depends on roster, and the rows follow the first sign-in. The first
+and which tenants it serves, and prints what it found. The first
 operator is whom roster's operator grants all of Shale in the operators'
 tenant (`auth.operators`), or a person of the cluster tenant without it.
+
+It writes nothing until the configuration is one the control plane starts
+with, the database answers, and roster has not refused the key; then the
+files, the KEK last, and the signing key after it. **Running it again
+finishes one that failed**: it keeps what is there and makes what is not,
+says so (`resumed`), and only with all of it there is a deployment
+`already initialized`, which `--if-needed` takes for success. With
+`--k8s-secret`, the Secret there and a database without a signing key is
+that case too, and the key is made under the Secret's KEK. Two things it
+does not make up are said and refused: a CA lost from beside its KEK, which
+the hosts trust, and a KEK other than the one the database's signing key is
+sealed under. Both are restored from a backup.
+
+A roster that does not answer yet is a warning rather than a failure, since
+nothing init makes depends on it; `serve` then waits, logging `waiting for
+roster before serving anything`, until it can find the cluster tenant, and
+only a deployment that never found it has to. A roster that answers with a
+refusal fails both.
+
+A control plane with **no signing key** refuses to start, naming `shale
+init`. One that loses it while it runs answers what needs a token with
+`FAILED_PRECONDITION` and the violation `SIGNING_KEY`; a producer keeps its
+segments and asks again, as when the CP is away.
 
 **A host joins on its first run.** Every host runs the Shale binary and is
 given only the Control Plane's address:
@@ -812,7 +833,13 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    Raspberry Pi the device-tree serial number
    (`/sys/firmware/devicetree/base/serial-number`). Both survive a reinstall.
    Only when neither exists does it fall back to `/etc/machine-id`, which does
-   not, and it says so in its join request.
+   not, and it says so in its join request and its log. The UUID is root's
+   to read: the packaged unit, which runs Shale as `shale`, has root leave a
+   copy in `/run/shale-host` ([§34.6](11-deployment.md#346-ubuntu-with-systemd)).
+   The identity a host was adopted under is written in its state directory
+   (`hardware-id`) and is the one it joins with from then on, so a host
+   adopted under its machine-id stays the host it is when an upgrade or a
+   repair lets it read a better one.
 2. It generates a key pair in its state directory and connects to the CP. On
    first contact it **pins the CA it sees**; `ca_hash: sha256:<fingerprint>`
    (`SHALE_CA_HASH`) makes that a check instead of a pin, for operators who
@@ -861,12 +888,44 @@ does during a CA rollover ([§33.5](#335-tls)); the answer is the certificate
 and the bundle, and the host verifies one against the other before it keeps
 either. If a certificate has already expired, for instance a chassis
 that sat in storage for a year, the host goes back to step 3 with the same
-hardware identity, appears as "known host, new key", and one `adopt` puts it
+hardware identity. `Join` hands a host its key's certificate back, which has
+run out (only a camera worker's is issued anew), so the host takes a new key, appears as "known host, new key" in
+`shale <host> pending` and the console, and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
 unless the `adopt` names others. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default
 is `manual`, because a hardware identity is a claim the host makes, not one
 the CP can verify.
+
+**A host the CP no longer recognizes joins again** by itself, whatever its
+kind. The CP answers `UNAUTHENTICATED` only for a certificate it looked up
+and does not take: the row is gone, or records another certificate. A CP that
+cannot look, its database down, answers `UNAVAILABLE`, and that counts for
+nothing. After **three heartbeats in a row** answered `UNAUTHENTICATED`, with
+none served between, the host logs `the control plane refused the
+certificate; joining again` once and goes back to step 3 with the key it has:
+
+| What happened | What it takes |
+| --- | --- |
+| The database was restored from before the host's last renewal | nothing: the row has the host's key, and `Join` hands back the certificate the row records |
+| The row is gone: erased, or the database is new under the same CA | an `adopt`, as for a new host |
+| The row records another machine's key, or was adopted for one since | an `adopt`, "known host, new key" |
+| The CA is another one, a deployment initialized again | the host is not joined: its `ca.crt` is removed first |
+
+Meanwhile a node and a relay go on serving who holds a token, and a producer
+goes on recording: on the allocations it has, then into RAM within its
+buffer ([§16](04-write-path.md#16-producer-backpressure)), and what it holds
+is uploaded once it is adopted for the set it was in. Adopted for another
+set, or with other sources, it starts over for those, and what it held is
+lost and counted. A producer whose sources come from a managed catalog stops
+capturing at the first refusal, since the assignment is the CP's to revoke
+([producer lifecycle](producer-lifecycle.md)).
+
+**This never moves the pin.** The host joins again over TLS verified against
+the bundle it holds, `ca_hash` or none; first contact is for a host that
+holds no bundle, and nothing the CP or anybody on the way answers takes the
+bundle away. Refusing a host therefore gets an impostor nothing it could not
+have had from the heartbeat itself.
 
 **Erasing a host** is soft (`shale node erase`, `shale producer erase`,
 `shale reader erase`). The CP resolves every mTLS peer to its row and compares
@@ -880,8 +939,8 @@ last heartbeat (30 s) every lamina on them reads UNAVAILABLE, as on a node
 that died; nothing is deleted or marked LOST, and the bytes stay on the
 disks. Erasing does not reach the machine: one left running still answers a
 read token issued before, until the token ends (`read_token_ttl`, an hour),
-so stopping it is what ends that. Erasing is not undone. The same machine
-joins again as a new node, with a new `node_id` (a join looks its hardware
+so stopping it is what ends that. Erasing is not undone. The same machine,
+if it is left running, joins again within three heartbeats as a new node, with a new `node_id` (a join looks its hardware
 identity up among the rows that are not erased; the erased node's alias is
 free to take), and is adopted; the sinks it reports are then pending
 adoption, and are adopted onto it by the leader once the erased node has been
@@ -916,7 +975,7 @@ answers carry to the nodes and the relay itself.
   key and joins again without the expired certificate: "known host, new
   key", under its row, until an `adopt` takes it back with its sites. An
   erased reader is refused at once, and its agent joins again as a new
-  reader.
+  reader after three refused heartbeats, with the key it has.
 - **Not built:** the tenant API on localhost without TLS, for a media server
   that manages no keys; `reader.addr` is refused.
 

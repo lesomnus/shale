@@ -124,6 +124,8 @@ type Satellite struct {
 	log   *slog.Logger
 	agent *hostagent.Agent
 	keys  *hostagent.KeyRing
+	// id is the row, which joining again may change (admit).
+	idMu  sync.RWMutex
 	id    pdid.Id
 	m     *metrics
 	proxy *Proxy
@@ -190,7 +192,12 @@ func New(cfg Config) (*Satellite, error) {
 }
 
 // Id is the satellite's row, Nil until adopted.
-func (s *Satellite) Id() pdid.Id { return s.id }
+func (s *Satellite) Id() pdid.Id {
+	s.idMu.RLock()
+	defer s.idMu.RUnlock()
+
+	return s.id
+}
 
 // InFlight is what the in-flight pool holds now, the most it held at once,
 // and its bound (§41.4).
@@ -256,16 +263,15 @@ func (s *Satellite) Run(ctx context.Context) error {
 	}
 	s.Addr = l.Addr().String()
 
-	if !s.agent.Ready(time.Now()) {
-		ans, err := s.agent.Join(ctx, s.joinCall)
-		if err != nil {
+	if s.agent.MustJoin() {
+		if err := s.admit(ctx); err != nil {
 			l.Close()
 			return err
 		}
-		s.keys.Apply(ans.Keys)
+	} else {
+		s.id = s.agent.Id()
+		s.log.Info("satellite", "id", s.id.String())
 	}
-	s.id = s.agent.Id()
-	s.log.Info("satellite", "id", s.id.String())
 
 	hc, err := s.agent.HTTPClient()
 	if err != nil {
@@ -340,7 +346,11 @@ func (s *Satellite) Run(ctx context.Context) error {
 	s.live.start(ctx)
 	g.Go(func() error { return s.heartbeats(ctx) })
 	g.Go(func() error {
-		return s.keys.Poll(ctx, s.client, func(err error) { s.log.Warn("keys", "err", err.Error()) })
+		return s.keys.Poll(ctx, s.client, func(err error) {
+			if !s.agent.Joining() {
+				s.log.Warn("keys", "err", err.Error())
+			}
+		})
 	})
 
 	return g.Wait()
@@ -474,11 +484,41 @@ func (s *Satellite) joinCall(ctx context.Context, conn *grpc.ClientConn, hj *api
 	return hostagent.Answer{JoinAnswer: resp.GetAnswer(), Keys: resp.GetKeys()}, nil
 }
 
+// admit joins until the satellite holds a certificate the CP takes (§33.4),
+// and goes on as whoever that certificate names: the row it had, or a new
+// one once an operator erased that or the CP lost it. Meanwhile it
+// passes on what it is sent, for the producers it was last told of.
+func (s *Satellite) admit(ctx context.Context) error {
+	ans, err := s.agent.Admit(ctx, s.joinCall)
+	if err != nil {
+		return err
+	}
+	s.keys.Apply(ans.Keys)
+	id := s.agent.Id()
+	s.idMu.Lock()
+	s.id = id
+	s.idMu.Unlock()
+	s.resetClient()
+	s.log.Info("satellite", "id", id.String())
+
+	return nil
+}
+
 func (s *Satellite) heartbeats(ctx context.Context) error {
 	t := time.NewTicker(s.cfg.HeartbeatInterval)
 	defer t.Stop()
 	for {
-		if err := s.heartbeat(ctx); err != nil {
+		if s.agent.MustJoin() {
+			if err := s.admit(ctx); err != nil {
+				if ctx.Err() != nil {
+					return nil
+				}
+				s.log.Warn("join", "err", err.Error())
+			}
+		}
+		err := s.heartbeat(ctx)
+		s.agent.Answered(err)
+		if err != nil {
 			s.log.Warn("heartbeat", "err", err.Error())
 			s.resetClient()
 		}

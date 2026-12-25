@@ -236,7 +236,7 @@ func edgeControlFaultWorker(t *testing.T, ctx context.Context, cp string, admin 
 	require.NoError(t, err)
 	w, err := api.NewCameraWorkerServiceClient(admin).Adopt(ctx, api.CameraWorkerAdoptRequest_builder{Ref: api.CameraWorkerRef_builder{Id: pending.GetId()}.Build()}.Build())
 	require.NoError(t, err)
-	_, err = a.JoinBootstrap(ctx, join)
+	_, err = a.Admit(ctx, join)
 	require.NoError(t, err)
 	conn, err := a.Dial(ctx)
 	require.NoError(t, err)

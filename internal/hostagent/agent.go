@@ -18,12 +18,15 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/keepalive"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/auth"
@@ -63,11 +66,23 @@ type Agent struct {
 	// Dev allows plaintext to the CP.
 	Dev bool
 	Log *slog.Logger
+	// Now is the clock a certificate's expiry is read by; time.Now when nil.
+	Now func() time.Time
 
+	// mu guards key and id, which joining again (Admit) replaces while the
+	// host serves with them.
+	mu       sync.RWMutex
 	key      *pki.HostKey
 	id       pdid.Id
 	hostname string
 	hw       hostid.Identity
+
+	// refused counts the heartbeats in a row the CP answered UNAUTHENTICATED
+	// (Answered), taken is that the last was served, and joining is while
+	// Admit asks.
+	refused atomic.Int32
+	taken   atomic.Bool
+	joining atomic.Bool
 
 	// trust is the bundle trustOf as a pool (TrustPool).
 	trustMu sync.Mutex
@@ -81,18 +96,7 @@ func (a *Agent) Init() error {
 	if err != nil {
 		return err
 	}
-	a.key = k
-
-	hw, err := hostid.ReadOr(a.Store.Dir)
-	if err != nil {
-		return err
-	}
-	if a.HardwareId != "" {
-		// Declared: a second host in one process (a test, a lab) must not
-		// share the machine's identity.
-		hw = hostid.Identity{Id: a.HardwareId, Kind: api.HardwareIdKind_HARDWARE_ID_KIND_MACHINE_ID}
-	}
-	a.hw = hw
+	a.setKey(k)
 	a.hostname, _ = os.Hostname()
 	if a.Log == nil {
 		a.Log = slog.Default()
@@ -101,25 +105,97 @@ func (a *Agent) Init() error {
 	// The certificate names the row, so a host that has one knows its id.
 	if chain, err := a.Store.Cert(); err == nil && len(chain) > 0 {
 		if id, ok := pki.IdOf(chain[0]); ok {
-			a.id = id
+			a.setId(id)
 		}
+	}
+
+	return a.identify()
+}
+
+// identify settles the hardware identity the host joins with. One adopted
+// under an identity keeps it for as long as its state directory says so,
+// whatever the machine offers since: its row is found by it, and joining
+// with another would make it a stranger (§33.4).
+func (a *Agent) identify() error {
+	if a.HardwareId != "" {
+		// Declared: a second host in one process (a test, a lab) must not
+		// share the machine's identity.
+		a.hw = hostid.Identity{Id: a.HardwareId, Kind: api.HardwareIdKind_HARDWARE_ID_KIND_MACHINE_ID}
+		return nil
+	}
+	held, ok, err := hostid.Held(a.Store.Dir)
+	if err != nil {
+		return err
+	}
+	if ok {
+		a.hw = held
+		return nil
+	}
+	if !a.Id().IsZero() {
+		// Adopted by a release that did not write the identity down: under
+		// what that release read.
+		if a.hw, err = hostid.ReadBefore(a.Store.Dir); err != nil {
+			return err
+		}
+
+		return hostid.Hold(a.Store.Dir, a.hw)
+	}
+	if a.hw, err = hostid.ReadOr(a.Store.Dir); err != nil {
+		return err
+	}
+	if a.hw.Kind == api.HardwareIdKind_HARDWARE_ID_KIND_MACHINE_ID {
+		a.Log.Warn("no hardware identity could be read, so this host joins under one of its system installation: reinstalled, it is a new host",
+			"why", hostid.Why())
 	}
 
 	return nil
 }
 
+func (a *Agent) now() time.Time {
+	if a.Now != nil {
+		return a.Now()
+	}
+
+	return time.Now()
+}
+
+func (a *Agent) hostKey() *pki.HostKey {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+
+	return a.key
+}
+
+func (a *Agent) setKey(k *pki.HostKey) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.key = k
+}
+
+func (a *Agent) setId(id pdid.Id) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	a.id = id
+}
+
 // Id is the host's row, Nil until adopted.
-func (a *Agent) Id() pdid.Id { return a.id }
+func (a *Agent) Id() pdid.Id {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+
+	return a.id
+}
 
 // Hostname is what the host calls itself.
 func (a *Agent) Hostname() string { return a.hostname }
 
 // Fingerprint is what the host prints beside "waiting for adoption".
-func (a *Agent) Fingerprint() string { return a.key.Fingerprint() }
+func (a *Agent) Fingerprint() string { return a.hostKey().Fingerprint() }
 
 // HostJoin is the request every Join carries.
 func (a *Agent) HostJoin() (*api.HostJoin, error) {
-	csr, err := a.key.CSR(a.hostname)
+	key := a.hostKey()
+	csr, err := key.CSR(a.hostname)
 	if err != nil {
 		return nil, err
 	}
@@ -129,7 +205,7 @@ func (a *Agent) HostJoin() (*api.HostJoin, error) {
 		HardwareIdKind: a.hw.Kind,
 		Hostname:       a.hostname,
 		Csr:            csr,
-		KeyFingerprint: a.key.Fingerprint(),
+		KeyFingerprint: key.Fingerprint(),
 		DateJoined:     timestamppb.Now(),
 		Version:        Version,
 	}.Build(), nil
@@ -141,7 +217,7 @@ func (a *Agent) Certificate() (*tls.Certificate, error) {
 	if err != nil || len(pem) == 0 {
 		return nil, err
 	}
-	kb, err := pki.EncodeKey(a.key.Key)
+	kb, err := pki.EncodeKey(a.hostKey().Key)
 	if err != nil {
 		return nil, err
 	}
@@ -285,7 +361,7 @@ func (a *Agent) Dial(ctx context.Context) (*grpc.ClientConn, error) {
 // TLS can reach that public endpoint; ordinary Dial never weakens machine auth.
 // The public RPC must independently verify the previously approved key.
 func (a *Agent) DialBootstrap(ctx context.Context) (*grpc.ClientConn, error) {
-	return a.dial(ctx, a.Ready(time.Now()))
+	return a.dial(ctx, a.Ready(a.now()))
 }
 
 func (a *Agent) dial(ctx context.Context, present bool) (*grpc.ClientConn, error) {
@@ -297,8 +373,8 @@ func (a *Agent) dial(ctx context.Context, present bool) (*grpc.ClientConn, error
 	opts := []grpc.DialOption{Keepalive()}
 	if plain {
 		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
-		if present && !a.id.IsZero() {
-			opts = append(opts, auth.Inject(auth.PlainProvider(a.id.String()))...)
+		if id := a.Id(); present && !id.IsZero() {
+			opts = append(opts, auth.Inject(auth.PlainProvider(id.String()))...)
 		}
 	} else {
 		cfg, err := a.tlsConfigPresent(present)
@@ -538,10 +614,90 @@ func (a *Agent) Join(ctx context.Context, call JoinFunc) (Answer, error) {
 	return a.join(ctx, call, a.Dial)
 }
 
-// JoinBootstrap opts a role into public same-key recovery after expiry. Existing
-// host roles retain their original Join behavior unless they explicitly use it.
-func (a *Agent) JoinBootstrap(ctx context.Context, call JoinFunc) (Answer, error) {
-	return a.join(ctx, call, a.DialBootstrap)
+// RefusedLimit is how many heartbeats in a row the CP answers
+// UNAUTHENTICATED before the host takes it that its row is gone, or records
+// another certificate, and joins again (§33.4). One can be a renewal or an
+// adoption whose answer was lost under way. A CP that cannot tell -- its
+// database is down, it does not answer -- says UNAVAILABLE, which is not a
+// refusal and counts for nothing either way.
+const RefusedLimit = 3
+
+// Answered takes what a heartbeat came back with, which MustJoin decides by.
+func (a *Agent) Answered(err error) {
+	a.taken.Store(err == nil)
+	switch {
+	case err == nil:
+		a.refused.Store(0)
+	case status.Code(err) == codes.Unauthenticated:
+		a.refused.Add(1)
+	}
+}
+
+// MustJoin says whether the host has no certificate the CP takes, and has to
+// join again (Admit): none yet, one that ran out, or one refused
+// RefusedLimit heartbeats in a row. One that ran out by this host's clock
+// while the CP still takes it is a clock that is wrong, and is kept.
+func (a *Agent) MustJoin() bool {
+	return !a.Ready(a.now()) && !a.taken.Load() || a.refused.Load() >= RefusedLimit
+}
+
+// Joining says whether the host is waiting on Admit: what it asks the CP
+// meanwhile is refused, and is not news.
+func (a *Agent) Joining() bool { return a.joining.Load() }
+
+// Admit joins until the host holds a certificate that is good now (§33.4):
+// what every kind does before it serves, and again when MustJoin says so.
+//
+// It asks with the key it has, so that a CP which still has the row hands its
+// certificate back with nobody asked, and one which has not shows the key the
+// host always printed. A CP that hands back one which has run out will not do
+// better for that key -- a camera worker's is issued a new one -- and then the
+// host takes a new key (Rekey) for an operator to adopt.
+//
+// The bundle stays too. Joining again verifies the CP against what is
+// pinned, exactly as a heartbeat does: only a host that has pinned nothing
+// makes a first contact, so nobody gets a new one, with or without
+// `ca_hash`, by refusing the host.
+func (a *Agent) Admit(ctx context.Context, call JoinFunc) (Answer, error) {
+	a.joining.Store(true)
+	defer a.joining.Store(false)
+	if n := a.refused.Load(); n >= RefusedLimit {
+		a.Log.Warn("the control plane refused the certificate; joining again, and what this host does goes on meanwhile",
+			"id", a.Id().String(), "heartbeats", n, "key", a.Fingerprint())
+	}
+	for rekeyed := false; ; {
+		// Without the certificate when it has expired, which the CP's TLS
+		// would refuse; Join asks for none.
+		ans, err := a.join(ctx, call, a.DialBootstrap)
+		if err == nil {
+			a.refused.Store(0)
+
+			return ans, nil
+		}
+		var out ranOut
+		if !errors.As(err, &out) {
+			return Answer{}, err
+		}
+		// A second key is not taken at once: a clock that is wrong would
+		// find every certificate run out.
+		if rekeyed && !a.pause(ctx) {
+			return Answer{}, ctx.Err()
+		}
+		a.Log.Warn("the certificate has expired; joining again with a new key for an operator to adopt",
+			"serial", pki.Serial(out.leaf), "expired", out.leaf.NotAfter)
+		if err := a.Rekey(); err != nil {
+			return Answer{}, err
+		}
+		rekeyed = true
+	}
+}
+
+// ranOut is a certificate the CP handed back for this host's key that has
+// expired: the one its row records, which it keeps for that key.
+type ranOut struct{ leaf *x509.Certificate }
+
+func (e ranOut) Error() string {
+	return "the certificate the control plane has for this host's key expired at " + e.leaf.NotAfter.Format(time.RFC3339)
 }
 
 func (a *Agent) join(ctx context.Context, call JoinFunc, dial func(context.Context) (*grpc.ClientConn, error)) (Answer, error) {
@@ -567,16 +723,27 @@ func (a *Agent) join(ctx context.Context, call JoinFunc, dial func(context.Conte
 			if err != nil {
 				return Answer{}, err
 			}
+			// Looked at before it is verified: the CA that issued it may be
+			// gone since, and it is not stored.
+			if vs, err := pki.ParseCerts(ans.JoinAnswer.GetCertificate()); err == nil && len(vs) > 0 && a.certifies(vs[0]) && !a.now().Before(vs[0].NotAfter) {
+				return Answer{}, ranOut{vs[0]}
+			}
 			leaf, err := a.verifyIssued(ans.JoinAnswer.GetCertificate(), ans.JoinAnswer.GetCaBundle(), id)
 			if err != nil {
 				// Not stored: what this host holds stays as it was, and it
 				// asks again.
 				a.Log.Warn("join: the certificate handed back does not verify", "err", err.Error())
 			} else {
+				if a.HardwareId == "" {
+					// The row is this identity's from here on (identify).
+					if err := hostid.Hold(a.Store.Dir, a.hw); err != nil {
+						return Answer{}, err
+					}
+				}
 				if err := a.Store.SetCert(ans.JoinAnswer.GetCertificate(), ans.JoinAnswer.GetCaBundle()); err != nil {
 					return Answer{}, err
 				}
-				a.id = id
+				a.setId(id)
 				a.Log.Info("adopted", "id", id.String(), "alias", ans.JoinAnswer.GetAlias(),
 					"serial", pki.Serial(leaf), "expires", leaf.NotAfter)
 
@@ -586,20 +753,29 @@ func (a *Agent) join(ctx context.Context, call JoinFunc, dial func(context.Conte
 			a.Log.Info("waiting for adoption",
 				"alias", ans.JoinAnswer.GetAlias(),
 				"hardware", a.hw.Id,
-				"key", a.key.Fingerprint(),
+				"key", a.Fingerprint(),
 				"message", ans.JoinAnswer.GetMessage())
 			said = true
 		}
 
-		every := a.JoinEvery
-		if every <= 0 {
-			every = JoinInterval
-		}
-		select {
-		case <-ctx.Done():
+		if !a.pause(ctx) {
 			return Answer{}, ctx.Err()
-		case <-time.After(every):
 		}
+	}
+}
+
+// pause waits until Join may ask again, or answers false when the context
+// ended first.
+func (a *Agent) pause(ctx context.Context) bool {
+	every := a.JoinEvery
+	if every <= 0 {
+		every = JoinInterval
+	}
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(every):
+		return true
 	}
 }
 
@@ -660,7 +836,7 @@ func (a *Agent) verifyIssued(chainPEM, bundlePEM []byte, id pdid.Id) (*x509.Cert
 func (a *Agent) certifies(c *x509.Certificate) bool {
 	pub, ok := c.PublicKey.(interface{ Equal(crypto.PublicKey) bool })
 
-	return ok && pub.Equal(&a.key.Key.PublicKey)
+	return ok && pub.Equal(&a.hostKey().Key.PublicKey)
 }
 
 // Expired says whether the host holds a certificate for its current key
@@ -686,7 +862,7 @@ func (a *Agent) Rekey() error {
 	if err != nil {
 		return err
 	}
-	a.key = k
+	a.setKey(k)
 
 	return nil
 }
@@ -698,7 +874,7 @@ func (a *Agent) Ready(now time.Time) bool {
 		return false
 	}
 
-	return now.Before(leaf.NotAfter) && !a.id.IsZero()
+	return now.Before(leaf.NotAfter) && !a.Id().IsZero()
 }
 
 // NeedsRenewal is two thirds of the way through the certificate (§33.5).
@@ -714,7 +890,7 @@ func (a *Agent) NeedsRenewal(now time.Time) bool {
 // Renew asks the kind's RenewCertificate with a CSR for the current key and
 // stores the answer.
 func (a *Agent) Renew(ctx context.Context, conn *grpc.ClientConn, call func(ctx context.Context, conn *grpc.ClientConn, csr []byte) (cert, bundle []byte, err error)) error {
-	csr, err := a.key.CSR(a.hostname)
+	csr, err := a.hostKey().CSR(a.hostname)
 	if err != nil {
 		return err
 	}
@@ -722,7 +898,7 @@ func (a *Agent) Renew(ctx context.Context, conn *grpc.ClientConn, call func(ctx 
 	if err != nil {
 		return err
 	}
-	if _, err := a.verifyIssued(cert, bundle, a.id); err != nil {
+	if _, err := a.verifyIssued(cert, bundle, a.Id()); err != nil {
 		return fmt.Errorf("the renewed certificate does not verify: %w", err)
 	}
 

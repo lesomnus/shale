@@ -139,6 +139,13 @@ are independent, self-describing filesystems.
 joins with its hardware identity, an operator adopts it again, and it
 continues as the same `node_id` with the same sinks
 ([§33.4](10-security.md#334-joining-and-adoption)). Nothing else changes.
+Until then `shale node pending` lists it as `known host, new key`, with the
+fingerprint its log prints.
+
+**The CP's database was restored from an older copy**: the hosts join again
+by themselves. One that renewed since the copy is served again without
+anybody; one the copy does not know is in `shale <host> pending`
+([§33.4](10-security.md#334-joining-and-adoption)).
 
 **The machine cannot be repaired**: move the HDDs into another chassis.
 
@@ -451,7 +458,7 @@ stays, for other tokens to carry.
 
 ```bash
 # processes (§34.1)
-shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1)
+shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1); again: what a failed one left out
 shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session

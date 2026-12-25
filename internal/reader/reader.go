@@ -115,6 +115,7 @@ func New(cfg Config) (*Reader, error) {
 			JoinEvery:  cfg.RetryInterval,
 			Dev:        cfg.Dev,
 			Log:        cfg.Log,
+			Now:        cfg.Now,
 		},
 	}, nil
 }
@@ -141,37 +142,14 @@ func (r *Reader) Run(ctx context.Context) error {
 	st := r.agent.Store
 	r.log.Info("reader", "key", st.KeyPath(), "certificate", st.CertPath(), "bundle", st.BundlePath(), "key_fingerprint", r.agent.Fingerprint())
 
-	rejoin := false
 	for ctx.Err() == nil {
-		now := r.cfg.Now()
-		if r.agent.Expired(now) {
-			// §33.4: an expired certificate cannot be renewed, and the CP
-			// hands the same one back to a Join with the same key. A new
-			// key is shown as "known host, new key" under this row, for an
-			// operator to adopt again.
-			leaf, _ := r.agent.Leaf()
-			r.log.Warn("the certificate has expired; joining again with a new key for an operator to adopt",
-				"serial", pki.Serial(leaf), "expired", leaf.NotAfter)
-			if err := r.agent.Rekey(); err != nil {
-				return err
-			}
-			rejoin = true
-		}
-		if rejoin || !r.agent.Ready(now) {
-			// Without the certificate when it has expired, which the CP's
-			// TLS would refuse; Join asks for none.
-			if _, err := r.agent.JoinBootstrap(ctx, r.join); err != nil {
+		if r.agent.MustJoin() {
+			if _, err := r.agent.Admit(ctx, r.join); err != nil {
 				if ctx.Err() != nil {
 					return nil
 				}
 
 				return err
-			}
-			rejoin = false
-			if !r.agent.Ready(r.cfg.Now()) {
-				// What came back has run out already: the top of the loop
-				// says so and asks with a new key.
-				continue
 			}
 		}
 
@@ -186,16 +164,12 @@ func (r *Reader) Run(ctx context.Context) error {
 		if errors.Is(err, errRenewed) {
 			continue
 		}
-		if status.Code(err) == codes.Unauthenticated {
-			// The CP knows this certificate and will not take it: the
-			// reader was erased, or its certificate replaced, by a renewal
-			// whose answer was lost or an adoption of a new key. Join says
-			// which: the current certificate for this key, or a pending row.
-			r.log.Warn("the control plane refused the certificate; joining again", "err", err.Error())
-			rejoin = true
-		} else {
-			r.log.Warn("control plane", "err", err.Error())
-		}
+		// Refused, the CP knows this certificate and will not take it: the
+		// reader was erased, or its certificate replaced, by a renewal whose
+		// answer was lost or an adoption of a new key. Join says which, once
+		// the agent takes it for one (hostagent.RefusedLimit): the current
+		// certificate for this key, or a pending row.
+		r.log.Warn("control plane", "err", err.Error())
 		select {
 		case <-ctx.Done():
 			return nil
@@ -229,6 +203,7 @@ func (r *Reader) session(ctx context.Context, conn *grpc.ClientConn) error {
 			Version: hostagent.Version,
 		}.Build())
 		cancel()
+		r.agent.Answered(err)
 		if err != nil {
 			return err
 		}
