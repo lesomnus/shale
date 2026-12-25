@@ -1054,3 +1054,28 @@ the app may ask for recordings outside the range it meant; a timeline or
 an export that says `from` and `to` is refused for want of a range. A
 request document for the `shale` command that names an old field is
 refused when it is read.
+
+### 32.8 Upgrading to live that does not wait for the recording
+
+A producer from this version on has its captures write live beside the
+recording, in fragments of a frame or so
+([§38.7](15-producer.md#387-live-output)). Nothing has to be set and nothing
+moves together: the ingest protocol is the one it was, so producers and
+relays are upgraded in any order, and a viewer is nearer the camera from the
+moment its **producer** is new, whatever its relay is.
+
+- **Which sources have it.** The `capture` line a producer logs at each start
+  shows the command: one with `pipe:3` in it has a live output. A source that
+  could have one but whose ffmpeg refused logs `ffmpeg does not take a live
+  output beside this recording` once, starts again at once and records as
+  before.
+- **What changes in the numbers.** `shale.relay.hold_ms{path=paced}` falls
+  from about half a `fragment_duration` towards nothing, and the relay
+  takes about thirty messages a second for each source rather than five.
+  `shale.producer.live_dropped` counts fragments, which are shorter, and
+  after a drop every one up to the next key fragment.
+- **`fragment_duration` lowered for live's sake** can go back up: it is the
+  recording's alone now, except for the sources and paths §38.7 lists.
+- **Through a satellite** ([§41.8](18-satellite.md#418-live-fan-out)) nothing
+  changes: live is read out of the upload, `fragment_duration` behind.
+- **Back out** by installing the producer before it; nothing stored differs.

@@ -24,6 +24,8 @@ type RTSPOptions struct {
 	Username, Password string
 	FFmpeg             string
 	SetupTimeout       time.Duration
+	// Stamp puts the time each frame leaves the camera into it (Stamped).
+	Stamp bool
 }
 
 type rtspMedia struct {
@@ -33,6 +35,7 @@ type rtspMedia struct {
 	profile  camera.MediaProfile
 	// cadence, when set, is the rate the units are sent at in place of fps.
 	cadence atomic.Pointer[float64]
+	stamp   bool
 	// most is the camera's light (Dim), which every media of it shares.
 	most *atomic.Pointer[float64]
 }
@@ -166,7 +169,7 @@ func (c *RTSPCamera) SetProfile(parent context.Context, p camera.MediaProfile) e
 	if c.closed {
 		return fmt.Errorf("synthetic RTSP is closed")
 	}
-	c.media = &rtspMedia{units: units, sps: sps, pps: pps, fps: p.FPS, profile: p, most: &c.light}
+	c.media = &rtspMedia{units: units, sps: sps, pps: pps, fps: p.FPS, profile: p, stamp: c.options.Stamp, most: &c.light}
 	return nil
 }
 

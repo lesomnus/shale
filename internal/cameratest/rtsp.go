@@ -234,6 +234,9 @@ func serveRTSPMedia(conn net.Conn, host, path string, media *rtspMedia, done <-c
 						case <-ticker.C:
 						}
 						frame := media.units[i%len(media.units)]
+						if media.stamp {
+							frame = stamped(frame, time.Now())
+						}
 						for j, nal := range frame {
 							parts := packetizeNAL(nal)
 							for part, payload := range parts {

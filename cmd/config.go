@@ -459,9 +459,10 @@ type ProducerConfig struct {
 	Ffmpeg      string                `yaml:"ffmpeg"`
 	Ffprobe     string                `yaml:"ffprobe"`
 	Credentials CredentialStoreConfig `yaml:"credentials"`
-	// FragmentDuration bounds a fragment of every source's stream, e.g.
-	// "100ms" (200 ms when unset): the live tee sends whole fragments, so
-	// it is about how far behind the camera a live viewer is (§38.2).
+	// FragmentDuration bounds a fragment of what every source records, e.g.
+	// "100ms" (200 ms when unset). Live does not wait for it where a capture
+	// has a live output of its own (§38.7); where it has none, and through a
+	// satellite, it is about how far behind the camera a viewer is.
 	FragmentDuration time.Duration `yaml:"fragment_duration"`
 	// Gstreamer is gst-launch, for the sources with `capture: gstreamer`
 	// (§38.3); `gst-launch-1.0` on PATH by default.

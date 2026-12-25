@@ -21,7 +21,8 @@ func TestRing(t *testing.T) {
 	for i := range 10 {
 		b := bytes.Repeat([]byte{byte('a' + i)}, 10)
 		at := t0.Add(time.Duration(i) * time.Second)
-		off := r.add(b, at)
+		off, began := r.add(b, at, i%3 == 0)
+		require.True(t, began, "a second apart, each its own chunk")
 		offs = append(offs, off)
 		if i%3 == 0 {
 			r.key(off, int64(i)*15360, at)
@@ -73,4 +74,38 @@ func TestRing(t *testing.T) {
 	require.Zero(t, r.bytes)
 	_, ok = r.start(time.Time{})
 	require.False(t, ok)
+}
+
+// A producer sends live a frame at a time (§38.7): the window gathers the
+// frames into chunks, each key fragment starting one, and hands out the same
+// bytes from the same keys.
+func TestRingGathersFrames(t *testing.T) {
+	r := newRing()
+	t0 := time.Date(2026, 12, 25, 12, 0, 0, 0, time.UTC)
+	var all []byte
+	began := 0
+	for i := range 300 {
+		b := bytes.Repeat([]byte{byte('a' + i%26)}, 5)
+		at := t0.Add(time.Duration(i) * 33 * time.Millisecond)
+		key := i%50 == 0
+		off, first := r.add(b, at, key)
+		require.Equal(t, int64(len(all)), off)
+		if key {
+			require.True(t, first, "a snapshot may begin at every key")
+			r.key(off, int64(i), at)
+		}
+		if first {
+			began++
+		}
+		all = append(all, b...)
+	}
+	require.Equal(t, began, len(r.chunks))
+	require.Less(t, began, 60, "ten seconds of frames, in chunks of about 200 ms")
+	require.Equal(t, int64(len(all)), r.bytes)
+	for i, k := range r.keys {
+		require.Equal(t, "I"+string(all[i*50*5:]), string(r.snapshot(k, []byte("I"))))
+	}
+	gone := r.evict(1)
+	require.Equal(t, int64(len(all)), gone+r.bytes)
+	require.Equal(t, string(all[gone:]), string(r.snapshot(keyAt{}, nil)))
 }

@@ -1,0 +1,17 @@
+# A Storage Node with two whole disks, each a sink of its own (§22.2,
+# §34.5): what takes the place of the lab directory of ../storage.yaml and
+# ../storage-config.yaml. Every node labeled `shale.io/storage=true` has
+# its disks mounted at /mnt/hdd01 and /mnt/hdd02; another number of disks,
+# or other places, is an edit of the two files here. Turned on in
+# ../kustomization.yaml:
+#
+#   components:
+#     - two-disks
+#
+# ../test/two-disks.sh applies it to a kind cluster of two such nodes and
+# upgrades them under reads and uploads.
+apiVersion: kustomize.config.k8s.io/v1alpha1
+kind: Component
+patches:
+  - path: storage.yaml
+  - path: storage-config.yaml

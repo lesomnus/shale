@@ -222,7 +222,8 @@ holds a password. Two consequences for a change:
   WHEP to viewers through pion. `internal/fmp4` reads fragmented MP4, the
   one container laminae are (§38.1): the producer cuts by its fragments and
   writes the index a lamina ends with, the relay takes the samples out of
-  them. The producer's tee is `internal/producer/relay.go`; the CP's
+  them. The producer's tee is `internal/producer/relay.go`, fed from a
+  capture's live output (`split.go`, §38.7) beside the recording; the CP's
   assignment and tokens are `server/core/live.go`.
 
 - `server/core` is the hand-written layer: every custom RPC of §35.4 and

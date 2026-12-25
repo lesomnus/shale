@@ -75,7 +75,7 @@ func (l *relayLink) startHelperEpoch(id pdid.Id, s *source, epoch string) (*help
 	}
 
 	hctx, cancel := context.WithCancel(ctx)
-	cmd := exec.CommandContext(hctx, ffmpeg, LiveArgs(s.cfg.audioBitrate(), s.cfg.fragment())...)
+	cmd := exec.CommandContext(hctx, ffmpeg, LiveArgs(s.cfg.audioBitrate(), min(s.cfg.fragment(), LiveFragDuration))...)
 	cmd.Env = append(os.Environ(), "AV_LOG_FORCE_NOCOLOR=1")
 	stdin, err := cmd.StdinPipe()
 	if err != nil {
@@ -129,7 +129,14 @@ func (l *relayLink) startHelperEpoch(id pdid.Id, s *source, epoch string) (*help
 			if err != nil {
 				return
 			}
-			l.sendDataEpoch(id, epoch, u.Bytes())
+			unit := unitDelta
+			switch {
+			case u.Init != nil:
+				unit = unitInit
+			case u.Frag.Key(r.Init()):
+				unit = unitKey
+			}
+			l.sendDataEpoch(id, epoch, unit, u.Bytes())
 		}
 	}()
 	go func() {

@@ -29,23 +29,12 @@ func TestTapDropsRatherThanBlocks(t *testing.T) {
 	// Nobody reads l.send: the relay stream is stuck. The recording plays
 	// twenty times through the tap, hundreds of fragments past the queue.
 	began := time.Now()
-	sent, frags := 0, 0
+	frags := 0
 	for i := 0; i < 20; i++ {
 		r := NewMP4Reader(bytes.NewReader(b))
 		var f Frame
-		keyed := false
 		for r.Next(&f) == nil {
 			l.feed(s, &f, r.Init())
-			// What the tap sends: from the first key fragment on, the
-			// init segment in front of it.
-			switch {
-			case f.Kind == FramePrefix:
-				keyed = false
-			case !keyed && f.Key:
-				keyed, sent = true, sent+2
-			case keyed:
-				sent++
-			}
 			if f.Kind == FrameData {
 				frags++
 			}
@@ -53,12 +42,13 @@ func TestTapDropsRatherThanBlocks(t *testing.T) {
 	}
 	took := time.Since(began)
 
-	require.Equal(t, sendQueue, len(l.send), "the queue is full")
 	l.mu.Lock()
-	dropped := l.dropped
+	dropped, waiting := l.dropped, l.backlogs[id].n
 	l.mu.Unlock()
+	require.Equal(t, waiting, len(l.send))
+	// An init segment a round is let past the bound.
+	require.GreaterOrEqual(t, waiting, sendQueue, "the queue is full")
+	require.LessOrEqual(t, waiting, sendQueue+20)
 	require.Greater(t, dropped, int64(0), "fragments were dropped")
 	require.Less(t, took, 2*time.Second, "%d fragments through the tap took %s: the tap held the capture loop", frags, took)
-	// What was queued plus what was dropped is what was sent.
-	require.Equal(t, sent, int(dropped)+sendQueue)
 }
