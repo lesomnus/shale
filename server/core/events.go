@@ -8,10 +8,13 @@ import (
 	"uuid"
 
 	"github.com/lesomnus/z"
+	"github.com/protobuf-orm/ent/dialect/sql"
+	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lesomnus/payday/audit"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
@@ -19,7 +22,9 @@ import (
 	"github.com/lesomnus/shale/internal/ent/attempt"
 	"github.com/lesomnus/shale/internal/ent/lamina"
 	"github.com/lesomnus/shale/internal/ent/sink"
+	"github.com/lesomnus/shale/internal/ent/tenant"
 	"github.com/lesomnus/shale/internal/placement"
+	"github.com/lesomnus/shale/server/bare"
 )
 
 // Events a node pushes (§34.9), applied idempotently: LaminaStored is the
@@ -468,26 +473,64 @@ func pow(base, exp float64) float64 {
 	return r
 }
 
-// storedBytes moves tenants' stored bytes, each by its delta (§21.4), the
-// last a transaction writes and in the order of the tenants' ids.
+// storedBytes moves tenants' stored bytes, each by its delta (§21.4). It is
+// the last a transaction writes, in the order of the tenants' ids: every
+// commit of a tenant writes the one row, so it is held as briefly as can be.
+//
+// The database adds: a value read here and written back would drop what
+// another transaction added in between, since on PostgreSQL the read holds
+// nothing. The UPDATE waits for whoever holds the row and adds to what they
+// left. On SQLite the transaction is alone from its BEGIN either way.
 func (s Core) storedBytes(ctx context.Context, deltas map[uuid.UUID]int64) error {
 	for _, id := range sortedUuids(slices.Collect(maps.Keys(deltas))) {
-		if deltas[id] == 0 {
+		delta := deltas[id]
+		if delta == 0 {
 			continue
 		}
-		t, err := s.own(ctx).Tenant().Get(ctx, api.TenantGetRequest_builder{Ref: tenantRef(pdid.Id(id))}.Build())
+		n, err := s.ent(ctx).Tenant.Update().Where(tenant.IdEQ(id)).SetDateUpdated(s.d.now()).
+			Modify(func(u *sql.UpdateBuilder) {
+				// Never below zero.
+				u.Set(tenant.FieldStoredBytes, sql.ExprFunc(func(b *sql.Builder) {
+					b.S("CASE WHEN ").Ident(tenant.FieldStoredBytes).S(" + ").Arg(delta).S(" < 0 THEN 0 ELSE ").
+						Ident(tenant.FieldStoredBytes).S(" + ").Arg(delta).S(" END")
+				}))
+			}).Save(ctx)
 		if err != nil {
 			return err
 		}
-		v := max(t.GetStoredBytes()+deltas[id], 0)
-		if _, err := s.own(ctx).Tenant().Patch(ctx, api.TenantPatchRequest_builder{
-			Ref: tenantRef(pdid.Id(id)), StoredBytes: &v, DateUpdatedForce: z.Ptr(true),
-		}.Build()); err != nil {
+		if n == 0 {
+			return status.Error(codes.NotFound, "Tenant not found")
+		}
+		if err := s.storedRecorded(ctx, id); err != nil {
 			return err
 		}
 	}
 
 	return nil
+}
+
+// storedRecorded tells the recorders of storedBytes' write, which is made
+// below the generated server, as a patch of the tenant is told (§26.5).
+func (s Core) storedRecorded(ctx context.Context, id uuid.UUID) error {
+	if s.d.Recorder == nil {
+		return nil
+	}
+	after, err := s.own(ctx).Tenant().Get(ctx, api.TenantGetRequest_builder{Ref: tenantRef(pdid.Id(id))}.Build())
+	if err != nil {
+		return err
+	}
+	doc, err := audit.Created(api.Tenant_builder{StoredBytes: after.GetStoredBytes()}.Build())
+	if err != nil {
+		return status.Errorf(codes.Internal, "the trail of a tenant's stored bytes: %s", err)
+	}
+	method, ok := grpc.Method(ctx)
+	if !ok {
+		method = api.TenantService_Patch_FullMethodName
+	}
+
+	return s.d.Recorder.Record(ctx, bare.Server{Store: bare.Store{Db: s.ent(ctx)}}, bare.Change{
+		Method: method, By: api.TenantService_Patch_FullMethodName, Entity: "shale.Tenant", Key: id, Patch: doc, Value: after,
+	})
 }
 
 // applyDeleted confirms a deletion: the lamina at that location is DELETED,

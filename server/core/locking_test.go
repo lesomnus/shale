@@ -10,10 +10,12 @@ import (
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
+	"github.com/lesomnus/z"
 	"github.com/protobuf-orm/ent/dialect"
 	"github.com/stretchr/testify/require"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/internal/ent/attempt"
 )
 
 // onAccept and onCap run a test on SQLite, and on PostgreSQL where
@@ -60,6 +62,40 @@ func (f *acceptFixture) together(evs ...*api.Event) {
 	done.Wait()
 }
 
+// Two nodes' stored events of one lamina at once: one wins, the complete one
+// if there is one (§14), and neither is a deadlock's victim. Before,
+// applyStored read the lamina with nothing held, so on PostgreSQL both found
+// it PENDING, both won, and the last to write was the lamina's file (#411).
+func TestAuditConcurrentStoredEventsOneWinner(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		logs := f.logged()
+		defer func() {
+			if t.Failed() {
+				t.Log(logs.String())
+			}
+		}()
+		both, truncated := 0, 0
+		const rounds = 50
+		for range rounds {
+			id, whole := f.lamina(time.Hour)
+			cut := f.another(id)
+			f.together(f.stored(id, whole, "whole-"+id.String(), 100, false), f.stored(id, cut, "cut-"+id.String(), 40, true))
+			n, err := f.core.d.Ent.Attempt.Query().Where(attempt.LaminaIdEQ(id.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_STORED))).Count(t.Context())
+			require.NoError(t, err)
+			if n > 1 {
+				both++
+			}
+			if strings.HasPrefix(f.get(id).GetLaminaKey(), "cut-") {
+				truncated++
+			}
+			require.Equal(t, api.AttemptState_ATTEMPT_STATE_DUPLICATE, f.attempt(cut).GetState())
+		}
+		require.Zero(t, both+truncated, "of %d laminae, %d have two winners and %d point at the truncated file", rounds, both, truncated)
+		require.Equal(t, int64(rounds*100), f.storedBytes())
+		require.NotContains(t, logs.String(), "event tried again")
+	})
+}
+
 // Two nodes' stored events of a lamina the CP has no row of (§29): the
 // first recreates it and the second finds it. Before, on PostgreSQL, both
 // recreated it and the second was refused for good.
@@ -79,6 +115,32 @@ func TestConcurrentStoredEventsRecreateOnce(t *testing.T) {
 			require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, f.get(id).GetState())
 		}
 		require.Equal(t, int64(2000), f.storedBytes())
+	})
+}
+
+// Commits of one tenant at once all count (§21.4). Before, stored_bytes was
+// read and written back with nothing held (#411).
+func TestAuditConcurrentStoredBytes(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		const rounds = 50
+		for range rounds {
+			a, at := f.lamina(time.Hour)
+			b, bt := f.lamina(time.Hour)
+			f.together(f.stored(a, at, a.String(), 100, false), f.stored(b, bt, b.String(), 100, false))
+		}
+		require.Equal(t, int64(rounds*200), f.storedBytes())
+	})
+}
+
+// A tenant's stored bytes stop at zero.
+func TestStoredBytesNotBelowZero(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		id, at := f.lamina(time.Hour)
+		f.applies(f.stored(id, at, "k", 100, false))
+		_, err := f.sink.Tenant().Patch(t.Context(), api.TenantPatchRequest_builder{Ref: f.tenant, StoredBytes: z.Ptr(int64(30)), DateUpdatedForce: z.Ptr(true)}.Build())
+		require.NoError(t, err)
+		f.applies(f.missing("k"))
+		require.Zero(t, f.storedBytes())
 	})
 }
 
