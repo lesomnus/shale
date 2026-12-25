@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -490,6 +491,13 @@ func (s *Sink) Warn(v string) {
 		}
 	}
 	s.warnings = append(s.warnings, v)
+}
+
+// Unwarn takes a warning back.
+func (s *Sink) Unwarn(v string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.warnings = slices.DeleteFunc(s.warnings, func(w string) bool { return w == v })
 }
 
 // FilePath is the file of a key, refusing keys that leave the sink.

@@ -818,10 +818,31 @@ func (n *Node) keyPoll(ctx context.Context) error {
 
 // ---- scans and sweeps ----------------------------------------------------
 
-// scan scans the sink at startup.
+// scanIncomplete is the sink's warning while its scan could not read it all.
+const scanIncomplete = "the startup scan could not read the whole sink; it is not reconciled, and has no GC, until one does"
+
+// scanRetry is how long after a scan that failed the next one starts, at first
+// and at most.
+var scanRetry = [2]time.Duration{time.Minute, time.Hour}
+
+// scan scans the sink at startup, again until a scan has seen all of it.
 func (n *Node) scan(ctx context.Context, s *Sink) {
-	if err := n.scanOnce(ctx, s); err != nil && ctx.Err() == nil {
-		n.log.Warn("scan", "sink", s.Id.String(), "err", err.Error())
+	for wait := scanRetry[0]; ; wait = min(2*wait, scanRetry[1]) {
+		err := n.scanOnce(ctx, s)
+		if err == nil {
+			s.Unwarn(scanIncomplete)
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		s.Warn(scanIncomplete)
+		n.log.Warn("scan", "sink", s.Id.String(), "err", err.Error(), "retry_in", wait.String())
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
 	}
 }
 
@@ -1185,7 +1206,9 @@ func (c *control) Gc(ctx context.Context, req *api.NodeGcRequest) (*api.NodeGcRe
 }
 
 // Reconcile streams every complete file newer than `since` and says which
-// of the DELETING keys are absent (§34.9).
+// of the DELETING keys are absent (§34.9). Until the startup scan has seen every
+// file the node does not know, and says that rather than answer with what it
+// has seen: the CP would take the sink for reconciled.
 func (c *control) Reconcile(req *api.NodeReconcileRequest, stream grpc.ServerStreamingServer[api.NodeReconcileResponse]) error {
 	s, err := c.sink(req.GetSinkId())
 	if err != nil {
@@ -1193,6 +1216,9 @@ func (c *control) Reconcile(req *api.NodeReconcileRequest, stream grpc.ServerStr
 	}
 	if err := s.Present(); err != nil {
 		return status.Error(codes.Unavailable, err.Error())
+	}
+	if !s.Index.Scanned() {
+		return status.Errorf(codes.Unavailable, "sink %s: the startup scan is not done", s.Id)
 	}
 	var since time.Time
 	if req.GetDateSince() != nil {

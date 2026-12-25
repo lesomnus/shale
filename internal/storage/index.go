@@ -240,8 +240,11 @@ type OpenFile struct {
 // the file, since whoever deletes a file or sets its dates changes the file
 // first and the index next.
 //
-// A file or a directory that cannot be read is counted, and the rest is read
-// all the same.
+// The index is scanned once a scan saw every directory of a sink that was there
+// throughout. One that was cancelled, or could not read a directory, answers an
+// error and leaves it unscanned: files it did not see are not files the sink
+// does not have. A file that cannot be read by itself is counted, and is no
+// reason to do it all again.
 func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yield func() error) (ScanResult, error) {
 	var res ScanResult
 	root := filepath.Join(sink.Path, "laminae")
@@ -295,11 +298,14 @@ func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yiel
 	if err == nil {
 		err = sink.Present()
 	}
+	if err != nil {
+		return res, err
+	}
 	x.mu.Lock()
 	x.scanned = true
 	x.mu.Unlock()
 
-	return res, err
+	return res, nil
 }
 
 func (r *ScanResult) failed(err error) {
