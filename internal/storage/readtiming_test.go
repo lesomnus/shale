@@ -27,7 +27,7 @@ type timedNode struct {
 	n      *Node
 	reader *sdkmetric.ManualReader
 	ctx    context.Context
-	sign   func(key string, op api.TokenOp) string
+	sign   func(key string, op api.TokenOp, edit ...func(*api.TokenClaims)) string
 }
 
 func newTimedNode(t *testing.T) timedNode {
@@ -46,10 +46,10 @@ func newTimedNode(t *testing.T) timedNode {
 	k, err := token.Generate("k-timing")
 	require.NoError(t, err)
 	n.verifier.Add("k-timing", k.Public())
-	sign := func(key string, op api.TokenOp) string {
+	sign := func(key string, op api.TokenOp, edit ...func(*api.TokenClaims)) string {
 		lamina, attempt := pdid.New(pdid.Domain(9)), pdid.New(pdid.Domain(10))
 		now := time.Now()
-		tok, err := k.Sign(api.TokenClaims_builder{
+		c := api.TokenClaims_builder{
 			Exp: timestamppb.New(now.Add(time.Hour)), Iat: timestamppb.New(now),
 			Aud: n.id.Bytes(), Op: op, SinkId: s.Id.Bytes(), LaminaKey: key, AttemptId: attempt.Bytes(),
 			Record: api.LaminaRecord_builder{
@@ -58,7 +58,11 @@ func newTimedNode(t *testing.T) timedNode {
 			}.Build(),
 			MaxLength: 8 << 20, Mode: api.UploadMode_UPLOAD_MODE_LIVE,
 			IdleTimeoutSeconds: 5, AbandonTimeoutSeconds: 10,
-		}.Build())
+		}.Build()
+		for _, f := range edit {
+			f(c)
+		}
+		tok, err := k.Sign(c)
 		require.NoError(t, err)
 		return tok
 	}

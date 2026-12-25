@@ -86,15 +86,21 @@ var DefaultLimits = Limits{
 // upload is one open upload the node tracks in RAM: the file is the only
 // durable state, this is bookkeeping for the abandon rule and admission.
 //
-// mu is the writer's: a request holds it for as long as it is open, and it
-// guards every field but newest, which a request that does not hold it yet
-// needs, and dataStartedMs. Whoever gets mu knows no request is writing.
+// mu is the writer's: a request holds it for as long as it writes, and it
+// guards every field but refs and newest, which one that does not hold it yet
+// needs, and the atomics. Whoever gets mu knows no request is writing.
+//
+// A key has one upload for as long as anybody refers to it: DataPlane.uploads
+// is only added to by enter and only removed from by leave, when the last
+// reference goes and no open file is tracked. Only who entered may take mu, so
+// two holders of a key's mu are never on two mutexes, and an open file is
+// always tracked where the abandon sweep finds it. Commit and abandon do not
+// remove the entry: they untrack the file.
 type upload struct {
-	mu      sync.Mutex
-	key     string
-	sink    *Sink
-	actor   pdid.Id
-	claims  *api.TokenClaims
+	mu   writerLock
+	key  string
+	sink *Sink
+	// record is of the open file this tracks; nil when there is none.
 	record  *api.LaminaRecord
 	last    time.Time
 	hint    int64
@@ -103,6 +109,8 @@ type upload struct {
 	// waiting for mu, for the next one to supersede (§12.2: one writer per
 	// key); guarded by DataPlane.mu.
 	newest *putRequest
+	// refs counts who entered and has not left; guarded by DataPlane.mu.
+	refs int
 	// crc is the CRC32C of the bytes up to crcAt, when the record asks for
 	// one (§30); crcAt of -1 means it has to be recomputed from the file.
 	crc   uint32
@@ -111,6 +119,38 @@ type upload struct {
 	// dataStartedMs is the heartbeat snapshot. An upload holds mu throughout
 	// live I/O, so metrics must neither read record unsafely nor wait for mu.
 	dataStartedMs atomic.Int64
+	// onDevice is how far the open file is written, for a request superseded
+	// before it got mu to answer with.
+	onDevice atomic.Int64
+}
+
+func newUpload(sink *Sink, key string) *upload {
+	return &upload{mu: make(writerLock, 1), key: key, sink: sink}
+}
+
+// writerLock is a mutex that can be given up waiting for.
+type writerLock chan struct{}
+
+func (l writerLock) Lock()   { l <- struct{}{} }
+func (l writerLock) Unlock() { <-l }
+
+func (l writerLock) TryLock() bool {
+	select {
+	case l <- struct{}{}:
+		return true
+	default:
+		return false
+	}
+}
+
+// LockUnless is Lock, or false once done is closed first.
+func (l writerLock) LockUnless(done <-chan struct{}) bool {
+	select {
+	case l <- struct{}{}:
+		return true
+	case <-done:
+		return false
+	}
 }
 
 // errSuperseded ends a request whose key a newer one took (§12.2).
@@ -122,15 +162,17 @@ type putRequest struct {
 
 	// mu makes supersede and arm exclusive, so that arming the idle timeout
 	// never undoes the deadline that ended the request.
-	mu         sync.Mutex
-	superseded bool
+	mu sync.Mutex
+	// superseded is closed, once, by the request that takes the key.
+	superseded chan struct{}
 }
 
-// supersede ends the request: the read it is in, or else its next one.
+// supersede ends the request: its wait for the key, the read it is in, or else
+// its next one.
 func (q *putRequest) supersede() {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	q.superseded = true
+	close(q.superseded)
 	q.rc.SetReadDeadline(time.Now())
 }
 
@@ -139,18 +181,42 @@ func (q *putRequest) supersede() {
 func (q *putRequest) arm(idle time.Duration) error {
 	q.mu.Lock()
 	defer q.mu.Unlock()
-	if q.superseded {
+	select {
+	case <-q.superseded:
 		return errSuperseded
+	default:
 	}
 	q.rc.SetReadDeadline(time.Now().Add(idle))
 
 	return nil
 }
 
-// setRecord is called under mu, or before publishing a newly adopted upload.
+// setRecord is called under mu.
 func (u *upload) setRecord(record *api.LaminaRecord) {
 	u.record = record
 	u.dataStartedMs.Store(record.GetDateStartedMs())
+}
+
+// track takes on an open file found on the device, with what it may still
+// take counted against the sink, unless it is tracked already. It is called
+// under mu.
+func (u *upload) track(record *api.LaminaRecord, size int64) {
+	if u.record == nil {
+		u.hint = record.GetSizeHint()
+		u.sink.Reserve(u.hint)
+	}
+	u.setRecord(record)
+	u.onDevice.Store(size)
+}
+
+// untrack forgets the open file, which is complete or gone. It is called
+// under mu.
+func (u *upload) untrack() {
+	u.sink.Reserve(-u.hint)
+	u.hint = 0
+	u.crc, u.crcAt = 0, 0
+	u.setRecord(nil)
+	u.onDevice.Store(0)
 }
 
 // DataPlane serves the lamina paths of every sink on this node.
@@ -325,6 +391,45 @@ func (d *DataPlane) release(sink *Sink, actor pdid.Id) {
 	d.node.m.uploads.Add(context.Background(), -1, sinkAttr(sink))
 }
 
+// enter refers to the key's upload, which stays the key's until leave. A
+// request that enters supersedes the one before it; req is nil for one that
+// is not a request.
+func (d *DataPlane) enter(sink *Sink, key string, req *putRequest) *upload {
+	uk := d.uploadKey(sink, key)
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	u, ok := d.uploads[uk]
+	if !ok {
+		u = newUpload(sink, key)
+		d.uploads[uk] = u
+	}
+	u.refs++
+	if req != nil {
+		if u.newest != nil {
+			u.newest.supersede()
+		}
+		u.newest = req
+	}
+
+	return u
+}
+
+// leave ends what enter began, after mu is given back.
+func (d *DataPlane) leave(u *upload, req *putRequest) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+	if req != nil && u.newest == req {
+		// The connection may carry another request next, which a late
+		// supersede would end instead.
+		u.newest = nil
+	}
+	u.refs--
+	// With no reference nobody holds mu, nor can take it before enter.
+	if u.refs == 0 && u.record == nil {
+		delete(d.uploads, d.uploadKey(u.sink, u.key))
+	}
+}
+
 // put is the resumable upload (§12.2).
 func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key string, c *api.TokenClaims, actor pdid.Id) {
 	path, err := sink.FilePath(key)
@@ -395,30 +500,16 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	// is known as the newest before it waits for the older one, so the next
 	// ends it wherever it is by then, and the newest never waits for a
 	// body.
-	req := &putRequest{rc: http.NewResponseController(w)}
-	uk := d.uploadKey(sink, key)
-	d.mu.Lock()
-	u, ok := d.uploads[uk]
-	if !ok {
-		u = &upload{key: key, sink: sink, actor: actor, claims: c}
-		d.uploads[uk] = u
-	}
-	if u.newest != nil {
-		u.newest.supersede()
-	}
-	u.newest = req
-	d.mu.Unlock()
-	defer func() {
-		// Once this returns the connection may carry another request, which
-		// a late supersede would end instead.
-		d.mu.Lock()
-		if u.newest == req {
-			u.newest = nil
-		}
-		d.mu.Unlock()
-	}()
+	req := &putRequest{rc: http.NewResponseController(w), superseded: make(chan struct{})}
+	u := d.enter(sink, key, req)
+	defer d.leave(u, req)
 
-	u.mu.Lock()
+	if !u.mu.LockUnless(req.superseded) {
+		// Superseded before its turn: it took nothing of its body, and the
+		// offset is what the writer has on the device by now.
+		d.interrupted(w, u.onDevice.Load(), errSuperseded)
+		return
+	}
 	defer u.mu.Unlock()
 	u.last = time.Now()
 	defer func() { u.last = time.Now() }()
@@ -453,6 +544,9 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 		cur = st.Size()
+		// Before anything may refuse the request: the file is open, so the
+		// abandon rule has to know of it.
+		u.track(rec, cur)
 		if offset > 0 {
 			d.node.m.resumes.Add(r.Context(), 1, sinkAttr(sink))
 		}
@@ -462,6 +556,8 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 	case errors.Is(err, os.ErrNotExist):
+		// A file tracked until now was deleted under the upload.
+		u.untrack()
 		if offset != 0 {
 			w.Header().Set(HdrUploadOffset, "0")
 			http.Error(w, "no upload at this key yet", http.StatusConflict)
@@ -505,14 +601,12 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		if sink.Caps.GetFallocate() && hint > 0 {
 			reserve(f, hint)
 		}
-		sink.Reserve(hint)
-		u.hint = hint
+		u.track(rec, 0)
 	default:
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
 	defer f.Close()
-	u.setRecord(rec)
 
 	if offset != cur {
 		w.Header().Set(HdrUploadOffset, strconv.FormatInt(cur, 10))
@@ -550,6 +644,10 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	defer pt.free()
 	written := cur  // on the device
 	received := cur // including what the part holds
+	wrote := func(n int) {
+		written += int64(n)
+		u.onDevice.Store(written)
+	}
 	tooLarge := false
 	var readErr error
 	for {
@@ -571,7 +669,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 				readErr = err
 				break
 			}
-			written += int64(n)
+			wrote(n)
 			continue
 		}
 		if err := req.arm(idle); err != nil {
@@ -625,7 +723,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		// Beyond max_length: the node treats the upload as abandoned at once
 		// (§12.5), with what it holds on the device.
 		if n, err := pt.flushAll(df, written); err == nil {
-			written += int64(n)
+			wrote(n)
 		}
 		d.abandon(u, f, written, "413")
 		http.Error(w, "the upload exceeds max_length", http.StatusRequestEntityTooLarge)
@@ -641,14 +739,11 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		// answer 200, and a producer still connected would take the
 		// segment as stored (§12.5).
 		if n, err := pt.flush(df, written); err == nil {
-			written += int64(n)
+			wrote(n)
 		}
 		u.crcAt = -1
 		d.log.Debug("upload interrupted", "key", key, "offset", written, "err", readErr.Error())
-		w.Header().Set(HdrUploadOffset, strconv.FormatInt(written, 10))
-		setBool(w.Header(), HdrUploadComplete, false)
-		w.Header().Set(HdrRetryAfter, "1")
-		http.Error(w, "the upload was interrupted: "+readErr.Error(), http.StatusServiceUnavailable)
+		d.interrupted(w, written, readErr)
 		return
 	}
 
@@ -666,7 +761,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
-		written += int64(n)
+		wrote(n)
 		if written != received {
 			u.crcAt = -1
 		}
@@ -690,14 +785,14 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		// held reaches the device as on a disconnect, and the upload stays
 		// open for the producer to finish elsewhere or later.
 		if k, ferr := pt.flush(df, written); ferr == nil {
-			written += int64(k)
+			wrote(k)
 		}
 		u.crcAt = -1
 		d.log.Info("refused: the device would not take the last part", "sink", sink.Id.String(), "key", key, "err", err.Error())
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	written += int64(n)
+	wrote(n)
 
 	// Complete: the end of this body is the end of the lamina (§12.4).
 	var ended *time.Time
@@ -720,6 +815,15 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	w.Header().Set(HdrUploadOffset, strconv.FormatInt(written, 10))
 	setBool(w.Header(), HdrUploadComplete, true)
 	w.WriteHeader(http.StatusCreated)
+}
+
+// interrupted answers a request that ended before its body did, with the
+// offset to resume from (§12.5).
+func (d *DataPlane) interrupted(w http.ResponseWriter, offset int64, why error) {
+	w.Header().Set(HdrUploadOffset, strconv.FormatInt(offset, 10))
+	setBool(w.Header(), HdrUploadComplete, false)
+	w.Header().Set(HdrRetryAfter, "1")
+	http.Error(w, "the upload was interrupted: "+why.Error(), http.StatusServiceUnavailable)
 }
 
 // commit finalizes an open file: the record says complete with the final
@@ -754,15 +858,10 @@ func (d *DataPlane) commit(u *upload, f *os.File, size int64, ended *time.Time, 
 	if err := f.Sync(); err != nil {
 		return err
 	}
-	sink.Reserve(-u.hint)
-	u.hint = 0
+	u.untrack()
 
 	e := EntryOf(u.key, rec, size, now)
 	sink.Index.Add(e)
-
-	d.mu.Lock()
-	delete(d.uploads, d.uploadKey(sink, u.key))
-	d.mu.Unlock()
 
 	d.node.outbox.Push(api.Event_builder{Stored: storedEvent(sink, e, now)}.Build())
 
@@ -796,21 +895,19 @@ func storedEvent(sink *Sink, e *Entry, committed time.Time) *api.LaminaStored {
 // one is finalized incomplete, a buffered one is deleted and reported.
 func (d *DataPlane) abandon(u *upload, f *os.File, size int64, why string) {
 	sink := u.sink
-	if u.record.GetMode() == api.UploadMode_UPLOAD_MODE_BUFFERED || size == 0 {
+	rec := u.record
+	if rec.GetMode() == api.UploadMode_UPLOAD_MODE_BUFFERED || size == 0 {
 		path, _ := sink.FilePath(u.key)
 		if f != nil {
 			f.Close()
 		}
 		os.Remove(path)
-		sink.Reserve(-u.hint)
-		d.mu.Lock()
-		delete(d.uploads, d.uploadKey(sink, u.key))
-		d.mu.Unlock()
+		u.untrack()
 		d.node.outbox.Push(api.Event_builder{Missing: api.LaminaMissing_builder{
 			SinkId:       sink.Id.Bytes(),
 			LaminaKey:    u.key,
-			LaminaId:     u.record.GetLaminaId(),
-			AttemptId:    u.record.GetAttemptId(),
+			LaminaId:     rec.GetLaminaId(),
+			AttemptId:    rec.GetAttemptId(),
 			Reason:       api.MissingReason_MISSING_REASON_ABANDONED,
 			DateObserved: timestamppb.Now(),
 		}.Build()}.Build())
@@ -1266,55 +1363,73 @@ func (d *DataPlane) sweepAbandoned(ctx context.Context) {
 	d.mu.Lock()
 	var us []*upload
 	for _, u := range d.uploads {
+		u.refs++
 		us = append(us, u)
 	}
 	d.mu.Unlock()
 
 	now := time.Now()
 	for _, u := range us {
-		if !u.mu.TryLock() {
-			continue
-		}
-		if u.record == nil {
+		if u.mu.TryLock() {
+			d.sweep(u, now)
 			u.mu.Unlock()
-			continue
 		}
-		timeout := time.Duration(u.record.GetAbandonTimeoutSeconds()) * time.Second
-		if timeout <= 0 {
-			timeout = 5 * time.Minute
-		}
-		if now.Sub(u.last) < timeout {
-			u.mu.Unlock()
-			continue
-		}
-		path, _ := u.sink.FilePath(u.key)
-		st, err := os.Stat(path)
-		if err != nil {
-			d.mu.Lock()
-			delete(d.uploads, d.uploadKey(u.sink, u.key))
-			d.mu.Unlock()
-			u.mu.Unlock()
-			continue
-		}
-		d.abandon(u, nil, st.Size(), "abandon_timeout")
-		u.mu.Unlock()
+		d.leave(u, nil)
 	}
 }
 
+// sweep applies the abandon rule to one upload, under its mu.
+func (d *DataPlane) sweep(u *upload, now time.Time) {
+	if u.record == nil {
+		return
+	}
+	timeout := time.Duration(u.record.GetAbandonTimeoutSeconds()) * time.Second
+	if timeout <= 0 {
+		timeout = 5 * time.Minute
+	}
+	if now.Sub(u.last) < timeout {
+		return
+	}
+	path, _ := u.sink.FilePath(u.key)
+	st, err := os.Stat(path)
+	if err != nil {
+		u.untrack()
+		return
+	}
+	d.abandon(u, nil, st.Size(), "abandon_timeout")
+}
+
 // adoptOpen applies the abandon rule to open files the startup scan found
-// (§12.2): they are left alone until idle for their abandon_timeout.
+// (§12.2): they are left alone until idle for their abandon_timeout. The node
+// serves during the scan (§29), so a request may have come to a file since:
+// one that has the key tracks the file itself.
 func (d *DataPlane) adoptOpen(sink *Sink, open []OpenFile) {
 	for _, o := range open {
-		u := &upload{key: o.Key, sink: sink, last: o.Modified, hint: o.Record.GetSizeHint()}
-		u.setRecord(o.Record)
-		if id, err := pdid.From(o.Record.GetAttemptId()); err == nil {
-			_ = id
+		u := d.enter(sink, o.Key, nil)
+		if u.mu.TryLock() {
+			u.adopt(o)
+			u.mu.Unlock()
 		}
-		sink.Reserve(u.hint)
-		d.mu.Lock()
-		d.uploads[d.uploadKey(sink, o.Key)] = u
-		d.mu.Unlock()
+		d.leave(u, nil)
 	}
+}
+
+// adopt tracks a file the scan found open, unless it is tracked, complete or
+// gone by now. It is called under mu.
+func (u *upload) adopt(o OpenFile) {
+	if u.record != nil {
+		return
+	}
+	path, err := u.sink.FilePath(o.Key)
+	if err != nil {
+		return
+	}
+	rec, err := ReadRecordPath(path)
+	if err != nil || rec.GetState() != api.RecordState_RECORD_STATE_OPEN {
+		return
+	}
+	u.last = o.Modified
+	u.track(rec, o.Size)
 }
 
 // uploadAges is, per sink, how far behind the wall clock the data time of
