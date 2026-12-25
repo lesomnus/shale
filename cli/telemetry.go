@@ -66,5 +66,7 @@ func Telemetry(ctx context.Context, c *cmd.Config) (context.Context, func(), err
 	// Shutdown and not ForceFlush: shutting the providers down is what flushes
 	// the last batch, and a process that exits without it loses whatever that
 	// batch held.
-	return ctx, func() { o.Shutdown(ctx) }, nil
+	// Bounded, and not on this context as it is: a signal has ended it by then,
+	// and an exporter handed it gives up what it holds.
+	return ctx, func() { cmd.Stop.Telemetry(ctx, o) }, nil
 }

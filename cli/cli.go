@@ -27,6 +27,7 @@ import (
 	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/pdcmd"
 	"github.com/lesomnus/payday/rename"
+	"github.com/lesomnus/payday/valid"
 
 	"github.com/lesomnus/shale/cmd"
 	entmigrate "github.com/lesomnus/shale/internal/ent/migrate"
@@ -87,7 +88,7 @@ func Cmd(c *cmd.Config) *xli.Command {
 	// this app's own package by name, since roster's entities are in the
 	// process too (§33.1) and a tree of everything would have two `holder`
 	// commands pointed at two different servers.
-	t := pdcmd.NewIn(&connector{c: c, cluster: false}, protoPackage)
+	t := treeOf(&connector{c: c, cluster: false})
 	for g := range clusterGroups {
 		t.Drop(g)
 	}
@@ -103,7 +104,7 @@ func Cmd(c *cmd.Config) *xli.Command {
 	addProducerCommands(t, c, l)
 	root.Commands = append(root.Commands, t.Commands()...)
 
-	t = pdcmd.NewIn(&connector{c: c, cluster: true}, protoPackage)
+	t = treeOf(&connector{c: c, cluster: true})
 	for g := range tenantGroups {
 		t.Drop(g)
 	}
@@ -116,6 +117,18 @@ func Cmd(c *cmd.Config) *xli.Command {
 	root.Commands = append(root.Commands, t.Commands()...)
 
 	return root
+}
+
+// treeOf is the generated verbs of this app's entities over one surface. All
+// it can fail for is options no command line could be built with, and none are
+// given, so an error is a mistake in this code.
+func treeOf(to pdcmd.Connector) *pdcmd.Tree {
+	t, err := pdcmd.NewIn(to, protoPackage)
+	if err != nil {
+		panic(err)
+	}
+
+	return t
 }
 
 // applyClientFlags applies what the root's flags say that the load does
@@ -145,14 +158,16 @@ func applyClientFlags(c *cmd.Config) xli.Handler {
 // migration drops no index. Found under its name, an index whose columns
 // changed is made again where it stands.
 //
-// Processes sharing one PostgreSQL database take turns (lockMigration): the
-// one that waited finds the schema done and changes nothing.
+// `valid.Migrate` has the processes sharing one PostgreSQL database take turns
+// (#165): the one that waited finds the schema done and changes nothing. And
+// the store says which payday migrated it, which `serve` asks where
+// `db.migrate` is off.
 func Migrate(ctx context.Context, s *cmd.Server) error {
-	unlock, err := lockMigration(ctx, s.Db, s.Dialect)
-	if err != nil {
-		return err
-	}
-	defer unlock()
+	return valid.Migrate(ctx, s.Db, s.Dialect, pd.App, func(ctx context.Context) error { return migrate(ctx, s) })
+}
+
+// migrate is what [Migrate] does to the tables.
+func migrate(ctx context.Context, s *cmd.Server) error {
 	if err := rename.Columns(ctx, s.Db, s.Dialect, slices.Concat(pd.ColumnRenames, renamed)); err != nil {
 		return err
 	}

@@ -114,6 +114,11 @@ func TestLeaseRefusedOrUnreachable(t *testing.T) {
 	require.NoError(t, err, "unreachable is not refused")
 	require.Equal(t, stale, tok)
 
+	r.err = token.NoSigningKey()
+	tok, err = l.Token(context.Background())
+	require.NoError(t, err, "nor is a CP that has nothing to sign with")
+	require.Equal(t, stale, tok)
+
 	r.err = status.Error(codes.FailedPrecondition, "attempt expired")
 	_, err = l.Token(context.Background())
 	require.ErrorIs(t, err, ErrExpired)

@@ -97,7 +97,8 @@ func (l *Lease) renew(ctx context.Context) {
 	}.Build())
 	if err != nil {
 		code := status.Code(err)
-		refused := code == codes.FailedPrecondition || code == codes.NotFound
+		// A CP with nothing to sign with says nothing of the attempt.
+		refused := (code == codes.FailedPrecondition || code == codes.NotFound) && !token.IsNoSigningKey(err)
 		switch {
 		case code == codes.InvalidArgument, refused && !l.now().Before(l.exp):
 			l.err = ErrExpired

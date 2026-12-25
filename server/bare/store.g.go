@@ -62,6 +62,7 @@ import (
 	entSite "github.com/lesomnus/shale/internal/ent/site"
 	entSiteMember "github.com/lesomnus/shale/internal/ent/sitemember"
 	entSource "github.com/lesomnus/shale/internal/ent/source"
+	entStoreMark "github.com/lesomnus/shale/internal/ent/storemark"
 	entTenant "github.com/lesomnus/shale/internal/ent/tenant"
 	entUploadPolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
 )
@@ -609,6 +610,8 @@ func WithAdmission(check Admission, entities ...string) Option {
 		a.methods["/shale.OwedService"] = "shale.Owed"
 		a.types["RowSeal"] = "shale.RowSeal"
 		a.methods["/shale.RowSealService"] = "shale.RowSeal"
+		a.types["StoreMark"] = "shale.StoreMark"
+		a.methods["/shale.StoreMarkService"] = "shale.StoreMark"
 		a.types["SigningKey"] = "shale.SigningKey"
 		a.methods["/shale.SigningKeyService"] = "shale.SigningKey"
 		a.types["PlacementPolicy"] = "shale.PlacementPolicy"
@@ -796,6 +799,7 @@ type Scope interface {
 	OutboxScope(ctx context.Context) (predicate.Outbox, error)
 	OwedScope(ctx context.Context) (predicate.Owed, error)
 	RowSealScope(ctx context.Context) (predicate.RowSeal, error)
+	StoreMarkScope(ctx context.Context) (predicate.StoreMark, error)
 	SigningKeyScope(ctx context.Context) (predicate.SigningKey, error)
 	PlacementPolicyScope(ctx context.Context) (predicate.PlacementPolicy, error)
 	UploadPolicyScope(ctx context.Context) (predicate.UploadPolicy, error)
@@ -912,6 +916,9 @@ func (Unscoped) OwedScope(_ context.Context) (predicate.Owed, error) {
 	return nil, nil
 }
 func (Unscoped) RowSealScope(_ context.Context) (predicate.RowSeal, error) {
+	return nil, nil
+}
+func (Unscoped) StoreMarkScope(_ context.Context) (predicate.StoreMark, error) {
 	return nil, nil
 }
 func (Unscoped) SigningKeyScope(_ context.Context) (predicate.SigningKey, error) {
@@ -1609,6 +1616,26 @@ func (ss Scopes) RowSealScope(ctx context.Context) (predicate.RowSeal, error) {
 	return entRowSeal.And(ps...), nil
 }
 
+func (ss Scopes) StoreMarkScope(ctx context.Context) (predicate.StoreMark, error) {
+	ps := make([]predicate.StoreMark, 0, len(ss))
+	for _, s := range ss {
+		p, err := s.StoreMarkScope(ctx)
+		if err != nil {
+			return nil, err
+		}
+		if p == nil {
+			continue
+		}
+
+		ps = append(ps, p)
+	}
+	if len(ps) == 0 {
+		return nil, nil
+	}
+
+	return entStoreMark.And(ps...), nil
+}
+
 func (ss Scopes) SigningKeyScope(ctx context.Context) (predicate.SigningKey, error) {
 	ps := make([]predicate.SigningKey, 0, len(ss))
 	for _, s := range ss {
@@ -2001,12 +2028,13 @@ func (s Server) Attempt() api.AttemptServiceServer { return AttemptServiceServer
 func (s Server) SiteMember() api.SiteMemberServiceServer {
 	return SiteMemberServiceServer{Store: s.Store}
 }
-func (s Server) Access() api.AccessServiceServer     { return AccessServiceServer{Store: s.Store} }
-func (s Server) Archived() api.ArchivedServiceServer { return ArchivedServiceServer{Store: s.Store} }
-func (s Server) Audit() api.AuditServiceServer       { return AuditServiceServer{Store: s.Store} }
-func (s Server) Outbox() api.OutboxServiceServer     { return OutboxServiceServer{Store: s.Store} }
-func (s Server) Owed() api.OwedServiceServer         { return OwedServiceServer{Store: s.Store} }
-func (s Server) RowSeal() api.RowSealServiceServer   { return RowSealServiceServer{Store: s.Store} }
+func (s Server) Access() api.AccessServiceServer       { return AccessServiceServer{Store: s.Store} }
+func (s Server) Archived() api.ArchivedServiceServer   { return ArchivedServiceServer{Store: s.Store} }
+func (s Server) Audit() api.AuditServiceServer         { return AuditServiceServer{Store: s.Store} }
+func (s Server) Outbox() api.OutboxServiceServer       { return OutboxServiceServer{Store: s.Store} }
+func (s Server) Owed() api.OwedServiceServer           { return OwedServiceServer{Store: s.Store} }
+func (s Server) RowSeal() api.RowSealServiceServer     { return RowSealServiceServer{Store: s.Store} }
+func (s Server) StoreMark() api.StoreMarkServiceServer { return StoreMarkServiceServer{Store: s.Store} }
 func (s Server) SigningKey() api.SigningKeyServiceServer {
 	return SigningKeyServiceServer{Store: s.Store}
 }

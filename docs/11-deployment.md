@@ -319,6 +319,11 @@ next start and is recognized by its hardware identity
   `shale init` above all: `sudo -u shale shale --config
   /etc/shale/shale.yaml init`. As root it leaves keys and a database the
   service cannot open.
+- The unit's first step runs as root: it copies the machine's DMI UUID, which
+  only root reads, to `/run/shale-host/product_uuid`, readable by `shale`,
+  for the hardware identity ([§33.4](10-security.md#334-joining-and-adoption)).
+  A board without DMI has none to copy. A host logs which it fell back to
+  when it could read none.
 - Host settings: swap off ([§22.4](07-storage-node.md#224-bypass-the-page-cache)),
   NTP on, and a raised `LimitNOFILE` for many concurrent uploads.
 - A stop is sent to shale alone (`KillMode=mixed`, 30 s before the rest is
@@ -387,7 +392,8 @@ better the digest; a version's is in its release notes. Requirements:
   not work.
 - **Hardware identity** comes from `/sys/class/dmi/id/product_uuid` or
   `/sys/firmware/devicetree/base/serial-number`, which the default `/sys`
-  provides.
+  provides. A container that is not root reads no UUID, which is root's: run
+  it as root, or mount a copy it can read at `/run/shale-host/product_uuid`.
 - The state directory is a volume, so the node keeps its key when the
   container is replaced.
 

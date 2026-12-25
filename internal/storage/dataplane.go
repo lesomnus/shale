@@ -338,7 +338,7 @@ func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
-	if err := token.Check(c, d.node.id.Bytes(), ops...); err != nil {
+	if err := token.Check(c, d.node.Id().Bytes(), ops...); err != nil {
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}

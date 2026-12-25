@@ -405,7 +405,7 @@ func TestCameraWorkerExpiredApprovedKeyRecoversThroughPublicJoinOnly(t *testing.
 	x.NoError(err)
 	x.Equal(api.HostState_HOST_STATE_PENDING, pending.GetAnswer().GetState())
 	x.Empty(pending.GetAnswer().GetCertificate())
-	_, err = restarted.JoinBootstrap(ctx, func(ctx context.Context, conn *grpc.ClientConn, request *api.HostJoin) (hostagent.Answer, error) {
+	_, err = restarted.Admit(ctx, func(ctx context.Context, conn *grpc.ClientConn, request *api.HostJoin) (hostagent.Answer, error) {
 		v, err := api.NewCameraWorkerServiceClient(conn).Join(ctx, api.CameraWorkerJoinRequest_builder{Tenant: "acme", Host: request}.Build())
 		if err != nil {
 			return hostagent.Answer{}, err

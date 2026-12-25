@@ -26,13 +26,14 @@ func TestHttpListenerDoesNotFallBackToPlaintext(t *testing.T) {
 	c := Config{State: t.TempDir()}
 	c.Server.Http.Addr = addr
 	s := &Server{cfg: c, Deps: &core.Deps{}, httpAddrs: map[Surface]string{}}
-	stop, err := s.serveHttp(context.Background(), SurfaceTenant, grpc.NewServer())
+	hs, err := s.listenHttp(context.Background(), SurfaceTenant, grpc.NewServer())
 	if err == nil {
-		defer stop()
-		resp, err := http.Get("http://" + addr + "/")
-		require.NoError(t, err)
-		resp.Body.Close()
-		t.Fatalf("served in plaintext: %s", resp.Status)
+		for _, h := range hs {
+			for _, l := range h.On {
+				l.Close()
+			}
+		}
+		t.Fatal("listens without a certificate, and would be served in plaintext")
 	}
 	require.ErrorContains(t, err, "control plane certificate")
 

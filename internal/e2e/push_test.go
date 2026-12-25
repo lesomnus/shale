@@ -14,6 +14,8 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lesomnus/payday/pderr"
+
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/producer"
 )
@@ -329,7 +331,7 @@ func TestPushedSources(t *testing.T) {
 				Source: api.SourceRef_builder{Id: telemetry.GetId()}.Build(), Profile: patched.GetProfile(), ContentType: "application/x-mcap",
 			}.Build()},
 		}.Build())
-		if status.Code(err) != codes.FailedPrecondition || status.Convert(err).Message() != "a test in the patch did not hold" {
+		if pderr.ReasonOf(err) != pderr.PatchTestFailed {
 			break
 		}
 		if attempt < 9 {

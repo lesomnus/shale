@@ -120,6 +120,9 @@ export const SiteMemberDomain = 20
 /** The domain identifiers of shale.Source carry. */
 export const SourceDomain = 8
 
+/** The domain identifiers of shale.StoreMark carry. */
+export const StoreMarkDomain = 253
+
 /** The domain identifiers of shale.Tenant carry. */
 export const TenantDomain = 1
 
@@ -164,6 +167,7 @@ pdid.register("shale.Sink", SinkDomain, "sink")
 pdid.register("shale.Site", SiteDomain, "site")
 pdid.register("shale.SiteMember", SiteMemberDomain, "site-member")
 pdid.register("shale.Source", SourceDomain, "source")
+pdid.register("shale.StoreMark", StoreMarkDomain, "store-mark")
 pdid.register("shale.Tenant", TenantDomain, "tenant")
 pdid.register("shale.UploadPolicy", UploadPolicyDomain, "upload-policy")
 

@@ -63,7 +63,9 @@ tutorial](../../docs/tutorial-k8s.md).
   `shale-control` Secret through its service account. It makes nobody:
   people are roster's. Its log says which tenants the key serves and
   whether roster answered for the operators' tenant; delete the job
-  afterwards (`kubectl -n shale delete job shale-init`).
+  afterwards (`kubectl -n shale delete job shale-init`). Run again with the
+  Secret there, it makes only the signing key, and only when the database has
+  none; it never writes the Secret over.
 
 - People and tenants are roster's (§33.1), a deployment of its own that
   the init job and every API pod reach at `auth.roster.addr` with the key

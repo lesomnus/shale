@@ -2917,13 +2917,17 @@ func (b0 LaminaListResponse_builder) Build() *LaminaListResponse {
 	return m0
 }
 
+// LaminaFilter is one thing a list of Laminas is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type LaminaFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *LaminaRef             `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Set    *SetRef                `protobuf:"bytes,3,opt,name=set"`
-	xxx_hidden_Source *SourceRef             `protobuf:"bytes,4,opt,name=source"`
-	xxx_hidden_Sink   *SinkRef               `protobuf:"bytes,5,opt,name=sink"`
+	xxx_hidden_Set    *SetRef                `protobuf:"bytes,8,opt,name=set"`
+	xxx_hidden_Source *SourceRef             `protobuf:"bytes,9,opt,name=source"`
+	xxx_hidden_Sink   *SinkRef               `protobuf:"bytes,10,opt,name=sink"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -3148,14 +3152,15 @@ type LaminaWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*LaminaFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -3220,7 +3225,7 @@ func (x *LaminaWatchResponse) SetItems(v []*LaminaWatchItem) {
 type LaminaWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*LaminaWatchItem
 }
 
@@ -3349,8 +3354,8 @@ type LaminaWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -6909,12 +6914,16 @@ func (b0 AttemptListResponse_builder) Build() *AttemptListResponse {
 	return m0
 }
 
+// AttemptFilter is one thing a list of Attempts is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type AttemptFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *AttemptRef            `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Lamina *LaminaRef             `protobuf:"bytes,3,opt,name=lamina"`
-	xxx_hidden_Sink   *SinkRef               `protobuf:"bytes,4,opt,name=sink"`
+	xxx_hidden_Lamina *LaminaRef             `protobuf:"bytes,8,opt,name=lamina"`
+	xxx_hidden_Sink   *SinkRef               `protobuf:"bytes,9,opt,name=sink"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -7175,9 +7184,10 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\fLaminaFilter\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\x1f\n" +
-	"\x03set\x18\x03 \x01(\v2\r.shale.SetRefR\x03set\x12(\n" +
-	"\x06source\x18\x04 \x01(\v2\x10.shale.SourceRefR\x06source\x12\"\n" +
-	"\x04sink\x18\x05 \x01(\v2\x0e.shale.SinkRefR\x04sink\"o\n" +
+	"\x03set\x18\b \x01(\v2\r.shale.SetRefR\x03set\x12(\n" +
+	"\x06source\x18\t \x01(\v2\x10.shale.SourceRefR\x06source\x12\"\n" +
+	"\x04sink\x18\n" +
+	" \x01(\v2\x0e.shale.SinkRefR\x04sink\"o\n" +
 	"\x12LaminaWatchRequest\x12-\n" +
 	"\afilters\x18\x01 \x03(\v2\x13.shale.LaminaFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"C\n" +
@@ -7335,8 +7345,8 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\rAttemptFilter\x12#\n" +
 	"\x03ref\x18\x01 \x01(\v2\x11.shale.AttemptRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12(\n" +
-	"\x06lamina\x18\x03 \x01(\v2\x10.shale.LaminaRefR\x06lamina\x12\"\n" +
-	"\x04sink\x18\x04 \x01(\v2\x0e.shale.SinkRefR\x04sink*\x8a\x01\n" +
+	"\x06lamina\x18\b \x01(\v2\x10.shale.LaminaRefR\x06lamina\x12\"\n" +
+	"\x04sink\x18\t \x01(\v2\x0e.shale.SinkRefR\x04sink*\x8a\x01\n" +
 	"\tReadState\x12\x1a\n" +
 	"\x16READ_STATE_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14READ_STATE_AVAILABLE\x10\x01\x12\x1a\n" +

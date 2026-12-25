@@ -2421,10 +2421,14 @@ func (b0 DeviceListResponse_builder) Build() *DeviceListResponse {
 	return m0
 }
 
+// DeviceFilter is one thing a list of Devices is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type DeviceFilter struct {
 	state           protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref  *DeviceRef             `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Node *NodeRef               `protobuf:"bytes,2,opt,name=node"`
+	xxx_hidden_Node *NodeRef               `protobuf:"bytes,8,opt,name=node"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -2577,14 +2581,15 @@ type DeviceWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*DeviceFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -2649,7 +2654,7 @@ func (x *DeviceWatchResponse) SetItems(v []*DeviceWatchItem) {
 type DeviceWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*DeviceWatchItem
 }
 
@@ -2778,8 +2783,8 @@ type DeviceWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -5748,11 +5753,15 @@ func (b0 SinkListResponse_builder) Build() *SinkListResponse {
 	return m0
 }
 
+// SinkFilter is one thing a list of Sinks is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type SinkFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *SinkRef               `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Node   *NodeRef               `protobuf:"bytes,2,opt,name=node"`
-	xxx_hidden_Device *DeviceRef             `protobuf:"bytes,3,opt,name=device"`
+	xxx_hidden_Node   *NodeRef               `protobuf:"bytes,8,opt,name=node"`
+	xxx_hidden_Device *DeviceRef             `protobuf:"bytes,9,opt,name=device"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -5929,14 +5938,15 @@ type SinkWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*SinkFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -6001,7 +6011,7 @@ func (x *SinkWatchResponse) SetItems(v []*SinkWatchItem) {
 type SinkWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*SinkWatchItem
 }
 
@@ -6130,8 +6140,8 @@ type SinkWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -7126,7 +7136,7 @@ const file_shale_storage_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"V\n" +
 	"\fDeviceFilter\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.DeviceRefR\x03ref\x12\"\n" +
-	"\x04node\x18\x02 \x01(\v2\x0e.shale.NodeRefR\x04node\"o\n" +
+	"\x04node\x18\b \x01(\v2\x0e.shale.NodeRefR\x04node\"o\n" +
 	"\x12DeviceWatchRequest\x12-\n" +
 	"\afilters\x18\x01 \x03(\v2\x13.shale.DeviceFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"C\n" +
@@ -7266,8 +7276,8 @@ const file_shale_storage_svc_g_proto_rawDesc = "" +
 	"\n" +
 	"SinkFilter\x12 \n" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.shale.SinkRefR\x03ref\x12\"\n" +
-	"\x04node\x18\x02 \x01(\v2\x0e.shale.NodeRefR\x04node\x12(\n" +
-	"\x06device\x18\x03 \x01(\v2\x10.shale.DeviceRefR\x06device\"k\n" +
+	"\x04node\x18\b \x01(\v2\x0e.shale.NodeRefR\x04node\x12(\n" +
+	"\x06device\x18\t \x01(\v2\x10.shale.DeviceRefR\x06device\"k\n" +
 	"\x10SinkWatchRequest\x12+\n" +
 	"\afilters\x18\x01 \x03(\v2\x11.shale.SinkFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"?\n" +

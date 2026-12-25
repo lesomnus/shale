@@ -149,6 +149,8 @@ are independent, self-describing filesystems.
 joins with its hardware identity, an operator adopts it again, and it
 continues as the same `node_id` with the same sinks
 ([§33.4](10-security.md#334-joining-and-adoption)). Nothing else changes.
+Until then `shale node pending` lists it as `known host, new key`, with the
+fingerprint its log prints.
 
 **The machine cannot be repaired**: move the HDDs into another chassis.
 
@@ -371,29 +373,25 @@ longer knows is not learned; make them again. A lamina the restored database
 has and its sink has deleted since stays listed until something asks the node
 for it, which then reports it missing.
 
-**A host whose certificate was renewed after the backup is refused**, with
-`who is asking?` on every call: the restored row names the certificate before
-it, and a host is let in with the one its row names. A host renews two thirds
-of the way through 90 days ([§33.5](10-security.md#335-tls)), so a day-old
-backup has few of them and a two-month-old one has them all, and so has one
-of a host adopted since, whose row is not there at all. On such a host, stop
-it, take its certificate away and start it again; a node's is in
-`<state>/storage`, and the rest are named after their role:
+**A host whose certificate was renewed after the backup lets itself back in.**
+The restored row names the certificate before it, and a host is let in with
+the one its row names, so it is refused with `who is asking?`. A host renews
+two thirds of the way through 90 days ([§33.5](10-security.md#335-tls)), so a
+day-old backup has few of them and a two-month-old one has them all. After
+three refused heartbeats it joins again with the key it has, is handed the
+certificate the restored row names, and renews that one: nobody has to adopt
+it ([§33.4](10-security.md#334-joining-and-adoption)). Two kinds wait for an
+operator, and `shale node pending`, and the same of every kind, lists them:
 
-```sh
-sudo systemctl stop shale@storage
-sudo rm /var/lib/shale/storage/host.crt
-sudo systemctl start shale@storage
-```
+- one whose certificate in the row has run out by now, as `known host, new
+  key`. One `shale node adopt @<alias>` puts it under the row it had, its
+  sinks with it. A producer keeps its set the same way: `shale producer adopt
+  @<tenant>/<alias> '{"set":"@<tenant>/<set>"}'`;
+- one adopted since the backup, whose row is not there at all, as a new host.
 
-It joins with the key it has, is handed the certificate the restored row
-names, and renews that one: nobody has to adopt it. If that certificate has
-run out by now, remove `host.key` too. The host then comes back as a known
-host with a new key, its log says it waits for adoption, and one
-`shale node adopt @<alias>`, with the alias `shale node ls` has for it, puts
-it under the row it had, its sinks with it
-([§33.4](10-security.md#334-joining-and-adoption)). A producer keeps its set
-the same way: `shale producer adopt @<tenant>/<alias> '{"set":"@<tenant>/<set>"}'`.
+A host of a release that did not join again by itself does it when it is
+stopped, its certificate is taken away (`<state>/storage/host.crt` of a node,
+and the rest are named after their role) and it is started.
 
 ## 30. Integrity
 
@@ -614,7 +612,7 @@ stays, for other tokens to carry.
 
 ```bash
 # processes (§34.1)
-shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1)
+shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1); again: what a failed one left out
 shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session
@@ -1260,9 +1258,34 @@ producer needs no upgrade for the `410` of
 [§13](04-write-path.md#immediate-reallocation). A node of the version before
 reads what this one writes.
 
-### 32.10 Upgrading to attempts that keep their key
+### 32.10 Upgrading to filters numbered by their fields
 
-The control plane adds a column, `attempt.lamina_key`, at its first start
+A filter of a `List` or a `Watch` numbers each field as the entity does
+(payday's docs/migrating.md, "A filter's field has the number of the field
+it compares"). Shale asks its own API and roster's this way, so **the
+control plane, every host, the `shale` command and roster move together**,
+the consoles by a reload:
+
+- **A producer or an edge of the build before** lists its set's sources as
+  it starts, by a filter this control plane reads as a site, and does not get
+  them, so it does not start recording. One that is running goes on until
+  it starts again, so upgrade it before it does. A producer of this build
+  does not start against a control plane of the build before either.
+- **A roster of the build before** does not read which app a list of
+  somebody's keys is for, and answers the keys of every app.
+
+**The store says which payday migrated it**, in one row of a new table,
+`storemark`. A control plane without `db.migrate` refuses to serve a
+database that says nothing, so it is migrated by this build first
+(`db.migrate: true`, or `shale init`).
+
+A control plane that is told to stop lets what it is answering end for five
+seconds and then cuts what is still open; a `Watch` used to hold it until its
+client hung up.
+
+### 32.11 Upgrading to attempts that keep their key
+
+The control plane adds a column, `attempt.lamina_key`, when it migrates
 ([§12.1](04-write-path.md#121-flow)). Rows from before have it empty, and
 nothing fills them in at the upgrade:
 
@@ -1283,8 +1306,9 @@ nothing fills them in at the upgrade:
   ([§20.4](06-retention-gc.md#204-row-retention)), the file found makes a new
   row, which is on the timeline again until it is deleted again.
 
-Nodes, satellites and producers need no upgrade for this: the key on the wire
-is the one it was. A **producer** from this version on also keeps what it sent
+Nodes, satellites and producers need no upgrade for this, though they do for
+[§32.10](#3210-upgrading-to-filters-numbered-by-their-fields): the key on the
+wire is the one it was. A **producer** from this version on also keeps what it sent
 before a restart in the first seconds of a slot
 ([§15](04-write-path.md#15-partial-laminae)); for a later restart the control
 plane alone is enough. Upgrade the control plane first. **Backing out** to the

@@ -103,11 +103,12 @@ func (s *Server) serve(w http.ResponseWriter, r *http.Request) {
 	switch {
 	case r.Method == http.MethodGet && strings.HasPrefix(r.URL.Path, prefix+"/"):
 		name := strings.TrimPrefix(r.URL.Path, prefix+"/")
-		if _, ok := s.secrets[name]; !ok {
+		v, ok := s.secrets[name]
+		if !ok {
 			http.Error(w, `{"reason":"NotFound"}`, http.StatusNotFound)
 			return
 		}
-		w.Write([]byte(`{"kind":"Secret"}`))
+		json.NewEncoder(w).Encode(map[string]any{"kind": "Secret", "data": v.Data})
 
 	case r.Method == http.MethodPost && r.URL.Path == prefix:
 		var body struct {
