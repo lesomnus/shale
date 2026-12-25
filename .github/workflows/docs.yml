@@ -1,0 +1,30 @@
+# The commands the documents say to type, typed at the real command line
+# (cli/docs_test.go). ci.yml runs the same test with everything else, and
+# does not run for a change to prose alone, which is the change that breaks
+# one.
+name: docs
+
+on:
+  push:
+    branches: [main]
+    paths: ['docs/**', '**.md']
+  pull_request:
+    paths: ['docs/**', '**.md']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: docs-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  commands:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: ./.github/actions/go
+        with:
+          cache: test
+      - name: documented commands
+        run: go test -count=1 -run 'TestDocumentedCommands|TestACommandNobodyCanType|TestEveryCustomVerbHasHelp' ./cli
