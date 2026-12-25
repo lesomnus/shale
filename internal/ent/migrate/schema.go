@@ -364,6 +364,7 @@ var (
 		{Name: "previous_applications", Type: field.TypeJson, Nullable: true},
 		{Name: "admitted_spec_revision", Type: field.TypeInt64},
 		{Name: "admitted_assignment_generation", Type: field.TypeInt64},
+		{Name: "media", Type: field.TypeJson, Nullable: true},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
@@ -381,31 +382,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "camerabinding_tenant_tenant",
-				Columns:    []*schema.Column{CamerabindingColumns[19]},
+				Columns:    []*schema.Column{CamerabindingColumns[20]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerabinding_site_site",
-				Columns:    []*schema.Column{CamerabindingColumns[20]},
+				Columns:    []*schema.Column{CamerabindingColumns[21]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "camerabinding_cameraassignment_assignment",
-				Columns:    []*schema.Column{CamerabindingColumns[21]},
+				Columns:    []*schema.Column{CamerabindingColumns[22]},
 				RefColumns: []*schema.Column{CameraassignmentColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerabinding_cameradevice_device",
-				Columns:    []*schema.Column{CamerabindingColumns[22]},
+				Columns:    []*schema.Column{CamerabindingColumns[23]},
 				RefColumns: []*schema.Column{CameradeviceColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerabinding_source_source",
-				Columns:    []*schema.Column{CamerabindingColumns[23]},
+				Columns:    []*schema.Column{CamerabindingColumns[24]},
 				RefColumns: []*schema.Column{SourceColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -414,12 +415,12 @@ var (
 			{
 				Name:    "camerabinding_page",
 				Unique:  false,
-				Columns: []*schema.Column{CamerabindingColumns[19], CamerabindingColumns[18], CamerabindingColumns[0]},
+				Columns: []*schema.Column{CamerabindingColumns[20], CamerabindingColumns[19], CamerabindingColumns[0]},
 			},
 			{
 				Name:    "camerabinding_source",
 				Unique:  true,
-				Columns: []*schema.Column{CamerabindingColumns[23]},
+				Columns: []*schema.Column{CamerabindingColumns[24]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -427,7 +428,7 @@ var (
 			{
 				Name:    "camerabinding_logical",
 				Unique:  true,
-				Columns: []*schema.Column{CamerabindingColumns[19], CamerabindingColumns[5]},
+				Columns: []*schema.Column{CamerabindingColumns[20], CamerabindingColumns[5]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -651,6 +652,7 @@ var (
 		{Name: "last_operation_key", Type: field.TypeString},
 		{Name: "last_operation_hash", Type: field.TypeBytes, Nullable: true},
 		{Name: "pinned_preset", Type: field.TypeJson, Nullable: true},
+		{Name: "retry", Type: field.TypeJson, Nullable: true},
 		{Name: "date_updated", Type: field.TypeTime},
 		{Name: "date_erased", Type: field.TypeTime, Nullable: true},
 		{Name: "date_created", Type: field.TypeTime, Nullable: true},
@@ -667,25 +669,25 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "camerajob_tenant_tenant",
-				Columns:    []*schema.Column{CamerajobColumns[22]},
+				Columns:    []*schema.Column{CamerajobColumns[23]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerajob_site_site",
-				Columns:    []*schema.Column{CamerajobColumns[23]},
+				Columns:    []*schema.Column{CamerajobColumns[24]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "camerajob_camerabinding_binding",
-				Columns:    []*schema.Column{CamerajobColumns[24]},
+				Columns:    []*schema.Column{CamerajobColumns[25]},
 				RefColumns: []*schema.Column{CamerabindingColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "camerajob_cameraassignment_assignment",
-				Columns:    []*schema.Column{CamerajobColumns[25]},
+				Columns:    []*schema.Column{CamerajobColumns[26]},
 				RefColumns: []*schema.Column{CameraassignmentColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -694,12 +696,12 @@ var (
 			{
 				Name:    "camerajob_page",
 				Unique:  false,
-				Columns: []*schema.Column{CamerajobColumns[22], CamerajobColumns[21], CamerajobColumns[0]},
+				Columns: []*schema.Column{CamerajobColumns[23], CamerajobColumns[22], CamerajobColumns[0]},
 			},
 			{
 				Name:    "camerajob_intent",
 				Unique:  true,
-				Columns: []*schema.Column{CamerajobColumns[22], CamerajobColumns[5]},
+				Columns: []*schema.Column{CamerajobColumns[23], CamerajobColumns[5]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -1392,6 +1394,8 @@ var (
 		{Name: "version", Type: field.TypeString},
 		{Name: "live", Type: field.TypeInt32, Nullable: true, Default: 0},
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "unfed", Type: field.TypeInt32, Nullable: true, Default: 0},
+		{Name: "relay_pinned", Type: field.TypeBool, Nullable: true, Default: false},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "site_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "set_id", Type: field.TypeUuid, Nullable: true},
@@ -1406,31 +1410,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "producer_tenant_tenant",
-				Columns:    []*schema.Column{ProducerColumns[20]},
+				Columns:    []*schema.Column{ProducerColumns[22]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "producer_site_site",
-				Columns:    []*schema.Column{ProducerColumns[21]},
+				Columns:    []*schema.Column{ProducerColumns[23]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_set_set",
-				Columns:    []*schema.Column{ProducerColumns[22]},
+				Columns:    []*schema.Column{ProducerColumns[24]},
 				RefColumns: []*schema.Column{SetColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_relay_relay",
-				Columns:    []*schema.Column{ProducerColumns[23]},
+				Columns:    []*schema.Column{ProducerColumns[25]},
 				RefColumns: []*schema.Column{RelayColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_satellite_satellite",
-				Columns:    []*schema.Column{ProducerColumns[24]},
+				Columns:    []*schema.Column{ProducerColumns[26]},
 				RefColumns: []*schema.Column{SatelliteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1439,12 +1443,12 @@ var (
 			{
 				Name:    "producer_page",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[20], ProducerColumns[11], ProducerColumns[0]},
+				Columns: []*schema.Column{ProducerColumns[22], ProducerColumns[11], ProducerColumns[0]},
 			},
 			{
 				Name:    "producer_slug",
 				Unique:  true,
-				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[20]},
+				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[22]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -1452,7 +1456,7 @@ var (
 			{
 				Name:    "producer_hardware",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[20]},
+				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[22]},
 			},
 		},
 	}
@@ -1644,6 +1648,7 @@ var (
 		{Name: "version", Type: field.TypeString},
 		{Name: "upload_address", Type: field.TypeString},
 		{Name: "status", Type: field.TypeJson, Nullable: true},
+		{Name: "relay_selector", Type: field.TypeJson, Nullable: true},
 	}
 	// SatelliteTable holds the schema information for the "satellite" table.
 	SatelliteTable = &schema.Table{

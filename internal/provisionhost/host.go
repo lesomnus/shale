@@ -80,8 +80,12 @@ type Host struct {
 
 var jobIDPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$`)
 
+var errNoClients = errors.New("serving the provisioner requires at least one clients entry with a token_file")
+
 func New(options Options) (*Host, error) {
-	if options.StateDir == "" || len(options.Clients) == 0 {
+	// No clients is a host without callers: enough for a local command, which
+	// opens no listener. Handler refuses to serve one.
+	if options.StateDir == "" {
 		return nil, camera.ErrInvalid
 	}
 	for _, client := range options.Clients {
@@ -408,6 +412,8 @@ func errorCode(err error) string {
 		return "not_found"
 	case errors.Is(err, provision.ErrNotReady):
 		return "media_not_ready"
+	case errors.Is(err, camera.ErrMediaMismatch), errors.Is(err, camera.ErrMediaIncomplete), errors.Is(err, camera.ErrMediaDecode):
+		return provision.Code(err)
 	case errors.Is(err, context.Canceled), errors.Is(err, context.DeadlineExceeded):
 		return "interrupted"
 	default:
@@ -418,6 +424,9 @@ func errorCode(err error) string {
 // Handler uses Payday's HTTP mux/CORS support. These deliberately explicit HTTP
 // routes authenticate independently; no CP permission is bypassed by this mux.
 func (h *Host) Handler() (http.Handler, error) {
+	if len(h.options.Clients) == 0 {
+		return nil, errNoClients
+	}
 	mux, err := web.New(config.ServerConfig{}, grpc.NewServer())
 	if err != nil {
 		return nil, err

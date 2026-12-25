@@ -4,8 +4,8 @@
  * rate against the ceiling, a scene gone dark (§38.10), the suggestion a
  * starved source earns with the raise auto_raise applied or the limit that
  * held it (§38.5), and why cameras the producer's catalog names are not
- * recording yet. Above them, the camera jobs that stopped and wait on an
- * operator, with why: a TLS key a job's pin does not name is shown beside
+ * recording yet. Above them, the camera jobs that stopped or keep failing,
+ * with why (docs/camera-control-plane.md, "Failed executions"): a TLS key a job's pin does not name is shown beside
  * that pin (docs/camera-tls-identity.md). And the cameras seen at another
  * address, with what checking their key there came to
  * (docs/camera-worker.md, "Transport candidates"). Each camera with a camera
@@ -15,7 +15,7 @@
  * @module
  */
 
-import type { ReactNode } from 'react'
+import { Fragment, type ReactNode } from 'react'
 
 import { useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
@@ -27,6 +27,7 @@ import {
 	type CameraClockObservation,
 	type CameraDevice,
 	type CameraJob,
+	type CameraMediaHealth,
 	type CameraObservedEndpoint,
 	type CameraTransportCandidate,
 } from '../gen/shale/camera_pb.js'
@@ -63,8 +64,14 @@ export function Cameras(): ReactNode {
 	)
 }
 
+/** unfinished says whether a job may still be tried, resumed or canceled. */
+function unfinished(j: CameraJob): boolean {
+	return j.stage !== CameraJobStage.ACTIVE && j.stage !== CameraJobStage.FAILED && j.stage !== CameraJobStage.CANCELED
+}
+
 /**
- * StoppedJobs are the tenant's camera jobs waiting on an operator. Reading
+ * StoppedJobs are the tenant's camera jobs waiting on an operator, or on
+ * their next try after a failure. Reading
  * them is a camera grant at roster, so a person without one sees nothing
  * here rather than an error.
  */
@@ -73,7 +80,7 @@ function StoppedJobs(): ReactNode {
 	const tenant = tenantOf(s.sessions.tenant?.session.who ?? '')
 	const jobs = usePolled(CameraJobService.method.list, { filters: [{ tenant: { key: { case: 'alias' as const, value: tenant } } }], size: 500, reverse: true }, 15000)
 	if (jobs.state === 'error' || jobs.data === undefined) return null
-	const stopped = jobs.data.items.filter((j) => j.stage === CameraJobStage.WAITING)
+	const stopped = jobs.data.items.filter((j) => unfinished(j) && (j.stage === CameraJobStage.WAITING || j.retry !== undefined))
 	if (stopped.length === 0) return null
 
 	return (
@@ -92,13 +99,17 @@ function StoppedJobs(): ReactNode {
  * StoppedJob is one job and why it stopped. One that met a changed TLS key
  * shows the key it pins and the key the camera presents instead; nothing was
  * sent to the camera over it. Only `camera-policy approve-tls` with exactly
- * that key lets the camera's next job pin it.
+ * that key lets the camera's next job pin it. Otherwise what differed is
+ * listed, asked against measured or applied, with when the job is tried again
+ * or that it is parked, and the two commands that settle it.
  */
 function StoppedJob(props: { job: CameraJob }): ReactNode {
 	const j = props.job
 	const binding = useRow<CameraBinding>(CameraBindingEntity.typeName, j.binding?.id)
 	const progress = j.observed?.progress
 	const changed = progress?.changedTlsIdentity
+	const retry = j.retry
+	const why = retry?.code || j.observed?.code || 'waiting'
 	// After its own firmware upgrade a job pins the key that upgrade accepted.
 	const pinned = progress?.firmware?.complete === true && progress.firmware.tlsIdentity !== undefined ? progress.firmware.tlsIdentity : j.inputs?.deviceTlsIdentity
 
@@ -106,15 +117,45 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 		<div className="card">
 			<div className="title">
 				<b>{binding?.sourceAlias || short(j.id)}</b>
-				<Badge tone={changed === undefined ? 'warn' : 'bad'}>{changed === undefined ? `stopped: ${j.observed?.code || 'waiting'}` : 'TLS key changed'}</Badge>
+				<Badge tone={changed === undefined && retry?.parked !== true ? 'warn' : 'bad'}>{changed === undefined ? `${retry === undefined ? 'stopped' : retry.parked ? 'parked' : 'failing'}: ${why}` : 'TLS key changed'}</Badge>
 			</div>
 			<dl>
 				<dt>job</dt>
 				<dd className="mono">{hex(j.id)}</dd>
 				<dt>since</dt>
 				<dd>
-					<Ago at={j.dateUpdated} />
+					<Ago at={retry?.dateFailed ?? j.dateUpdated} />
 				</dd>
+				{retry !== undefined && (
+					<>
+						<dt>failures</dt>
+						<dd>
+							{retry.failures} in a row, {retry.parked || retry.dateNext === undefined ? 'parked until resumed' : `next try from ${new Date(Number(retry.dateNext.seconds) * 1000).toLocaleTimeString()}`}
+						</dd>
+					</>
+				)}
+				{(j.observed?.warnings ?? []).map((w, i) => (
+					<Fragment key={i}>
+						<dt>{w.field || w.code}</dt>
+						<dd title={w.reason}>
+							asked {w.requested}, {w.code === 'media_mismatch' || w.code === 'media_rate_reduced' ? 'measured' : 'applied'} {w.applied}
+						</dd>
+					</Fragment>
+				))}
+				{changed === undefined && (
+					<>
+						<dt>to settle</dt>
+						<dd className="mono key dim">
+							{retry !== undefined && (
+								<>
+									shale camera-job resume {hex(j.id)}
+									<br />
+								</>
+							)}
+							shale camera-job cancel {hex(j.id)}
+						</dd>
+					</>
+				)}
 				{changed !== undefined && (
 					<>
 						<dt>pinned key</dt>
@@ -304,27 +345,30 @@ function Sets(): ReactNode {
 	)
 }
 
+/** SourceCamera is a source's camera, and what the binding says of its media. */
+type SourceCamera = { device: CameraDevice; media: CameraMediaHealth | undefined }
+
 /**
  * useSourceDevices maps each source a camera binding records to its camera
  * device, by the source's hex. Reading them is a camera grant at roster, so a
  * person without one gets an empty map and sees no clock rather than an error.
  */
-function useSourceDevices(filter: { tenant: { key: { case: 'alias'; value: string } } }): Map<string, CameraDevice> {
+function useSourceDevices(filter: { tenant: { key: { case: 'alias'; value: string } } }): Map<string, SourceCamera> {
 	const devices = usePolled(CameraDeviceService.method.list, { filters: [filter], size: 500 }, 15000)
 	const bindings = usePolled(CameraBindingService.method.list, { filters: [filter], size: 500 }, 15000)
-	const out = new Map<string, CameraDevice>()
+	const out = new Map<string, SourceCamera>()
 	if (devices.data === undefined || bindings.data === undefined) return out
 	const byDevice = new Map(devices.data.items.map((d) => [hex(d.id), d]))
 	for (const b of bindings.data.items) {
 		const d = byDevice.get(hex(b.device?.id))
-		if (d !== undefined && b.source !== undefined) out.set(hex(b.source.id), d)
+		if (d !== undefined && b.source !== undefined) out.set(hex(b.source.id), { device: d, media: b.media })
 	}
 
 	return out
 }
 
 /** SetBlock is a set and its cameras; `producers` is null where the person may not read them. */
-function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<string, CameraDevice> }): ReactNode {
+function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<string, SourceCamera> }): ReactNode {
 	const v = props.set
 	const sources = usePolled(SourceService.method.list, { filters: [{ set: byId(v.id) }], size: 200 }, 10000)
 	const hidden = props.producers === null
@@ -398,7 +442,8 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 								producerUp={hidden ? null : alive}
 								wait={waiting.has(hex(src.id)) ? wait : undefined}
 								autoRaise={v.autoRaise}
-								device={props.devices.get(hex(src.id))}
+								device={props.devices.get(hex(src.id))?.device}
+								media={props.devices.get(hex(src.id))?.media}
 							/>
 						))}
 				</div>
@@ -415,6 +460,7 @@ function Camera(props: {
 	wait: AdmissionWait | undefined
 	autoRaise: boolean
 	device: CameraDevice | undefined
+	media: CameraMediaHealth | undefined
 }): ReactNode {
 	const s = props.source
 	const r = props.report
@@ -472,6 +518,12 @@ function Camera(props: {
 						<CameraClock clock={props.device.clock} />
 					</>
 				)}
+				{props.media !== undefined && props.media.state !== 'conforming' && (
+					<>
+						<dt>media</dt>
+						<CameraMedia media={props.media} />
+					</>
+				)}
 				{r !== undefined && (r.captureRestarts > 0n || r.earlyCuts > 0n) && (
 					<>
 						<dt>trouble</dt>
@@ -521,6 +573,39 @@ function Camera(props: {
 				)}
 			</dl>
 		</div>
+	)
+}
+
+/** What came of a drift, where the words of the code are not plain. */
+const RECONCILED: Record<string, string> = {
+	report_only: 'reported only',
+	scheduled: 'reading its settings',
+	repaired: 'settings put back',
+	configuration_matches: 'the camera is set as published: look at its light',
+	waiting: 'read again later',
+	configuration_unmanaged: 'it is set otherwise in what its preset leaves alone',
+}
+
+/**
+ * CameraMedia is a camera whose media has not been its published profile for a
+ * while, and what was done about it (docs/camera-policy.md, "Reconciling
+ * drift").
+ */
+function CameraMedia(props: { media: CameraMediaHealth }): ReactNode {
+	const m = props.media
+	const got = m.measured?.profile
+	const code = m.reconcile?.code ?? ''
+	return (
+		<dd className="warn">
+			{m.state === 'mismatch' ? `not as published: ${m.fields.join(', ')}` : m.state}
+			{got !== undefined && m.expected !== undefined && m.fields.includes('fps') && ` · ${got.fps.toFixed(1)} of ${m.expected.fps} fps`}
+			<span className="dim">
+				{' '}
+				· since <Ago at={m.dateBegan} />
+				{code !== '' && ` · ${RECONCILED[code] ?? code.replaceAll('_', ' ')}`}
+				{m.reconcile?.exhausted === true && ' · not tried again'}
+			</span>
+		</dd>
 	)
 }
 

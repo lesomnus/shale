@@ -22,15 +22,22 @@ func validNativeVideoMain(v camera.InitializationVideoMain) bool {
 	return err == nil && fps > 65536 && fps <= 65776
 }
 
+// smartCodecTarget is a build whose video.main exchange and key frames were
+// both observed: the C420's 1.2.2 and the C320's 1.2.0. The C420's 1.2.0
+// distributes the C320's UI, but no unit on it was measured (PROTOCOL.md).
 func smartCodecTarget(h camera.DeviceHint) bool {
-	if deviceProfile(h) != ProfileC420V122 {
+	switch deviceProfile(h) {
+	case ProfileC320V120:
+		return true
+	case ProfileC420V122:
+	default:
 		return false
 	}
 	fw := strings.ReplaceAll(strings.Join(strings.Fields(h.Firmware), " "), "Build ", "Build")
 	return fw == "1.2.2 Build260624" || fw == "1.2.2 Build260624 Rel.39352n"
 }
 
-// videoMain projects the known 1.2.2 web UI's closed eight writable fields out
+// videoMain projects the known web UI's closed eight writable fields out
 // of a bounded response. Other response metadata is never stored or replayed.
 func (s *webSession) videoMain(ctx context.Context) (camera.InitializationVideoMain, error) {
 	var out camera.InitializationVideoMain

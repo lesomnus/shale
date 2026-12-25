@@ -255,7 +255,7 @@ func (s Core) cameraEnrollObservation(ctx context.Context, a *api.CameraAssignme
 	if !ent.IsNotFound(err) {
 		return nil, nil, "", err
 	}
-	latest, err := s.ent(ctx).CameraJob.Query().Where(camerajob.BindingIdEQ(mustId(b.GetId()).Uuid()), camerajob.DateErasedIsNil()).Order(ent.Desc(camerajob.FieldId)).First(ctx)
+	latest, err := s.ent(ctx).CameraJob.Query().Where(camerajob.BindingIdEQ(mustId(b.GetId()).Uuid()), camerajob.DateErasedIsNil(), cameraEnrollments()).Order(ent.Desc(camerajob.FieldId)).First(ctx)
 	var reuse *api.CameraJobInputs
 	activation := p.GetEnrollment().GetAllowActivation()
 	code := "enrolled"

@@ -174,7 +174,26 @@ rules:
     fallbacks:
       - preserve: [initialization.power_line_frequency]
         video: {fps: 25}
+  - id: c320-video
+    scope:
+      tenant_id: 00000000-0000-0000-0000-000000000001
+    match:
+      manufacturer: TP-Link
+      model: EasyCam C320
+      hardware: "1.0"
+      firmware: 1.2.0 Build 251020 Rel.55235n
+    settings:
+      initialization:
+        power_line_frequency: 60
+        smart_codec: "off"
+    required: [initialization.smart_codec]
+    fallbacks:
+      - preserve: [initialization.power_line_frequency]
+        video: {fps: 25}
 ```
+
+The C320 rule names no `time_sync` or `firmware`: that camera is
+[qualified for neither](#first-time-tp-link-activation).
 
 Scope selectors require a tenant; optional site, Set, Producer and network fields
 narrow a rule further. Device matching supports inventory `device_id`,
@@ -211,6 +230,15 @@ An optional fallback can use `preserve: [initialization.smart_codec]`; this is
 refused when that field is required. A selected fallback records the requested
 and effective mode in the structured warning. Hardware and firmware support is
 adapter-specific; an unsupported explicit mode is not silently ignored.
+
+On the qualified EasyCam builds this setting, not `video.gop`, decides how often a key
+frame comes. With it `"off"` that was every two seconds' worth of frames at the
+configured rate, as measured: about 30 frames at 15 fps, 40 at 20 and 60 at 30.
+With it `"on"`, as the cameras come, it was up to 360 frames, 12 s, at 30 fps. The
+cameras accept and read back another
+`gop` without following it. A camera that lowers its own frame rate in the dark
+spaces the same number of frames further apart
+([measurements](https://github.com/lesomnus/shale/blob/main/camera/vendors/tplink/PROTOCOL.md#key-frames-and-smart-codec-2026-12-25)).
 
 ### Time sync
 
@@ -311,9 +339,68 @@ content and resolved-snapshot digests, so editing a file without bumping its
 human revision still produces a different reference. A
 fallback records the requested and effective settings separately and still has
 to pass read-back and actual media qualification before enrollment becomes
-`active`. Unsupported settings may select a listed alternative. Authentication,
-identity, authorization or transport failures do not silently select another
-profile; an uncertain write is re-inspected on resume.
+`active`. Unsupported settings may select a listed alternative, and so may media
+above its settings: when the camera reads back a frame rate, bitrate or keyframe
+interval but its media measures a higher rate, more than the bitrate ceiling or a
+longer interval, the next alternative in order is selected, applied and measured.
+A frame rate *below* the one read back never does
+([below](#a-camera-that-delivers-less)).
+Authentication, identity, authorization or transport failures do not silently
+select another profile, alone or together with a mismatch, and neither does
+media of another codec or resolution than the camera read back. After a
+publication was prepared the selection is final. An uncertain write is
+re-inspected on resume.
+
+#### A camera that delivers less
+
+A camera lengthens its exposure in the dark and then delivers fewer frames than it
+is set to, whatever that is: an EasyCam C320 set to 30 fps, and reading back 30,
+gave 19.94, and the same set to 25. That is what the scene allows now. It does not
+say that the camera lacks the rate it accepted, and an alternative that passes in
+the dark says no more, but it would stay set in daylight.
+
+So a frame rate below the setting is no mismatch. When the camera has read back
+the settings asked for and everything else of the media is as it should be, the
+run keeps them, publishes them and ends `active`, with a `media_rate_reduced`
+warning: the rate set as `requested` and the rate measured as `applied`. It is
+given from 5% below, or half a frame per second where that is more. There is no
+lower limit but that of a complete check: a gap of two seconds in the video is
+`media_incomplete`. The capture is applied, live and recorded at what the camera
+delivers, and its
+[media health](https://github.com/lesomnus/shale/blob/main/docs/producer-lifecycle.md#media-health)
+goes on saying so until the camera is back at its rate, with nothing to do.
+
+A camera that accepts and reads back a rate it can never deliver looks the same,
+and stays published at that rate with its health at `mismatch` in daylight too.
+Ask for a lower rate in its preset. A rate the camera *refuses* is an unsupported
+setting, and does select the alternative.
+
+Upgrade the CP before the edges. An older CP refuses the report of a camera that
+delivers less, and does not acknowledge its capture.
+
+What a measurement can fail a run with is what no dark scene does by itself, or
+what must not be exceeded whatever the reason:
+
+| Measured | Outcome |
+| --- | --- |
+| frame rate below the setting | published as set, `media_rate_reduced` |
+| frame rate more than 15% above the setting | the next alternative; `media_mismatch` after the last |
+| bitrate more than 30% above the ceiling | the next alternative; `media_mismatch` after the last |
+| more frames between key frames than an explicit `gop`, by over two | the next alternative; `media_mismatch` after the last |
+| another codec or resolution | `media_mismatch`, no alternative |
+| no complete or decodable video | `media_incomplete` or `media_undecodable`, no alternative |
+
+A media check that fails ends with one of these codes:
+
+| Code | Meaning |
+| --- | --- |
+| `media_mismatch` | the media was measured and is not what was asked, by the last alternative too |
+| `media_incomplete` | the check ended before it saw enough of the stream |
+| `media_undecodable` | the stream could not be decoded independently |
+
+A `media_mismatch` run also carries one warning of that code for each setting
+that differs, with the expected value as `requested` and the measured value as
+`applied`; the next check replaces them.
 
 `GET /v1/runs` and `GET /v1/runs/{id}` include `run.preset`, `run.effective`,
 `run.initialized` and `run.warnings`. Successful fallback remains `active` with
@@ -385,7 +472,8 @@ rotation. Releasing a lease never deletes a password already installed on a
 camera. Remove temporary material files when no longer needed using the secret
 store's normal operational policy; do not commit them or include them in jobs.
 
-Run directly without an HTTP listener:
+Run directly without an HTTP listener, which needs no `clients` in the host
+configuration; `camera serve` and `camera worker` do:
 
 ```sh
 shale camera discover --host-config /etc/shale/provisioner.yaml --network floor4
@@ -416,9 +504,20 @@ recording. A row in the CP alone does not complete enrollment.
 
 ## First-time TP-Link activation
 
-The first compatibility profile is the observed EasyCam C420 HW1.0 firmware
-`1.2.2 Build260624`. The pinned adapter uses the verified first-password protocol
-and delegates normal media operations to ONVIF. Add to the corresponding target:
+The pinned adapter uses the verified first-password protocol and delegates normal
+media operations to ONVIF. These exact builds have a compatibility profile, all
+hardware 1.0:
+
+| Camera and firmware | `compatibility_profile` | Beyond activation |
+| --- | --- | --- |
+| EasyCam C420, `1.2.2 Build260624` | `easycam-c420-hw1-1.2.2-260624` | frequency, smart codec, time sync, firmware upgrade |
+| EasyCam C420, `1.2.0 Build251020` | `easycam-c420-hw1-1.2.0-251020` | frequency, firmware upgrade |
+| EasyCam C420, either of the two | `easycam-c420-hw1-known-v1` | as the build it turns out to have |
+| EasyCam C320, `1.2.0 Build251020` | `easycam-c320-hw1-1.2.0-251020` | frequency, smart codec |
+
+A pin covers its own model alone. Time sync and firmware upgrades also need the
+managed camera worker, and [automatic first trust](camera-first-enrollment-trust.md)
+takes the C420 profiles only. Add to the corresponding target:
 
 ```yaml
 vendor:
@@ -490,6 +589,9 @@ Bearer clients see only their exact configured assignments/networks.
 `credentials_required` and `input_required` preserve successful steps and exact
 references. Restore the named credential version/provider access and resume.
 `media_not_ready` retains deployment/binding history for readiness retry.
+`media_mismatch` names each differing setting in `run.warnings`: allow a
+fallback the camera can deliver under a new request, or resume when the scene
+changed.
 `unsupported`, `forbidden` and `conflict` require an explicit policy/device
 decision, not password guessing, resetting, or silently adopting another Source.
 Restart resumes jobs interrupted while running. A canceled operation must settle

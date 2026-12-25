@@ -22,6 +22,13 @@ const MaxFirmwareBytes = 64 << 20
 
 const firmwareUploadPath = "/admin/system/firmware_upgrade"
 
+// MatchFirmwareUpgrade reports whether device is a build the Local Update is
+// qualified from or to: the C420 entries. No C320 has been upgraded this way.
+func MatchFirmwareUpgrade(device camera.DeviceHint) bool {
+	profile := deviceProfile(device)
+	return profile == ProfileC420V120 || profile == ProfileC420V122
+}
+
 // UpgradeFirmware repeats the camera UI's Local Update: it announces an upgrade,
 // then uploads the image to the path the camera returns. The camera writes the
 // image and reboots on its own; the caller waits and inspects it again. It does
@@ -35,6 +42,9 @@ func (d *Driver) UpgradeFirmware(ctx context.Context, hint camera.DeviceHint, le
 	}
 	if err := d.initializationTarget(hint); err != nil {
 		return err
+	}
+	if !MatchFirmwareUpgrade(hint) {
+		return camera.ErrUnsupported
 	}
 	return d.withWebSession(ctx, lease, func(session *webSession) error {
 		reply, err := session.call(ctx, map[string]any{"method": "do", "system": map[string]any{"firmware_upgrade": map[string]string{"type": "0"}}})

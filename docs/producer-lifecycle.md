@@ -87,7 +87,18 @@ video that begins at an IDR; a new init segment or a break in the decode
 timeline ends it. It is checked from two seconds of video on, and the first IDR
 after five closes it: it is checked once more with its last GOP complete, and
 that IDR begins the next window, whether or not the closed one conformed. A GOP
-longer than five seconds is therefore a window of its own. Nothing of a window
+longer than five seconds is therefore a window of its own.
+
+A cadence *below* the desired one does not keep a window from being proof. A
+camera lowers it in the dark by itself, and a camera that is recorded but never
+live for as long as its room is dark would be worse than one known to be slow. Such
+a window is held to everything else: codec, dimensions, the bitrate ceiling, and
+the keyframe interval in frames, that is, at the desired cadence, since the same
+number of frames takes longer. Applied then carries the measured cadence, and
+media health, below, says that it differs. A cadence above the desired one is no
+proof. The Producer and the CP make the same check (`source.CheckMedia`).
+
+Nothing of a window
 is carried into the next, so a capture that leaves its profile, for however
 long, is acknowledged from the media it returns with: the same ticket and epoch,
 no camera write and no reconnect. Until a window conforms the capture stays
@@ -109,6 +120,47 @@ recording and advancing independently decoded live evidence carrying that same
 epoch. Publication, a fetched URL, worker-reported applied_revision, or a late
 old commit cannot substitute for this chain. The storage test uses incarnation
 lineage and its starting watermark, not only wall-clock commit time after ACK.
+
+## Media health
+
+Applied is asked once per capture; how the capture goes on is observed apart
+from it, before and after. The read loop compares every window its closing
+keyframe completed with the published profile, with the tolerances of the proof
+(`source.CompareMedia`) but without its allowance for a low cadence, and settles
+on a state once it has lasted a minute. A shorter deviation, startup, or a pause
+of ten seconds starts the minute over.
+
+| State | What it says |
+| --- | --- |
+| `mismatch` | every complete window for a minute differed in one or more of `codec`, `resolution`, `fps`, `bitrate` and `keyframe_interval` |
+| `unproven` | video arrives, but no window has been complete for a minute, as without keyframes: nothing is known of its profile |
+| `unacknowledged` | the media conforms, and the CP has not taken its proof |
+| `conforming` | the media conforms and the capture is applied |
+
+A camera that cannot be reached, refuses the credential or stops sending has no
+media to observe. That is the heartbeat's `SourceReport`: `input_up` and the
+source's `error`.
+
+The state is logged when it changes and reported to the CP with
+`CameraAssignment.ReportMedia`: `conforming` once a ticket, the others again
+every five minutes while they last. A report names the exact ticket, as Applied
+does, and the CP refuses one of any other; it compares the measurement with the
+published profile itself. `CameraBinding.media` keeps the latest episode: the
+state, the fields, the expected and the measured profile, the specification
+revision and capture epoch, and when it began and was last observed. Once the media
+conforms, those fields say what it is measured to be now, and the episode that
+ended is in `ended`, whole and with its end, until another begins.
+Repeated reports are one episode. A new one begins when the state, the
+specification or the fields change, or when a cadence below the profile becomes
+one above it. The keyframe interval and the bitrate follow the cadence, so
+beside another field they do not make an episode a new one.
+
+A difference is not repaired here. The Producer never restarts, reconnects or
+reconfigures a capture because of its media: the capture goes on, is recorded,
+and stays live if it was applied. A camera that halves its cadence in a dark
+room and returns with the light is on its profile again by itself. Whether the
+camera's settings are to blame is the camera Worker's to find out, and only
+where the policy allows it (docs/camera-policy.md, "Reconciling drift").
 
 ## Upload drain and loss
 

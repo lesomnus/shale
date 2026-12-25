@@ -116,9 +116,62 @@ start to the first after its end, each recording's keyframe times placed on the
 wall clock from its `date_started`. A recording that goes on from the one before
 it in the same encoder session (within 2 s of where that session would put it)
 keeps the session's own decode times; any other is placed by the wall clock,
-never before what came before it, so a gap stays a gap. Track settings that
-differ between recordings (the encoder changed) cannot share one init segment
-and are refused before any output body is sent.
+never before what came before it, so a gap stays a gap. A recording that begins
+at the range's end is not part of it.
+
+## A change of the encoder within the range
+
+One file has one init segment, the first recording's, so every recording of it
+must be decoded by the same parameter sets
+([issue #391](https://github.com/lesomnus/shale/issues/391)). What is compared,
+track by track: the track IDs, the handler, the timescale, the `trex` defaults
+and the sample entries, but not what in a video track's sample entry only
+describes the stream:
+
+- the frame rate an H.264 SPS states in its VUI (`num_units_in_tick`,
+  `time_scale`, `fixed_frame_rate_flag`). No slice is decoded by it, and samples
+  are timed by their fragments. A camera set from 25 to 30 fps changes only this,
+  and exports as one file;
+- `btrt`, the bitrate.
+
+Anything else is another configuration, and the range is refused before any
+output body is sent: another codec, picture size, profile, level, SPS or PPS,
+another audio configuration, or a track more or less. An H.265 parameter set is
+compared byte for byte, so there a frame rate change is refused too.
+
+Other parameter sets could be carried as a second sample entry in `stsd`, which
+fragments name by `sample_description_index`. They are not, because players do
+not read it: FFmpeg 8.1 decodes the later fragments by the first entry, losing
+pictures, and Chromium 160 stops with a decode error at the change, at the same
+picture size too. Parameter sets in the samples, as `avc3` has them, do decode in both, but
+putting them there changes the size of fragments that are otherwise streamed as
+they are, and AVFoundation (QuickTime, Safari) is not verified to read them.
+
+The refusal is a 422 whose text says when the change is. A page asks first: the
+export URL with `&check=1` plans the export and answers 204, or the status and
+text the download would be refused with, without media and without holding a
+place among the concurrent exports afterwards. A change is answered as JSON with
+the parts of the range that each export as one file, which the console offers:
+
+```json
+{
+  "error": "encoder_changed",
+  "message": "cannot export this recording range: …",
+  "changes": ["2026-10-30T10:12:05Z"],
+  "parts": [
+    {"from": "2026-10-30T10:00:00Z", "to": "2026-10-30T10:12:05Z"},
+    {"from": "2026-10-30T10:12:05Z", "to": "2026-10-30T10:30:00Z"}
+  ]
+}
+```
+
+Each part is asked of `Export` as `date_from` and `date_to`, for a URL of its own.
+A part begins when the recordings before the change have ended, where they run
+past it. The answers may be read from any origin: the capability is in the URL,
+and no cookie is read. Asking plans the export twice, which costs the two small
+reads per recording below once more.
+
+## Planning and streaming
 
 Planning reads, per recording, one 16 KiB range at its end (the `mfro` and an
 index of a few hundred keyframes) and its init segment: two small exact Storage
@@ -174,8 +227,8 @@ end in a few range reads (see Validation).
 ## Validation
 
 `go test ./internal/mp4export ./internal/exporthttp` checks the layout, payload
-preservation, keyframe cuts, encoder restarts and session continuity, recording
-gaps, recordings without an index, what planning reads, bounded streaming over
+preservation, keyframe cuts, encoder restarts and session continuity, changes of
+the encoder, recording gaps, recordings without an index, what planning reads, bounded streaming over
 4 GiB, cancellation and incomplete HTTP responses. With `ffmpeg` and `ffprobe`
 in `PATH`, the export tests additionally compare every packet's hash, PTS and
 DTS with an independent demuxer, decode every output track, and cover B-frame
@@ -184,7 +237,8 @@ presentation offsets. The normal CI test job installs these tools.
 `go test ./internal/e2e -run 'Test(NativeExport|DelegatedNativeExport)'` exercises
 the real API stack, Storage upload and native HTTP downloads, including tenant,
 site, Reader and delegated recording permissions, and the placement of an
-encoder restart across two recordings.
+encoder restart across two recordings, and the parts of a range across a change
+of the encoder.
 
 For browser seeking and ordinary attachment downloads, generate synthetic
 artifacts and run the portable browser check (Playwright Chromium installed):

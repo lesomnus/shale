@@ -21,11 +21,13 @@ import (
 
 // The live tee (§39.3, §38.7): the producer keeps one stream to the relay
 // the CP assigned it, sends nothing until the relay says Start for a
-// source, then forwards that source's fragments from the next one a lamina
-// may start at on, the init segment first, one message per fragment, until
-// Stop. The bytes are the ones it stores, an Opus track among them (§38.7);
-// a stream the producer did not encode whose audio is not Opus goes through
-// the live helper (live.go) first.
+// source, then forwards that source's fragments from the next one that
+// begins with a keyframe on, the init segment first, one message per
+// fragment, until Stop. They are the fragments of the capture's live output,
+// a frame or so each (split.go), or, where a source has none, the ones it
+// stores. The samples are the stored ones either way, an Opus track among
+// them (§38.7); a stream the producer did not encode whose audio is not Opus
+// goes through the live helper (live.go) first.
 
 // relayLink is the producer's side of the relay stream.
 type relayLink struct {
@@ -51,12 +53,18 @@ type relayLink struct {
 	// sent is the bytes the tee handed the relay stream, by source: none of
 	// a source a satellite feeds (§41.8).
 	sent map[pdid.Id]int64
+	// backlogs is what waits in send, by source.
+	backlogs map[pdid.Id]*backlog
 }
 
 // tap is one started source: sent from the first key fragment on.
 type tap struct {
 	keyed bool
 	epoch string
+	// ticks is the decode time of the last video fragment fed, -1 before the
+	// first: when the live output ends early, the recording's fragments
+	// continue after it (rejoin).
+	ticks int64
 	// h is the live helper while the source's audio is not Opus (§38.7);
 	// nil when the bytes go as they are.
 	h *helper
@@ -66,14 +74,45 @@ type tap struct {
 	fails int
 }
 
-// sendQueue bounds what waits for the relay, in fragments; live bytes are
-// dropped beyond it rather than held.
-const sendQueue = 32
+// What waits for the relay is bounded for each source by itself, so one
+// camera's burst costs no other its live: sendQueue fragments, about four
+// seconds of a frame each, and sendBytes, whichever is less; and nothing
+// older than liveBehind is sent. Live is what is new: beyond a bound the
+// source's fragments are dropped up to its next key fragment, since a
+// picture with a hole in it does not decode before that. The recording is
+// not here and keeps everything.
+const (
+	sendQueue = 128
+	sendBytes = 8 << 20
+	// sendTotal bounds every source together, in messages.
+	sendTotal = 4096
+)
+
+// unit is what a Data message carries.
+type unit int
+
+const (
+	unitDelta unit = iota
+	unitKey
+	unitInit
+)
 
 // queued is a Data message waiting for the relay, with when it began to.
 type queued struct {
-	msg *api.AttachRequest
-	at  time.Time
+	msg  *api.AttachRequest
+	at   time.Time
+	unit unit
+	from *backlog
+}
+
+// backlog is what waits for the relay of one source. lost says its last
+// fragment was dropped for want of room, stale that its last was too old to
+// send: what follows is dropped until a key fragment.
+type backlog struct {
+	n     int
+	bytes int
+	lost  bool
+	stale bool
 }
 
 type relayEpoch struct {
@@ -82,7 +121,7 @@ type relayEpoch struct {
 }
 
 func newRelayLink(p *Producer) *relayLink {
-	return &relayLink{p: p, changed: make(chan struct{}, 1), active: map[pdid.Id]*tap{}, send: make(chan queued, sendQueue), controls: make(chan struct{}, 1), resets: map[pdid.Id]relayEpoch{}, epochs: map[pdid.Id]relayEpoch{}, sent: map[pdid.Id]int64{}}
+	return &relayLink{p: p, changed: make(chan struct{}, 1), active: map[pdid.Id]*tap{}, send: make(chan queued, sendTotal), backlogs: map[pdid.Id]*backlog{}, controls: make(chan struct{}, 1), resets: map[pdid.Id]relayEpoch{}, epochs: map[pdid.Id]relayEpoch{}, sent: map[pdid.Id]int64{}}
 }
 
 // set takes the assignment the CP handed over; a different relay makes
@@ -234,6 +273,7 @@ func (l *relayLink) attach(ctx context.Context, ra *api.RelayAssignment) (up boo
 	for len(l.send) > 0 {
 		<-l.send
 	}
+	l.backlogs = map[pdid.Id]*backlog{}
 	l.mu.Unlock()
 	defer l.clear()
 
@@ -272,7 +312,7 @@ func (l *relayLink) attach(ctx context.Context, ra *api.RelayAssignment) (up boo
 						return
 					}
 				}
-				if !l.currentData(q.msg) {
+				if !l.takeData(q, time.Now()) {
 					continue
 				}
 				// t2 (§39.3): handed to the stream, so the relay tells this
@@ -352,7 +392,7 @@ func (l *relayLink) start(id pdid.Id) {
 		if state.stopped {
 			return
 		}
-		l.active[id] = &tap{epoch: state.epoch}
+		l.active[id] = &tap{epoch: state.epoch, ticks: -1}
 		l.p.log.Info("live", "source", id.String())
 	}
 }
@@ -428,13 +468,13 @@ func (l *relayLink) feedEpoch(s *source, f *Frame, init *fmp4.Init, epoch string
 	if f.Kind == FramePrefix {
 		// A new init segment: the capture started over, and so does the
 		// tee, from the next key fragment with the new segment in front.
-		t.keyed = false
+		t.keyed, t.ticks = false, -1
 		l.mu.Unlock()
 		return
 	}
 	var prefix []byte
 	if !t.keyed {
-		if !f.Key {
+		if !f.Key || f.Ticks <= t.ticks {
 			l.mu.Unlock()
 			return
 		}
@@ -460,30 +500,54 @@ func (l *relayLink) feedEpoch(s *source, f *Frame, init *fmp4.Init, epoch string
 			prefix = init.Bytes
 		}
 	}
+	if f.Frames > 0 {
+		t.ticks = f.Ticks
+	}
 	h := t.h
 	l.mu.Unlock()
-	for _, b := range [][]byte{prefix, f.Payload} {
-		if len(b) == 0 {
+	kind := unitDelta
+	if f.Key {
+		kind = unitKey
+	}
+	for _, v := range []struct {
+		unit unit
+		b    []byte
+	}{{unitInit, prefix}, {kind, f.Payload}} {
+		if len(v.b) == 0 {
 			continue
 		}
 		if h != nil {
-			if !h.write(b) {
+			if !h.write(v.b) {
 				l.drop()
 			}
 
 			continue
 		}
-		l.sendDataEpoch(id, epoch, b)
+		l.sendDataEpoch(id, epoch, v.unit, v.b)
 	}
 }
 
-// sendData queues one Data message for the relay, dropping it when the
-// relay is behind rather than holding the capture loop.
-func (l *relayLink) sendData(id pdid.Id, payload []byte) {
-	l.sendDataEpoch(id, "", payload)
+// rejoin is the end of a source's live output: what the tee is fed after it,
+// the recording's fragments while the capture goes on, starts at the first
+// key fragment past what was sent already, with the init segment in front.
+func (l *relayLink) rejoin(s *source) {
+	if s.row == nil {
+		return
+	}
+	id, err := pdid.From(s.row.GetId())
+	if err != nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if t := l.active[id]; t != nil {
+		t.keyed = false
+	}
 }
 
-func (l *relayLink) sendDataEpoch(id pdid.Id, epoch string, payload []byte) {
+// sendDataEpoch queues one Data message for the relay, dropping it when the
+// relay is behind rather than holding who feeds it.
+func (l *relayLink) sendDataEpoch(id pdid.Id, epoch string, kind unit, payload []byte) {
 	// t1 (§39.3): the producer has the payload, from its capture or, for a
 	// source whose audio is transcoded, from the live helper.
 	now := time.Now()
@@ -491,11 +555,72 @@ func (l *relayLink) sendDataEpoch(id pdid.Id, epoch string, payload []byte) {
 	if !l.currentData(msg) {
 		return
 	}
-	select {
-	case l.send <- queued{msg: msg, at: now}:
-	default:
+	if !l.putData(id, queued{msg: msg, at: now, unit: kind}, len(payload)) {
 		l.drop()
 	}
+}
+
+// putData queues a message within its source's bounds; false when it is
+// dropped. An init segment is not bounded: it is small, and what follows is
+// nothing without it. A fragment larger than sendBytes goes when nothing of
+// its source waits.
+func (l *relayLink) putData(id pdid.Id, q queued, size int) bool {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	b := l.backlogs[id]
+	if b == nil {
+		b = &backlog{}
+		l.backlogs[id] = b
+	}
+	if q.unit != unitInit {
+		if b.lost && q.unit != unitKey {
+			return false
+		}
+		if b.lost = b.n >= sendQueue || b.n > 0 && b.bytes+size > sendBytes; b.lost {
+			return false
+		}
+	}
+	q.from = b
+	select {
+	case l.send <- q:
+		b.n++
+		b.bytes += size
+		return true
+	default:
+		b.lost = true
+		return false
+	}
+}
+
+// takeData takes a message off its source's backlog and says whether it is
+// still to be sent: of the capture running now, and live.
+func (l *relayLink) takeData(q queued, now time.Time) bool {
+	if !l.currentData(q.msg) {
+		l.mu.Lock()
+		q.from.took(q)
+		l.mu.Unlock()
+		return false
+	}
+	l.mu.Lock()
+	b := q.from
+	b.took(q)
+	send := true
+	if q.unit != unitInit {
+		b.stale = now.Sub(q.at) > liveBehind || b.stale && q.unit != unitKey
+		send = !b.stale
+	}
+	l.mu.Unlock()
+	if !send {
+		l.drop()
+	}
+
+	return send
+}
+
+// took requires the link's lock.
+func (b *backlog) took(q queued) {
+	b.n--
+	b.bytes -= len(q.msg.GetData().GetPayload())
 }
 
 // resetSource is reliable, coalesced control. A stopped old helper cannot tag
@@ -508,13 +633,16 @@ func (l *relayLink) resetSource(id pdid.Id, epoch string, stopped bool) {
 		return
 	}
 	l.epochs[id], l.resets[id] = state, state
+	// What waits of the capture before is not sent (currentData), and takes
+	// no room from the one that begins.
+	delete(l.backlogs, id)
 	if t := l.active[id]; t != nil {
 		if t.h != nil {
 			t.h.close()
 			t.h.cancel()
 			t.h = nil
 		}
-		t.keyed, t.epoch = false, epoch
+		t.keyed, t.epoch, t.ticks = false, epoch, -1
 		if stopped {
 			delete(l.active, id)
 		}

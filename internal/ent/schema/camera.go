@@ -285,6 +285,8 @@ func (CameraBinding) Fields() []ent.Field {
 			Optional(),
 		field.Int64("admitted_spec_revision"),
 		field.Int64("admitted_assignment_generation"),
+		field.Json("media", &api.CameraMediaHealth{}).ValueScanner(entpb.ValueScanner[*api.CameraMediaHealth]{}).
+			Optional(),
 		field.Time("date_updated"),
 		field.Time("date_erased").
 			Nillable().
@@ -397,6 +399,8 @@ func (CameraJob) Fields() []ent.Field {
 			Nillable().
 			Optional(),
 		field.Json("pinned_preset", &api.CameraResolvedPreset{}).ValueScanner(entpb.ValueScanner[*api.CameraResolvedPreset]{}).
+			Optional(),
+		field.Json("retry", &api.CameraJobRetry{}).ValueScanner(entpb.ValueScanner[*api.CameraJobRetry]{}).
 			Optional(),
 		field.Time("date_updated"),
 		field.Time("date_erased").

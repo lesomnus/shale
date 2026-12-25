@@ -96,6 +96,7 @@ func Cmd(c *cmd.Config) *xli.Command {
 		t.Drop(g)
 	}
 	addCustom(t, c, false)
+	addCameraControlCommands(t, c)
 	addCameraPresetCommands(t, c)
 	addLaminaCommands(t, c)
 	addSetCommands(t, c)

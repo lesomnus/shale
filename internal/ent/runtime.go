@@ -74,6 +74,9 @@ func init() {
 	// camerabindingDescPreviousApplications is the schema descriptor for previous_applications field.
 	camerabindingDescPreviousApplications := camerabindingFields[13].Descriptor()
 	entcamerabinding.ValueScanner.PreviousApplications = camerabindingDescPreviousApplications.ValueScanner.(field.TypeValueScanner[[]*api.CameraApplication])
+	// camerabindingDescMedia is the schema descriptor for media field.
+	camerabindingDescMedia := camerabindingFields[16].Descriptor()
+	entcamerabinding.ValueScanner.Media = camerabindingDescMedia.ValueScanner.(field.TypeValueScanner[*api.CameraMediaHealth])
 	cameracredentialversionFields := schema.CameraCredentialVersion{}.Fields()
 	_ = cameracredentialversionFields
 	// cameracredentialversionDescLegacy is the schema descriptor for legacy field.
@@ -116,6 +119,9 @@ func init() {
 	// camerajobDescPinnedPreset is the schema descriptor for pinned_preset field.
 	camerajobDescPinnedPreset := camerajobFields[18].Descriptor()
 	entcamerajob.ValueScanner.PinnedPreset = camerajobDescPinnedPreset.ValueScanner.(field.TypeValueScanner[*api.CameraResolvedPreset])
+	// camerajobDescRetry is the schema descriptor for retry field.
+	camerajobDescRetry := camerajobFields[19].Descriptor()
+	entcamerajob.ValueScanner.Retry = camerajobDescRetry.ValueScanner.(field.TypeValueScanner[*api.CameraJobRetry])
 	camerapolicyFields := schema.CameraPolicy{}.Fields()
 	_ = camerapolicyFields
 	// camerapolicyDescEnrollment is the schema descriptor for enrollment field.
@@ -188,6 +194,14 @@ func init() {
 	producerDescCaHash := producerFields[19].Descriptor()
 	// entproducer.DefaultCaHash holds the default value on creation for the ca_hash field.
 	entproducer.DefaultCaHash = producerDescCaHash.Default.(string)
+	// producerDescUnfed is the schema descriptor for unfed field.
+	producerDescUnfed := producerFields[20].Descriptor()
+	// entproducer.DefaultUnfed holds the default value on creation for the unfed field.
+	entproducer.DefaultUnfed = producerDescUnfed.Default.(int32)
+	// producerDescRelayPinned is the schema descriptor for relay_pinned field.
+	producerDescRelayPinned := producerFields[21].Descriptor()
+	// entproducer.DefaultRelayPinned holds the default value on creation for the relay_pinned field.
+	entproducer.DefaultRelayPinned = producerDescRelayPinned.Default.(bool)
 	reachFields := schema.Reach{}.Fields()
 	_ = reachFields
 	// reachDescCameras is the schema descriptor for cameras field.

@@ -8,6 +8,11 @@ The extension qualifies two **EasyCam C420, hardware 1.0** firmware builds:
   reported release suffix. Its existing profile remains
   `easycam-c420-hw1-1.2.2-260624` (`ProfileC420V122`).
 
+and one **EasyCam C320, hardware 1.0** build, for fewer features than the C420's 1.2.2
+([EasyCam C320](#easycam-c320)): `1.2.0 Build251020 Rel.55235n`, whose profile is
+`easycam-c320-hw1-1.2.0-251020` (`ProfileC320V120`). Everything below is about the
+C420 unless it names the C320.
+
 The known build without a release suffix is also recognized. The new 1.2.0
 entry accepts only the observed `Rel.55235n` when a suffix is supplied; it does
 not match neighboring builds, another hardware revision or the TP-Link family.
@@ -60,22 +65,139 @@ confirmed the same public first-password key/protocol and the frequency
 exchange below. That qualification does not authorize clock, account, network
 or service changes as initialization side effects.
 
+## EasyCam C320
+
+Two factory-new HW1.0 units were enrolled in an isolated lab on 2026-12-24. The
+entry matches the authenticated model `EasyCam C320`, hardware `1.0` and firmware
+`1.2.0 Build251020`, with the same spellings as the C420's 1.2.0 entry: with or
+without the space after `Build`, and with `Rel.55235n` or no release suffix.
+`1.2.2 Build260624` is a C420 entry only; no C320 on it has been seen.
+
+| Feature | C320 1.2.0 Build251020 |
+| --- | --- |
+| First-password activation | qualified, on two units |
+| Authenticated identity, Media2 configuration | qualified, on two units |
+| 50/60 Hz image frequency | qualified, on two units |
+| [Smart codec](#explicit-smart-codec-initialization-238) | qualified, on two units ([key frames](#key-frames-and-smart-codec-2026-12-25)) |
+| [Time sync](#time-sync) | `unsupported`; no time write was sent to a C320 |
+| [Local firmware update](#local-firmware-update-258) | `unsupported`; no image was written to a C320 |
+| [Automatic first trust](../../../docs/camera-first-enrollment-trust.md) of the factory web key | refused for this profile; never exercised |
+
+An unsupported feature is refused before any web call. Because no C320 upgrade is
+qualified, nothing replaces a C320's pinned web key after one either.
+
+There is no shared C320 pin: `easycam-c420-hw1-known-v1` exists because two builds
+share one activation exchange, and the C320 has one build. The version-specific
+profile selects activation on a fresh unit before its firmware can be read. The
+C420 pins, the shared one included, do not admit a C320 to initialization, nor the
+C320 pin a C420. A C320 activated under the shared C420 pin, as these two were,
+keeps its account and media configuration, and needs a policy with the C320
+profile before a preset can set its frequency.
+
+What was observed:
+
+- Before activation, WS-Discovery scopes were
+  `onvif://www.onvif.org/name/EasyCam-C320` and `hardware/EasyCam-C320`, with
+  Profile/Streaming and Profile/T. The scope spells the model with a hyphen and
+  names no firmware. It is not an identity, and selects nothing.
+- The anonymous `get_encrypt_info` answered HTTP 401 with `data.code` `-40405`.
+- The device-distributed UI asset is `index-CdQdQBk9.js` with SHA256
+  `eab0a9c0d3a9605eac401de934bbd5dbc2597dbaa539ac17417eddd586b9256d`, byte for byte
+  the one recorded above for the C420's 1.2.0 entry.
+- This adapter set the first password on both, over the web key an operator had
+  approved. Authenticated ONVIF inspection then reported `TP-Link`,
+  `EasyCam C320`, hardware `1.0` and `1.2.0 Build 251020 Rel.55235n`.
+- Media2 reported `profile_1` as H.264 1920x1080. A preset asking for that at
+  25 fps and 4096 kbps reached `ACTIVE` with verified RTSP, and recorded and
+  played live.
+- Both units were at 50 Hz, where ONVIF options refuse a 30 fps plan. The adapter
+  logged in with the challenge described under
+  [image-frequency initialization](#image-frequency-initialization), set only
+  `image.switch.flicker` to 60 Hz, read back 60 Hz, and fresh options then
+  permitted 30 fps. It set and read back 50 Hz the same way, and the encoder
+  profiles were unchanged at both. Each apply, login to read-back, took 1.3 to
+  1.9 s. Both were left at 50 Hz as found, and recording from them went on.
+
+Not observed: how its time zone and NTP settings behave, and any other firmware
+or hardware revision.
+
+### Key frames and smart codec (2026-12-25)
+
+Both units, at 60 Hz and H.264 1920x1080, nominal 30 fps, VBR 4096 kbps, stored
+one key frame every 360 frames (12.00 s at 30 fps). `smart_codec` was `on`, the
+value they came with, and ONVIF reported `GovLength` 25 throughout. Measured on
+RTSP packets, on one unit with one setting changed at a time:
+
+| `smart_codec` | ONVIF `GovLength` | Frames between key frames |
+| --- | --- | --- |
+| `on` | 25 | 360 |
+| `on` | 60 | 360 |
+| `off` | 25 | 60 |
+| `off` | 30, 60, 120 | 60 |
+| `on` again | 25 | 360 |
+| `off` again | 25 | 60 |
+
+So smart codec alone decides it. Each `GovLength` was accepted and read back, on
+all three profiles although only `profile_1` was written, and changed nothing in
+the main stream. A preset that needs a short interval asks for
+`smart_codec: "off"`; its `gop` does not give one.
+
+- With smart codec off the interval is counted in **frames**, two seconds of them
+  at the *configured* rate. The 60 above were at a configured 30 fps. Later the
+  same day, on C320s of this build with it off:
+
+  | Configured fps | Frames between key frames |
+  | --- | --- |
+  | 15 | about 30 |
+  | 20 | about 40 |
+  | 30 | 60 |
+
+  Other configured rates were not measured, nor was the interval with smart codec
+  on at another rate than 30.
+- The count does not follow the *delivered* rate: at a configured 30 fps the 60
+  frames took 2.01 s on the unit at 29.87 fps and 3.01 s on the other, which was at
+  19.93 fps when it was switched off.
+- Both cameras change their frame rate on their own, with smart codec still `on`
+  and before any write described here. When the light changed at about 15:56 UTC on
+  2026-12-24, one went from 30 to 19.93 fps in the second its mean luma fell from 113
+  to 63, and stayed there. The other went from 30 to 29.87 fps as
+  its luma fell from 133 to 116, then spent 99 s at 23.90, which began as the luma
+  dipped to 108. Each rate has a uniform frame period, 33.5, 41.8
+  or 50.2 ms, about 1 : 5/4 : 3/2. The nominal rate, `sensor_framerate` (`30`) and the
+  image settings read the same on both, exposure `auto`. That points at automatic
+  exposure lengthening the frame; no exposure setting was written to test it.
+- The [exchange below](#explicit-smart-codec-initialization-238) applied unchanged.
+  `video.main` answered the eight known fields, `adaptive_mode` `off` included,
+  plus `name` and `default_bitrate`. Plan, write and read-back took 1.6 to 2.3 s
+  an apply, and left a gap of 0.33 to 0.87 s in the recording.
+- The stream-settings chunk of this build's UI, `Index-gnun0IVM.js` (SHA256
+  `89a6fa927e1b793e9fb9dc06f019641a313f6a12e22994c25895413386644698`), sends the
+  same write: string `quality` under VBR only, numeric `bitrate`, `smart_codec`
+  `on` for H264+/H265+ and `off` for H264/H265. It has no key-frame interval
+  setting either. It drops `adaptive_mode` on a camera that supports it, where the
+  1.2.2 UI sends `on`; a C320 with adaptive mode `on` was not seen.
+- At about the same scene the bitrate went from 490-510 to 690-760 kbps.
+
+Not observed: a smart-codec and a frequency write in one apply (both units were
+already at 60 Hz), H.265, CBR, and whether the setting survives a reboot.
+
 ## Discovery identity
 
 Six 1.2.2 Build260624 units observed on 2026-11-20 answer a WS-Discovery probe
 with the endpoint reference `uuid:3fa1fe68-b915-4053-a3e1-` followed by the
 unit's own MAC as twelve hex digits, without the `urn:` prefix, and with the
-single XAddr `http://<address>:80/onvif/device_service`. The reply names no MAC.
+single XAddr `http://<address>:80/onvif/device_service`. The C320 answers in the
+same form. The reply names no MAC.
 The Worker takes only a `urn:uuid:` reference as an identity and does not parse
-a MAC out of a vendor string, so a C420 is known by its MAC: from a DHCP lease,
+a MAC out of a vendor string, so either model is known by its MAC: from a DHCP lease,
 or, with `initial_neighbors`, from the kernel neighbor-cache entry of the host
 that answered ([camera Worker](../../../docs/camera-worker.md#initial-observations-before-onvif-activation)).
-A static-address C420 on a Worker without either source is never observed after
+A static-address unit on a Worker without either source is never observed after
 enrollment.
 
 ## Image-frequency initialization
 
-The C420's factory 50 Hz image setting exposes at most 25 fps; 60 Hz exposes
+The factory 50 Hz image setting of both models exposes at most 25 fps; 60 Hz exposes
 30 fps. Frequency is an explicit preset setting, never inferred from a requested
 frame rate. A zero frequency preserves that setting. Empty initialization
 settings open no web session.
@@ -92,7 +214,7 @@ and an explicit manual frequency restoration during that physical lab test:
 - Read `get_encrypt_info` without invoking a clock-setting login helper. For
   these compatibility entries, HTTP 401 and outer `error_code: -40401` contain
   the login challenge. The known login states are `data.code: -40401` and
-  the observed 1.2.0 `-40407` (`ESYSCLIENTNORMAL`). Other initialized/locked
+  the observed C420 1.2.0 `-40407` (`ESYSCLIENTNORMAL`). Other initialized/locked
   states recognized by the anonymous activation check do not authorize login.
   The complete challenge must select encryption type `2` and
   password type `md5`. `key_2` (or `key`) contains URL-encoded base64 DER, decoded
@@ -141,10 +263,15 @@ from a shared family API document.
 
 ## Explicit smart-codec initialization (#238)
 
-Only the qualified HW1.0/1.2.2 Build260624 entry supports the explicit
-`initialization.smart_codec: off | on` setting. The authenticated release spelling
-`1.2.2 Build 260624 Rel.39352n` is equivalent. Other releases, including the
-separately qualified 1.2.0 frequency entry, do not inherit this video-web support.
+Two entries support the explicit `initialization.smart_codec: off | on` setting:
+the C420's 1.2.2 Build260624, whose authenticated release spelling
+`1.2.2 Build 260624 Rel.39352n` is equivalent, and the
+[C320's 1.2.0 Build251020](#key-frames-and-smart-codec-2026-12-25). Other releases
+do not inherit this video-web support. That includes the C420's 1.2.0 entry: #238
+scoped the setting to 1.2.2, the build it was read from, and no limitation of 1.2.0
+was found. Its main UI asset is the C320's, so the exchange is probably the same, but
+no C420 on 1.2.0 has been measured with it.
+A plan's revision names its model, and one model's plan is not applied to the other.
 An absent mode preserves the current value and adds no video-web requests.
 The managed driver must qualify the current authenticated identity before using
 this operation; an anonymous compatibility pin is not that proof.
@@ -194,7 +321,7 @@ frequency recovery; they do not claim physical acceptance of this new adapter.
 ## Time sync
 
 A preset's `initialization.time_sync: {ntp, timezone}` is applied on the
-1.2.2 Build260624 entry only (`timeSyncTarget`, the same exact build as smart
+1.2.2 Build260624 entry only (`timeSyncTarget`, the C420 build that also has smart
 codec; the 1.2.0 entry, other builds and other models are `unsupported` before
 any call). The two writes are the Device service operations of the
 [ONVIF Device WSDL](https://www.onvif.org/ver10/device/wsdl/devicemgmt.wsdl),

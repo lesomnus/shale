@@ -1,0 +1,29 @@
+apiVersion: apps/v1
+kind: DaemonSet
+metadata:
+  name: shale-storage
+spec:
+  template:
+    spec:
+      containers:
+        - name: storage
+          volumeMounts:
+            - name: sink-0
+              mountPath: /srv/shale/sinks/0
+            - name: sink-1
+              mountPath: /srv/shale/sinks/1
+      volumes:
+        # The mount points of the disks on the machine. `type: Directory`:
+        # with nothing there the pod does not start, where
+        # `DirectoryOrCreate` would make a sink of the OS disk. A mount
+        # point left empty is still a directory: make it unwritable before
+        # the disk is mounted on it (`chattr +i /mnt/hdd01`), and a disk
+        # that did not mount is refused as well.
+        - name: sink-0
+          hostPath:
+            path: /mnt/hdd01
+            type: Directory
+        - name: sink-1
+          hostPath:
+            path: /mnt/hdd02
+            type: Directory

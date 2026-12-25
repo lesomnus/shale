@@ -35,6 +35,7 @@ func buildWorker(cfg cameraworker.Config, broker *sourceBroker, options CameraOp
 	// One source per worker keeps the last verified image across jobs.
 	images := &firmwareimage.Source{}
 	if cfg.Executor == nil {
+		cfg.Reconcile = true
 		cfg.Executor = cameraworker.ExecutorFunc(func(ctx context.Context, e *cameraworker.Execution) error {
 			auth, err := e.Credentials()
 			if err != nil {

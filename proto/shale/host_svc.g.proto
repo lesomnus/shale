@@ -108,7 +108,8 @@ service RelayService {
   rpc RenewCertificate(RelayRenewCertificateRequest) returns (RelayRenewCertificateResponse);
   // Attached producers, active sources, viewers, egress, load (§39.2).
   rpc Heartbeat(RelayHeartbeatRequest) returns (RelayHeartbeatResponse);
-  // An operator moves a producer to a relay; the assignment stays sticky.
+  // An operator moves a producer to a relay; the assignment stays sticky,
+  // its satellite's relay_selector notwithstanding (§39.2).
   rpc Assign(RelayAssignRequest) returns (Relay);
 }
 
@@ -930,6 +931,7 @@ message SatelliteAddRequest {
   string version = 22 [features.field_presence = IMPLICIT];
   string upload_address = 23 [features.field_presence = IMPLICIT];
   SatelliteStatus status = 24;
+  map<string, string> relay_selector = 25;
 }
 
 message SatelliteGetRequest {
@@ -967,6 +969,7 @@ message SatelliteSelect {
   bool version = 22;
   bool upload_address = 23;
   bool status = 24;
+  bool relay_selector = 25;
 }
 
 message SatellitePatchRequest {
@@ -1028,6 +1031,7 @@ message SatellitePatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and status clears.
   bool status_null = 49;
+  map<string, string> relay_selector = 50;
 }
 
 message SatelliteEraseResponse {
@@ -1248,6 +1252,8 @@ message ProducerAddRequest {
   LivePolicy live = 23;
   string ca_hash = 24;
   SatelliteRef satellite = 25;
+  UnfedReason unfed = 26;
+  bool relay_pinned = 27;
 }
 
 message ProducerGetRequest {
@@ -1281,6 +1287,8 @@ message ProducerSelect {
   bool live = 23;
   bool ca_hash = 24;
   SatelliteSelect satellite = 25;
+  bool unfed = 26;
+  bool relay_pinned = 27;
 }
 
 message ProducerPatchRequest {
@@ -1364,6 +1372,8 @@ message ProducerPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and satellite clears.
   bool satellite_null = 51;
+  UnfedReason unfed = 52;
+  bool relay_pinned = 54;
 }
 
 message ProducerEraseResponse {

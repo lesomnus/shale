@@ -3,6 +3,7 @@ package core
 import (
 	"bytes"
 	"context"
+	"strings"
 
 	"github.com/lesomnus/payday/gate"
 	"github.com/lesomnus/payday/pdid"
@@ -163,6 +164,11 @@ func (s coreCameraAssignment) Assign(ctx context.Context, r *api.CameraAssignmen
 			if !ent.IsNotFound(err) {
 				return err
 			}
+			if !r.GetAcknowledgeUnmanagedSources() {
+				if err := c.cameraRefuseUnmanagedSources(ctx, set); err != nil {
+					return err
+				}
+			}
 			out, err = nx.CameraAssignment().Add(ctx, api.CameraAssignmentAddRequest_builder{Tenant: api.TenantRef_builder{Id: set.GetTenant().GetId()}.Build(), Site: cameraSite(set.GetSite()), Network: api.CameraNetworkRef_builder{Id: n.GetId()}.Build(), Set: api.SetRef_builder{Id: set.GetId()}.Build(), Producer: api.ProducerRef_builder{Id: p.GetId()}.Build(), WorkerSlot: r.GetWorkerSlot(), WorkerId: r.GetWorkerId(), Generation: 1, CatalogRevision: 0}.Build())
 			return err
 		}
@@ -196,6 +202,38 @@ func (s coreCameraAssignment) Assign(ctx context.Context, r *api.CameraAssignmen
 		return nil, cameraConflict(err)
 	}
 	return out, nil
+}
+
+// cameraRefuseUnmanagedSources refuses the first assignment of a set that has
+// Sources no camera is bound to, naming some of them. The set's row is held.
+func (s Core) cameraRefuseUnmanagedSources(ctx context.Context, set *api.Set) error {
+	members, err := s.members(ctx, set.GetId())
+	if err != nil {
+		return err
+	}
+	const named = 5
+	var names []string
+	n := 0
+	for _, src := range members {
+		bound, err := s.cameraHasBinding(ctx, src)
+		if err != nil {
+			return err
+		}
+		if bound {
+			continue
+		}
+		if n++; n <= named {
+			names = append(names, src.GetAlias())
+		}
+	}
+	if n == 0 {
+		return nil
+	}
+	list := strings.Join(names, ", ")
+	if n > named {
+		list += ", ..."
+	}
+	return failed("set %q has %d source(s) that no camera is bound to (%s): an assignment makes the set camera-managed for good, and these stop recording unless they are bound to a camera; use another set, or say acknowledge_unmanaged_sources", set.GetAlias(), n, list)
 }
 func (s coreCameraAssignment) Snapshot(ctx context.Context, r *api.CameraAssignmentSnapshotRequest) (*api.CameraCatalogSnapshot, error) {
 	if err := cameraMessage(r); err != nil {

@@ -38,6 +38,20 @@ message CameraEnrollmentPolicy {
   // whose key is unverified. It needs an explicit HTTPS bootstrap and excludes
   // device_tls_identities and trust_new_factory_tls.
   string tls_verification = 10;
+  // Present lets this CP make jobs that put back the camera settings of a
+  // recording camera whose media drifted, on this network while this policy is
+  // its active one (docs/camera-policy.md, "Reconciling drift"). Absent, a
+  // drift is only reported.
+  CameraReconcilePolicy reconcile = 11;
+}
+// Bounds of reconciliation. Zero is the default.
+message CameraReconcilePolicy {
+  // Attempts in one episode of drift, and writes to one camera in a day: 1 to
+  // 10, 4 by default.
+  int32 max_attempts = 1;
+  // The wait after the first attempt, four times as long after each one: 60 to
+  // 86400 seconds, 900 by default.
+  int32 retry_seconds = 2;
 }
 // One immutable policy revision. The network selects its active policy by CAS.
 message CameraPolicy {

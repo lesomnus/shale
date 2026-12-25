@@ -310,6 +310,7 @@ satellite (§41)
 control plane
   hosts pending adoption, certificates due for renewal
   producers per relay, reassignments
+  producers whose satellite does not feed their relay (§41.8)
   directives pending per node, reconciliation lag per sink
   laminae in DELETING, rows pruned
   watch streams, broker reconnects
@@ -363,6 +364,7 @@ scrape endpoint. The names, by the process that measures them:
 | live's way to the screen: held in the relay (t4 − t3), and what timed viewers report, the network (t5 − t4), the browser (t6 − t5) and all of it (t6 − t1) ([§39.4](16-relay.md#394-viewers)) | `shale.relay.hold_ms{path=paced,catch_up}`, `shale.relay.viewer_network_ms`, `viewer_playout_ms`, `viewer_total_ms` |
 | hosts pending, certificates due | `shale.cp.hosts_pending{kind}`, `shale.cp.certs_due{kind}` |
 | producers per relay, reassignments | `shale.cp.producers_per_relay{relay}`, `shale.cp.relay_reassignments` |
+| producers that hand their satellite live it does not feed their relay, so that their uplink carries it twice ([§41.8](18-satellite.md#418-live-fan-out)) | `shale.cp.producers_unfed{reason=relay_unreachable,relay_unconnected}` |
 | directives pending, reconciliation lag | `shale.cp.laminae_dates_unsynced`, `shale.cp.reconcile_lag_s{sink}`, `shale.cp.directive_errors` |
 | the `dns` resolver's records: updates by what and how, and the age of the last whole read of the zone ([§34.10](11-deployment.md#3410-node-addresses)) | `shale.cp.dns_updates{op=create,replace,delete; result=ok,error,conflict}`, `shale.cp.dns_sync_lag_s` |
 | laminae in DELETING, rows pruned | `shale.cp.laminae_deleting`, `shale.cp.rows_pruned{kind}` |
@@ -469,6 +471,9 @@ shale node resolve <node> '{"from":"<ip>"}'                 # the endpoint that 
 shale relay ls|pending|get|patch|erase|watch                 # patch: labels
 shale relay adopt <relay>
 shale relay assign <relay> '{"producer":{"id":"<producer>"}}' # move a producer (§39.2)
+shale satellite ls|pending|get|patch|erase|watch             # patch: labels, relay_selector (§41.2)
+shale satellite adopt <satellite>
+shale satellite assign <satellite> '{"producer":{"id":"<producer>"}}' # move a producer (§41.2)
 shale producer ls|pending|get|erase|watch                    # tenant API
 shale producer adopt <producer> '{"set":{"id":"<set>"}}'
 shale producer scan|probe                                    # what this host can see (§38.4)
@@ -509,6 +514,14 @@ shale lamina reschedule --set <set>|--source <source> --from <t> --to <t> --expi
 shale lamina reschedule ... --delete-now --reason <text>   # both dates to now (§20.3)
                                          # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h)
 shale lamina timeline '{"set":{"id":"<set>"},"dateFrom":"<t>","dateTo":"<t>","size":n,"after":"<cursor>"}'
+shale camera-worker pending|adopt|revoke  # and the rest of an edge's cameras (docs/camera-policy.md, "Enrolling a camera through an edge")
+shale camera-network configure [<network>]
+shale camera-device claim|observe
+shale camera-assignment assign|snapshot|handover
+shale camera-binding bind|set-collect
+shale camera-credential import|verify|revoke  # an account from a private file; no command prints one
+shale camera-preset publish|create
+shale camera-policy create|activate|enroll|approve-tls
 shale live [--for d] <set>               # a WebRTC viewer per source, for a look (§39.4)
 ```
 
@@ -1032,7 +1045,32 @@ an export that says `from` and `to` is refused for want of a range. A
 request document for the `shale` command that names an old field is
 refused when it is read.
 
-### 32.8 Upgrading to filters numbered by their fields
+### 32.8 Upgrading to live that does not wait for the recording
+
+A producer from this version on has its captures write live beside the
+recording, in fragments of a frame or so
+([§38.7](15-producer.md#387-live-output)). Nothing has to be set and nothing
+moves together: the ingest protocol is the one it was, so producers and
+relays are upgraded in any order, and a viewer is nearer the camera from the
+moment its **producer** is new, whatever its relay is.
+
+- **Which sources have it.** The `capture` line a producer logs at each start
+  shows the command: one with `pipe:3` in it has a live output. A source that
+  could have one but whose ffmpeg refused logs `ffmpeg does not take a live
+  output beside this recording` once, starts again at once and records as
+  before.
+- **What changes in the numbers.** `shale.relay.hold_ms{path=paced}` falls
+  from about half a `fragment_duration` towards nothing, and the relay
+  takes about thirty messages a second for each source rather than five.
+  `shale.producer.live_dropped` counts fragments, which are shorter, and
+  after a drop every one up to the next key fragment.
+- **`fragment_duration` lowered for live's sake** can go back up: it is the
+  recording's alone now, except for the sources and paths §38.7 lists.
+- **Through a satellite** ([§41.8](18-satellite.md#418-live-fan-out)) nothing
+  changes: live is read out of the upload, `fragment_duration` behind.
+- **Back out** by installing the producer before it; nothing stored differs.
+
+### 32.9 Upgrading to filters numbered by their fields
 
 A filter of a `List` or a `Watch` numbers each field as the entity does
 (payday's docs/migrating.md, "A filter's field has the number of the field

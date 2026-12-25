@@ -364,6 +364,9 @@ message CameraWorkerRevokeRequest {
 message CameraWorkerPollRequest {
   string after_revision = 1 [features.field_presence = IMPLICIT];
   int64 wait_seconds = 2 [features.field_presence = IMPLICIT];
+  // The Worker runs reconciliation jobs (docs/camera-policy.md). One that does
+  // not say so is not shown any: it would run them as enrollments.
+  bool reconcile = 3 [features.field_presence = IMPLICIT];
 }
 
 message CameraWorkerPollResponse {

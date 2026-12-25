@@ -256,19 +256,19 @@ func gstAudioArgs(c SourceConfig, aacEnc string) []string {
 // MP4. With a microphone the probe is longer, since the sound starts before
 // the camera's first frame and a short probe ends with no picture in it.
 func GstRemuxArgs(aac, audio bool, frag time.Duration) []string {
+	return gstRemuxArgs(aac, audio, frag, false)
+}
+
+func gstRemuxArgs(aac, audio bool, frag time.Duration, split bool) []string {
 	probe := []string{"-probesize", "262144", "-analyzeduration", "500000"}
 	if audio {
 		probe = []string{"-probesize", "5000000", "-analyzeduration", "3000000"}
 	}
 	args := []string{"-hide_banner", "-loglevel", "warning", "-nostats"}
 	args = append(args, probe...)
-	args = append(args, "-f", "mpegts", "-i", "pipe:0", "-map", "0:v:0", "-map", "0:a?", "-c", "copy")
-	if aac {
-		args = append(args, "-bsf:a:0", "aac_adtstoasc")
-	}
-	args = append(args, RemuxMuxArgs(frag)...)
+	args = append(args, "-f", "mpegts", "-i", "pipe:0")
 
-	return append(args, "pipe:1")
+	return append(args, remuxOutputs([]string{"-map", "0:v:0", "-map", "0:a?"}, aac, frag, split)...)
 }
 
 // GstAACEncoders are the AAC encoders a GStreamer capture takes, the first

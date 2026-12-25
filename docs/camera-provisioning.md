@@ -93,11 +93,17 @@ A preset contains requested device/video settings, required fields and ordered
 fallback patches. Zero patch fields inherit the requested setting. An explicit
 `preserve` list instead leaves those fields on the device unchanged. Required
 fields cannot be changed or preserved by an alternative. Alternatives are
-bounded and explicitly configured; an authentication, identity, transport or
-uncertain-write failure does not authorize a downgrade.
+bounded and explicitly configured. An unsupported setting selects the next one,
+and so does a rate (frame rate, bitrate, keyframe interval) measured above the one
+the camera reads back. A frame rate below it does not: the settings asked for are
+published with a `media_rate_reduced` warning
+([a camera that delivers less](camera-provisioner.md#a-camera-that-delivers-less)).
+An authentication, identity, transport or
+uncertain-write failure, or media of another codec or resolution, does not
+authorize a downgrade.
 
 `DeviceInitializer` plans and applies prerequisites separately from password
-activation and video configuration. The C420 implementation sets an explicit
+activation and video configuration. The TP-Link implementation sets an explicit
 50/60Hz image frequency, reads it back and then refreshes media capabilities
 before video planning. A read-only plan reports prerequisite changes without
 pretending to know the capabilities after a write it has not performed.

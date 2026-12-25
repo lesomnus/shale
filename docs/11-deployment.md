@@ -174,7 +174,10 @@ next start and is recognized by its hardware identity
     where the volume is mounted in the pod. A hostPath is `type: Directory`
     for a real disk — `DirectoryOrCreate` would make an empty directory on
     the OS disk when the mount is missing, and the node would register it as
-    a new, empty sink. One DaemonSet and one ConfigMap describe one layout,
+    a new, empty sink. Two disks are two hostPaths and two sinks, on two
+    devices ([§22.2](07-storage-node.md#222-sinks-and-devices)); the
+    `two-disks` component of [`deploy/k8s`](../deploy/k8s/README.md#two-disks-on-a-machine)
+    is that. One DaemonSet and one ConfigMap describe one layout,
     so machines whose disks are laid out differently get a DaemonSet, a
     ConfigMap and a label of their own. Finding and formatting unused disks
     on labeled nodes is an idea, not a plan
@@ -273,6 +276,16 @@ next start and is recognized by its hardware identity
 - **Upgrades** roll one Storage Node at a time. While a node is down, its
   laminae are UNAVAILABLE and placement skips it through missed heartbeats.
   No data moves, so no disruption budget beyond "one at a time" is needed.
+  "At a time" is the readiness probe's to say, and it asks `/readyz`
+  ([§35.6](12-api.md#356-storage-node-http-data-plane)), whether the CP has
+  answered the node since it started: the port is open before that, and an
+  update that went by it could stop the next node while the CP still gives
+  no URL for this one's laminae. A node told to stop answers no new
+  request, gives those in hand 5 s with its devices still there for them,
+  then cuts them off and puts what a cut upload holds on the device; the
+  producer goes on from that offset. The sinks come back by their labels,
+  attached as they were. `deploy/k8s/test/two-disks.sh` proves it on kind,
+  two nodes of two disks, in the `k8s` workflow.
   A relay restart drops its sessions for a few seconds and nothing else.
   The Control Plane and the relays go before the hosts: a host pings its
   connections every 10 s ([§38.6](15-producer.md#386-health-and-heartbeats)),
@@ -674,3 +687,21 @@ satellite's upload listener on TCP; the satellite dials the nodes' data
 planes, so a site whose producers could not reach the nodes needs only the
 satellite to. `shale satellite ls` shows each one's last heartbeat: its
 in-flight pool, the requests passing through, and the producers it serves.
+
+**Several relays, not all of which the satellite reaches.** The satellite
+feeds each producer's live to the producer's relay, so tell the CP which
+relays it can reach: label the relays, and name the labels on the satellite
+([§41.2](18-satellite.md#412-assignment)). Without a `relay_selector` the CP
+takes every relay to be reachable.
+
+```sh
+shale relay patch <relay> '{"labels":{"net":"lobby"},"date_updated":"..."}'
+shale satellite patch <alias> '{"relay_selector":{"net":"lobby"},"date_updated":"..."}'
+shale satellite get -o json <alias> | jq .status.unfed           # producers it does not feed, and why
+shale producer get -o json @acme/<producer> | jq '{satellite, relay, unfed}'
+```
+
+A satellite that does not feed a producer's relay costs that producer's
+uplink its live a second time and nothing else, so look for it after a
+change: `unfed`, on both rows, says whether no relay matches or the stream
+does not connect ([§41.8](18-satellite.md#418-live-fan-out)).

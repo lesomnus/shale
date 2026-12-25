@@ -23,6 +23,8 @@ service CameraAssignmentService {
   rpc Application(CameraApplicationRequest) returns (CameraApplyState);
   rpc BeginApply(CameraBeginApplyRequest) returns (CameraApplication);
   rpc Applied(CameraAppliedRequest) returns (CameraApplication);
+  // A sustained observation of the current capture, before and after Applied.
+  rpc ReportMedia(CameraReportMediaRequest) returns (CameraMediaHealth);
 }
 service CameraBindingService {
   rpc Bind(CameraBindingBindRequest) returns (CameraBinding);
@@ -33,6 +35,12 @@ service CameraJobService {
   rpc Claim(CameraJobClaimRequest) returns (CameraJob);
   rpc Report(CameraJobReportRequest) returns (CameraJob);
   rpc Publish(CameraJobPublishRequest) returns (CameraJobPublishResponse);
+  // Settles an unfinished job as canceled and fences its executor. The
+  // binding, its published specification and its recording stay as they are.
+  rpc Cancel(CameraJobCancelRequest) returns (CameraJob);
+  // Offers a parked or waiting job to its Worker again at once, with its
+  // failures forgotten and its pinned inputs and checkpoint kept.
+  rpc Resume(CameraJobResumeRequest) returns (CameraJob);
 }
 message CameraNetworkConfigureRequest {
   CameraNetworkRef ref = 1;
@@ -65,6 +73,11 @@ message CameraAssignmentAssignRequest {
   string worker_slot = 4 [features.field_presence = IMPLICIT];
   bytes worker_id = 5 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp expected_version = 6;
+  // A set's first assignment makes it camera-managed for good: its Producer
+  // takes Sources from the CP catalog alone, and what a configuration defines
+  // there stops. A set that has Sources no camera is bound to is refused
+  // unless this says the caller knows. Not read for an existing assignment.
+  bool acknowledge_unmanaged_sources = 7 [features.field_presence = IMPLICIT];
 }
 message CameraAssignmentSnapshotRequest { CameraAssignmentRef ref = 1; }
 message CameraCatalogSnapshot {
@@ -111,6 +124,21 @@ message CameraJobReportRequest {
   int64 assignment_generation = 5 [features.field_presence = IMPLICIT];
   CameraJobStage stage = 6 [features.field_presence = IMPLICIT];
   CameraJobObservation observed = 7;
+  // Present when this execution failed. It ends the lease; the CP counts the
+  // failure under observed.code and offers the job again no sooner than this,
+  // or parks it.
+  int64 retry_after_ms = 8;
+}
+message CameraJobCancelRequest {
+  CameraJobRef ref = 1;
+  // Optional: a running Worker moves the row, and canceling is final either
+  // way. When present it must be the row's date_updated.
+  google.protobuf.Timestamp expected_version = 2;
+}
+message CameraJobResumeRequest {
+  CameraJobRef ref = 1;
+  // Optional, as in CameraJobCancelRequest.
+  google.protobuf.Timestamp expected_version = 2;
 }
 message CameraJobPublishRequest {
   CameraJobRef ref = 1;
@@ -139,4 +167,13 @@ message CameraAppliedRequest {
   string capture_epoch = 3 [features.field_presence = IMPLICIT];
   CameraRuntimeMedia media = 4;
   CameraCredentialReference used_credential = 5;
+}
+message CameraReportMediaRequest {
+  CameraApplyTarget target = 1;
+  int64 sequence = 2 [features.field_presence = IMPLICIT];
+  string capture_epoch = 3 [features.field_presence = IMPLICIT];
+  // A CameraMediaHealth state. The CP compares `measured` with the profile
+  // itself; what differs is never the Producer's word.
+  string state = 4 [features.field_presence = IMPLICIT];
+  CameraRuntimeMedia measured = 5;
 }

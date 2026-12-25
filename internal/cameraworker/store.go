@@ -181,12 +181,24 @@ func (s *JobStore) Load(ctx context.Context, id string) (provision.Run, error) {
 	return r, nil
 }
 
-func jobStage(r provision.Run, current api.CameraJobStage) api.CameraJobStage {
+func jobStage(r provision.Run, j *api.CameraJob) api.CameraJobStage {
+	current := j.GetStage()
 	if r.Stage == provision.Active {
 		return api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE
 	}
 	if current == api.CameraJobStage_CAMERA_JOB_STAGE_DEPLOYMENT_READY {
 		return current // reinspection does not erase a durable publication
+	}
+	if j.GetInputs().GetReconcile() != nil {
+		// Nobody is waiting to answer a job the CP made itself, and it holds up
+		// those somebody does make: what an enrollment would wait for ends it.
+		// The CP decides when there is another.
+		switch r.Stage {
+		case provision.Canceled:
+			return api.CameraJobStage_CAMERA_JOB_STAGE_CANCELED
+		case provision.WaitingAuth, provision.WaitingInput, provision.Unsupported, provision.Failed, provision.Binding:
+			return api.CameraJobStage_CAMERA_JOB_STAGE_FAILED
+		}
 	}
 	switch r.Stage {
 	case provision.Activating, provision.Initializing, provision.Applying:
@@ -279,7 +291,7 @@ func (s *JobStore) Save(ctx context.Context, r provision.Run) error {
 	// Version + content identifies a retry without depending on timestamps or
 	// a mutable server DateUpdated, and fits the CP's bounded operation token.
 	key := "checkpoint/" + strconv.FormatUint(r.Version, 10) + "/" + stateHash(o)
-	_, err = s.Execution.Checkpoint(ctx, key, jobStage(r, w.GetJob().GetStage()), o)
+	_, err = s.Execution.Checkpoint(ctx, key, jobStage(r, w.GetJob()), o)
 	return err
 }
 

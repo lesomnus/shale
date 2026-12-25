@@ -40,6 +40,7 @@ type Mutation struct {
 	last_operation_key       *string
 	last_operation_hash      *[]byte
 	pinned_preset            **api.CameraResolvedPreset
+	retry                    **api.CameraJobRetry
 	date_updated             *time.Time
 	date_erased              *time.Time
 	date_created             *time.Time
@@ -641,6 +642,42 @@ func (m *Mutation) ResetPinnedPreset() {
 	delete(m.exprs, FieldPinnedPreset)
 }
 
+// SetRetry sets the "retry" field.
+func (m *Mutation) SetRetry(ajr *api.CameraJobRetry) {
+	m.retry = &ajr
+	delete(m.clearedFields, FieldRetry)
+	delete(m.exprs, FieldRetry)
+}
+
+// Retry returns the value of the "retry" field in the mutation.
+func (m *Mutation) Retry() (r *api.CameraJobRetry, exists bool) {
+	v := m.retry
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearRetry clears the value of the "retry" field.
+func (m *Mutation) ClearRetry() {
+	m.retry = nil
+	delete(m.exprs, FieldRetry)
+	m.clearedFields[FieldRetry] = struct{}{}
+}
+
+// RetryCleared returns if the "retry" field was cleared in this mutation.
+func (m *Mutation) RetryCleared() bool {
+	_, ok := m.clearedFields[FieldRetry]
+	return ok
+}
+
+// ResetRetry resets all changes to the "retry" field.
+func (m *Mutation) ResetRetry() {
+	m.retry = nil
+	delete(m.clearedFields, FieldRetry)
+	delete(m.exprs, FieldRetry)
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (m *Mutation) SetDateUpdated(t time.Time) {
 	m.date_updated = &t
@@ -963,7 +1000,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 26)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -1017,6 +1054,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.pinned_preset != nil || m.exprs[FieldPinnedPreset] != nil {
 		fields = append(fields, FieldPinnedPreset)
+	}
+	if m.retry != nil || m.exprs[FieldRetry] != nil {
+		fields = append(fields, FieldRetry)
 	}
 	if m.date_updated != nil || m.exprs[FieldDateUpdated] != nil {
 		fields = append(fields, FieldDateUpdated)
@@ -1089,6 +1129,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.LastOperationHash()
 	case FieldPinnedPreset:
 		return m.PinnedPreset()
+	case FieldRetry:
+		return m.Retry()
 	case FieldDateUpdated:
 		return m.DateUpdated()
 	case FieldDateErased:
@@ -1302,6 +1344,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetPinnedPreset(v)
 		return nil
+	case FieldRetry:
+		v, ok := value.(*api.CameraJobRetry)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetRetry(v)
+		return nil
 	case FieldDateUpdated:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -1430,6 +1482,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetLastOperationHash()
 	case FieldPinnedPreset:
 		m.ResetPinnedPreset()
+	case FieldRetry:
+		m.ResetRetry()
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
 	case FieldDateErased:
@@ -1509,6 +1563,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldPinnedPreset]; ok {
 		fields = append(fields, FieldPinnedPreset)
+	}
+	if _, ok := m.exprs[FieldRetry]; ok {
+		fields = append(fields, FieldRetry)
 	}
 	if _, ok := m.exprs[FieldDateUpdated]; ok {
 		fields = append(fields, FieldDateUpdated)
@@ -1620,6 +1677,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldPinnedPreset) {
 		fields = append(fields, FieldPinnedPreset)
 	}
+	if m.FieldCleared(FieldRetry) {
+		fields = append(fields, FieldRetry)
+	}
 	if m.FieldCleared(FieldDateErased) {
 		fields = append(fields, FieldDateErased)
 	}
@@ -1666,6 +1726,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldPinnedPreset:
 		m.ClearPinnedPreset()
+		return nil
+	case FieldRetry:
+		m.ClearRetry()
 		return nil
 	case FieldDateErased:
 		m.ClearDateErased()
@@ -1737,6 +1800,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldPinnedPreset:
 		m.ResetPinnedPreset()
+		return nil
+	case FieldRetry:
+		m.ResetRetry()
 		return nil
 	case FieldDateUpdated:
 		m.ResetDateUpdated()

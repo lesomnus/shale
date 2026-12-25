@@ -56,6 +56,10 @@ func (c factoryPolicyClient) TrustFactoryTLS(ctx context.Context, q *api.CameraP
 func TestFactoryTLSWorkerRequiresFreshAssignmentBeforeAnyLANIO(t *testing.T) {
 	w, assigned, observation := factoryObservationFixture(t)
 	require.NoError(t, factoryTLSPlanScope(assigned, w.ID().Bytes(), observation, time.Now()))
+	c320 := proto.Clone(observation).(*api.CameraPolicyObserveResponse)
+	c320.GetFactoryTlsPlan().GetBootstrap().SetCompatibilityProfile(tplink.ProfileC320V120)
+	c320.GetDevice().GetFactoryTls().SetPlan(c320.GetFactoryTlsPlan())
+	require.ErrorIs(t, factoryTLSPlanScope(assigned, w.ID().Bytes(), c320, time.Now()), camera.ErrUnsupported, "first trust is qualified for the C420 pins alone")
 	for _, edit := range []func(*api.CameraWorkerAssignment, *api.CameraPolicyObserveResponse){
 		func(a *api.CameraWorkerAssignment, o *api.CameraPolicyObserveResponse) {
 			a.GetAssignment().SetGeneration(99)

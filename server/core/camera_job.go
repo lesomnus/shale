@@ -3,7 +3,6 @@ package core
 import (
 	"bytes"
 	"context"
-	"math"
 	"strings"
 	"time"
 
@@ -78,6 +77,12 @@ func cameraInputs(v *api.CameraJobInputs) error {
 	if err := cameraCredential(v.GetStreamingCredential(), "streaming"); err != nil {
 		return err
 	}
+	if err := cameraReconcileInputs(v.GetReconcile()); err != nil {
+		return err
+	}
+	if v.GetReconcile() != nil && (v.GetAllowActivation() || v.GetInitialCredential() != nil) {
+		return invalid("reconcile", "a reconciliation activates nothing")
+	}
 	if v.GetAllowActivation() && v.GetInitialCredential() == nil {
 		return invalid("initial_credential", "activation requires a recoverable credential reference; central preparation is implemented separately")
 	}
@@ -90,6 +95,9 @@ func (s coreCameraJob) Create(ctx context.Context, r *api.CameraJobCreateRequest
 	if _, err := cameraOperator(ctx); err != nil {
 		return nil, err
 	}
+	if r.GetInputs().GetReconcile() != nil {
+		return nil, invalid("inputs.reconcile", "only the control plane makes a reconciliation")
+	}
 	return s.create(ctx, r)
 }
 
@@ -100,7 +108,7 @@ func (s coreCameraJob) create(ctx context.Context, r *api.CameraJobCreateRequest
 	if err := cameraMessage(r); err != nil {
 		return nil, err
 	}
-	if err := cameraToken("request_key", r.GetRequestKey()); err != nil {
+	if err := cameraRequestKey(r.GetRequestKey()); err != nil {
 		return nil, err
 	}
 	if err := cameraInputs(r.GetInputs()); err != nil {
@@ -126,36 +134,52 @@ func (s coreCameraJob) create(ctx context.Context, r *api.CameraJobCreateRequest
 		if err != nil {
 			return err
 		}
-		d, err := nx.CameraDevice().Get(ctx, api.CameraDeviceGetRequest_builder{Ref: api.CameraDeviceRef_builder{Id: b.GetDevice().GetId()}.Build()}.Build())
-		if err != nil {
-			return err
-		}
-		pinned, err := c.cameraPinnedInputs(ctx, a, d, r.GetInputs())
-		if err != nil {
-			return err
-		}
 		canonical := proto.Clone(r).(*api.CameraJobCreateRequest)
 		canonical.SetBinding(api.CameraBindingRef_builder{Id: b.GetId()}.Build())
-		canonical.SetInputs(pinned)
-		hash := cameraHash(canonical)
-		old, err := c.ent(ctx).CameraJob.Query().Where(camerajob.TenantIdEQ(mustId(a.GetTenant().GetId()).Uuid()), camerajob.RequestKeyEQ(r.GetRequestKey()), camerajob.DateErasedIsNil()).Only(ctx)
-		if err == nil {
-			if !bytes.Equal(old.RequestHash, hash) {
-				return status.Error(codes.AlreadyExists, "request key is already bound to different enrollment inputs")
-			}
-			out, err = nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: old.Id[:]}.Build()}.Build())
-			return err
-		}
-		if !ent.IsNotFound(err) {
-			return err
-		}
-		out, err = nx.CameraJob().Add(ctx, api.CameraJobAddRequest_builder{Tenant: api.TenantRef_builder{Id: a.GetTenant().GetId()}.Build(), Site: cameraSite(a.GetSite()), Binding: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), Assignment: api.CameraAssignmentRef_builder{Id: a.GetId()}.Build(), RequestKey: r.GetRequestKey(), RequestHash: hash, Stage: api.CameraJobStage_CAMERA_JOB_STAGE_PENDING, AssignmentGeneration: a.GetGeneration(), Inputs: pinned}.Build())
+		out, err = c.cameraAddJob(ctx, a, canonical)
 		return err
 	})
 	if err != nil {
 		return nil, cameraConflict(err)
 	}
 	return out, nil
+}
+
+// cameraAddJob adds the job of a request that names its binding by id, or
+// answers the one the same request made. Its caller holds the assignment.
+func (s Core) cameraAddJob(ctx context.Context, a *api.CameraAssignment, r *api.CameraJobCreateRequest) (*api.CameraJob, error) {
+	nx := s.Next()
+	b, err := nx.CameraBinding().Get(ctx, api.CameraBindingGetRequest_builder{Ref: r.GetBinding()}.Build())
+	if err != nil {
+		return nil, err
+	}
+	d, err := nx.CameraDevice().Get(ctx, api.CameraDeviceGetRequest_builder{Ref: api.CameraDeviceRef_builder{Id: b.GetDevice().GetId()}.Build()}.Build())
+	if err != nil {
+		return nil, err
+	}
+	pinned, err := s.cameraPinnedInputs(ctx, a, d, r.GetInputs())
+	if err != nil {
+		return nil, err
+	}
+	canonical := proto.Clone(r).(*api.CameraJobCreateRequest)
+	canonical.SetInputs(pinned)
+	hash := cameraHash(canonical)
+	old, err := s.ent(ctx).CameraJob.Query().Where(camerajob.TenantIdEQ(mustId(a.GetTenant().GetId()).Uuid()), camerajob.RequestKeyEQ(r.GetRequestKey()), camerajob.DateErasedIsNil()).Only(ctx)
+	if err == nil {
+		if !bytes.Equal(old.RequestHash, hash) {
+			return nil, status.Error(codes.AlreadyExists, "request key is already bound to different enrollment inputs")
+		}
+		return nx.CameraJob().Get(ctx, api.CameraJobGetRequest_builder{Ref: api.CameraJobRef_builder{Id: old.Id[:]}.Build()}.Build())
+	}
+	if !ent.IsNotFound(err) {
+		return nil, err
+	}
+	if pinned.GetReconcile() == nil {
+		if err := s.cameraSupersedeReconcile(ctx, b.GetId()); err != nil {
+			return nil, err
+		}
+	}
+	return nx.CameraJob().Add(ctx, api.CameraJobAddRequest_builder{Tenant: api.TenantRef_builder{Id: a.GetTenant().GetId()}.Build(), Site: cameraSite(a.GetSite()), Binding: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), Assignment: api.CameraAssignmentRef_builder{Id: a.GetId()}.Build(), RequestKey: r.GetRequestKey(), RequestHash: hash, Stage: api.CameraJobStage_CAMERA_JOB_STAGE_PENDING, AssignmentGeneration: a.GetGeneration(), Inputs: pinned}.Build())
 }
 
 // Lock in assignment -> physical device order. The job's immutable assignment
@@ -244,7 +268,7 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 		}()
 
 		c := New(nx, s.d)
-		j, a, _, d, err := c.cameraJobRows(ctx, r.GetRef())
+		j, a, b, d, err := c.cameraJobRows(ctx, r.GetRef())
 		if err != nil {
 			return err
 		}
@@ -260,7 +284,13 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 		if cameraTerminalStage(j.GetStage()) {
 			return failed("terminal enrollment job cannot be claimed")
 		}
+		if err := c.cameraReconcileCurrent(ctx, j, a, b); err != nil {
+			return err
+		}
 		now := c.d.now()
+		if err := cameraJobDue(j, now); err != nil {
+			return err
+		}
 		if j.GetDateLeaseExpired() != nil && j.GetDateLeaseExpired().AsTime().After(now) && j.GetAssignmentGeneration() == a.GetGeneration() && !bytes.Equal(j.GetLeaseOwner(), who.Bytes()) {
 			return failed("enrollment job is leased to another executor")
 		}
@@ -270,6 +300,9 @@ func (s coreCameraJob) Claim(ctx context.Context, r *api.CameraJobClaimRequest) 
 				return err
 			}
 			if err := cameraOtherJob(active, j.GetId()); err != nil {
+				return err
+			}
+			if err := c.cameraCutLease(active); err != nil {
 				return err
 			}
 		}
@@ -341,6 +374,9 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 	if err := cameraObservation(r.GetObserved(), false); err != nil {
 		return nil, err
 	}
+	if err := cameraReportedFailure(r); err != nil {
+		return nil, err
+	}
 	canonical := proto.Clone(r).(*api.CameraJobReportRequest)
 	canonical.ClearExpectedVersion()
 	hash := cameraHash(canonical)
@@ -383,6 +419,11 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 		if !cameraStageTransition(j.GetStage(), r.GetStage()) {
 			return failed("invalid enrollment stage transition")
 		}
+		if !cameraTerminalStage(r.GetStage()) {
+			if err := c.cameraReconcileCurrent(ctx, j, a, b); err != nil {
+				return err
+			}
+		}
 		pin, err := c.cameraProgress(ctx, j, a, b, d, r.GetObserved())
 		if err != nil {
 			return err
@@ -395,12 +436,29 @@ func (s coreCameraJob) Report(ctx context.Context, r *api.CameraJobReportRequest
 				return err
 			}
 		}
-		out, err = nx.CameraJob().Patch(ctx, api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}.Build())
+		patch := api.CameraJobPatchRequest_builder{Ref: r.GetRef(), Stage: z.Ptr(r.GetStage()), Observed: r.GetObserved(), PinnedPreset: pin, LastOperationKey: z.Ptr(r.GetOperationKey()), LastOperationHash: hash, DateUpdated: j.GetDateUpdated()}
+		if r.HasRetryAfterMs() {
+			// The execution is over: nothing holds the camera between tries,
+			// and a late report of it is fenced.
+			now := c.d.now()
+			patch.Retry = cameraRetryAfter(j, r.GetObserved().GetCode(), time.Duration(r.GetRetryAfterMs())*time.Millisecond, now)
+			patch.DateLeaseExpired = timestamppb.New(now)
+		} else if r.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE && j.GetRetry() != nil {
+			patch.RetryNull = z.Ptr(true)
+		}
+		out, err = nx.CameraJob().Patch(ctx, patch.Build())
 		if err != nil {
 			return err
 		}
+		bound := api.CameraBindingPatchRequest_builder{Ref: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), DateUpdated: b.GetDateUpdated()}
 		if r.GetStage() == api.CameraJobStage_CAMERA_JOB_STAGE_ACTIVE {
-			_, err = nx.CameraBinding().Patch(ctx, api.CameraBindingPatchRequest_builder{Ref: api.CameraBindingRef_builder{Id: b.GetId()}.Build(), Observed: r.GetObserved(), DateUpdated: b.GetDateUpdated()}.Build())
+			bound.Observed = r.GetObserved()
+		}
+		if cameraReconciles(j) && cameraTerminalStage(r.GetStage()) {
+			bound.Media = cameraReconcileOutcome(b.GetMedia(), out)
+		}
+		if bound.Observed != nil || bound.Media != nil {
+			_, err = nx.CameraBinding().Patch(ctx, bound.Build())
 		}
 		return err
 	})
@@ -486,7 +544,7 @@ func (s coreCameraJob) Publish(ctx context.Context, r *api.CameraJobPublishReque
 	}
 	actual := r.GetObserved().GetVerified().GetProfile()
 	desired := spec.GetProfile()
-	if actual.GetCodec() != desired.GetCodec() || actual.GetWidth() != desired.GetWidth() || actual.GetHeight() != desired.GetHeight() || math.Abs(actual.GetFps()-desired.GetFps()) > math.Max(0.5, desired.GetFps()*0.05) {
+	if actual.GetCodec() != desired.GetCodec() || actual.GetWidth() != desired.GetWidth() || actual.GetHeight() != desired.GetHeight() || !cameraCadenceMatches(actual.GetFps(), desired.GetFps()) {
 		return nil, invalid("verified", "actual media does not match the capture specification")
 	}
 	if len(spec.GetLabels()) > 32 || len(spec.GetZone()) > 128 || len(spec.GetName()) > 256 {
@@ -554,6 +612,12 @@ func (s coreCameraJob) Publish(ctx context.Context, r *api.CameraJobPublishReque
 		}
 		if j.GetStage() != api.CameraJobStage_CAMERA_JOB_STAGE_VERIFYING {
 			return failed("camera must be independently verified before deployment")
+		}
+		if err := c.cameraReconcileCurrent(ctx, j, a, b); err != nil {
+			return err
+		}
+		if err := cameraReconcilePublish(j, r.GetObserved(), spec); err != nil {
+			return err
 		}
 		if (j.GetInputs().GetPolicy() != nil || j.GetInputs().GetPreset() != nil || j.GetInputs().GetConfiguration() != nil || j.GetInputs().GetBootstrap() != nil || j.GetObserved().GetProgress() != nil) && r.GetObserved().GetProgress() == nil {
 			return failed("pinned camera configuration requires its durable typed checkpoint before publication")

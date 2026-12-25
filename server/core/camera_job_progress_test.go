@@ -251,7 +251,10 @@ func TestCameraProgressVerificationMustMatchConfiguredAndReportedMedia(t *testin
 			o.GetVerified().GetProfile().SetMaxBitrateBps(1_800_000)
 		}},
 		{"measured-summary", func(_ *progressFixture, o *api.CameraJobObservation) { o.GetVerified().GetProfile().SetHeight(360) }},
-		{"fps-tolerance", func(f *progressFixture, _ *api.CameraJobObservation) { f.run.Verified.Profile.FPS = 25 }},
+		{"fps-above", func(f *progressFixture, o *api.CameraJobObservation) {
+			f.run.Verified.Profile.FPS = 33
+			o.GetVerified().GetProfile().SetFps(33)
+		}},
 		{"bitrate-ceiling", func(f *progressFixture, _ *api.CameraJobObservation) { f.run.Verified.Profile.Bitrate = 2_700_000 }},
 		{"unknown-explicit-gop", func(f *progressFixture, _ *api.CameraJobObservation) { f.run.Verified.Profile.GOP = 0 }},
 		{"excessive-gop", func(f *progressFixture, _ *api.CameraJobObservation) { f.run.Verified.Profile.GOP = 90 }},
@@ -286,6 +289,39 @@ func TestCameraProgressVerificationMustMatchConfiguredAndReportedMedia(t *testin
 	o.SetVerified(api.CameraMediaEvidence_builder{Profile: o.GetEffective(), Decoded: true, DecodedFrames: 10, DurationSeconds: 5}.Build())
 	_, err = f.c.cameraProgress(t.Context(), f.j, f.a, f.b, f.d, o)
 	require.Error(t, err, "an unchanged pre-verification checkpoint cannot authenticate a newly supplied media proof")
+}
+
+// A camera set as asked delivers fewer frames in the dark.
+func TestCameraProgressTakesAReducedRate(t *testing.T) {
+	f := newProgressFixture(t, false)
+	actual := f.run.Plan.After
+	actual.FPS = 19.94
+	f.run.Verified = &camera.VerifiedState{Profile: actual, ProfileRevision: f.run.Effective.Video.Revision, Firmware: "1.0", Complete: true, Decoded: true, DecodedFrames: 100, ObservedAt: f.run.UpdatedAt, Duration: 5 * time.Second}
+	f.run.Warnings = []camera.PresetWarning{{Code: provision.CodeMediaRateReduced, Field: camera.PresetFieldFPS, Requested: "30", Applied: "19.94", Reason: "the scene"}}
+	pin, err := f.check(t)
+	require.NoError(t, err)
+	require.NotNil(t, pin)
+}
+
+func TestCameraProgressKeepsWhatAReconciliationFound(t *testing.T) {
+	f := newProgressFixture(t, false)
+	found := f.run.Plan.Before
+	found.StreamURI, found.Evidence = "", nil
+	f.run.Found = &found
+	_, err := f.check(t)
+	require.Error(t, err, "an enrollment records none")
+
+	f.j.GetInputs().SetReconcile(&api.CameraReconcileInputs{})
+	f.j.SetPinnedPreset(proto.Clone(f.pin).(*api.CameraResolvedPreset))
+	f.j.SetObserved(progressObservation(t, f.run))
+	f.run.Version++
+	other := found
+	other.FPS = 15
+	for _, p := range []*camera.MediaProfile{nil, &other} {
+		f.run.Found = p
+		_, err = f.check(t)
+		require.ErrorContains(t, err, "first read of its camera")
+	}
 }
 
 func TestCameraProgressUnknownConfiguredFieldsCanUseActualMedia(t *testing.T) {

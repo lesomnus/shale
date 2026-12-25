@@ -2747,6 +2747,23 @@ func (m *CameraBindingMutation) OldAdmittedAssignmentGeneration(ctx context.Cont
 	return oldValue.AdmittedAssignmentGeneration, nil
 }
 
+// OldMedia returns the old "media" field's value of the CameraBinding entity.
+// If the CameraBinding object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraBindingMutation) OldMedia(ctx context.Context) (v *api.CameraMediaHealth, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldMedia is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldMedia requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldMedia: %w", err)
+	}
+	return oldValue.Media, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the CameraBinding entity.
 // If the CameraBinding object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -2918,6 +2935,8 @@ func (m *CameraBindingMutation) OldField(ctx context.Context, name string) (ent.
 		return m.OldAdmittedSpecRevision(ctx)
 	case entcamerabinding.FieldAdmittedAssignmentGeneration:
 		return m.OldAdmittedAssignmentGeneration(ctx)
+	case entcamerabinding.FieldMedia:
+		return m.OldMedia(ctx)
 	case entcamerabinding.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entcamerabinding.FieldDateErased:
@@ -4684,6 +4703,23 @@ func (m *CameraJobMutation) OldPinnedPreset(ctx context.Context) (v *api.CameraR
 	return oldValue.PinnedPreset, nil
 }
 
+// OldRetry returns the old "retry" field's value of the CameraJob entity.
+// If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraJobMutation) OldRetry(ctx context.Context) (v *api.CameraJobRetry, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRetry is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRetry requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRetry: %w", err)
+	}
+	return oldValue.Retry, nil
+}
+
 // OldDateUpdated returns the old "date_updated" field's value of the CameraJob entity.
 // If the CameraJob object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -4844,6 +4880,8 @@ func (m *CameraJobMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldLastOperationHash(ctx)
 	case entcamerajob.FieldPinnedPreset:
 		return m.OldPinnedPreset(ctx)
+	case entcamerajob.FieldRetry:
+		return m.OldRetry(ctx)
 	case entcamerajob.FieldDateUpdated:
 		return m.OldDateUpdated(ctx)
 	case entcamerajob.FieldDateErased:
@@ -10561,6 +10599,40 @@ func (m *ProducerMutation) OldCaHash(ctx context.Context) (v string, err error) 
 	return oldValue.CaHash, nil
 }
 
+// OldUnfed returns the old "unfed" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldUnfed(ctx context.Context) (v int32, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldUnfed is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldUnfed requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnfed: %w", err)
+	}
+	return oldValue.Unfed, nil
+}
+
+// OldRelayPinned returns the old "relay_pinned" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldRelayPinned(ctx context.Context) (v bool, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRelayPinned is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRelayPinned requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelayPinned: %w", err)
+	}
+	return oldValue.RelayPinned, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Producer entity.
 // If the Producer object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -10689,6 +10761,10 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldLive(ctx)
 	case entproducer.FieldCaHash:
 		return m.OldCaHash(ctx)
+	case entproducer.FieldUnfed:
+		return m.OldUnfed(ctx)
+	case entproducer.FieldRelayPinned:
+		return m.OldRelayPinned(ctx)
 	case entproducer.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entproducer.FieldSiteId:
@@ -12601,6 +12677,23 @@ func (m *SatelliteMutation) OldStatus(ctx context.Context) (v *api.SatelliteStat
 	return oldValue.Status, nil
 }
 
+// OldRelaySelector returns the old "relay_selector" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldRelaySelector(ctx context.Context) (v map[string]string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRelaySelector is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRelaySelector requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelaySelector: %w", err)
+	}
+	return oldValue.RelaySelector, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -12648,6 +12741,8 @@ func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldUploadAddress(ctx)
 	case entsatellite.FieldStatus:
 		return m.OldStatus(ctx)
+	case entsatellite.FieldRelaySelector:
+		return m.OldRelaySelector(ctx)
 	}
 	return nil, fmt.Errorf("unknown Satellite field %s", name)
 }

@@ -235,6 +235,10 @@ type VerifiedState struct {
 	ProfileRevision string     `json:"profile_revision,omitempty"`
 }
 
+// MediaVerifier measures a camera's own media. ErrMediaMismatch says that it is
+// not what the camera was set to. A frame rate below the setting is not that: it
+// is measured, answered in VerifiedState and left to the caller, since a camera
+// lowers it in the dark by itself.
 type MediaVerifier interface {
 	Verify(context.Context, MediaRequest) (VerifiedState, error)
 }

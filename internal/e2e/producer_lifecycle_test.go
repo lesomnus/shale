@@ -528,7 +528,7 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	admin := c.dial("@acme/admin")
 	smallLaminae(t, ctx, c)
 	set := sourceCatalogSet(t, admin, "drift")
-	p, err := producer.New(producer.Config{StateDir: filepath.Join(t.TempDir(), "producer"), Cp: "http://" + c.running.TenantAddr, Dev: true, Mode: api.UploadMode_UPLOAD_MODE_LIVE, SegmentDuration: 4 * time.Second, HeartbeatInterval: 200 * time.Millisecond, AllocationHorizon: time.Minute, Buffer: 64 << 20, DrainTimeout: 5 * time.Second, Log: slog.New(slog.DiscardHandler), SourceProviderFactory: func(ctx context.Context, s producer.SourceSession) (catalog.Provider, error) {
+	p, err := producer.New(producer.Config{StateDir: filepath.Join(t.TempDir(), "producer"), Cp: "http://" + c.running.TenantAddr, Dev: true, Mode: api.UploadMode_UPLOAD_MODE_LIVE, SegmentDuration: 4 * time.Second, HeartbeatInterval: 200 * time.Millisecond, AllocationHorizon: time.Minute, Buffer: 64 << 20, DrainTimeout: 5 * time.Second, MediaSettle: 8 * time.Second, MediaRepeat: 8 * time.Second, Log: slog.New(slog.DiscardHandler), SourceProviderFactory: func(ctx context.Context, s producer.SourceSession) (catalog.Provider, error) {
 		return catalogcp.New(s.Conn, catalogcp.Options{ProducerID: s.ProducerID, TenantID: s.TenantID, SetID: s.SetID, PollInterval: 200 * time.Millisecond, CallTimeout: 2 * time.Second})
 	}})
 	require.NoError(t, err)
@@ -555,7 +555,7 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	require.NoError(t, err)
 	a := sourceCatalogAssignment(t, admin, network, host)
 	cam := cameratest.ServeRTSPCamera(t, cameratest.RTSPOptions{Profile: cameramodel.MediaProfile{Token: "main", Codec: "h264", Width: 160, Height: 90, FPS: 10, Bitrate: 128_000, GOP: 10}})
-	cam.Drift(5)
+	cam.Drift(15)
 	profile := api.CameraCaptureProfile_builder{Codec: "h264", Width: 160, Height: 90, Fps: 10, MaxBitrateBps: 1_000_000, KeyframeIntervalMs: 1000}.Build()
 	b := lifecycleBind(t, admin, a, "drifting", cam.URL())
 	lifecyclePublish(t, admin, a, b, nil, cam.URL(), profile, nil, "drifting-first")
@@ -565,13 +565,16 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 		return v
 	}
 	require.Eventually(t, func() bool { return cam.Sessions() == 1 }, 20*time.Second, 100*time.Millisecond)
-	// At half the cadence, one mean over the whole capture would need more
-	// than three minutes at the right one to conform again: the test's bound.
+	// At half as many frames again, one mean over the whole capture would need
+	// more than three minutes at the right cadence to conform again: the test's
+	// bound.
 	time.Sleep(20 * time.Second)
 	drifted := get()
 	epoch := drifted.GetStartingApplication().GetCaptureEpoch()
 	require.NotEmpty(t, epoch)
 	require.Nil(t, drifted.GetAppliedApplication().GetDateApplied(), "off-profile media is not acknowledged")
+	require.Equal(t, "mismatch", drifted.GetMedia().GetState(), "and the binding says why")
+	require.Equal(t, epoch, drifted.GetMedia().GetCaptureEpoch())
 	connections := cam.Connections()
 
 	cam.Drift(10)
@@ -580,5 +583,22 @@ func TestProducerLifecycleAppliesAfterDrift(t *testing.T) {
 	require.InDelta(t, 10, b.GetAppliedApplication().GetMedia().GetProfile().GetFps(), 0.5)
 	lifecycleLive(t, admin, b)
 	lifecycleCommitted(t, admin, b)
+	require.Eventually(t, func() bool { return get().GetMedia().GetState() == "conforming" }, 40*time.Second, 200*time.Millisecond)
+	require.Equal(t, "mismatch", get().GetMedia().GetEnded().GetState())
+	require.NotNil(t, get().GetMedia().GetEnded().GetDateEnded())
+
+	// It drifts once more after it was acknowledged: that is seen too, and
+	// nothing but the binding's media health comes of it.
+	cam.Drift(5)
+	require.Eventually(t, func() bool { return get().GetMedia().GetState() == "mismatch" }, 40*time.Second, 200*time.Millisecond)
+	b = get()
+	require.Equal(t, []string{"fps", "keyframe_interval"}, b.GetMedia().GetFields(), "half the cadence is twice the GOP")
+	require.InDelta(t, 10, b.GetMedia().GetExpected().GetFps(), 0)
+	require.InDelta(t, 5, b.GetMedia().GetMeasured().GetProfile().GetFps(), 0.5)
+	require.Equal(t, epoch, b.GetMedia().GetCaptureEpoch())
+	require.Equal(t, epoch, b.GetAppliedApplication().GetCaptureEpoch(), "the capture stays applied")
+	lifecycleLive(t, admin, b)
+	cam.Drift(10)
+	require.Eventually(t, func() bool { return get().GetMedia().GetState() == "conforming" }, 40*time.Second, 200*time.Millisecond)
 	require.Equal(t, connections, cam.Connections(), "without a reconnect")
 }

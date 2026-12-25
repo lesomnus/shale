@@ -32,15 +32,27 @@ type jobObserver struct {
 	client    func() *http.Client
 	probe     func(context.Context, mediaprobe.Options, mediaprobe.Endpoint) (mediaprobe.Evidence, error)
 	ffmpeg    string
-	timeout   time.Duration
-	interval  time.Duration
+	// timeout is how long a capture may take to be applied, and how long the
+	// rest of the evidence may once its first recording is due (recordingDue).
+	// limit bounds both together, as the Worker executes one job at a time.
+	timeout  time.Duration
+	limit    time.Duration
+	interval time.Duration
+}
+
+// recordingDue is how long the first complete recording of a capture that has
+// been applied may still take. It is cut at the Source's phase, so it lasts up
+// to a whole segment, and then until the next keyframe.
+func recordingDue(app *api.CameraApplication) time.Duration {
+	p := app.GetSegmentProfile()
+	return time.Duration(p.GetDurationSeconds())*time.Second + time.Duration(p.GetKeyframeIntervalMs())*time.Millisecond
 }
 
 func newJobObserver(e *cameraworker.Execution, client func() *http.Client, options CameraOptions) publication.Observer {
 	if e == nil {
 		return &jobObserver{}
 	}
-	return &jobObserver{execution: e, client: client, probe: mediaprobe.Probe, ffmpeg: options.FFmpeg, timeout: time.Minute, interval: time.Second}
+	return &jobObserver{execution: e, client: client, probe: mediaprobe.Probe, ffmpeg: options.FFmpeg, timeout: time.Minute, limit: 5 * time.Minute, interval: time.Second}
 }
 
 func (o *jobObserver) Observe(ctx context.Context, d provision.Deployment, binding provision.BindingState) (provision.BindingState, error) {
@@ -51,12 +63,23 @@ func (o *jobObserver) Observe(ctx context.Context, d provision.Deployment, bindi
 		return binding, camera.ErrInvalid
 	}
 	parent := ctx
-	ctx, cancel := context.WithTimeout(ctx, o.timeout)
+	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
+	expiry := time.AfterFunc(o.timeout, cancel)
+	defer expiry.Stop()
+	began, applied := time.Now(), ""
 	for ctx.Err() == nil {
 		observed, err := o.execution.Observe(ctx)
 		if err != nil {
 			return binding, observationFailure(parent, ctx, err)
+		}
+		// A segment is longer than a minute at most ceilings: waiting less than
+		// one for a recording to complete would fail nearly every job once.
+		if app, err := appliedCapture(observed.GetWork(), d, binding, time.Now()); err == nil && app.GetCaptureEpoch() != applied {
+			applied = app.GetCaptureEpoch()
+			if wait := min(recordingDue(app)+o.timeout, o.limit-time.Since(began)); wait > o.timeout-time.Since(began) {
+				expiry.Reset(wait)
+			}
 		}
 		app, err := readyObservation(observed, d, binding, time.Now())
 		if err != nil && !errors.Is(err, provision.ErrNotReady) {

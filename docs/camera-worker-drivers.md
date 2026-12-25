@@ -66,3 +66,6 @@ selects their shared anonymous first-password protocol, then requires fresh
 authenticated inspection to select one of those qualified firmware builds for
 frequency initialization. Unknown firmware does not gain initialization support
 from the common profile. Existing version-specific pins remain version-specific.
+The EasyCam C320 has one entry, `easycam-c320-hw1-1.2.0-251020`, for activation,
+frequency and smart-codec initialization on hardware 1.0/firmware 1.2.0 Build251020.
+No C420 pin covers it, and its time sync and firmware upgrade are unsupported.

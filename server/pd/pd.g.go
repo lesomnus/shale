@@ -34216,6 +34216,14 @@ func (s guardedCameraAssignment) Applied(ctx context.Context, req *api.CameraApp
 	return s.CameraAssignmentServiceServer.Applied(ctx, req)
 }
 
+func (s guardedCameraAssignment) ReportMedia(ctx context.Context, req *api.CameraReportMediaRequest) (*api.CameraMediaHealth, error) {
+	if err := gate.Direct(ctx, api.CameraAssignmentService_ReportMedia_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraAssignmentServiceServer.ReportMedia(ctx, req)
+}
+
 // guardedCameraBinding enforces method declarations on in-process calls too.
 type guardedCameraBinding struct{ api.CameraBindingServiceServer }
 
@@ -34348,6 +34356,22 @@ func (s guardedCameraJob) Publish(ctx context.Context, req *api.CameraJobPublish
 	}
 
 	return s.CameraJobServiceServer.Publish(ctx, req)
+}
+
+func (s guardedCameraJob) Cancel(ctx context.Context, req *api.CameraJobCancelRequest) (*api.CameraJob, error) {
+	if err := gate.Direct(ctx, api.CameraJobService_Cancel_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraJobServiceServer.Cancel(ctx, req)
+}
+
+func (s guardedCameraJob) Resume(ctx context.Context, req *api.CameraJobResumeRequest) (*api.CameraJob, error) {
+	if err := gate.Direct(ctx, api.CameraJobService_Resume_FullMethodName); err != nil {
+		return nil, err
+	}
+
+	return s.CameraJobServiceServer.Resume(ctx, req)
 }
 
 // guardedCameraWorker enforces method declarations on in-process calls too.
@@ -41537,6 +41561,11 @@ func (s interceptCameraAssignment) Applied(ctx context.Context, req *api.CameraA
 		api.CameraAssignmentService_Applied_FullMethodName, req, s.CameraAssignmentServiceServer.Applied)
 }
 
+func (s interceptCameraAssignment) ReportMedia(ctx context.Context, req *api.CameraReportMediaRequest) (*api.CameraMediaHealth, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraAssignmentServiceServer,
+		api.CameraAssignmentService_ReportMedia_FullMethodName, req, s.CameraAssignmentServiceServer.ReportMedia)
+}
+
 func (s Intercept) CameraBinding() api.CameraBindingServiceServer {
 	return interceptCameraBinding{s, s.Next().CameraBinding()}
 }
@@ -41633,6 +41662,16 @@ func (s interceptCameraJob) Report(ctx context.Context, req *api.CameraJobReport
 func (s interceptCameraJob) Publish(ctx context.Context, req *api.CameraJobPublishRequest) (*api.CameraJobPublishResponse, error) {
 	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
 		api.CameraJobService_Publish_FullMethodName, req, s.CameraJobServiceServer.Publish)
+}
+
+func (s interceptCameraJob) Cancel(ctx context.Context, req *api.CameraJobCancelRequest) (*api.CameraJob, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
+		api.CameraJobService_Cancel_FullMethodName, req, s.CameraJobServiceServer.Cancel)
+}
+
+func (s interceptCameraJob) Resume(ctx context.Context, req *api.CameraJobResumeRequest) (*api.CameraJob, error) {
+	return grpcx.RunUnary(ctx, s.unary, s.CameraJobServiceServer,
+		api.CameraJobService_Resume_FullMethodName, req, s.CameraJobServiceServer.Resume)
 }
 
 func (s Intercept) CameraWorker() api.CameraWorkerServiceServer {
@@ -45319,6 +45358,8 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource.Guard, r
 				{Number: 23, Name: entProducer.FieldLive, Type: 14, Nullable: false, Key: 0},
 				{Number: 24, Name: entProducer.FieldCaHash, Type: 9, Nullable: false, Key: 0},
 				{Number: 25, Name: entProducer.SatelliteColumn, Type: 64, Nullable: true, Key: 1},
+				{Number: 26, Name: entProducer.FieldUnfed, Type: 14, Nullable: false, Key: 0},
+				{Number: 27, Name: entProducer.FieldRelayPinned, Type: 8, Nullable: false, Key: 0},
 			}, v)
 			if err != nil {
 				return nil, err

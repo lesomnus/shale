@@ -47,6 +47,11 @@ check or promise an exact request frequency. Inactive role sections are ignored 
 Camera policy, presets, bootstrap intent and credential material come from the
 authorized CP workflow, never additional edge policy or password files.
 
+[Enrolling a camera through an edge](camera-policy.md#enrolling-a-camera-through-an-edge)
+walks through the operator's commands. A set the Producer's configuration defined
+sources in is made camera-managed only when the operator acknowledges it, and
+[for good](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md#a-managed-set-stays-managed).
+
 Configure and activate the [central enrollment policy and preset](camera-policy.md)
 for the assigned camera network, including its interface and allowed CIDRs.
 Discovery runs on that assignment, and initialized cameras can use an
@@ -68,7 +73,10 @@ and Producer-only processes use the same central publication and catalog path.
 
 The installed readiness observer waits for the exact Producer capture epoch,
 fresh ingest, a complete committed recording, and advancing WebRTC video that
-FFmpeg independently decodes. A Source row or successful Live API is insufficient.
+FFmpeg independently decodes. A first recording lasts up to one segment, so this
+takes minutes, and five at most
+([readiness](https://github.com/lesomnus/shale/blob/main/docs/camera-control-plane.md)).
+A Source row or successful Live API is insufficient.
 The current live readiness decoder supports H264; another codec remains an
 explicit unsupported workflow outcome. Its frame times describe decoder output,
 not sensor capture time or measured camera-to-viewer latency.

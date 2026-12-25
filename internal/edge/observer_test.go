@@ -300,3 +300,39 @@ func TestJobObserverDoesNotProbeUnsupportedCodecOrForeignDeployment(t *testing.T
 		})
 	}
 }
+
+// The first recording of a capture is up to a segment long, and is waited for.
+func TestJobObserverWaitsForTheFirstRecording(t *testing.T) {
+	for name, tc := range map[string]struct {
+		segment time.Duration
+		limit   time.Duration
+		ready   bool
+	}{
+		"within its segment":  {time.Second, 10 * time.Second, true},
+		"no longer than that": {0, 10 * time.Second, false},
+		"nor than the limit":  {time.Minute, 60 * time.Millisecond, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			o, f, d, b, _ := nativeObserverFixture(t)
+			o.timeout, o.limit = 50*time.Millisecond, tc.limit
+			pending := f.observations[0]
+			for _, app := range []*api.CameraApplication{pending.GetWork().GetBinding().GetStartingApplication(), pending.GetWork().GetBinding().GetAppliedApplication()} {
+				app.SetSegmentProfile(api.SegmentProfile_builder{DurationSeconds: int64(tc.segment.Seconds())}.Build())
+			}
+			ready := proto.Clone(pending).(*api.CameraWorkerObservation)
+			pending.SetRecordingComplete(false)
+			f.observations = nil
+			for range 30 {
+				f.observations = append(f.observations, pending)
+			}
+			f.observations = append(f.observations, ready)
+			o.interval = 10 * time.Millisecond
+			_, err := o.Observe(t.Context(), d, b)
+			if tc.ready {
+				require.NoError(t, err)
+			} else {
+				require.ErrorIs(t, err, provision.ErrNotReady)
+			}
+		})
+	}
+}

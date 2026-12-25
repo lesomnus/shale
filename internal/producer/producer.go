@@ -93,6 +93,11 @@ type Config struct {
 	// Buffer is the RAM budget for segments not yet stored (§16).
 	Buffer            int64
 	HeartbeatInterval time.Duration
+	// MediaSettle is how long a managed capture's media holds one state before
+	// it is reported, a minute by default; MediaRepeat is how often a report
+	// that something is wrong is made again, five minutes by default
+	// (docs/producer-lifecycle.md, "Media health").
+	MediaSettle, MediaRepeat time.Duration
 
 	// Now is the producer's clock for the times it stamps (§10, §38.2);
 	// nil is time.Now. Tests skew it.
@@ -212,6 +217,12 @@ func (c *Config) defaults() {
 	}
 	if c.Buffer == 0 {
 		c.Buffer = 512 << 20
+	}
+	if c.MediaSettle == 0 {
+		c.MediaSettle = time.Minute
+	}
+	if c.MediaRepeat == 0 {
+		c.MediaRepeat = 5 * time.Minute
 	}
 	if c.HeartbeatInterval == 0 {
 		c.HeartbeatInterval = 30 * time.Second
@@ -366,9 +377,11 @@ type source struct {
 	proof                                     *catalog.AppliedProof
 	proofWake                                 chan struct{}
 	proofNotified, acknowledged, attemptEnded bool
-	stopReason                                catalog.StopReason
-	pendingIntent                             string
-	pendingApplication                        catalog.Application
+	// media is the current ticket's media health (source_media.go).
+	media              mediaWatch
+	stopReason         catalog.StopReason
+	pendingIntent      string
+	pendingApplication catalog.Application
 	// cutter cuts the stream being read, a new one for every stream. The
 	// capture loop makes it and is the only one to feed it; the heartbeat
 	// and the stall watch read its counters from goroutines of their own
@@ -1066,6 +1079,7 @@ func (p *Producer) newCapture(s *source) *Capture {
 		OnLine: func(line string) bool {
 			return (s.dark != nil && s.dark.observe(line)) || p.discontinuity(s, line)
 		},
+		Live: func(r io.Reader) { p.readLive(s, r) },
 		OnDark: func() {
 			if s.dark != nil {
 				s.dark.darkSecond()
@@ -1223,7 +1237,10 @@ func (p *Producer) readMP4(ctx context.Context, s *source, r io.Reader) {
 			}
 			continue
 		}
-		p.relay.feedEpoch(s, &f, reader.Init(), ticket.Epoch)
+		if s.capture == nil || !s.capture.Split() {
+			// The one stream there is: what is recorded is what live gets.
+			p.relay.feedEpoch(s, &f, reader.Init(), ticket.Epoch)
+		}
 		p.observeApplication(s, &progress, &f, reader.Init())
 		s.accountFrame(&f, 0)
 		p.accountGap(s, &f)
@@ -1243,6 +1260,27 @@ func (p *Producer) readMP4(ctx context.Context, s *source, r io.Reader) {
 	}
 	// The camera stopped: the segment closes where the recording did (§15).
 	cutter.Stop()
+}
+
+// readLive feeds the relay from a capture's live output (split.go) until it
+// ends. It touches nothing of the recording, and the tee it feeds drops
+// rather than waits.
+func (p *Producer) readLive(s *source, r io.Reader) {
+	s.mu.Lock()
+	epoch := s.ticket.Epoch
+	s.mu.Unlock()
+	reader := NewMP4Reader(r)
+	var f Frame
+	for {
+		if err := reader.Next(&f); err != nil {
+			if !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) && !errors.Is(err, os.ErrClosed) && !errors.Is(err, os.ErrDeadlineExceeded) {
+				p.log.Warn("live output; live goes on from the recording's fragments", "source", s.cfg.Alias, "err", err.Error())
+			}
+			break
+		}
+		p.relay.feedEpoch(s, &f, reader.Init(), epoch)
+	}
+	p.relay.rejoin(s)
 }
 
 // readFrames cuts one raw stream (§38.9) until it ends: frames, cut at

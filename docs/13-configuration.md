@@ -69,6 +69,7 @@ deployment runs well on them, and changes them only for a reason.
 | Uploads | placement retries | 3 | — | producer | [§13](04-write-path.md#13-retry-and-reallocation) |
 | Uploads | `http3` | `off`: TCP, as before HTTP/3 | `auto`: HTTP/3 to a node whose answers offer it; `on`: to every node from the first request. Either falls back to TCP when the handshake does not complete in 5 s, and keeps that node on TCP for 5 min, doubling to 1 h | producer | [§35.6](12-api.md#356-storage-node-http-data-plane) |
 | Uploads | `upload_via` | `direct`: to the node an allocation names, as before satellites | `satellite`: through the satellite the CP assigns, directly while none is; `auto`: as `satellite`, and directly for 1 min, doubling to 15 min, once the satellite cannot be reached | producer | [§41.5](18-satellite.md#415-from-the-producer) |
+| Segments | `fragment_duration` | 200 ms | 20 ms to 2 s: the longest fragment recorded. Live does not wait for it where a capture has a live output, 30 ms fragments of its own; it does for `command:`, `push` and `raw:` sources, for one with `extra_output_args`, and through a satellite | producer | [§38.1](15-producer.md#381-inputs), [§38.7](15-producer.md#387-live-output) |
 | Live | `live_feed` | `auto`: the satellite feeds the relay from the upload a source whose live uploads go through it and that needs no live helper; the producer's tee feeds every other | `producer`: the producer's tee feeds every source, as before satellites. Nothing changes under `upload_via: direct` | producer | [§41.8](18-satellite.md#418-live-fan-out) |
 | Uploads | checksum | off (CRC32C when on) | — | set | [§30](09-operations.md#30-integrity) |
 | Node | `part_size` | 16 MB | — | node | [§12.2](04-write-path.md#122-resumable-part-uploads) |
@@ -196,6 +197,7 @@ deployment runs well on them, and changes them only for a reason.
 | Satellite | `satellite.token_skew` | 1 min | the clock skew a put token's expiry is allowed, as a node's | satellite | [§41.3](18-satellite.md#413-the-upload-proxy) |
 | Satellite | `control.satellite_down_after` | 6 s (three satellite heartbeats) | how long a satellite may go unheard before it is down: it is assigned no producer, and its producers are assigned another or none | control | [§41.2](18-satellite.md#412-assignment), [§41.6](18-satellite.md#416-failures) |
 | Satellite | `satellite_selector` | none (any satellite) | labels | site | [§41.2](18-satellite.md#412-assignment) |
+| Satellite | `relay_selector` | none (any relay) | labels a relay must carry to be one the satellite can reach | satellite row, an operator's to patch | [§41.2](18-satellite.md#412-assignment) |
 | Satellite | assignment expiry | 30 min after the answer that carried it | — | — | [§41.2](18-satellite.md#412-assignment) |
 | Satellite | route expiry | 1 min; used for 1 h more while the CP cannot be asked | — | — | [§41.3](18-satellite.md#413-the-upload-proxy) |
 | Security | `rpc_rate` | 20 calls/s per actor, burst 100; 2,000/s per tenant | — | cluster | [§35.1](12-api.md#351-conventions) |

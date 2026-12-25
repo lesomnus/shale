@@ -13,7 +13,14 @@ import (
 // the source's segment duration; a budget over every source bounds the
 // relay's memory.
 
-// chunk is one fragment as it came.
+// ringChunk is how much of the stream one chunk gathers. A producer sends
+// live a frame at a time (§38.7), and a window of minutes in chunks of a
+// frame would be thousands to walk at every one that comes; trimming and
+// eviction drop whole chunks.
+const ringChunk = 200 * time.Millisecond
+
+// chunk is a run of fragments as they came, the first at `at`. A key
+// fragment starts one, so a snapshot begins at a chunk.
 type chunk struct {
 	b   []byte
 	off int64
@@ -47,14 +54,24 @@ func newRing() *ring { return &ring{torn: -1, last: -1} }
 // reset forgets everything: a new stream begins.
 func (r *ring) reset() { *r = ring{torn: -1, last: -1} }
 
-// add keeps a fragment and answers its offset.
-func (r *ring) add(b []byte, at time.Time) int64 {
-	off := r.next
-	r.chunks = append(r.chunks, chunk{b: append([]byte(nil), b...), off: off, at: at})
+// add keeps a fragment and answers its offset, and whether it began a chunk.
+func (r *ring) add(b []byte, at time.Time, key bool) (off int64, began bool) {
+	off = r.next
+	n := len(r.chunks)
+	began = key || n == 0 || at.Sub(r.chunks[n-1].at) >= ringChunk
+	if began {
+		if n > 0 {
+			// The one before is whole: let go what it grew past its bytes.
+			r.chunks[n-1].b = append([]byte(nil), r.chunks[n-1].b...)
+		}
+		r.chunks = append(r.chunks, chunk{b: append([]byte(nil), b...), off: off, at: at})
+	} else {
+		r.chunks[n-1].b = append(r.chunks[n-1].b, b...)
+	}
 	r.bytes += int64(len(b))
 	r.next += int64(len(b))
 
-	return off
+	return off, began
 }
 
 // key notes a key fragment at `off`.
@@ -85,7 +102,7 @@ func (r *ring) trim(t time.Time) {
 	}
 }
 
-// evict drops the oldest fragments until at least `n` bytes are gone, or
+// evict drops the oldest chunks until at least `n` bytes are gone, or
 // the ring is empty; it answers how many went.
 func (r *ring) evict(n int64) int64 {
 	var gone int64

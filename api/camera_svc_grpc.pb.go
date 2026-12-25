@@ -776,6 +776,7 @@ const (
 	CameraAssignmentService_Application_FullMethodName = "/shale.CameraAssignmentService/Application"
 	CameraAssignmentService_BeginApply_FullMethodName  = "/shale.CameraAssignmentService/BeginApply"
 	CameraAssignmentService_Applied_FullMethodName     = "/shale.CameraAssignmentService/Applied"
+	CameraAssignmentService_ReportMedia_FullMethodName = "/shale.CameraAssignmentService/ReportMedia"
 )
 
 // CameraAssignmentServiceClient is the client API for CameraAssignmentService service.
@@ -823,6 +824,8 @@ type CameraAssignmentServiceClient interface {
 	Application(ctx context.Context, in *CameraApplicationRequest, opts ...grpc.CallOption) (*CameraApplyState, error)
 	BeginApply(ctx context.Context, in *CameraBeginApplyRequest, opts ...grpc.CallOption) (*CameraApplication, error)
 	Applied(ctx context.Context, in *CameraAppliedRequest, opts ...grpc.CallOption) (*CameraApplication, error)
+	// A sustained observation of the current capture, before and after Applied.
+	ReportMedia(ctx context.Context, in *CameraReportMediaRequest, opts ...grpc.CallOption) (*CameraMediaHealth, error)
 }
 
 type cameraAssignmentServiceClient struct {
@@ -952,6 +955,16 @@ func (c *cameraAssignmentServiceClient) Applied(ctx context.Context, in *CameraA
 	return out, nil
 }
 
+func (c *cameraAssignmentServiceClient) ReportMedia(ctx context.Context, in *CameraReportMediaRequest, opts ...grpc.CallOption) (*CameraMediaHealth, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CameraMediaHealth)
+	err := c.cc.Invoke(ctx, CameraAssignmentService_ReportMedia_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CameraAssignmentServiceServer is the server API for CameraAssignmentService service.
 // All implementations must embed UnimplementedCameraAssignmentServiceServer
 // for forward compatibility.
@@ -997,6 +1010,8 @@ type CameraAssignmentServiceServer interface {
 	Application(context.Context, *CameraApplicationRequest) (*CameraApplyState, error)
 	BeginApply(context.Context, *CameraBeginApplyRequest) (*CameraApplication, error)
 	Applied(context.Context, *CameraAppliedRequest) (*CameraApplication, error)
+	// A sustained observation of the current capture, before and after Applied.
+	ReportMedia(context.Context, *CameraReportMediaRequest) (*CameraMediaHealth, error)
 	mustEmbedUnimplementedCameraAssignmentServiceServer()
 }
 
@@ -1039,6 +1054,9 @@ func (UnimplementedCameraAssignmentServiceServer) BeginApply(context.Context, *C
 }
 func (UnimplementedCameraAssignmentServiceServer) Applied(context.Context, *CameraAppliedRequest) (*CameraApplication, error) {
 	return nil, status.Error(codes.Unimplemented, "method Applied not implemented")
+}
+func (UnimplementedCameraAssignmentServiceServer) ReportMedia(context.Context, *CameraReportMediaRequest) (*CameraMediaHealth, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReportMedia not implemented")
 }
 func (UnimplementedCameraAssignmentServiceServer) mustEmbedUnimplementedCameraAssignmentServiceServer() {
 }
@@ -1253,6 +1271,24 @@ func _CameraAssignmentService_Applied_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CameraAssignmentService_ReportMedia_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CameraReportMediaRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CameraAssignmentServiceServer).ReportMedia(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CameraAssignmentService_ReportMedia_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CameraAssignmentServiceServer).ReportMedia(ctx, req.(*CameraReportMediaRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CameraAssignmentService_ServiceDesc is the grpc.ServiceDesc for CameraAssignmentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -1299,6 +1335,10 @@ var CameraAssignmentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Applied",
 			Handler:    _CameraAssignmentService_Applied_Handler,
+		},
+		{
+			MethodName: "ReportMedia",
+			Handler:    _CameraAssignmentService_ReportMedia_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{
@@ -1713,6 +1753,8 @@ const (
 	CameraJobService_Claim_FullMethodName   = "/shale.CameraJobService/Claim"
 	CameraJobService_Report_FullMethodName  = "/shale.CameraJobService/Report"
 	CameraJobService_Publish_FullMethodName = "/shale.CameraJobService/Publish"
+	CameraJobService_Cancel_FullMethodName  = "/shale.CameraJobService/Cancel"
+	CameraJobService_Resume_FullMethodName  = "/shale.CameraJobService/Resume"
 )
 
 // CameraJobServiceClient is the client API for CameraJobService service.
@@ -1757,6 +1799,12 @@ type CameraJobServiceClient interface {
 	Claim(ctx context.Context, in *CameraJobClaimRequest, opts ...grpc.CallOption) (*CameraJob, error)
 	Report(ctx context.Context, in *CameraJobReportRequest, opts ...grpc.CallOption) (*CameraJob, error)
 	Publish(ctx context.Context, in *CameraJobPublishRequest, opts ...grpc.CallOption) (*CameraJobPublishResponse, error)
+	// Settles an unfinished job as canceled and fences its executor. The
+	// binding, its published specification and its recording stay as they are.
+	Cancel(ctx context.Context, in *CameraJobCancelRequest, opts ...grpc.CallOption) (*CameraJob, error)
+	// Offers a parked or waiting job to its Worker again at once, with its
+	// failures forgotten and its pinned inputs and checkpoint kept.
+	Resume(ctx context.Context, in *CameraJobResumeRequest, opts ...grpc.CallOption) (*CameraJob, error)
 }
 
 type cameraJobServiceClient struct {
@@ -1866,6 +1914,26 @@ func (c *cameraJobServiceClient) Publish(ctx context.Context, in *CameraJobPubli
 	return out, nil
 }
 
+func (c *cameraJobServiceClient) Cancel(ctx context.Context, in *CameraJobCancelRequest, opts ...grpc.CallOption) (*CameraJob, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CameraJob)
+	err := c.cc.Invoke(ctx, CameraJobService_Cancel_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *cameraJobServiceClient) Resume(ctx context.Context, in *CameraJobResumeRequest, opts ...grpc.CallOption) (*CameraJob, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(CameraJob)
+	err := c.cc.Invoke(ctx, CameraJobService_Resume_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // CameraJobServiceServer is the server API for CameraJobService service.
 // All implementations must embed UnimplementedCameraJobServiceServer
 // for forward compatibility.
@@ -1908,6 +1976,12 @@ type CameraJobServiceServer interface {
 	Claim(context.Context, *CameraJobClaimRequest) (*CameraJob, error)
 	Report(context.Context, *CameraJobReportRequest) (*CameraJob, error)
 	Publish(context.Context, *CameraJobPublishRequest) (*CameraJobPublishResponse, error)
+	// Settles an unfinished job as canceled and fences its executor. The
+	// binding, its published specification and its recording stay as they are.
+	Cancel(context.Context, *CameraJobCancelRequest) (*CameraJob, error)
+	// Offers a parked or waiting job to its Worker again at once, with its
+	// failures forgotten and its pinned inputs and checkpoint kept.
+	Resume(context.Context, *CameraJobResumeRequest) (*CameraJob, error)
 	mustEmbedUnimplementedCameraJobServiceServer()
 }
 
@@ -1944,6 +2018,12 @@ func (UnimplementedCameraJobServiceServer) Report(context.Context, *CameraJobRep
 }
 func (UnimplementedCameraJobServiceServer) Publish(context.Context, *CameraJobPublishRequest) (*CameraJobPublishResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method Publish not implemented")
+}
+func (UnimplementedCameraJobServiceServer) Cancel(context.Context, *CameraJobCancelRequest) (*CameraJob, error) {
+	return nil, status.Error(codes.Unimplemented, "method Cancel not implemented")
+}
+func (UnimplementedCameraJobServiceServer) Resume(context.Context, *CameraJobResumeRequest) (*CameraJob, error) {
+	return nil, status.Error(codes.Unimplemented, "method Resume not implemented")
 }
 func (UnimplementedCameraJobServiceServer) mustEmbedUnimplementedCameraJobServiceServer() {}
 func (UnimplementedCameraJobServiceServer) testEmbeddedByValue()                          {}
@@ -2121,6 +2201,42 @@ func _CameraJobService_Publish_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _CameraJobService_Cancel_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CameraJobCancelRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CameraJobServiceServer).Cancel(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CameraJobService_Cancel_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CameraJobServiceServer).Cancel(ctx, req.(*CameraJobCancelRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _CameraJobService_Resume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CameraJobResumeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(CameraJobServiceServer).Resume(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: CameraJobService_Resume_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(CameraJobServiceServer).Resume(ctx, req.(*CameraJobResumeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // CameraJobService_ServiceDesc is the grpc.ServiceDesc for CameraJobService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -2159,6 +2275,14 @@ var CameraJobService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "Publish",
 			Handler:    _CameraJobService_Publish_Handler,
+		},
+		{
+			MethodName: "Cancel",
+			Handler:    _CameraJobService_Cancel_Handler,
+		},
+		{
+			MethodName: "Resume",
+			Handler:    _CameraJobService_Resume_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

@@ -37,6 +37,7 @@ type Mutation struct {
 	addadmitted_spec_revision         *int64
 	admitted_assignment_generation    *int64
 	addadmitted_assignment_generation *int64
+	media                             **api.CameraMediaHealth
 	date_updated                      *time.Time
 	date_erased                       *time.Time
 	date_created                      *time.Time
@@ -546,6 +547,42 @@ func (m *Mutation) ResetAdmittedAssignmentGeneration() {
 	delete(m.exprs, FieldAdmittedAssignmentGeneration)
 }
 
+// SetMedia sets the "media" field.
+func (m *Mutation) SetMedia(amh *api.CameraMediaHealth) {
+	m.media = &amh
+	delete(m.clearedFields, FieldMedia)
+	delete(m.exprs, FieldMedia)
+}
+
+// Media returns the value of the "media" field in the mutation.
+func (m *Mutation) Media() (r *api.CameraMediaHealth, exists bool) {
+	v := m.media
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearMedia clears the value of the "media" field.
+func (m *Mutation) ClearMedia() {
+	m.media = nil
+	delete(m.exprs, FieldMedia)
+	m.clearedFields[FieldMedia] = struct{}{}
+}
+
+// MediaCleared returns if the "media" field was cleared in this mutation.
+func (m *Mutation) MediaCleared() bool {
+	_, ok := m.clearedFields[FieldMedia]
+	return ok
+}
+
+// ResetMedia resets all changes to the "media" field.
+func (m *Mutation) ResetMedia() {
+	m.media = nil
+	delete(m.clearedFields, FieldMedia)
+	delete(m.exprs, FieldMedia)
+}
+
 // SetDateUpdated sets the "date_updated" field.
 func (m *Mutation) SetDateUpdated(t time.Time) {
 	m.date_updated = &t
@@ -914,7 +951,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 23)
+	fields := make([]string, 0, 24)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -959,6 +996,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.admitted_assignment_generation != nil || m.exprs[FieldAdmittedAssignmentGeneration] != nil {
 		fields = append(fields, FieldAdmittedAssignmentGeneration)
+	}
+	if m.media != nil || m.exprs[FieldMedia] != nil {
+		fields = append(fields, FieldMedia)
 	}
 	if m.date_updated != nil || m.exprs[FieldDateUpdated] != nil {
 		fields = append(fields, FieldDateUpdated)
@@ -1028,6 +1068,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.AdmittedSpecRevision()
 	case FieldAdmittedAssignmentGeneration:
 		return m.AdmittedAssignmentGeneration()
+	case FieldMedia:
+		return m.Media()
 	case FieldDateUpdated:
 		return m.DateUpdated()
 	case FieldDateErased:
@@ -1213,6 +1255,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetAdmittedAssignmentGeneration(v)
 		return nil
+	case FieldMedia:
+		v, ok := value.(*api.CameraMediaHealth)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetMedia(v)
+		return nil
 	case FieldDateUpdated:
 		v, ok := value.(time.Time)
 		if !ok {
@@ -1345,6 +1397,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetAdmittedSpecRevision()
 	case FieldAdmittedAssignmentGeneration:
 		m.ResetAdmittedAssignmentGeneration()
+	case FieldMedia:
+		m.ResetMedia()
 	case FieldDateUpdated:
 		m.ResetDateUpdated()
 	case FieldDateErased:
@@ -1420,6 +1474,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldAdmittedAssignmentGeneration]; ok {
 		fields = append(fields, FieldAdmittedAssignmentGeneration)
+	}
+	if _, ok := m.exprs[FieldMedia]; ok {
+		fields = append(fields, FieldMedia)
 	}
 	if _, ok := m.exprs[FieldDateUpdated]; ok {
 		fields = append(fields, FieldDateUpdated)
@@ -1513,6 +1570,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldPreviousApplications) {
 		fields = append(fields, FieldPreviousApplications)
 	}
+	if m.FieldCleared(FieldMedia) {
+		fields = append(fields, FieldMedia)
+	}
 	if m.FieldCleared(FieldDateErased) {
 		fields = append(fields, FieldDateErased)
 	}
@@ -1553,6 +1613,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldPreviousApplications:
 		m.ClearPreviousApplications()
+		return nil
+	case FieldMedia:
+		m.ClearMedia()
 		return nil
 	case FieldDateErased:
 		m.ClearDateErased()
@@ -1615,6 +1678,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldAdmittedAssignmentGeneration:
 		m.ResetAdmittedAssignmentGeneration()
+		return nil
+	case FieldMedia:
+		m.ResetMedia()
 		return nil
 	case FieldDateUpdated:
 		m.ResetDateUpdated()

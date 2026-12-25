@@ -51,7 +51,7 @@ request-supplied ID. See [the outbound Worker contract](camera-worker.md).
 | CameraDevice | Claim, Observe | Stable inventory key in one network, separate authenticated/untrusted identity evidence and mutable endpoints |
 | CameraAssignment | Assign, Snapshot, Handover | One network, one immutable Set, its approved Producer, execution slot and aggregate catalog revision |
 | CameraBinding | Bind, SetCollect | Stable logical role, claimed device and permanent Source identity; desired versus observed/applied state |
-| CameraJob | Create, Claim, Report, Publish | Pinned inputs, durable idempotency, physical-device writer lease, verified results and publication |
+| CameraJob | Create, Claim, Report, Publish, Cancel, Resume | Pinned inputs, durable idempotency, physical-device writer lease, verified results and publication; an operator settles or resumes one |
 
 Creation of an assignment requires an existing adopted Producer for the target
 Set. The empty-Producer runtime bootstrap is #199; this API does not require or
@@ -85,6 +85,36 @@ precision, including PostgreSQL microseconds.
 Network edits cannot exclude existing device endpoints or published capture
 inputs. Snapshot also validates published inputs against the current network;
 a failed validation or CP read is an error, never a successful empty catalog.
+
+### A managed set stays managed
+
+A set's first assignment makes it camera-managed: its Producer takes its Sources
+from the CP catalog alone, `SetService/Negotiate` is refused, and only a Source
+with an admitted camera binding is allocated for. Sources the Producer's own
+configuration defined there (`producer.sources`, `producer.demo`) stop.
+
+So `Assign` refuses the first assignment of a set that has Sources no camera is
+bound to, with `FAILED_PRECONDITION` naming them, and writes nothing. The caller
+either uses another set (with its own Producer), or says
+`acknowledge_unmanaged_sources` (`shale camera-assignment assign
+--acknowledge-unmanaged-sources`). A Source that is about to be imported by
+`Bind` is unmanaged until then, so that path acknowledges too. An assignment
+that already exists is answered or changed without the field.
+
+It is for good. No operation ends an assignment, and the check that a set is
+managed counts every assignment it ever had, an erased one included. Reading
+only live ones would not give the set back:
+
+- A binding keeps its Source for good, so that no capture without an epoch is
+  taken for the camera's. The set would hold Sources that refuse every
+  allocation, and the set's prefetch fails with them.
+- A stopped capture's epoch has five minutes to upload what it holds, authorized
+  through its assignment. Without that row those recordings are refused.
+- `Negotiate` agrees a profile for every member of the set, the ones whose
+  limits the catalog fixed included.
+
+The Sources and recordings of a managed set stay readable. To record by a
+configuration again, adopt a Producer for another set.
 
 ## Durable jobs and fencing
 
@@ -120,6 +150,75 @@ job is explicitly settled/terminal. Expiry alone does not prove a camera write
 stopped: resume and reconcile the same pinned job first. SetCollect(false) cancels outstanding jobs for that binding so an old publication
 cannot silently reenable collection. Stopping collection never erases the Source
 or its recordings.
+
+A job the CP made itself to [reconcile drift](camera-policy.md#reconciling-drift)
+gives way to one somebody asks for. Creating theirs, or handing the assignment
+over, settles it CANCELED with `superseded` in the same transaction, after which
+its Worker's CheckJob and Publish are refused. A write it had already sent may
+still be under way, so its lease keeps its expiry and Claim of the next job waits
+for that. A binding has at most one such job, and none while any other is
+unfinished: it is made in the Producer's report, under the assignment's lock.
+
+### Failed executions
+
+A Worker whose execution failed reports it with `retry_after_ms`. The report
+ends the lease, leaves the stage and the checkpoint, and writes
+`CameraJob.retry`: how many executions failed in a row, the code of the last,
+when it failed and when the next may start by the CP's clock. Until then Poll
+leaves the job out and Claim refuses it. The Worker chooses the delay, a day at
+most ([its back-off](camera-worker.md#execution-and-recovery-seam)); the CP
+keeps the count, so a restarted or replaced Worker does not start it over.
+
+The 16th failure in a row parks the job (`retry.parked`): it stays unfinished
+with everything it knows and no Worker is offered it, however long it waits.
+With the default interval that is about five hours of tries, plus what each
+took. A job that becomes ACTIVE has no `retry`.
+
+What the failure was is in `retry.code`, and for a failed media check in
+`observed.warnings`: one `media_mismatch` for each setting, with the expected
+value as `requested` and the measured one as `applied`. A camera that only delivers
+fewer frames than it is set to does not fail its job: that ends ACTIVE with a
+`media_rate_reduced` warning of the same shape
+([a camera that delivers less](camera-provisioner.md#a-camera-that-delivers-less)).
+The console's *Cameras*
+page shows them, and so does `shale camera-job get JOB_UUID`.
+
+An operator has two decisions about an unfinished job. Both take the job alone;
+`expected_version` is optional and checked when given.
+
+```sh
+shale --config operator.yaml camera-job resume JOB_UUID
+shale --config operator.yaml camera-job cancel JOB_UUID
+```
+
+Resume clears `retry`, so the job is offered at once, with its pinned inputs,
+checkpoint and selected alternative. Cancel makes the job CANCELED and ends its
+lease: the Worker is refused at its next device step, report or publication. A
+request already sent to the camera is not undone. Unlike SetCollect(false),
+Cancel leaves the binding, its desired specification, the catalog and the
+Producer alone, so a camera that records goes on recording; a specification
+this job already published stays published. A canceled job cannot be resumed and
+discovery does not enroll its camera again by itself: use
+`shale camera-policy enroll`. A Worker may call neither.
+
+#### Reconciliation jobs
+
+A job with `inputs.reconcile` has [bounds of its own](camera-policy.md#reconciling-drift),
+and those govern it, not the count above:
+
+- What a camera or its media answered (a refused credential, a changed TLS key,
+  unsupported settings, `media_mismatch` and the other media codes) ends it
+  FAILED at once, before its publication. It is not tried again; the episode's
+  attempts and waits decide when there is another job.
+- An execution that was cut off, and a published repair that waits for its
+  capture, are tried again under `retry` as above, with a delay of a minute at
+  most. That job is never parked: it ends 30 minutes after it was made. However
+  often it was executed, it is one attempt.
+- Cancel settles it CANCELED with `canceled`, and its episode gets no other
+  (`exhausted`). Its lease keeps its expiry, as when it is superseded, and Claim
+  of the next job waits for that. What it had published stays published.
+- Resume offers a waiting one at once and extends nothing. It is refused for one
+  that is finished, or that its fences or its time already ended.
 
 ## Publication, snapshots and readiness
 
@@ -163,6 +262,21 @@ complete event log. A successful empty snapshot is distinct from failure.
   publication; a Live URL or a packet counter alone is insufficient evidence.
 - A fresh assigned Producer heartbeat showing that Source ingesting.
 - A new complete committed lamina whose start and commit are after publication.
+
+The Worker waits for these in the execution that published. The last is what takes
+time: a capture's first lamina is cut at the Source's phase, so it lasts up to one
+segment, which is about two minutes at 4 Mbps and longer below that. The Worker
+waits a minute for the capture to be applied, and once it is, for the segment
+duration and keyframe interval it was admitted with and a minute more. That is
+five minutes in all at most, since it executes one job at a time. An execution
+that has not seen everything by then fails with `media_not_ready` and is
+[tried again](#failed-executions); the publication stands.
+
+What the running capture's media says of the published profile afterwards is in
+`CameraBinding.media`, from the assigned Producer's `ReportMedia`
+([media health](producer-lifecycle.md#media-health)). It is an observation: it
+changes neither the desired specification nor the application, and does not
+undo ACTIVE.
 
 For #194, applied/live observations are typed acknowledgements from an authorized
 operator. They are not independently obtained Producer-runtime acknowledgements.

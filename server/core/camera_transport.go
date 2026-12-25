@@ -114,7 +114,7 @@ func (s Core) cameraTransportTrust(ctx context.Context, a *api.CameraAssignment,
 	if err != nil {
 		return out, err
 	}
-	latest, err := s.ent(ctx).CameraJob.Query().Where(camerajob.BindingIdEQ(rows[0].Id), camerajob.DateErasedIsNil()).Order(ent.Desc(camerajob.FieldId)).First(ctx)
+	latest, err := s.ent(ctx).CameraJob.Query().Where(camerajob.BindingIdEQ(rows[0].Id), camerajob.DateErasedIsNil(), cameraEnrollments()).Order(ent.Desc(camerajob.FieldId)).First(ctx)
 	if ent.IsNotFound(err) {
 		out.code = cameraTransportNoRecovery
 		return out, nil

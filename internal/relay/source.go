@@ -346,15 +346,20 @@ func (s *source) feedTimed(from feeder, epoch string, b []byte, st stamps) {
 	}
 	torn := s.seq != 0 && frag.Seq != s.seq+1
 	s.seq = frag.Seq
+	// The windows are held to their budget as this one gathers a chunk, not
+	// at every frame.
+	enforce := false
 	if s.window > 0 {
 		// The recent window (§39.4): the fragments as they came, the
 		// keys to start from, and the tears to start after.
-		off := s.ring.add(b, now)
+		key := frag.Key(s.init)
+		off, began := s.ring.add(b, now, key)
+		enforce = began
 		if torn {
 			s.ring.tear(off)
 		}
 		if v := frag.Video(s.init); v != nil {
-			if frag.Key(s.init) {
+			if key {
 				s.ring.key(off, v.Time, now)
 			}
 			s.ring.unit(v.Time + v.Duration())
@@ -362,9 +367,8 @@ func (s *source) feedTimed(from feeder, epoch string, b []byte, st stamps) {
 		s.ring.trim(now.Add(-s.window))
 	}
 	s.fanOut(frag, st)
-	window := s.window
 	s.mu.Unlock()
-	if window > 0 {
+	if enforce {
 		s.r.sources.enforce()
 	}
 }

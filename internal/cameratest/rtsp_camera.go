@@ -24,6 +24,8 @@ type RTSPOptions struct {
 	Username, Password string
 	FFmpeg             string
 	SetupTimeout       time.Duration
+	// Stamp puts the time each frame leaves the camera into it (Stamped).
+	Stamp bool
 }
 
 type rtspMedia struct {
@@ -33,18 +35,27 @@ type rtspMedia struct {
 	profile  camera.MediaProfile
 	// cadence, when set, is the rate the units are sent at in place of fps.
 	cadence atomic.Pointer[float64]
+	stamp   bool
+	// most is the camera's light (Dim), which every media of it shares.
+	most *atomic.Pointer[float64]
 }
 
 func (m *rtspMedia) rate() float64 {
+	fps := m.fps
 	if v := m.cadence.Load(); v != nil {
-		return *v
+		fps = *v
 	}
-	return m.fps
+	if m.most != nil {
+		if v := m.most.Load(); v != nil {
+			fps = min(fps, *v)
+		}
+	}
+	return fps
 }
 
 // RTSPCamera swaps immutable encoded media for new sessions. Existing sessions
 // keep their original bitstream until Disconnect, Rebind or client teardown;
-// only Drift reaches them.
+// only Drift and Dim reach them.
 type RTSPCamera struct {
 	mu       sync.Mutex
 	options  RTSPOptions
@@ -53,6 +64,7 @@ type RTSPCamera struct {
 	closed   bool
 	// Every connection accepted at any address, for "nothing reached it".
 	accepted int
+	light    atomic.Pointer[float64]
 }
 
 type rtspEndpoint struct {
@@ -157,8 +169,19 @@ func (c *RTSPCamera) SetProfile(parent context.Context, p camera.MediaProfile) e
 	if c.closed {
 		return fmt.Errorf("synthetic RTSP is closed")
 	}
-	c.media = &rtspMedia{units: units, sps: sps, pps: pps, fps: p.FPS, profile: p}
+	c.media = &rtspMedia{units: units, sps: sps, pps: pps, fps: p.FPS, profile: p, stamp: c.options.Stamp, most: &c.light}
 	return nil
+}
+
+// Dim is the light going out: whatever the camera is or will be set to, it
+// delivers no more than fps, sessions already open included, and Profile still
+// answers what it is set to. Zero is the light back on.
+func (c *RTSPCamera) Dim(fps float64) {
+	if fps <= 0 {
+		c.light.Store(nil)
+		return
+	}
+	c.light.Store(&fps)
 }
 
 // Drift sends the current media at fps, sessions already open included, as a

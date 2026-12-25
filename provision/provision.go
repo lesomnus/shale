@@ -9,7 +9,6 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"math"
 	"net"
 	"slices"
 	"strings"
@@ -122,6 +121,10 @@ type Run struct {
 	// because it differed from the pin. It is cleared once the pinned key
 	// answers again; only an operator's approval makes it a pin.
 	ChangedTLSIdentity *camera.DeviceTLSIdentity `json:"changed_tls_identity,omitempty"`
+	// Found is what a reconciliation's camera was set to when the run first
+	// read it. Plan.Before is what the last execution read, which after a
+	// write is what the run itself wrote.
+	Found *camera.MediaProfile `json:"found,omitempty"`
 }
 
 // PinnedTLSIdentity is the key this run's device steps pin: the request's, or
@@ -183,6 +186,8 @@ type Engine struct {
 	Publisher    SourcePublisher
 	Presets      camera.DevicePresetProvider
 	Initializer  camera.DeviceInitializer
+	// Reconcile makes the run a repair of a recording camera (reconcile.go).
+	Reconcile *Reconcile
 	// Firmware and Images perform a preset's firmware requirement. Without
 	// them a device that the preset requires to upgrade is unsupported.
 	Firmware camera.FirmwareUpgrader
@@ -318,6 +323,7 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 			if errors.Is(err, camera.ErrTLSIdentityChanged) {
 				err = e.changedTLS(ctx, &out, err)
 			}
+			out.Warnings = mismatchWarnings(out.Warnings, err)
 			stage, code := failure(err)
 			// A canceled request must still leave a durable recovery checkpoint.
 			sctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 5*time.Second)
@@ -435,38 +441,72 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 	if err != nil || stop {
 		return out, err
 	}
-	readback, desired, configured, err := e.configure(ctx, &out, inspection, resolved, lease, apply)
-	if err != nil || !configured {
-		return out, err
-	}
-	if err = e.syncTime(ctx, &out, readback, &lease, acquire); err != nil {
-		return out, err
-	}
-	check := *out.Plan
-	profile, ok := profileFor(readback.Current, check.ProfileToken)
-	if !ok || profile.StreamURI == "" {
-		return out, camera.ErrUnsupported
-	}
-	if e.Verifier == nil || e.Publisher == nil {
-		return out, camera.ErrInvalid
-	}
-	stream, err := camera.Acquire(ctx, e.Auth, camera.AuthRequest{Scope: q.Scope, Device: readback.Device, Purpose: camera.AuthStreaming, Requirement: camera.AuthRequirement{Access: camera.AccessRead, Recoverable: true}, ExistingRef: out.StreamingRef})
-	if err != nil {
-		return out, err
-	}
-	sref := stream.Ref()
-	stream.Close()
-	out.StreamingRef = &sref
-	if err = e.save(ctx, &out, Verifying, "media_probe"); err != nil {
-		return out, err
-	}
 	d := q.ProbeDuration
 	if d == 0 {
 		d = 5 * time.Second
 	}
-	verified, err := e.Verifier.Verify(ctx, camera.MediaRequest{Scope: q.Scope, Device: readback.Device, Profile: profile, Desired: desired, CredentialRef: &sref, NetworkScope: q.Scope.NetworkID, Duration: d, RequireDecode: true})
-	if err != nil {
-		return out, err
+	var (
+		readback camera.Inspection
+		desired  camera.DesiredState
+		profile  camera.MediaProfile
+		verified camera.VerifiedState
+		sref     camera.CredentialRef
+	)
+	// Once per candidate: a rate above the one the camera reads back tries the
+	// next listed alternative (media_check.go).
+	for {
+		var configured bool
+		readback, desired, configured, err = e.configure(ctx, &out, inspection, resolved, lease, apply)
+		if err != nil || !configured {
+			return out, err
+		}
+		if err = e.syncTime(ctx, &out, readback, &lease, acquire); err != nil {
+			return out, err
+		}
+		var ok bool
+		profile, ok = profileFor(readback.Current, out.Plan.ProfileToken)
+		if !ok || profile.StreamURI == "" {
+			return out, camera.ErrUnsupported
+		}
+		if e.Verifier == nil || e.Publisher == nil {
+			return out, camera.ErrInvalid
+		}
+		stream, se := camera.Acquire(ctx, e.Auth, camera.AuthRequest{Scope: q.Scope, Device: readback.Device, Purpose: camera.AuthStreaming, Requirement: camera.AuthRequirement{Access: camera.AccessRead, Recoverable: true}, ExistingRef: out.StreamingRef})
+		if se != nil {
+			return out, se
+		}
+		ref := stream.Ref()
+		stream.Close()
+		sref, out.StreamingRef = ref, &ref
+		if err = e.save(ctx, &out, Verifying, "media_probe"); err != nil {
+			return out, err
+		}
+		verified, err = e.Verifier.Verify(ctx, camera.MediaRequest{Scope: q.Scope, Device: readback.Device, Profile: profile, Desired: desired, CredentialRef: &sref, NetworkScope: q.Scope.NetworkID, Duration: d, RequireDecode: true})
+		if err == nil {
+			break
+		}
+		next, ne := e.nextAfterMismatch(ctx, &out, err)
+		if ne != nil {
+			return out, ne
+		}
+		if !next {
+			return out, err
+		}
+		if err = renew(ctx, &lease, acquire, leaseMargin); err != nil {
+			return out, err
+		}
+		inspection = readback
+	}
+	out.Warnings = mismatchWarnings(out.Warnings, nil)
+	if verified.Complete {
+		// configure ended with the camera reading back the settings asked for,
+		// so fewer frames are what it delivers now, not what it can.
+		out.Warnings = rateWarning(out.Warnings, profile.FPS, verified.Profile.FPS)
+	}
+	if e.Reconcile != nil && verified.Complete {
+		if err = e.Reconcile.verified(verified.Profile); err != nil {
+			return out, err
+		}
 	}
 	if !verified.Complete || !verified.Decoded || verified.ObservedAt.IsZero() || verified.Duration < d*8/10 || !verifiedMatches(profile, verified.Profile, desired) {
 		return out, ErrNotReady
@@ -479,6 +519,9 @@ func (e *Engine) Execute(ctx context.Context, q Request, apply bool) (out Run, e
 	// Some standard profiles omit rate-control facts. Complete the capture
 	// specification from independent observations without rewriting Current.
 	captureProfile := profile
+	if e.Reconcile != nil {
+		captureProfile = e.Reconcile.complete(captureProfile)
+	}
 	if captureProfile.Codec == "" {
 		captureProfile.Codec = verified.Profile.Codec
 	}
@@ -601,6 +644,8 @@ func samePhysicalDevice(a, b camera.DeviceHint) bool {
 	return (a.Serial == "" || a.Serial == b.Serial) && (a.Hardware == "" || a.Hardware == b.Hardware)
 }
 
+// verifiedMatches says whether the measured media is of a camera set as reported
+// and wanted. Fewer frames are a warning, not a refusal (rateWarning).
 func verifiedMatches(reported, actual camera.MediaProfile, w camera.DesiredState) bool {
 	codec := func(s string) string {
 		s = strings.ToLower(s)
@@ -618,14 +663,21 @@ func verifiedMatches(reported, actual camera.MediaProfile, w camera.DesiredState
 	if reported.Token != "" && actual.Token != reported.Token {
 		return false
 	}
-	if reported.Codec != "" && codec(actual.Codec) != codec(reported.Codec) || reported.Width > 0 && actual.Width != reported.Width || reported.Height > 0 && actual.Height != reported.Height || reported.FPS > 0 && math.Abs(actual.FPS-reported.FPS) > reported.FPS*.15 {
+	if reported.Codec != "" && codec(actual.Codec) != codec(reported.Codec) || reported.Width > 0 && actual.Width != reported.Width || reported.Height > 0 && actual.Height != reported.Height || reported.FPS > 0 && actual.FPS > reported.FPS*1.15 {
 		return false
 	}
-	if w.Codec != "" && codec(actual.Codec) != codec(w.Codec) || w.Width > 0 && w.Width != actual.Width || w.Height > 0 && w.Height != actual.Height || w.FPS > 0 && math.Abs(actual.FPS-w.FPS) > w.FPS*.15 || w.Bitrate > 0 && actual.Bitrate > w.Bitrate*13/10 || w.GOP > 0 && (actual.GOP <= 0 || actual.GOP > w.GOP+2) {
+	if w.Codec != "" && codec(actual.Codec) != codec(w.Codec) || w.Width > 0 && w.Width != actual.Width || w.Height > 0 && w.Height != actual.Height || w.FPS > 0 && actual.FPS > w.FPS*1.15 || w.Bitrate > 0 && actual.Bitrate > w.Bitrate*13/10 || w.GOP > 0 && (actual.GOP <= 0 || actual.GOP > w.GOP+2) {
 		return false
 	}
 	return true
 }
+
+// Code is the stable code a run that failed with err records.
+func Code(err error) string {
+	_, code := failure(err)
+	return code
+}
+
 func failure(err error) (Stage, string) {
 	switch {
 	case errors.Is(err, camera.ErrAuthRequired), errors.Is(err, camera.ErrExpired):
@@ -648,6 +700,12 @@ func failure(err error) (Stage, string) {
 		return Failed, "firmware_image_unavailable"
 	case errors.Is(err, camera.ErrTLSIdentityChanged):
 		return WaitingInput, "tls_key_changed"
+	case errors.Is(err, camera.ErrMediaMismatch):
+		return Failed, CodeMediaMismatch
+	case errors.Is(err, camera.ErrMediaIncomplete):
+		return Failed, "media_incomplete"
+	case errors.Is(err, camera.ErrMediaDecode):
+		return Failed, "media_undecodable"
 	default:
 		return Failed, "operation_failed"
 	}
@@ -662,7 +720,7 @@ func (e operationError) Error() string { return fmt.Sprintf("camera provisioning
 func (e operationError) Unwrap() error { return e.kind }
 func safeError(err error) error {
 	_, code := failure(err)
-	for _, kind := range []error{camera.ErrAuthRequired, camera.ErrExpired, camera.ErrNeedsUserInput, camera.ErrManualActivation, camera.ErrAmbiguousIdentity, camera.ErrUnsupported, camera.ErrForbidden, camera.ErrConflict, ErrConflict, ErrNotReady, ErrFirmwareNotApplied, camera.ErrFirmwareImage, camera.ErrTLSIdentityChanged, context.Canceled, context.DeadlineExceeded} {
+	for _, kind := range []error{camera.ErrAuthRequired, camera.ErrExpired, camera.ErrNeedsUserInput, camera.ErrManualActivation, camera.ErrAmbiguousIdentity, camera.ErrUnsupported, camera.ErrForbidden, camera.ErrConflict, ErrConflict, ErrNotReady, ErrFirmwareNotApplied, camera.ErrFirmwareImage, camera.ErrTLSIdentityChanged, camera.ErrMediaMismatch, camera.ErrMediaIncomplete, camera.ErrMediaDecode, context.Canceled, context.DeadlineExceeded} {
 		if errors.Is(err, kind) {
 			return operationError{kind, code}
 		}

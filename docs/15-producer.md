@@ -33,9 +33,11 @@ The contract is the same for all three:
   frag_keyframe+empty_moov+default_base_moof` writes, and what a browser's
   Media Source Extensions take as they are. Every keyframe starts a
   fragment, and no fragment lasts longer than `frag_duration`
-  (`producer.fragment_duration`, 200 ms unless set; 20 ms to 2 s), so
-  the live tee, which sends whole fragments, is never further behind than
-  that. Any prefix of such a stream plays up to its last whole fragment,
+  (`producer.fragment_duration`, 200 ms unless set; 20 ms to 2 s). A
+  managed capture writes live beside this stream, in fragments of its own
+  ([§38.7](#387-live-output)); a stream Shale does not mux is what live
+  gets as well, so its viewers are as far behind as its fragments are long.
+  Any prefix of such a stream plays up to its last whole fragment,
   which is what an incomplete lamina needs
   ([§15](04-write-path.md#15-partial-laminae)). The first producer wrote
   MPEG-TS; it moved to fragmented MP4 because the consumer is a browser,
@@ -186,7 +188,7 @@ producer:
   uplink: 40Mbps            # optional; bounds the sum of the ceilings (§38.5)
   ffmpeg: /usr/bin/ffmpeg   # default: from PATH
   gstreamer: /usr/bin/gst-launch-1.0   # for capture: gstreamer; default: from PATH
-  fragment_duration: 100ms  # the longest fragment, 200ms by default: about how far a live viewer is behind (§38.1)
+  fragment_duration: 100ms  # the longest fragment recorded, 200ms by default (§38.1); live has its own (§38.7)
   audio: {codec: none}      # optional: no sound from any source without its own `audio`, managed cameras included
 
   sources:
@@ -248,7 +250,7 @@ producer:
 | `max_bitrate` | encoders with rate control (`libx264`, VAAPI, NVENC, QSV): capped VBR, `-maxrate <video ceiling> -bufsize <2 × ceiling>` around a quality target; encoders that only take a target (`h264_v4l2m2m`): CBR at `-b:v <video ceiling>`. The video ceiling is `max_bitrate` minus the audio bitrate for each audio track (two, unless the archive's is Opus), divided by 1.05 for the container and the muxer's slack, so the muxed stream stays under the ceiling |
 | `keyframe_interval` | `-g <fps × interval> -force_key_frames expr:gte(t,n_forced*<interval>)`, with the agreed interval ([§12.6](04-write-path.md#126-upload-profile-negotiation)), 2 s by default |
 | `audio` | two tracks ([§38.7](#387-live-output)): the archive's, and Opus beside it for live. A camera's own audio: `-map 0:v:0 -map 0:a:0? -map 0:a:0? -c:a:0 copy -c:a:1 libopus -b:a:1 <bitrate>`, with `-c:a:0 aac -b:a:0 <bitrate>` when `codec: aac`; a microphone (`device`): `-f alsa -i <device>` as a second input, mapped twice, `-c:a:0 aac`, where the device is ALSA's name (`alsa:hw:1`) or a path under `/dev/snd` (`alsa:/dev/snd/by-path/…`) resolved to its card (`hw:<card>,0`) at every start, since a card's number follows the order the USB devices came up in and identical webcams share one name; `codec: opus` is one track, `-c:a libopus -b:a <bitrate>`, since Opus is what live plays; `-an` for `none`, and for a USB camera without a microphone. Audio in a codec MP4 has no entry for, G.711 from an IP camera above all, makes the muxer refuse at start (`Could not find tag for codec pcm_mulaw`); that line on stderr restarts the capture once, encoding the audio as AAC, with a log line saying so. A source without `audio` takes `producer.audio` when it is set; that takes only `codec: none`, since a microphone is one source's and a codec that keeps sound is each source's choice. With `none` the audio's share is not added to the ceiling a source proposes |
-| output (fixed) | `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof -frag_duration <fragment_duration in µs> -`: fragmented MP4, every keyframe a fragment and none longer than `fragment_duration`, 200 ms by default ([§38.1](#381-inputs)). `h264_v4l2m2m` writes `-f mpegts -` instead, into a second ffmpeg (below) |
+| output (fixed) | `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof -frag_duration <fragment_duration in µs> -`: fragmented MP4, every keyframe a fragment and none longer than `fragment_duration`, 200 ms by default ([§38.1](#381-inputs)). `h264_v4l2m2m` writes `-f mpegts -` instead, into a second ffmpeg (below). With the live output beside it ([§38.7](#387-live-output)): `-flags +global_header -f tee "[f=mp4:<the same>]pipe:1\|[f=mp4:<the same, frag_duration=30000>:onfail=ignore]pipe:3"`, every stream mapped |
 | `controls` | not ffmpeg: V4L2 controls set on the device through the ioctls `v4l2-ctl -c` uses, by v4l2-ctl's names, before every start of the capture, since a re-plugged camera forgets them. A control the device does not have, or a value outside its range, is a warning in the log and the rest are set |
 
 Every encoded Opus output explicitly resamples to 48 kHz, including the live
@@ -289,7 +291,8 @@ needs). The AAC's configuration is known only once that filter has seen a
 packet, and `empty_moov` alone writes the init segment before then, with
 an `esds` that has none, which a browser refuses to decode; `delay_moov`
 holds the init segment until the first fragment, by when it is known. It
-costs a process and no CPU. Either stage's stderr is read as
+costs a process and no CPU. The live output ([§38.7](#387-live-output)) is
+the second stage's, a second `-c copy` output to `pipe:3`. Either stage's stderr is read as
 one: the muxer's refusal of an audio codec restarts both with AAC, as it
 does the one-stage capture.
 
@@ -551,11 +554,10 @@ the CP assigned it ([§39.2](16-relay.md#392-assignment)), and:
 - attaches with the publish token from its `Negotiate` or heartbeat answer,
   and asks `ProducerService.Relay` for a fresh assignment the moment the
   stream breaks;
-- on `Start {source}`, tees that source's fragments
-  ([§38.1](#381-inputs)) into the relay stream, the init segment first,
-  beginning at the next key fragment, one message per fragment, and stops
-  on `Stop {source}`. The bytes are the ones it
-  stores, never encoded twice: the video, and the audio as **two tracks**,
+- on `Start {source}`, tees that source's live fragments (below) into the
+  relay stream, the init segment first, beginning at the next key fragment,
+  one message per fragment, and stops on `Stop {source}`. The samples are
+  the ones it stores, never encoded twice: the video, and the audio as **two tracks**,
   the archive's (the camera's audio as it sends it, or the AAC of
   [§38.3](#383-managed-capture)) and **Opus beside it**, encoded in the
   capture process, because browsers play no audio but Opus over WebRTC
@@ -594,7 +596,48 @@ the CP assigned it ([§39.2](16-relay.md#392-assignment)), and:
   a feed token for. A camera that needs the helper, a raw input, and every
   source under `live_feed: producer` or `upload_via: direct` stay on the
   tee, as before satellites. Such a source costs its bitrate once on the
-  uplink, not twice.
+  uplink, not twice; its viewers are a `fragment_duration` further behind
+  than from the tee, since the upload carries the recording's fragments.
+  Where that matters more than the uplink, `live_feed: producer`, or a
+  shorter `fragment_duration`.
+
+**The live output.** A frame at the start of a fragment leaves the muxer
+with the last one of it, so live that is sent the recording's fragments is
+as far behind the camera as they are long. The ffmpeg that muxes a managed
+capture therefore writes the packets it has twice: the recording to its
+standard output, as it does alone, and live to a pipe of its own, in
+fragments of a frame or so (30 ms at most, or one frame when that is
+longer). The camera is read once and nothing is encoded twice. The
+recording is byte for byte the one it would be without: the same fragments,
+the same laminae, the same index. Both begin with the same init segment and
+keep the same decode times.
+
+| Source | Live gets |
+|---|---|
+| `rtsp:`, `v4l2:`, `demo:`, `file:` through ffmpeg | the live output, through ffmpeg's tee muxer |
+| `h264_v4l2m2m`, `capture: gstreamer` | the live output, a second output of the second stage ([§38.3](#383-managed-capture)) |
+| `command:`, `push`, `raw:` | the stream's own fragments as they come: Shale does not mux them, and a sample is not known before its `moof` is. Write short ones (`-frag_duration 30000`) for a source meant to be watched |
+| `extra_output_args`, or an `encoder_options` that speaks to the muxer (`movflags`, `flags`, …) | the recording's fragments: those options would not reach the tee, and the recording is not to change for live's sake |
+| `fragment_duration` of 30 ms or less | the recording's fragments, as short already |
+| an ffmpeg without the tee muxer, or an input whose packets the tee refuses (MPEG-TS copied in one stage) | the recording's fragments: the capture says so on stderr, is started again at once without a live output, logs a warning and does not ask again until the producer restarts |
+| live handed to a satellite, below | the recording's fragments, read out of the upload |
+
+Measured from a synthetic RTSP camera at 25 fps beginning to send a frame
+to a WHEP viewer having all of it, everything on one host: a median of
+81 ms, two frames, whether what is recorded is in fragments of 200 ms or of
+a second; it was 241 ms and 1,004 ms. One of the two frames is the
+muxer's, which knows a sample's duration when the next one comes. The boxes
+of the shorter fragments cost the uplink about 60 kbit/s a camera with
+sound (8 KB/s, 30 fragments a second), and nothing in the store.
+
+**Live never holds the recording.** The live pipe is always read, whoever
+watches, and what the relay does not take in time is dropped, per source:
+beyond 128 fragments or 8 MiB waiting, or once a fragment has waited 2 s.
+After a drop nothing of that source is sent until its next key fragment,
+since a picture with a hole in it does not decode before that; live is what
+is new, and the recording has the rest. A live output that ends before its
+capture hands live back to the recording's fragments, from the first key
+fragment it had not sent.
 
 A camera meant to be watched live records H.264 Main or High profile, which
 browsers play without transcoding. Its audio is recorded as the camera

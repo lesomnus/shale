@@ -50,6 +50,8 @@ const (
 	FieldLastOperationHash = "last_operation_hash"
 	// FieldPinnedPreset holds the string denoting the pinned_preset field in the database.
 	FieldPinnedPreset = "pinned_preset"
+	// FieldRetry holds the string denoting the retry field in the database.
+	FieldRetry = "retry"
 	// FieldDateUpdated holds the string denoting the date_updated field in the database.
 	FieldDateUpdated = "date_updated"
 	// FieldDateErased holds the string denoting the date_erased field in the database.
@@ -125,6 +127,7 @@ var Columns = []string{
 	FieldLastOperationKey,
 	FieldLastOperationHash,
 	FieldPinnedPreset,
+	FieldRetry,
 	FieldDateUpdated,
 	FieldDateErased,
 	FieldDateCreated,
@@ -150,6 +153,7 @@ var (
 		Inputs       field.TypeValueScanner[*api.CameraJobInputs]
 		Observed     field.TypeValueScanner[*api.CameraJobObservation]
 		PinnedPreset field.TypeValueScanner[*api.CameraResolvedPreset]
+		Retry        field.TypeValueScanner[*api.CameraJobRetry]
 	}
 )
 

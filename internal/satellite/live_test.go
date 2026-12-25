@@ -575,3 +575,49 @@ func TestLiveAddsNoBuffering(t *testing.T) {
 	t.Logf("from a fragment's last byte into the satellite to the relay: at most %s", worst)
 	require.Less(t, worst, 250*time.Millisecond)
 }
+
+// §41.8: a relay the satellite cannot connect to is reported once it has
+// not been reached for unconnectedAfter, with why and since when, and no
+// more once the relay welcomes the stream or the CP names another.
+func TestLiveReportsARelayItCannotReach(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	closed := l.Addr().String()
+	l.Close()
+
+	lr := newUnfedRig(t, false)
+	lr.live.dial = func(ctx context.Context, addr string, _ bool) (*grpc.ClientConn, error) {
+		return grpc.NewClient(closed, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	}
+	relay := pdid.New(24)
+	tok, err := lr.key.Sign(api.TokenClaims_builder{
+		Exp: timestamppb.New(time.Now().Add(time.Hour)), Iat: timestamppb.Now(),
+		Aud: relay.Bytes(), Op: api.TokenOp_TOKEN_OP_FEED, Sources: [][]byte{lr.src.Bytes()}, Actor: lr.p.id.Bytes(),
+	}.Build())
+	require.NoError(t, err)
+	began := time.Now()
+	lr.live.set([]*api.SatelliteProducer{api.SatelliteProducer_builder{
+		ProducerId: lr.p.id.Bytes(),
+		Relay: api.RelayAssignment_builder{
+			RelayId: relay.Bytes(), PublishToken: tok,
+			Endpoints: []*api.Endpoint{api.Endpoint_builder{Scheme: "http", Host: "192.0.2.1", Port: 7430}.Build()},
+		}.Build(),
+	}.Build()})
+	later := func() []*api.Unfed { return lr.live.unfed(time.Now().Add(unconnectedAfter)) }
+	require.Eventually(t, func() bool {
+		vs := later()
+		return len(vs) == 1 && bytes.Contains([]byte(vs[0].GetError()), []byte("refused"))
+	}, 5*time.Second, 5*time.Millisecond, "said, with why")
+	v := later()[0]
+	require.Equal(t, lr.p.id.Bytes(), v.GetProducerId())
+	require.Equal(t, relay.Bytes(), v.GetRelayId())
+	require.Equal(t, api.UnfedReason_UNFED_REASON_RELAY_UNCONNECTED, v.GetReason())
+	require.WithinDuration(t, began, v.GetDateSince().AsTime(), time.Second)
+	require.Empty(t, lr.live.unfed(began), "not before unconnectedAfter")
+
+	lr.live.set([]*api.SatelliteProducer{api.SatelliteProducer_builder{ProducerId: lr.p.id.Bytes()}.Build()})
+	require.Empty(t, later(), "no relay to reach")
+
+	up := newLiveRig(t, false)
+	require.Eventually(t, func() bool { return len(up.live.unfed(time.Now().Add(unconnectedAfter))) == 0 }, 5*time.Second, 5*time.Millisecond, "a relay that welcomed it")
+}

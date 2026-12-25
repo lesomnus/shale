@@ -60,6 +60,8 @@ type CameraJob struct {
 	LastOperationHash *[]byte `json:"last_operation_hash,omitempty"`
 	// PinnedPreset holds the value of the "pinned_preset" field.
 	PinnedPreset *api.CameraResolvedPreset `json:"pinned_preset,omitempty"`
+	// Retry holds the value of the "retry" field.
+	Retry *api.CameraJobRetry `json:"retry,omitempty"`
 	// DateUpdated holds the value of the "date_updated" field.
 	DateUpdated time.Time `json:"date_updated,omitempty"`
 	// DateErased holds the value of the "date_erased" field.
@@ -162,6 +164,8 @@ func (*CameraJob) scanValues(columns []string) ([]any, error) {
 			values[i] = entcamerajob.ValueScanner.Observed.ScanValue()
 		case entcamerajob.FieldPinnedPreset:
 			values[i] = entcamerajob.ValueScanner.PinnedPreset.ScanValue()
+		case entcamerajob.FieldRetry:
+			values[i] = entcamerajob.ValueScanner.Retry.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -298,6 +302,12 @@ func (_m *CameraJob) assignValues(columns []string, values []any) error {
 				return err
 			} else {
 				_m.PinnedPreset = value
+			}
+		case entcamerajob.FieldRetry:
+			if value, err := entcamerajob.ValueScanner.Retry.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Retry = value
 			}
 		case entcamerajob.FieldDateUpdated:
 			if value, ok := values[i].(*sql.NullTime); !ok {
@@ -459,6 +469,9 @@ func (_m *CameraJob) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("pinned_preset=")
 	builder.WriteString(fmt.Sprintf("%v", _m.PinnedPreset))
+	builder.WriteString(", ")
+	builder.WriteString("retry=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Retry))
 	builder.WriteString(", ")
 	builder.WriteString("date_updated=")
 	builder.WriteString(_m.DateUpdated.Format(time.ANSIC))

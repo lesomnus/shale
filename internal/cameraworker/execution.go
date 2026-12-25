@@ -36,6 +36,17 @@ type Execution struct {
 	credentials  api.CameraCredentialServiceClient
 	leaseSeconds int64
 	cancel       context.CancelFunc
+	// lost is the first CP answer that ended this execution's grant.
+	lost error
+}
+
+// lose ends the execution because the CP did not confirm its grant. The
+// caller holds mu.
+func (e *Execution) lose(err error) {
+	if e.lost == nil {
+		e.lost = err
+	}
+	e.cancel()
 }
 
 // bound prevents an executor from escaping session revocation by passing an
@@ -67,7 +78,7 @@ func (e *Execution) check(ctx context.Context) (*api.CameraWorkerWork, error) {
 	}
 	v, err := e.workers.CheckJob(ctx, e.request())
 	if err != nil {
-		e.cancel()
+		e.lose(err)
 		return nil, err
 	}
 	e.work = v
@@ -125,7 +136,7 @@ func (e *Execution) Checkpoint(ctx context.Context, key string, stage api.Camera
 	j := e.work.GetJob()
 	v, err := e.jobs.Report(ctx, api.CameraJobReportRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), ExpectedVersion: j.GetDateUpdated(), OperationKey: key, LeaseGeneration: j.GetLeaseGeneration(), AssignmentGeneration: j.GetAssignmentGeneration(), Stage: stage, Observed: observed}.Build())
 	if err != nil {
-		e.cancel()
+		e.lose(err)
 		return nil, err
 	}
 	e.work.SetJob(v)
@@ -143,7 +154,7 @@ func (e *Execution) Publish(ctx context.Context, key string, spec *api.CameraCap
 	j := e.work.GetJob()
 	v, err := e.jobs.Publish(ctx, api.CameraJobPublishRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), ExpectedVersion: j.GetDateUpdated(), OperationKey: key, LeaseGeneration: j.GetLeaseGeneration(), AssignmentGeneration: j.GetAssignmentGeneration(), Spec: spec, Observed: observed}.Build())
 	if err != nil {
-		e.cancel()
+		e.lose(err)
 		return nil, err
 	}
 	e.work.SetJob(v.GetJob())
@@ -160,7 +171,7 @@ func (e *Execution) Observe(ctx context.Context) (*api.CameraWorkerObservation, 
 	defer e.mu.Unlock()
 	v, err := e.workers.ObserveJob(ctx, e.request())
 	if err != nil {
-		e.cancel()
+		e.lose(err)
 		return nil, err
 	}
 	e.work = v.GetWork()
@@ -178,7 +189,7 @@ func (e *Execution) renew(ctx context.Context) error {
 	j := e.work.GetJob()
 	v, err := e.jobs.Claim(ctx, api.CameraJobClaimRequest_builder{Ref: api.CameraJobRef_builder{Id: j.GetId()}.Build(), ExpectedVersion: j.GetDateUpdated(), OperationKey: operationKey(), LeaseSeconds: e.leaseSeconds}.Build())
 	if err != nil {
-		e.cancel()
+		e.lose(err)
 		return err
 	}
 	e.work.SetJob(v)

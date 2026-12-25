@@ -19,7 +19,7 @@ func TestAppliedProofChecksObservedCapture(t *testing.T) {
 	}{
 		{"old resolution", func(v *MediaProgress) { v.Width = 640 }},
 		{"old codec", func(v *MediaProgress) { v.Codec = "h265" }},
-		{"wrong cadence", func(v *MediaProgress) { v.FPS = 15 }},
+		{"higher cadence", func(v *MediaProgress) { v.FPS = 60 }},
 		{"unknown cadence", func(v *MediaProgress) { v.FPS = 0 }},
 		{"nonfinite cadence", func(v *MediaProgress) { v.FPS = math.NaN() }},
 		{"above ceiling", func(v *MediaProgress) { v.Bitrate = 3_000_000 }},
@@ -31,6 +31,22 @@ func TestAppliedProofChecksObservedCapture(t *testing.T) {
 		{"old progress window", func(v *MediaProgress) { v.LastMediaAt = v.FirstMediaAt.Add(2 * time.Minute) }},
 	} {
 		t.Run(tc.name, func(t *testing.T) { v := got; tc.change(&v); require.Error(t, CheckMedia(want, v)) })
+	}
+	// In the dark: fewer frames, and as many of them between keyframes.
+	dark := got
+	dark.FPS, dark.KeyframeInterval = 15, 2*time.Second
+	require.NoError(t, CheckMedia(want, dark))
+	fields, err := CompareMedia(want, dark)
+	require.NoError(t, err)
+	require.Equal(t, []string{FieldFPS, FieldKeyframeInterval}, fields, "it is applied, and still told")
+	for name, change := range map[string]func(*MediaProgress){
+		"more frames between keyframes": func(v *MediaProgress) { v.KeyframeInterval = 4 * time.Second },
+		"no keyframe interval":          func(v *MediaProgress) { v.KeyframeInterval = 0 },
+		"resolution":                    func(v *MediaProgress) { v.Height = 360 },
+		"codec":                         func(v *MediaProgress) { v.Codec = "h265" },
+		"above ceiling":                 func(v *MediaProgress) { v.Bitrate = 3_000_000 },
+	} {
+		t.Run("dark and "+name, func(t *testing.T) { v := dark; change(&v); require.ErrorIs(t, CheckMedia(want, v), ErrConflict) })
 	}
 	unknown := want
 	unknown.KeyframeInterval = 0

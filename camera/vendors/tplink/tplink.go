@@ -40,6 +40,11 @@ const (
 	ProfileC420Known = "easycam-c420-hw1-known-v1"
 )
 
+// ProfileC320V120 identifies the EasyCam C320 HW1.0 firmware 1.2.0 Build251020,
+// qualified for the first-password protocol, image frequency and smart codec. One
+// qualified build needs no shared pin, and ProfileC420Known does not cover it.
+const ProfileC320V120 = "easycam-c320-hw1-1.2.0-251020"
+
 // This public encryption key is distributed by the camera's public UI, not a
 // camera credential. See PROTOCOL.md for the evidence and restricted scope.
 const activationPublicKey = `-----BEGIN PUBLIC KEY-----
@@ -82,25 +87,66 @@ func Match(device camera.DeviceHint) bool {
 
 func deviceProfile(device camera.DeviceHint) string {
 	vendor := strings.ToLower(strings.ReplaceAll(strings.TrimSpace(device.Manufacturer), "-", ""))
-	if vendor != "tplink" || !strings.EqualFold(device.Model, "EasyCam C420") || device.Hardware != "1.0" {
+	if vendor != "tplink" || device.Hardware != "1.0" {
 		return ""
 	}
-	// GetDeviceInformation on the installed C420 includes a space after Build;
+	// GetDeviceInformation on the installed cameras includes a space after Build;
 	// the firmware UI spells the same build without it.
 	version := strings.Replace(device.Firmware, "Build 260624", "Build260624", 1)
 	version = strings.Replace(version, "Build 251020", "Build251020", 1)
-	switch {
-	case version == "1.2.0 Build251020" || version == "1.2.0 Build251020 Rel.55235n":
+	v120 := version == "1.2.0 Build251020" || version == "1.2.0 Build251020 Rel.55235n"
+	v122 := version == "1.2.2 Build260624" || strings.HasPrefix(version, "1.2.2 Build260624 Rel.")
+	switch model := modelOf(device); {
+	case model == modelC420 && v120:
 		return ProfileC420V120
-	case version == "1.2.2 Build260624" || strings.HasPrefix(version, "1.2.2 Build260624 Rel."):
+	case model == modelC420 && v122:
 		return ProfileC420V122
+	case model == modelC320 && v120:
+		return ProfileC320V120
 	default:
 		return ""
 	}
 }
 
-func knownProfile(profile string) bool {
-	return profile == ProfileC420V120 || profile == ProfileC420V122 || profile == ProfileC420Known
+const (
+	modelC420 = "c420"
+	modelC320 = "c320"
+)
+
+// modelOf names a model this package has an entry for, as plan revisions and
+// evidence sources spell it. It qualifies nothing on its own.
+func modelOf(device camera.DeviceHint) string {
+	switch {
+	case strings.EqualFold(device.Model, "EasyCam C420"):
+		return modelC420
+	case strings.EqualFold(device.Model, "EasyCam C320"):
+		return modelC320
+	default:
+		return ""
+	}
+}
+
+// KnownProfile reports whether profile is a compatibility pin of this package.
+func KnownProfile(profile string) bool {
+	switch profile {
+	case ProfileC420V120, ProfileC420V122, ProfileC420Known, ProfileC320V120:
+		return true
+	default:
+		return false
+	}
+}
+
+// pinCovers reports whether a pin admits the build an authenticated device
+// qualified as. The shared C420 pin covers the C420 builds alone.
+func pinCovers(pin, profile string) bool {
+	switch pin {
+	case "", profile:
+		return true
+	case ProfileC420Known:
+		return profile == ProfileC420V120 || profile == ProfileC420V122
+	default:
+		return false
+	}
 }
 
 func (d *Driver) baseline() *onvif.Client {
@@ -117,12 +163,12 @@ func (d *Driver) Inspect(ctx context.Context, hint camera.DeviceHint, lease came
 	}
 	// Device responses are still assertions. The stream verifier must establish
 	// the actual codec, including on firmware outside this compatibility entry.
-	if strings.EqualFold(i.Device.Model, "EasyCam C420") {
+	if model := modelOf(i.Device); model != "" {
 		for p := range i.Current.Profiles {
-			source := "tplink/c420/media2-preferred"
+			source := "tplink/" + model + "/media2-preferred"
 			for _, e := range i.Current.Profiles[p].Evidence {
 				if e.Source == "onvif/media1" {
-					source = "tplink/c420/media1-codec-unverified"
+					source = "tplink/" + model + "/media1-codec-unverified"
 				}
 			}
 			i.Current.Profiles[p].Evidence = append(i.Current.Profiles[p].Evidence, camera.Evidence{Source: source, At: i.Current.ObservedAt, Firmware: i.Device.Firmware, Authenticated: lease != nil})
@@ -227,7 +273,7 @@ func (d *Driver) rpcJSON(ctx context.Context, ep string, payload, result any) (i
 // Activation reads an anonymous state challenge; it sends no password and never
 // invokes login, clock, codec or service configuration methods.
 func (d *Driver) Activation(ctx context.Context, hint camera.DeviceHint) (camera.ActivationState, error) {
-	if d.CompatibilityProfile != "" && !knownProfile(d.CompatibilityProfile) {
+	if d.CompatibilityProfile != "" && !KnownProfile(d.CompatibilityProfile) {
 		return camera.ActivationUnsupported, camera.ErrManualActivation
 	}
 	if d.CompatibilityProfile == "" && !Match(hint) {

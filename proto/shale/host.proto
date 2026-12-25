@@ -123,7 +123,8 @@ message Relay {
   string alias = 4 [(orm.field) = {unique: true}];
   string name = 5;
   string desc = 6;
-  // Matched against a site's relay_selector (§39.2).
+  // Matched against a site's relay_selector (§39.2) and a satellite's
+  // (§41.2).
   map<string, string> labels = 7;
 
   string hardware_id = 8;
@@ -235,6 +236,10 @@ message Satellite {
   // port.
   string upload_address = 23 [(payday.field) = {personal: false}];
   SatelliteStatus status = 24;
+  // Labels a relay must carry to be one this satellite can reach (§41.2):
+  // the relays of the producers it serves are chosen among those, and it
+  // feeds no other. Empty means any relay.
+  map<string, string> relay_selector = 25;
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -326,6 +331,15 @@ message Producer {
   // says so (§41.2): assigned like its relay, kept while that satellite is
   // alive.
   Satellite satellite = 25 [(orm.edge) = {nullable: true}];
+  // Why its satellite does not feed its relay the live it hands over
+  // (§41.8), so that its uplink carries live twice; unspecified when
+  // nothing is amiss. The CP's to write. A default, so the column is added
+  // to a database that predates it.
+  UnfedReason unfed = 26 [(orm.field) = {default: ""}];
+  // An operator moved it to the relay it has (`relay assign`, §39.2): the
+  // CP then leaves it there though its satellite's relay_selector does not
+  // match, until that relay is down or its satellite changes.
+  bool relay_pinned = 27 [(orm.field) = {default: ""}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
