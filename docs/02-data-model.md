@@ -292,7 +292,10 @@ see through, it is the filesystem UUID, or the pool GUID for a ZFS dataset
 `sink_id` is assigned when the sink is created and stored in its label
 (`.shale-sink`), together with the device identity seen at that time. A sink
 whose label and current device disagree is flagged rather than trusted (e.g.
-a directory copied onto another device). A sink is attached to one node at a
+a directory copied onto another device). A node also remembers which sink it
+had at each path, and does not take a path without a label for a new sink when
+there was one ([§28.4](09-operations.md#284-changing-the-disk-under-a-node)).
+A sink is attached to one node at a
 time; moving it is an adoption ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)).
 
 ### Logical slot

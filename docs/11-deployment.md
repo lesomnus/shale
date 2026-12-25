@@ -465,6 +465,10 @@ margin:
 - every `reconcile_interval` (default 24 hours), for every sink,
 - with `since = 0` for a full index rebuild ([§29](09-operations.md#29-metadata-index)).
 
+A node whose startup scan has not seen the whole sink, or whose disk is not
+there, answers `UNAVAILABLE`, and the sink is not reconciled until it is asked
+again.
+
 Commits whose events were lost become known this way instead of staying
 orphans, and laminae stuck in `DELETING` because a node died between the
 unlink and its event are confirmed gone.
