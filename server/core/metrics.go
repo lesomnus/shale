@@ -88,10 +88,14 @@ func NewMetrics(ctx context.Context) *Metrics {
 	}
 }
 
+// metrics are the instruments, made once where M was left nil: calls, the
+// jobs and the directives ask at the same time.
 func (d *Deps) metrics() *Metrics {
-	if d.M == nil {
-		d.M = NewMetrics(context.Background())
-	}
+	d.metricsOnce.Do(func() {
+		if d.M == nil {
+			d.M = NewMetrics(context.Background())
+		}
+	})
 
 	return d.M
 }
