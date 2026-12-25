@@ -2,9 +2,12 @@ package core
 
 import (
 	"context"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
@@ -159,7 +162,7 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 					// dead -- each of which takes a DELETING lamina's bytes
 					// away, once. Without this they were taken a second time.
 					if c.obj.State == int32(api.LaminaState_LAMINA_STATE_LOST) {
-						if err := s.storedBytes(ctx, own, pdid.Id(c.obj.TenantId), c.obj.Size); err != nil {
+						if err := s.storedBytes(ctx, map[uuid.UUID]int64{c.obj.TenantId: c.obj.Size}); err != nil {
 							return err
 						}
 					}
@@ -403,28 +406,41 @@ func (s coreDevice) DeclareDead(ctx context.Context, req *api.DeviceDeclareDeadR
 	}
 	now := s.d.now()
 	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-		sinks, err := s.ent(ctx).Sink.Query().Where(sink.DeviceIdEQ(mustId(d.GetId()).Uuid())).All(ctx)
+		sinks, err := s.ent(ctx).Sink.Query().Where(sink.DeviceIdEQ(mustId(d.GetId()).Uuid())).Order(ent.Asc(sink.FieldId)).All(ctx)
 		if err != nil {
 			return err
 		}
+		dead := map[uuid.UUID]bool{}
 		for _, sk := range sinks {
-			objs, err := s.ent(ctx).Lamina.Query().
-				Where(lamina.SinkIdEQ(sk.Id), lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_COMMITTED), int32(api.LaminaState_LAMINA_STATE_DELETING))).
-				All(ctx)
-			if err != nil {
+			dead[sk.Id] = true
+		}
+		ids, err := s.ent(ctx).Lamina.Query().
+			Where(lamina.SinkIdIn(slices.Collect(maps.Keys(dead))...), lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_COMMITTED), int32(api.LaminaState_LAMINA_STATE_DELETING))).
+			Ids(ctx)
+		if err != nil {
+			return err
+		}
+		// Held, and looked at again: a deletion confirmed or a file replaced
+		// meanwhile is not lost with the device, nor its bytes taken away a
+		// second time.
+		objs, err := s.lockLaminae(ctx, ids...)
+		if err != nil {
+			return err
+		}
+		freed := map[uuid.UUID]int64{}
+		for _, o := range objs {
+			if !dead[o.SinkId] || o.State != int32(api.LaminaState_LAMINA_STATE_COMMITTED) && o.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
+				continue
+			}
+			if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+				Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), State: z.Ptr(api.LaminaState_LAMINA_STATE_LOST),
+				DateFinished: timestamppb.New(now), DateUpdatedForce: z.Ptr(true),
+			}.Build()); err != nil {
 				return err
 			}
-			for _, o := range objs {
-				if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-					Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), State: z.Ptr(api.LaminaState_LAMINA_STATE_LOST),
-					DateFinished: timestamppb.New(now), DateUpdatedForce: z.Ptr(true),
-				}.Build()); err != nil {
-					return err
-				}
-				if err := s.storedBytes(ctx, own, pdid.Id(o.TenantId), -o.Size); err != nil {
-					return err
-				}
-			}
+			freed[o.TenantId] -= o.Size
+		}
+		for _, sk := range sinks {
 			if _, err := own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
 				Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), Attachment: z.Ptr(api.SinkAttachment_SINK_ATTACHMENT_RETIRED),
 				AcceptWrites: z.Ptr(false), DateUpdatedForce: z.Ptr(true),
@@ -433,7 +449,7 @@ func (s coreDevice) DeclareDead(ctx context.Context, req *api.DeviceDeclareDeadR
 			}
 		}
 
-		return nil
+		return s.storedBytes(ctx, freed)
 	})
 	if err != nil {
 		return nil, err

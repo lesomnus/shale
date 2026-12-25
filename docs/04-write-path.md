@@ -701,7 +701,8 @@ it can commit after A2 did.
 - The index has a unique constraint on `lamina_id`. The first
   `LaminaStored` wins, and later ones for *other* attempts mark their attempt
   `DUPLICATE`. Redelivery of the same event is recognized by `attempt_id` and
-  changes nothing.
+  changes nothing. The CP holds the lamina's row while it decides, so of two
+  nodes' events at once one is first.
 - Exception: a **complete** attempt always beats an **incomplete** one ([§15](#15-partial-laminae)).
   If an abandoned live upload was finalized first and the producer later
   stored the full segment elsewhere, the full one replaces it, and the

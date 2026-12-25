@@ -2,7 +2,10 @@ package core
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
@@ -157,32 +160,55 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		return err
 	}
 
-	obj, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(objId.Uuid())).First(ctx)
+	// The rows are held before anything is decided, in the order of
+	// camera.go: the set, the source, the lamina. What is read here first is
+	// only which set and source those are, which never changes for a lamina;
+	// the lamina and the attempt are read again once the lamina is held, so
+	// that of two nodes' events for one lamina the second sees what the first
+	// did (§14).
+	seen, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(objId.Uuid())).First(ctx)
 	if err != nil && !ent.IsNotFound(err) {
 		return err
 	}
-	// The set's site as it is now, and its row held before anything is
-	// written: a lamina recreated and an attempt the CP did not know carry
-	// it, and not the site a record or a row read before said, since a set
-	// placed in a site since moved every row it had (§7).
-	var setId []byte
-	if obj != nil {
-		setId = obj.SetId[:]
-	} else if rec := ev.GetRecord(); rec != nil {
-		setId = rec.GetSetId()
+	rec := ev.GetRecord()
+	setId, srcId := rec.GetSetId(), rec.GetSourceId()
+	if seen != nil {
+		setId, srcId = seen.SetId[:], seen.SourceId[:]
 	}
+	// The set's site as it is now: a lamina recreated and an attempt the CP
+	// did not know carry it, and not the site a record said, since a set
+	// placed in a site since moved every row it had (§7).
 	var siteId []byte
 	if len(setId) > 0 {
+		if seen == nil {
+			// There is no lamina's row to hold for two events that would each
+			// recreate it, so they take turns at the set's.
+			if err := s.lockSet(ctx, setId); err != nil && !ent.IsNotFound(err) {
+				return err
+			}
+		}
 		if siteId, err = s.heldSite(ctx, setId); err != nil && !ent.IsNotFound(err) {
 			return err
 		}
+	}
+	if len(srcId) > 0 {
+		if err := s.lockRate(ctx, mustId(srcId).Uuid()); err != nil {
+			return err
+		}
+	}
+	obj, err := s.lockLamina(ctx, objId.Uuid())
+	if err != nil {
+		return err
+	}
+	at, err = s.ent(ctx).Attempt.Query().Where(attempt.IdEQ(atId.Uuid())).First(ctx)
+	if err != nil && !ent.IsNotFound(err) {
+		return err
 	}
 
 	// A row that was removed, or never known (a lost DB, reconciliation):
 	// recreated from the record (§14, §29). Its site is the set's now: the
 	// record's is the site the set had when the bytes were written.
 	if obj == nil {
-		rec := ev.GetRecord()
 		if rec == nil || len(rec.GetTenantId()) == 0 || len(rec.GetSetId()) == 0 || len(rec.GetSourceId()) == 0 {
 			return failed("lamina %s is unknown and the event carries no record", objId)
 		}
@@ -221,7 +247,7 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		}
 	}
 
-	if rec := ev.GetRecord(); rec != nil && obj.CaptureEpoch != rec.GetCaptureEpoch() {
+	if rec != nil && obj.CaptureEpoch != rec.GetCaptureEpoch() {
 		return failed("stored record cannot relabel a capture incarnation")
 	}
 
@@ -245,6 +271,9 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		}
 	}
 
+	// A complete file takes the place of a truncated one (§14, §15).
+	better := obj.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED) && !isZero(obj.SinkId) && obj.Incomplete && !ev.GetIncomplete()
+
 	// Redelivery: nothing changes.
 	if at.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || at.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) {
 		return nil
@@ -252,34 +281,32 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 
 	// Who wins (§14): the first stored attempt, except that a complete one
 	// beats an incomplete one.
-	winner := true
-	if obj.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED) && !isZero(obj.SinkId) {
-		if obj.Incomplete && !ev.GetIncomplete() {
-			// The truncated one becomes the duplicate.
-			old, err := s.ent(ctx).Attempt.Query().
-				Where(attempt.LaminaIdEQ(objId.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_STORED))).
-				All(ctx)
-			if err != nil {
+	winner := obj.State != int32(api.LaminaState_LAMINA_STATE_COMMITTED) || isZero(obj.SinkId) || better
+	// What the tenant's stored bytes move by, moved once at the end.
+	delta := ev.GetSize()
+	if better {
+		// The truncated file is no longer the lamina's: its size, which the
+		// row carries, is taken away as the complete one's is added (§21.4).
+		// A second application stops at the redelivery above, so this happens
+		// once.
+		delta -= obj.Size
+	}
+	if better {
+		// The truncated one becomes the duplicate.
+		old, err := s.ent(ctx).Attempt.Query().
+			Where(attempt.LaminaIdEQ(objId.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_STORED)), attempt.IdNEQ(at.Id)).
+			All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, o := range old {
+			st := api.AttemptState_ATTEMPT_STATE_DUPLICATE
+			s.d.metrics().Duplicates.Add(ctx, 1)
+			if _, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
+				Ref: api.AttemptRef_builder{Id: o.Id[:]}.Build(), State: &st, DateUpdatedForce: z.Ptr(true),
+			}.Build()); err != nil {
 				return err
 			}
-			for _, o := range old {
-				st := api.AttemptState_ATTEMPT_STATE_DUPLICATE
-				s.d.metrics().Duplicates.Add(ctx, 1)
-				if _, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
-					Ref: api.AttemptRef_builder{Id: o.Id[:]}.Build(), State: &st, DateUpdatedForce: z.Ptr(true),
-				}.Build()); err != nil {
-					return err
-				}
-			}
-			// The truncated file is no longer the lamina's: its size, which
-			// the row carries, is taken away before the complete one's is
-			// added (§21.4). A second application stops at the redelivery
-			// above, so this happens once.
-			if err := s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size); err != nil {
-				return err
-			}
-		} else {
-			winner = false
 		}
 	}
 	if obj.State == int32(api.LaminaState_LAMINA_STATE_DELETING) || obj.State == int32(api.LaminaState_LAMINA_STATE_DELETED) {
@@ -366,11 +393,12 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		return err
 	}
 
-	return s.storedBytes(ctx, own, pdid.Id(obj.TenantId), ev.GetSize())
+	return s.storedBytes(ctx, map[uuid.UUID]int64{obj.TenantId: delta})
 }
 
 // observe folds a commit into the source's observed rate: an exponentially
-// weighted average with a half-life of one epoch (§12.6).
+// weighted average with a half-life of one epoch (§12.6). The average is read
+// and written back, so the source is held (lockRate) since before the lamina.
 func (s Core) observe(ctx context.Context, own api.Server, obj *ent.Lamina, ev *api.LaminaStored) error {
 	if ev.GetDateStarted() == nil || ev.GetDateEnded() == nil || ev.GetSize() <= 0 {
 		return nil
@@ -440,26 +468,26 @@ func pow(base, exp float64) float64 {
 	return r
 }
 
-// storedBytes moves a tenant's stored bytes by delta (§21.4).
-func (s Core) storedBytes(ctx context.Context, own api.Server, tenantId pdid.Id, delta int64) error {
-	if delta == 0 {
-		return nil
+// storedBytes moves tenants' stored bytes, each by its delta (§21.4), the
+// last a transaction writes and in the order of the tenants' ids.
+func (s Core) storedBytes(ctx context.Context, deltas map[uuid.UUID]int64) error {
+	for _, id := range sortedUuids(slices.Collect(maps.Keys(deltas))) {
+		if deltas[id] == 0 {
+			continue
+		}
+		t, err := s.own(ctx).Tenant().Get(ctx, api.TenantGetRequest_builder{Ref: tenantRef(pdid.Id(id))}.Build())
+		if err != nil {
+			return err
+		}
+		v := max(t.GetStoredBytes()+deltas[id], 0)
+		if _, err := s.own(ctx).Tenant().Patch(ctx, api.TenantPatchRequest_builder{
+			Ref: tenantRef(pdid.Id(id)), StoredBytes: &v, DateUpdatedForce: z.Ptr(true),
+		}.Build()); err != nil {
+			return err
+		}
 	}
-	t, err := own.Tenant().Get(ctx, api.TenantGetRequest_builder{Ref: tenantRef(tenantId)}.Build())
-	if err != nil {
-		return err
-	}
-	v := t.GetStoredBytes() + delta
-	if v < 0 {
-		v = 0
-	}
-	_, err = own.Tenant().Patch(ctx, api.TenantPatchRequest_builder{
-		Ref:              tenantRef(tenantId),
-		StoredBytes:      &v,
-		DateUpdatedForce: z.Ptr(true),
-	}.Build())
 
-	return err
+	return nil
 }
 
 // applyDeleted confirms a deletion: the lamina at that location is DELETED,
@@ -471,8 +499,8 @@ func (s Core) applyDeleted(ctx context.Context, own api.Server, nodeId pdid.Id, 
 	sid := mustId(ev.GetSinkId())
 	now := s.d.now()
 
-	obj, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyEQ(ev.GetLaminaKey())).First(ctx)
-	if err != nil && !ent.IsNotFound(err) {
+	obj, err := s.lockLaminaAt(ctx, sid.Uuid(), ev.GetLaminaKey())
+	if err != nil {
 		return err
 	}
 	if obj == nil {
@@ -504,7 +532,23 @@ func (s Core) applyDeleted(ctx context.Context, own api.Server, nodeId pdid.Id, 
 		return nil
 	}
 
-	return s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size)
+	return s.storedBytes(ctx, map[uuid.UUID]int64{obj.TenantId: -obj.Size})
+}
+
+// lockAttempt holds an attempt's lamina and answers the attempt as it is
+// then; nil when it is gone.
+func (s Core) lockAttempt(ctx context.Context, id uuid.UUID) (*ent.Attempt, error) {
+	at, err := s.ent(ctx).Attempt.Query().Where(attempt.IdEQ(id)).First(ctx)
+	if err == nil {
+		if _, err = s.lockLamina(ctx, at.LaminaId); err == nil {
+			at, err = s.ent(ctx).Attempt.Query().Where(attempt.IdEQ(id)).First(ctx)
+		}
+	}
+	if ent.IsNotFound(err) {
+		return nil, nil
+	}
+
+	return at, err
 }
 
 // applyMissing marks a lamina lost, or confirms a deletion in progress
@@ -515,15 +559,18 @@ func (s Core) applyMissing(ctx context.Context, own api.Server, nodeId pdid.Id, 
 	}
 	sid := mustId(ev.GetSinkId())
 
-	obj, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyEQ(ev.GetLaminaKey())).First(ctx)
-	if err != nil && !ent.IsNotFound(err) {
+	obj, err := s.lockLaminaAt(ctx, sid.Uuid(), ev.GetLaminaKey())
+	if err != nil {
 		return err
 	}
 	if obj == nil {
 		// An abandoned buffered upload the node removed: the attempt fails.
 		if len(ev.GetAttemptId()) > 0 {
-			at, err := s.ent(ctx).Attempt.Query().Where(attempt.IdEQ(mustId(ev.GetAttemptId()).Uuid())).First(ctx)
-			if err == nil && at.State == int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED) {
+			at, err := s.lockAttempt(ctx, mustId(ev.GetAttemptId()).Uuid())
+			if err != nil {
+				return err
+			}
+			if at != nil && at.State == int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED) {
 				st := api.AttemptState_ATTEMPT_STATE_FAILED
 				reason := ev.GetReason().String()
 				_, err = own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
@@ -548,7 +595,7 @@ func (s Core) applyMissing(ctx context.Context, own api.Server, nodeId pdid.Id, 
 			return err
 		}
 
-		return s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size)
+		return s.storedBytes(ctx, map[uuid.UUID]int64{obj.TenantId: -obj.Size})
 	case api.LaminaState_LAMINA_STATE_COMMITTED:
 		if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
 			Ref: api.LaminaRef_builder{Id: obj.Id[:]}.Build(), State: z.Ptr(api.LaminaState_LAMINA_STATE_LOST),
@@ -558,7 +605,7 @@ func (s Core) applyMissing(ctx context.Context, own api.Server, nodeId pdid.Id, 
 		}
 		s.d.metrics().Lost.Add(ctx, 1)
 
-		return s.storedBytes(ctx, own, pdid.Id(obj.TenantId), -obj.Size)
+		return s.storedBytes(ctx, map[uuid.UUID]int64{obj.TenantId: -obj.Size})
 	}
 
 	return nil

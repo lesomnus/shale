@@ -209,6 +209,9 @@ type Deps struct {
 	// event is applied in, before it is applied: an error it answers
 	// fails that transaction.
 	eventTried func(context.Context, *api.Event) error
+	// eraseRead, set by a test, runs in the leader's jobs once a lamina to
+	// remove is read and before it is.
+	eraseRead func(context.Context)
 	// failureHeld, set by a test, runs inside ReportFailure's transaction
 	// once the first of the lamina's open attempts is written.
 	failureHeld func(context.Context)
