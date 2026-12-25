@@ -302,15 +302,23 @@ func TestPushedSources(t *testing.T) {
 	// A person's content type outlives the producer's proposal, and labels
 	// are what a source is listed by.
 	custom := "application/x-robot-log"
-	// Commits keep touching the row (its observed rate), so the patch is
-	// made against the row as it is now.
-	current, err := sources.Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: telemetry.GetId()}.Build()}.Build())
-	require.NoError(t, err)
-	patched, err := sources.Patch(ctx, api.SourcePatchRequest_builder{
-		Ref: api.SourceRef_builder{Id: telemetry.GetId()}.Build(), ContentType: &custom,
-		Labels: map[string]string{"robot": "r7"}, DateUpdated: current.GetDateUpdated(),
-	}.Build())
-	require.NoError(t, err)
+	// Commits and heartbeats keep touching the row, so the patch is made
+	// against the row as it is now, and again when one came between.
+	var patched *api.Source
+	for range 10 {
+		current, err := sources.Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: telemetry.GetId()}.Build()}.Build())
+		require.NoError(t, err)
+		patched, err = sources.Patch(ctx, api.SourcePatchRequest_builder{
+			Ref: api.SourceRef_builder{Id: telemetry.GetId()}.Build(), ContentType: &custom,
+			Labels: map[string]string{"robot": "r7"}, DateUpdated: current.GetDateUpdated(),
+		}.Build())
+		if status.Code(err) == codes.FailedPrecondition && status.Convert(err).Message() == "a test in the patch did not hold" {
+			continue
+		}
+		require.NoError(t, err)
+		break
+	}
+	require.NotNil(t, patched, "every patch met another write")
 	require.Equal(t, custom, patched.GetContentType())
 	// The running producer also negotiates. A conflicting update between
 	// the CP's read and patch needs a fresh negotiation, not a failed test.
