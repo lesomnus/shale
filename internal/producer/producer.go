@@ -1,6 +1,7 @@
 package producer
 
 import (
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -30,6 +31,7 @@ import (
 	"github.com/lesomnus/shale/internal/h3"
 	"github.com/lesomnus/shale/internal/hostagent"
 	"github.com/lesomnus/shale/internal/pki"
+	"github.com/lesomnus/shale/internal/token"
 	"github.com/lesomnus/shale/server/core"
 	catalog "github.com/lesomnus/shale/source"
 )
@@ -266,7 +268,9 @@ type Producer struct {
 	// the certificate is renewed (§33.5) while every loop calls on it: they
 	// call through cp, on the connection there is at each call.
 	conn atomic.Pointer[grpc.ClientConn]
-	id   pdid.Id
+	// id is the row the producer started as; joining again may make it
+	// another one's (agent.Id), for the same set and sources (resume).
+	id pdid.Id
 	// admission is why cameras the catalog names wait, nil when none do;
 	// the heartbeat reports it (§38.5).
 	admission atomic.Pointer[api.AdmissionWait]
@@ -668,13 +672,13 @@ func (p *Producer) Run(ctx context.Context) error {
 		return err
 	}
 
-	if !p.agent.Ready(time.Now()) {
-		if _, err := p.agent.Join(ctx, p.joinCall); err != nil {
+	if p.agent.MustJoin() {
+		if _, err := p.agent.Admit(ctx, p.joinCall); err != nil {
 			return err
 		}
 	}
 	p.id = p.agent.Id()
-	p.satellite.producer = p.id
+	p.satellite.SetProducer(p.id)
 	p.log.Info("producer", "id", p.id.String())
 	if via := p.cfg.Upload.Via; via != "" && via != ViaDirect {
 		p.log.Info("uploads: through a satellite where one is assigned", "via", string(via))
@@ -763,6 +767,15 @@ func (p *Producer) waitForSet(ctx context.Context) error {
 				return nil
 			}
 		}
+		p.agent.Answered(err)
+		if p.agent.MustJoin() {
+			if err := p.readmit(ctx); err != nil {
+				return err
+			}
+			p.id = p.agent.Id()
+
+			continue
+		}
 		if err != nil {
 			p.log.Warn("producer row", "err", err.Error())
 		} else if !said {
@@ -775,6 +788,102 @@ func (p *Producer) waitForSet(ctx context.Context) error {
 		case <-time.After(hostagent.JoinInterval):
 		}
 	}
+}
+
+// readmit joins until the producer holds a certificate the CP takes
+// (§33.4), and calls the CP with it from then on.
+func (p *Producer) readmit(ctx context.Context) error {
+	if _, err := p.agent.Admit(ctx, p.joinCall); err != nil {
+		return err
+	}
+	p.satellite.SetProducer(p.agent.Id())
+
+	return p.reconnect(ctx)
+}
+
+// reconnect has every call from here on made with the certificate held now.
+// One still on the old connection ends with it, and is asked again.
+func (p *Producer) reconnect(ctx context.Context) error {
+	conn, err := p.agent.Dial(ctx)
+	if err != nil {
+		return err
+	}
+	p.conn.Swap(conn).Close()
+	if p.uploader != nil && p.uploader.Cfg.Client != nil {
+		// And the uploads' next connections present it: a satellite knows a
+		// producer by the certificate the CP records (§41.3), and a request
+		// under way goes on as it was let in.
+		p.uploader.Cfg.Client.CloseIdleConnections()
+	}
+
+	return nil
+}
+
+// ErrReplaced ends Run when the producer joined again and what the CP has of
+// it is not what it records for: a producer of another set, or a set or
+// sources that are gone. It starts over, from the certificate it holds now.
+var ErrReplaced = errors.New("the control plane has this producer under another set, or without its sources; starting over")
+
+// resume goes on after joining again (§33.4). The captures went on and their
+// segments wait in RAM (§16): with the set and the sources the producer
+// started with still there, under its own row or a new one an operator
+// adopted for the same set, they are uploaded. Otherwise ErrReplaced.
+func (p *Producer) resume(ctx context.Context) error {
+	me := p.agent.Id()
+	for {
+		same, err := p.recordsStill(ctx, me)
+		if err == nil && same {
+			p.log.Info("joined again; recording goes on", "id", me.String(), "held_bytes", p.heldBytes())
+
+			return nil
+		}
+		if err == nil {
+			p.log.Warn("joined again as a producer of other sources; what was recorded for the old ones is let go", "id", me.String(), "bytes", p.heldBytes())
+
+			return ErrReplaced
+		}
+		p.log.Warn("producer row", "err", err.Error())
+		p.agent.Answered(err)
+		if p.agent.MustJoin() {
+			return err // Refused again already: heartbeats joins once more.
+		}
+		if !sleep(ctx, time.Second) {
+			return ctx.Err()
+		}
+	}
+}
+
+// recordsStill says whether the producer `me` is one of the set this
+// process records for, whose every source is still there.
+func (p *Producer) recordsStill(ctx context.Context, me pdid.Id) (bool, error) {
+	if me != p.id && (p.cfg.SourceProvider != nil || p.cfg.SourceProviderFactory != nil) {
+		// A catalog is assigned to a producer by its id.
+		return false, nil
+	}
+	cctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+	row, err := api.NewProducerServiceClient(p.cp()).Get(cctx, api.ProducerGetRequest_builder{
+		Ref: api.ProducerRef_builder{Id: me.Bytes()}.Build(),
+	}.Build())
+	if err != nil {
+		return false, err
+	}
+	if !bytes.Equal(row.GetSet().GetId(), p.set.GetId()) {
+		return false, nil
+	}
+	for _, s := range p.activeSources() {
+		_, err := api.NewSourceServiceClient(p.cp()).Get(cctx, api.SourceGetRequest_builder{
+			Ref: api.SourceRef_builder{Id: s.row.GetId()}.Build(),
+		}.Build())
+		if status.Code(err) == codes.NotFound {
+			return false, nil
+		}
+		if err != nil {
+			return false, err
+		}
+	}
+
+	return true, nil
 }
 
 // register makes sure every configured source exists in the set (§38.4).
@@ -1823,6 +1932,11 @@ func (r *refusals) final(err error) bool {
 	if permanent(err) {
 		return true
 	}
+	if token.IsNoSigningKey(err) {
+		// The control plane's to mend, however long that takes.
+		r.none()
+		return false
+	}
 	switch status.Code(err) {
 	case codes.FailedPrecondition, codes.PermissionDenied, codes.NotFound:
 	default:
@@ -2024,7 +2138,23 @@ func (p *Producer) heartbeats(ctx context.Context) error {
 	t := time.NewTicker(p.cfg.HeartbeatInterval)
 	defer t.Stop()
 	for {
-		if err := p.heartbeat(ctx); err != nil {
+		if p.agent.MustJoin() {
+			err := p.readmit(ctx)
+			if err == nil {
+				err = p.resume(ctx)
+			}
+			switch {
+			case ctx.Err() != nil:
+				return nil
+			case errors.Is(err, ErrReplaced):
+				return err
+			case err != nil:
+				p.log.Warn("join", "err", err.Error())
+			}
+		}
+		err := p.heartbeat(ctx)
+		p.agent.Answered(err)
+		if err != nil {
 			p.log.Warn("heartbeat", "err", err.Error())
 		}
 		select {
@@ -2154,16 +2284,8 @@ func (p *Producer) heartbeat(ctx context.Context) error {
 			p.log.Warn("renew certificate", "err", err.Error())
 		} else {
 			p.log.Info("certificate renewed; reconnecting")
-			if conn, err := p.agent.Dial(ctx); err == nil {
-				// Every call from here on is on the new one; one still on
-				// the old ends with it, and is asked again.
-				p.conn.Swap(conn).Close()
-			}
-			if p.uploader != nil && p.uploader.Cfg.Client != nil {
-				// And the uploads' next connections present it: a satellite
-				// knows a producer by the certificate the CP records (§41.3),
-				// and a request under way goes on as it was let in.
-				p.uploader.Cfg.Client.CloseIdleConnections()
+			if err := p.reconnect(ctx); err != nil {
+				p.log.Warn("reconnect", "err", err.Error())
 			}
 		}
 	}

@@ -106,7 +106,7 @@ func (d *DataPlane) exportTiming(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "a read token is required", http.StatusUnauthorized)
 		return
 	}
-	if err := token.Check(c, d.node.id.Bytes(), api.TokenOp_TOKEN_OP_GET); err != nil {
+	if err := token.Check(c, d.node.Id().Bytes(), api.TokenOp_TOKEN_OP_GET); err != nil {
 		http.Error(w, err.Error(), http.StatusForbidden)
 		return
 	}

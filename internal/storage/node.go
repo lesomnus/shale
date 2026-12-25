@@ -134,7 +134,9 @@ type Node struct {
 	cfg   Config
 	log   *slog.Logger
 	agent *hostagent.Agent
-	id    pdid.Id
+	// id is the row, which joining again may change (admit).
+	idMu sync.RWMutex
+	id   pdid.Id
 
 	sinks []*Sink
 	byId  map[pdid.Id]*Sink
@@ -202,7 +204,12 @@ func New(cfg Config) (*Node, error) {
 }
 
 // Id is the node's row, Nil until adopted.
-func (n *Node) Id() pdid.Id { return n.id }
+func (n *Node) Id() pdid.Id {
+	n.idMu.RLock()
+	defer n.idMu.RUnlock()
+
+	return n.id
+}
 
 // Verifier is the node's view of the key set.
 func (n *Node) Verifier() *token.Verifier { return n.verifier }
@@ -323,15 +330,14 @@ func (n *Node) Run(ctx context.Context) error {
 	n.cfg.ControlAddr = cl.Addr().String()
 
 	// Join unless the certificate says who we are (§33.4).
-	if !n.agent.Ready(time.Now()) {
-		ans, err := n.agent.Join(ctx, n.joinCall)
-		if err != nil {
+	if n.agent.MustJoin() {
+		if err := n.admit(ctx); err != nil {
 			return err
 		}
-		n.keys.Apply(ans.Keys)
+	} else {
+		n.id = n.agent.Id()
+		n.log.Info("node", "id", n.id.String())
 	}
-	n.id = n.agent.Id()
-	n.log.Info("node", "id", n.id.String())
 
 	tlsCfg, ctlTls, err := n.tlsConfigs()
 	if err != nil {
@@ -683,11 +689,41 @@ func (n *Node) joinCall(ctx context.Context, conn *grpc.ClientConn, hj *api.Host
 
 // heartbeats reports every heartbeat_interval and applies what the CP
 // answers about the sinks (§27, §28.3).
+// admit joins until the node holds a certificate the CP takes (§33.4),
+// and goes on as whoever that certificate names: the row it had, or a new
+// one once an operator erased that or the CP lost it. Meanwhile it
+// serves: tokens signed for the row it had are good until they end.
+func (n *Node) admit(ctx context.Context) error {
+	ans, err := n.agent.Admit(ctx, n.joinCall)
+	if err != nil {
+		return err
+	}
+	n.keys.Apply(ans.Keys)
+	id := n.agent.Id()
+	n.idMu.Lock()
+	n.id = id
+	n.idMu.Unlock()
+	n.resetClient()
+	n.log.Info("node", "id", id.String())
+
+	return nil
+}
+
 func (n *Node) heartbeats(ctx context.Context) error {
 	t := time.NewTicker(n.cfg.HeartbeatInterval)
 	defer t.Stop()
 	for {
-		if err := n.heartbeat(ctx); err != nil {
+		if n.agent.MustJoin() {
+			if err := n.admit(ctx); err != nil {
+				if ctx.Err() != nil {
+					return nil
+				}
+				n.log.Warn("join", "err", err.Error())
+			}
+		}
+		err := n.heartbeat(ctx)
+		n.agent.Answered(err)
+		if err != nil {
 			n.log.Warn("heartbeat", "err", err.Error())
 			n.resetClient()
 		}
@@ -813,7 +849,11 @@ func (n *Node) pushEvents(ctx context.Context, evs []*api.Event) error {
 
 // keyPoll keeps the key set current (§33.3).
 func (n *Node) keyPoll(ctx context.Context) error {
-	return n.keys.Poll(ctx, n.client, func(err error) { n.log.Warn("keys", "err", err.Error()) })
+	return n.keys.Poll(ctx, n.client, func(err error) {
+		if !n.agent.Joining() {
+			n.log.Warn("keys", "err", err.Error())
+		}
+	})
 }
 
 // ---- scans and sweeps ----------------------------------------------------

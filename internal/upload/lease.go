@@ -95,8 +95,8 @@ func (l *Lease) renew(ctx context.Context) {
 		Attempt: api.AttemptRef_builder{Id: l.attempt}.Build(),
 	}.Build())
 	if err != nil {
-		switch status.Code(err) {
-		case codes.FailedPrecondition, codes.NotFound, codes.InvalidArgument:
+		switch code := status.Code(err); {
+		case !token.IsNoSigningKey(err) && (code == codes.FailedPrecondition || code == codes.NotFound || code == codes.InvalidArgument):
 			l.err = ErrExpired
 			l.log.Warn("attempt not renewed; it needs a new one", "key", l.key, "err", err.Error())
 		default:

@@ -111,15 +111,15 @@ type SatelliteLink struct {
 	via Via
 	// dev names the producer in a header, development mode having no
 	// client certificate (§34.7).
-	dev      bool
-	producer pdid.Id
-	log      *slog.Logger
-	now      func() time.Time
+	dev bool
+	log *slog.Logger
+	now func() time.Time
 	// wake has the heartbeat ask the CP again, for an assignment that
 	// replaces a satellite that fails.
 	wake func()
 
 	mu         sync.Mutex
+	producer   pdid.Id
 	assignment *api.SatelliteAssignment
 	base       string
 	paused     time.Time
@@ -339,9 +339,22 @@ func (l *SatelliteLink) holder() (string, bool) {
 // prepare marks a request that goes through the satellite: in development
 // mode, which producer it is.
 func (l *SatelliteLink) prepare(req *http.Request, viaSatellite bool) {
-	if viaSatellite && l.dev && !l.producer.IsZero() {
-		req.Header.Set(upload.HdrProducer, l.producer.String())
+	if !viaSatellite || !l.dev {
+		return
 	}
+	l.mu.Lock()
+	id := l.producer
+	l.mu.Unlock()
+	if !id.IsZero() {
+		req.Header.Set(upload.HdrProducer, id.String())
+	}
+}
+
+// SetProducer says which producer's uploads these are.
+func (l *SatelliteLink) SetProducer(id pdid.Id) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	l.producer = id
 }
 
 // sent counts a request on its path.

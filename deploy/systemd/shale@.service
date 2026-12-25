@@ -14,6 +14,10 @@ Wants=network-online.target
 Type=simple
 User=shale
 Group=shale
+# The machine's DMI UUID is root's to read and shale is not root, so root
+# leaves a copy where shale looks for it (§33.4), in a directory shale does
+# not write. A board without DMI has none, and the unit starts without it.
+ExecStartPre=-+/bin/sh -c 'test -s /sys/class/dmi/id/product_uuid || exit 0; umask 022; mkdir -p /run/shale-host && install -m 0440 -o root -g shale /sys/class/dmi/id/product_uuid /run/shale-host/.%i && mv -f /run/shale-host/.%i /run/shale-host/product_uuid'
 ExecStart=/usr/bin/shale --config /etc/shale/shale.yaml serve %i
 Restart=always
 RestartSec=5

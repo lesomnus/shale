@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"maps"
 	"sync"
+	"time"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
@@ -225,13 +226,47 @@ func (s *Server) ProvisionTenant(ctx context.Context, alias string) (pdid.Id, er
 	return id, s.provisionTenant(ctx, id, alias, name)
 }
 
+// How often Prepare asks a roster that does not answer, and how many times
+// before it says so again.
+const (
+	rosterAskedEvery = 2 * time.Second
+	rosterSaidEvery  = 15
+)
+
+// RosterAway says whether an error is roster not answering, rather than
+// what it answered: it may be up in a moment.
+func RosterAway(err error) bool {
+	switch status.Code(err) {
+	case codes.Unavailable, codes.DeadlineExceeded:
+		return true
+	}
+
+	return errors.Is(err, context.DeadlineExceeded)
+}
+
 // Prepare runs after the database is migrated and before anything is
 // served: the cluster tenant is found, at roster when it is not here yet.
+//
+// It waits for a roster that does not answer, saying so: only a deployment
+// that has not served yet has to ask, and it would come back to the same
+// question. One that refuses is an error.
 func (s *Server) Prepare(ctx context.Context) error {
 	if !s.ClusterTenant.IsZero() || s.Identity == nil {
 		return nil
 	}
 	id, err := s.ProvisionTenant(ctx, s.clusterAlias())
+	for n := 0; RosterAway(err); n++ {
+		if n%rosterSaidEvery == 0 {
+			s.Deps.Log.ErrorContext(ctx, "waiting for roster before serving anything: it does not answer for the cluster tenant; check auth.roster, and that it is up",
+				"addr", s.cfg.Auth.Roster.Addr, "tenant", s.clusterAlias(), "err", err.Error())
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(rosterAskedEvery):
+		}
+		id, err = s.ProvisionTenant(ctx, s.clusterAlias())
+	}
 	if err != nil {
 		if errors.Is(err, identity.ErrNoTenant) {
 			// Not initialized, or nobody made it yet: the cluster API has

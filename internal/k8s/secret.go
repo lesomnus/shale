@@ -111,6 +111,29 @@ func (c *Client) SecretExists(ctx context.Context, name string) (bool, error) {
 	return false, fmt.Errorf("GET secret %s: %d: %s", name, code, strings.TrimSpace(string(b)))
 }
 
+// Secret is what a Secret holds, and whether it is there.
+func (c *Client) Secret(ctx context.Context, name string) (map[string][]byte, bool, error) {
+	code, b, err := c.do(ctx, http.MethodGet, "/api/v1/namespaces/"+c.namespace+"/secrets/"+name, nil)
+	if err != nil {
+		return nil, false, err
+	}
+	switch code {
+	case http.StatusOK:
+		var v struct {
+			Data map[string][]byte `json:"data"`
+		}
+		if err := json.Unmarshal(b, &v); err != nil {
+			return nil, false, fmt.Errorf("GET secret %s: %w", name, err)
+		}
+
+		return v.Data, true, nil
+	case http.StatusNotFound:
+		return nil, false, nil
+	}
+
+	return nil, false, fmt.Errorf("GET secret %s: %d: %s", name, code, strings.TrimSpace(string(b)))
+}
+
 // ErrExists is a Secret that is already there.
 var ErrExists = errors.New("already exists")
 
