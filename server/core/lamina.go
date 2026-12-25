@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"go.opentelemetry.io/otel/attribute"
@@ -699,10 +700,33 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 	// apply patches one page of rows in one transaction and says how many
 	// it changed. One lamina already on its way out is refused; in bulk it
 	// is left alone.
+	//
+	// The rows are read again once the transaction holds them: one a GC round
+	// approved since the page was read is on its way out, and dates written
+	// on it would be a hold answered and not kept; nor does a delete-now
+	// decide on a state the lamina has left (§21.2).
 	apply := func(rows []*ent.Lamina, one bool) (int64, error) {
 		var changed int64
+		if s.d.rescheduleRead != nil {
+			s.d.rescheduleRead(ctx)
+		}
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, r := range rows {
+			ids = append(ids, r.Id)
+		}
 		err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
-			for _, r := range rows {
+			held, err := s.lockLaminae(ctx, ids...)
+			if err != nil {
+				return err
+			}
+			for _, id := range ids {
+				r := held[id]
+				if r == nil {
+					if one {
+						return status.Error(codes.NotFound, "Lamina not found")
+					}
+					continue
+				}
 				if r.State == int32(api.LaminaState_LAMINA_STATE_DELETING) || r.State == int32(api.LaminaState_LAMINA_STATE_DELETED) {
 					if one {
 						return failed("lamina is already %s", api.LaminaState(r.State))

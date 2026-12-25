@@ -455,6 +455,9 @@ func (s *Directives) dates(ctx context.Context, client api.NodeControlClient, sk
 	if err != nil {
 		return fmt.Errorf("SetDates on %s: %w", sk.Alias, err)
 	}
+	if s.d.datesTold != nil {
+		s.d.datesTold(ctx)
+	}
 	absent := map[string]bool{}
 	for _, k := range resp.GetAbsent() {
 		absent[k] = true
@@ -464,9 +467,14 @@ func (s *Directives) dates(ctx context.Context, client api.NodeControlClient, sk
 		_ = absent[key]
 		// Synced, or nothing to sync to: either way the directive is done.
 		// A missing file is the reconciliation's finding, not this one's.
+		// With the version the dates were read at: one rescheduled while the
+		// node was being told has other dates by now, which it is told on
+		// the next pass.
 		if _, err := s.d.Own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-			Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), DatesSynced: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
-		}.Build()); err != nil {
+			Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), DatesSynced: z.Ptr(true), DateUpdated: timestamppb.New(o.DateUpdated),
+		}.Build()); moved(err) || status.Code(err) == codes.NotFound {
+			continue
+		} else if err != nil {
 			return err
 		}
 	}

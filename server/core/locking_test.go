@@ -3,6 +3,9 @@ package core
 import (
 	"context"
 	"database/sql"
+	"fmt"
+	"log/slog"
+	"math/rand/v2"
 	"net"
 	"os"
 	"strings"
@@ -10,15 +13,21 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/z"
 	"github.com/protobuf-orm/ent/dialect"
+	"github.com/protobuf-orm/protoc-gen-orm-ent/runtime/enttx"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/attempt"
+	"github.com/lesomnus/shale/internal/ent/lamina"
 )
 
 // onAccept and onCap run a test on SQLite, and on PostgreSQL where
@@ -26,6 +35,28 @@ import (
 func onAccept(t *testing.T, run func(t *testing.T, f *acceptFixture)) {
 	t.Run("SQLite", func(t *testing.T) { run(t, newAcceptFixture(t)) })
 	t.Run("PostgreSQL", func(t *testing.T) { run(t, newAcceptFixtureOn(t, pgConfig(t))) })
+}
+
+func onCap(t *testing.T, run func(t *testing.T, f *capFixture)) {
+	t.Run("SQLite", func(t *testing.T) { run(t, newCapFixture(t)) })
+	t.Run("PostgreSQL", func(t *testing.T) { run(t, newCapFixtureOn(t, pgConfig(t))) })
+}
+
+// auditStored is the node's event for a candidate's file.
+func auditStored(al *api.Allocation, i int, started time.Time, size int64, incomplete bool) *api.Event {
+	c := al.GetCandidates()[i]
+
+	return api.Event_builder{Stored: api.LaminaStored_builder{
+		LaminaId: al.GetLaminaId(), AttemptId: c.GetAttemptId(), SinkId: c.GetSinkId(), LaminaKey: c.GetLaminaKey(),
+		Size: size, Incomplete: incomplete, DateStarted: timestamppb.New(started),
+	}.Build()}.Build()
+}
+
+func (f *capFixture) auditPush(node []byte, ev *api.Event) {
+	f.t.Helper()
+	resp, err := f.core.Node().PushEvents(as(mustId(node)), api.NodePushEventsRequest_builder{Events: []*api.Event{ev}}.Build())
+	require.NoError(f.t, err)
+	require.Equal(f.t, int32(1), resp.GetApplied())
 }
 
 // §14: "a lamina already LOST returns to COMMITTED" on a stored event, the
@@ -69,6 +100,120 @@ func TestLostLaminaReturnsByItsDuplicate(t *testing.T) {
 		require.Equal(t, api.AttemptState_ATTEMPT_STATE_STORED, f.attempt(whole).GetState())
 		require.Equal(t, api.AttemptState_ATTEMPT_STATE_DUPLICATE, f.attempt(cut).GetState())
 		require.Equal(t, int64(100), f.storedBytes())
+	})
+}
+
+// auditServer calls back at the first Tenant() after it is armed, which is
+// where ProposeGc had read the laminae and not yet written them.
+type auditServer struct {
+	api.Server
+	once *sync.Once
+	then func()
+}
+
+func (s auditServer) Tenant() api.TenantServiceServer {
+	s.once.Do(s.then)
+
+	return s.Server.Tenant()
+}
+
+func (s auditServer) WithDriver(drv dialect.Driver) (api.Server, error) {
+	return enttx.Rebind(s.Server, drv)
+}
+
+// gcCase is an expired lamina and a year's hold of it.
+type gcCase struct {
+	ref   *api.LaminaRef
+	cand  *api.Candidate
+	past  *timestamppb.Timestamp
+	until *timestamppb.Timestamp
+}
+
+func (f *capFixture) gcCase(t *testing.T) gcCase {
+	src := f.srcs[0]
+	at := f.slot(src)
+	al, err := f.allocateOne(src, at)
+	require.NoError(t, err)
+	c := gcCase{ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), cand: al.GetCandidates()[0],
+		past: timestamppb.New(f.now.Add(-time.Minute)), until: timestamppb.New(f.now.Add(365 * 24 * time.Hour))}
+	f.auditPush(c.cand.GetNodeId(), auditStored(al, 0, at, 100, false))
+	_, err = f.sink.Lamina().Patch(t.Context(), api.LaminaPatchRequest_builder{Ref: c.ref, DateExpired: c.past, DateUpdatedForce: z.Ptr(true)}.Build())
+	require.NoError(t, err)
+
+	return c
+}
+
+func (f *capFixture) hold(c gcCase) error {
+	_, err := f.core.Lamina().Reschedule(f.ctx, api.LaminaRescheduleRequest_builder{Ref: c.ref, DateExpired: c.until, DateDeleted: c.until, Reason: "an incident"}.Build())
+
+	return err
+}
+
+func (f *capFixture) gc(c gcCase) (*api.SinkProposeGcResponse, error) {
+	return f.core.Sink().ProposeGc(as(mustId(c.cand.GetNodeId())), api.SinkProposeGcRequest_builder{
+		Ref: api.SinkRef_builder{Id: c.cand.GetSinkId()}.Build(), Reason: api.GcReason_GC_REASON_PRESSURE, BytesNeeded: 1000,
+		Candidates: []*api.GcCandidate{api.GcCandidate_builder{LaminaKey: c.cand.GetLaminaKey(), Size: 100, DateExpired: c.past}.Build()},
+	}.Build())
+}
+
+func (f *capFixture) laminaRow(t *testing.T, ref *api.LaminaRef) *api.Lamina {
+	v, err := f.sink.Lamina().Get(t.Context(), api.LaminaGetRequest_builder{Ref: ref}.Build())
+	require.NoError(t, err)
+
+	return v
+}
+
+// A hold a person was answered for is kept (§20.3). Before, ProposeGc
+// decided on rows it read before its transaction, and wrote DELETING over
+// whatever they were by then (#411).
+func TestAuditHoldDuringGc(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		c := f.gcCase(t)
+		f.core.d.Own = auditServer{Server: f.sink, once: &sync.Once{}, then: func() {
+			require.NoError(t, f.hold(c), "the hold was answered")
+		}}
+		resp, err := f.gc(c)
+		require.NoError(t, err)
+		v := f.laminaRow(t, c.ref)
+		require.Equal(t, c.until.AsTime(), v.GetDateExpired().AsTime(), "the hold is on the row")
+		require.False(t, resp.GetDecisions()[0].GetApproved(), "held for a year, and approved for deletion; it is %s", v.GetState())
+		require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, v.GetState())
+	})
+}
+
+// A hold asked for while a round decides waits for it, and is then refused
+// rather than answered and not kept.
+func TestHoldWaitsForGc(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		c := f.gcCase(t)
+		var hold error
+		heldOpen(t, func(fn func(context.Context)) { f.core.d.gcHeld = fn }, func() error {
+			_, err := f.gc(c)
+			return err
+		}, func() error { hold = f.hold(c); return nil })
+		require.Equal(t, codes.FailedPrecondition, status.Code(hold), "%v", hold)
+		require.Contains(t, hold.Error(), "already LAMINA_STATE_DELETING")
+		require.Equal(t, c.past.AsTime().Truncate(time.Microsecond), f.laminaRow(t, c.ref).GetDateExpired().AsTime())
+	})
+}
+
+// The same race the other way: Reschedule read the lamina, and a round
+// approved its deletion before the dates were written. Before, the dates
+// were written over a DELETING lamina and the hold answered.
+func TestRescheduleReadsAgainOnceItHolds(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		c := f.gcCase(t)
+		err := heldBeside(t, func(fn func(context.Context)) { f.core.d.rescheduleRead = fn }, func() error { return f.hold(c) }, func() error {
+			resp, err := f.gc(c)
+			if err == nil && !resp.GetDecisions()[0].GetApproved() {
+				err = fmt.Errorf("not approved")
+			}
+			return err
+		})
+		require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
+		v := f.laminaRow(t, c.ref)
+		require.Equal(t, api.LaminaState_LAMINA_STATE_DELETING, v.GetState())
+		require.NotEqual(t, c.until.AsTime(), v.GetDateExpired().AsTime())
 	})
 }
 
@@ -227,6 +372,106 @@ func TestReportFailureBesideAStoredEvent(t *testing.T) {
 	})
 }
 
+// Everything that writes laminae, their attempts and the tenant's bytes, at
+// once over the same few laminae: no transaction is a deadlock's victim, and
+// the bytes are the laminae's in the end. SQLite has one writer; this is
+// PostgreSQL's.
+func TestWritersTakeOneOrder(t *testing.T) {
+	f := newAcceptFixtureOn(t, pgConfig(t))
+	ctx, tenant := t.Context(), mustId(f.tenant.GetId())
+	person := frame.Into(context.Background(), frame.New(pdid.New(DomHolder), tenant, frame.Whole()))
+	type one struct {
+		id  pdid.Id
+		ats [2]pdid.Id
+	}
+	var ls []one
+	for range 6 {
+		id, a := f.lamina(time.Hour)
+		ls = append(ls, one{id, [2]pdid.Id{a, f.another(id)}})
+	}
+	logs := &lockedLog{}
+	f.core.d.Log = slog.New(slog.NewTextHandler(logs, nil))
+	site, err := f.sink.Site().Add(ctx, api.SiteAddRequest_builder{Tenant: f.tenant, Alias: "yard"}.Build())
+	require.NoError(t, err)
+
+	key := func(l one, i int) string { return fmt.Sprintf("%s.%d", l.id, i) }
+	acts := []func(r *rand.Rand) error{
+		func(r *rand.Rand) error {
+			l, i := ls[r.IntN(len(ls))], r.IntN(2)
+			_, err := f.push(f.stored(l.id, l.ats[i], key(l, i), int64(10+i), i == 1))
+			return err
+		},
+		func(r *rand.Rand) error {
+			_, err := f.push(f.missing(key(ls[r.IntN(len(ls))], r.IntN(2))))
+			return err
+		},
+		func(r *rand.Rand) error {
+			_, err := f.core.Lamina().Reschedule(person, api.LaminaRescheduleRequest_builder{
+				Set: api.SetRef_builder{Id: f.set.GetId()}.Build(), DateFrom: timestamppb.New(f.now.Add(-time.Hour)), DateTo: timestamppb.New(f.now.Add(time.Hour)),
+				DateExpired: timestamppb.New(f.now.Add(time.Duration(r.IntN(1000)-900) * time.Hour)), Reason: "again",
+			}.Build())
+			return err
+		},
+		func(r *rand.Rand) error {
+			var cs []*api.GcCandidate
+			for _, j := range r.Perm(len(ls)) {
+				cs = append(cs, api.GcCandidate_builder{LaminaKey: key(ls[j], r.IntN(2)), Size: 10}.Build())
+			}
+			_, err := f.core.Sink().ProposeGc(as(f.node), api.SinkProposeGcRequest_builder{
+				Ref: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(), Reason: api.GcReason_GC_REASON_PRESSURE, BytesNeeded: 10, Candidates: cs,
+			}.Build())
+			return err
+		},
+		func(r *rand.Rand) error {
+			l := ls[r.IntN(len(ls))]
+			_, err := f.core.Lamina().ReportFailure(as(f.producer), api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: l.id.Bytes()}.Build(), Reason: "gave up"}.Build())
+			return err
+		},
+		func(r *rand.Rand) error {
+			// What a placing writes, back and forth.
+			from, to := []byte(nil), mustId(site.GetId())
+			v, err := f.core.d.Ent.Set.Get(ctx, mustId(f.set.GetId()).Uuid())
+			if err != nil || !isZero(v.SiteId) {
+				return err
+			}
+			return f.core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+				_, err := f.core.placeRows(ctx, mustId(f.set.GetId()), tenant, from, to)
+				return err
+			})
+		},
+	}
+	var wg sync.WaitGroup
+	for w := range 12 {
+		wg.Go(func() {
+			r := rand.New(rand.NewPCG(uint64(w), 411))
+			for range 60 {
+				err := acts[r.IntN(len(acts))](r)
+				if err != nil && strings.Contains(err.Error(), "deadlock") {
+					t.Error(err)
+				}
+				if err != nil && status.Code(err) != codes.Aborted {
+					t.Log(err)
+				}
+			}
+		})
+	}
+	wg.Wait()
+	require.NotContains(t, logs.String(), "40P01")
+
+	rows, err := f.core.d.Ent.Lamina.Query().Where(lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_COMMITTED), int32(api.LaminaState_LAMINA_STATE_DELETING))).All(ctx)
+	require.NoError(t, err)
+	var sum int64
+	for _, o := range rows {
+		sum += o.Size
+	}
+	require.Equal(t, sum, f.storedBytes())
+	for _, l := range ls {
+		n, err := f.core.d.Ent.Attempt.Query().Where(attempt.LaminaIdEQ(l.id.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_STORED))).Count(ctx)
+		require.NoError(t, err)
+		require.LessOrEqual(t, n, 1)
+	}
+}
+
 type lockedLog struct {
 	mu sync.Mutex
 	b  strings.Builder
@@ -348,6 +593,26 @@ func (n *auditNode) serve(t *testing.T) (string, api.NodeControlClient) {
 	t.Cleanup(func() { conn.Close() })
 
 	return l.Addr().String(), api.NewNodeControlClient(conn)
+}
+
+// A lamina rescheduled while its node is told the dates before: the node is
+// owed the new ones still. Before, the row said they were synced.
+func TestDatesChangedWhileTold(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		c := f.gcCase(t)
+		require.NoError(t, f.hold(c))
+		sk, err := f.client.Sink.Get(t.Context(), mustId(c.cand.GetSinkId()).Uuid())
+		require.NoError(t, err)
+		_, client := (&auditNode{}).serve(t)
+		s := NewDirectives(f.core.d)
+		c.until = timestamppb.New(c.until.AsTime().Add(24 * time.Hour))
+		require.NoError(t, heldBeside(t, func(fn func(context.Context)) { f.core.d.datesTold = fn }, func() error {
+			return s.dates(t.Context(), client, sk)
+		}, func() error { return f.hold(c) }))
+		require.False(t, f.laminaRow(t, c.ref).GetDatesSynced())
+		require.NoError(t, s.dates(t.Context(), client, sk))
+		require.True(t, f.laminaRow(t, c.ref).GetDatesSynced())
+	})
 }
 
 // `reconcile --full` heals a falsely LOST lamina: the node's record of a

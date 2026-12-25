@@ -54,6 +54,64 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 		return nil, status.Error(codes.PermissionDenied, "this sink is not attached to the node")
 	}
 	sid := mustId(sk.GetId())
+
+	// Which tenants are over their share only orders the candidates, so it is
+	// read before anything is held.
+	over := s.overShare(ctx)
+
+	// The decision is made in the transaction that writes it, on laminae it
+	// holds: somebody who reschedules one of them meanwhile (§20.3) either
+	// was first, and the dates they set are the ones decided on, or waits
+	// and is told the lamina is being deleted. A hold that was answered is
+	// never overridden. On SQLite the same follows from the transaction
+	// being the only one from its BEGIN; on either, a row read before the
+	// transaction would not do.
+	var approved int64
+	var decisions []*api.GcDecision
+	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		vs, n, err := s.decideGc(ctx, own, sid, req, over)
+		decisions, approved = vs, n
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	s.d.metrics().GcApprovedBytes.Add(ctx, approved, pairAttr("sink", mustId(req.GetRef().GetId()).String(), "reason", req.GetReason().String()))
+
+	return api.SinkProposeGcResponse_builder{Decisions: decisions, ApprovedBytes: approved}.Build(), nil
+}
+
+// laminaeAt holds the laminae whose files are at the keys on a sink, by key.
+func (s Core) laminaeAt(ctx context.Context, sid pdid.Id, keys []string) (map[string]*ent.Lamina, error) {
+	var ids []uuid.UUID
+	for page := range slices.Chunk(keys, lockPage) {
+		vs, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyIn(page...)).Ids(ctx)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, vs...)
+	}
+	rows, err := s.lockLaminae(ctx, ids...)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*ent.Lamina, len(rows))
+	for _, o := range rows {
+		// One whose file is another by now has left a duplicate's here.
+		if o.SinkId == sid.Uuid() {
+			out[o.LaminaKey] = o
+		}
+	}
+
+	return out, nil
+}
+
+// decideGc decides on a round's candidates and marks the approved DELETING,
+// in the transaction ctx is in; what it answers is the decisions and the
+// bytes approved.
+func (s Core) decideGc(ctx context.Context, own api.Server, sid pdid.Id, req *api.SinkProposeGcRequest, over map[pdid.Id]bool) ([]*api.GcDecision, int64, error) {
 	now := s.d.now()
 	sweep := req.GetReason() == api.GcReason_GC_REASON_SWEEP
 
@@ -65,13 +123,21 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 		ok     bool
 		dates  bool
 	}
+	keys := make([]string, 0, len(req.GetCandidates()))
+	for _, c := range req.GetCandidates() {
+		keys = append(keys, c.GetLaminaKey())
+	}
+	rows, err := s.laminaeAt(ctx, sid, keys)
+	if err != nil {
+		return nil, 0, err
+	}
+	if s.d.gcHeld != nil {
+		s.d.gcHeld(ctx)
+	}
 	var cands []*cand
 	for _, c := range req.GetCandidates() {
 		cc := &cand{c: c}
-		obj, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyEQ(c.GetLaminaKey())).First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return nil, err
-		}
+		obj := rows[c.GetLaminaKey()]
 		if obj == nil {
 			// A duplicate's file or an orphan: approvable when the xattr date
 			// it was proposed on has passed (§21.3).
@@ -121,7 +187,6 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 	}
 
 	// Fair share: tenants over their share first (§21.4).
-	over := s.overShare(ctx)
 	sort.SliceStable(cands, func(i, j int) bool {
 		oi, oj := over[cands[i].tenant], over[cands[j].tenant]
 		if oi != oj {
@@ -134,52 +199,44 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 	target := req.GetBytesNeeded()
 	var approved int64
 	var decisions []*api.GcDecision
-	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-		for _, c := range cands {
-			d := api.GcDecision_builder{LaminaKey: c.c.GetLaminaKey()}
-			if c.obj != nil && c.dates {
-				d.DateExpired = timestamppb.New(c.obj.DateExpired)
-				if c.obj.DateDeleted != nil {
-					d.DateDeleted = timestamppb.New(*c.obj.DateDeleted)
-				}
+	counted := map[uuid.UUID]int64{}
+	for _, c := range cands {
+		d := api.GcDecision_builder{LaminaKey: c.c.GetLaminaKey()}
+		if c.obj != nil && c.dates {
+			d.DateExpired = timestamppb.New(c.obj.DateExpired)
+			if c.obj.DateDeleted != nil {
+				d.DateDeleted = timestamppb.New(*c.obj.DateDeleted)
 			}
-			if c.ok && (sweep || target <= 0 || approved < target) {
-				d.Approved = true
-				approved += c.c.GetSize()
-				if c.obj != nil && c.obj.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
-					if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-						Ref:              api.LaminaRef_builder{Id: c.obj.Id[:]}.Build(),
-						State:            z.Ptr(api.LaminaState_LAMINA_STATE_DELETING),
-						DateUpdatedForce: z.Ptr(true),
-					}.Build()); err != nil {
-						return err
-					}
-					// A LOST lamina's bytes were taken from its tenant when it
-					// was lost (§21.4). The node proposes its file, so the file
-					// is there after all: it counts again from here, as every
-					// DELETING lamina's does, until its deletion is confirmed,
-					// its file is confirmed absent or its device is declared
-					// dead -- each of which takes a DELETING lamina's bytes
-					// away, once. Without this they were taken a second time.
-					if c.obj.State == int32(api.LaminaState_LAMINA_STATE_LOST) {
-						if err := s.storedBytes(ctx, map[uuid.UUID]int64{c.obj.TenantId: c.obj.Size}); err != nil {
-							return err
-						}
-					}
-				}
-			}
-			decisions = append(decisions, d.Build())
 		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		if c.ok && (sweep || target <= 0 || approved < target) {
+			d.Approved = true
+			approved += c.c.GetSize()
+			if c.obj != nil && c.obj.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
+				if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+					Ref:              api.LaminaRef_builder{Id: c.obj.Id[:]}.Build(),
+					State:            z.Ptr(api.LaminaState_LAMINA_STATE_DELETING),
+					DateUpdatedForce: z.Ptr(true),
+				}.Build()); err != nil {
+					return nil, 0, err
+				}
+				// A LOST lamina's bytes were taken from its tenant when it
+				// was lost (§21.4). The node proposes its file, so the file
+				// is there after all: it counts again from here, as every
+				// DELETING lamina's does, until its deletion is confirmed,
+				// its file is confirmed absent or its device is declared
+				// dead -- each of which takes a DELETING lamina's bytes
+				// away, once. Without this they were taken a second time.
+				if c.obj.State == int32(api.LaminaState_LAMINA_STATE_LOST) {
+					counted[c.obj.TenantId] += c.obj.Size
+				}
+				// The same key proposed twice in one round is one lamina.
+				c.obj.State = int32(api.LaminaState_LAMINA_STATE_DELETING)
+			}
+		}
+		decisions = append(decisions, d.Build())
 	}
 
-	s.d.metrics().GcApprovedBytes.Add(ctx, approved, pairAttr("sink", mustId(req.GetRef().GetId()).String(), "reason", req.GetReason().String()))
-
-	return api.SinkProposeGcResponse_builder{Decisions: decisions, ApprovedBytes: approved}.Build(), nil
+	return decisions, approved, s.storedBytes(ctx, counted)
 }
 
 // overShare says which tenants hold more than their share of the cluster
