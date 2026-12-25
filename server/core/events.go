@@ -278,9 +278,17 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 
 	// A complete file takes the place of a truncated one (§14, §15).
 	better := obj.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED) && !isZero(obj.SinkId) && obj.Incomplete && !ev.GetIncomplete()
+	// The CP called the lamina LOST, and here is a file of it: the node's
+	// word about its device is final (§14).
+	lost := obj.State == int32(api.LaminaState_LAMINA_STATE_LOST)
 
-	// Redelivery: nothing changes.
-	if at.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || at.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) {
+	// Redelivery: nothing changes. Unless the lamina is LOST: the file the
+	// CP took for missing, or a duplicate of it, is there after all. A
+	// duplicate that is whole also takes the place of a truncated file that
+	// brought the lamina back before it.
+	stored := at.State == int32(api.AttemptState_ATTEMPT_STATE_STORED)
+	duplicate := at.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)
+	if (stored || duplicate) && !lost && !(duplicate && better) {
 		return nil
 	}
 
@@ -296,8 +304,10 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		// once.
 		delta -= obj.Size
 	}
-	if better {
-		// The truncated one becomes the duplicate.
+	if better || lost {
+		// The attempt whose file was the lamina's becomes the duplicate: the
+		// truncated one, or the one that went missing, which is deleted with
+		// the lamina if its file turns up too.
 		old, err := s.ent(ctx).Attempt.Query().
 			Where(attempt.LaminaIdEQ(objId.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_STORED)), attempt.IdNEQ(at.Id)).
 			All(ctx)
@@ -343,8 +353,15 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	}
 	// The latencies of §31: the allocation to here, and the node's commit
 	// to here.
-	s.d.metrics().WriteLatency.Record(ctx, float64(now.Sub(at.DateCreated).Microseconds())/1000)
-	s.d.metrics().CommitLatency.Record(ctx, float64(now.Sub(committed).Microseconds())/1000)
+	// A file told of before is not a write again.
+	again := stored || duplicate
+	if !again {
+		s.d.metrics().WriteLatency.Record(ctx, float64(now.Sub(at.DateCreated).Microseconds())/1000)
+		s.d.metrics().CommitLatency.Record(ctx, float64(now.Sub(committed).Microseconds())/1000)
+	}
+	if lost {
+		s.d.log().Info("a lost lamina is back: the node has its file", "lamina", objId.String(), "node", nodeId.String(), "key", ev.GetLaminaKey())
+	}
 	patch := api.LaminaPatchRequest_builder{
 		Ref:              api.LaminaRef_builder{Id: objId.Bytes()}.Build(),
 		Sink:             api.SinkRef_builder{Id: ev.GetSinkId()}.Build(),
@@ -394,8 +411,10 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	}
 
 	// The observed rate (§12.6) and the tenant's stored bytes (§21.4).
-	if err := s.observe(ctx, own, obj, ev); err != nil {
-		return err
+	if !again {
+		if err := s.observe(ctx, own, obj, ev); err != nil {
+			return err
+		}
 	}
 
 	return s.storedBytes(ctx, map[uuid.UUID]int64{obj.TenantId: delta})

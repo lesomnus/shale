@@ -561,8 +561,10 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		case item.HasRecord():
 			records++
 			rec := item.GetRecord()
-			known, err := s.d.Ent.Attempt.Query().Where(attempt.IdEQ(mustId(rec.GetAttemptId()).Uuid())).First(ctx)
-			if err == nil && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
+			// Known already, unless its lamina is LOST: then the file is there
+			// after all, and the record brings the lamina back (§14).
+			known, err := s.d.Ent.Attempt.Query().Where(attempt.IdEQ(mustId(rec.GetAttemptId()).Uuid())).WithLamina().First(ctx)
+			if err == nil && (known.Edges.Lamina == nil || known.Edges.Lamina.State != int32(api.LaminaState_LAMINA_STATE_LOST)) && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
 				continue
 			}
 			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {

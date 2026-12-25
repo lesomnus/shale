@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"database/sql"
+	"net"
 	"os"
 	"strings"
 	"sync"
@@ -13,6 +14,8 @@ import (
 	"github.com/lesomnus/z"
 	"github.com/protobuf-orm/ent/dialect"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/attempt"
@@ -23,6 +26,50 @@ import (
 func onAccept(t *testing.T, run func(t *testing.T, f *acceptFixture)) {
 	t.Run("SQLite", func(t *testing.T) { run(t, newAcceptFixture(t)) })
 	t.Run("PostgreSQL", func(t *testing.T) { run(t, newAcceptFixtureOn(t, pgConfig(t))) })
+}
+
+// §14: "a lamina already LOST returns to COMMITTED" on a stored event, the
+// node's word being final. Before, the event of an attempt already STORED
+// was a redelivery whatever the lamina's state, so a lamina a false
+// LaminaMissing made LOST stayed so (#411).
+func TestAuditFalselyLostLaminaReturns(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		id, at := f.lamina(time.Hour)
+		f.applies(f.stored(id, at, "k", 100, false))
+		f.applies(f.missing("k"))
+		require.Equal(t, api.LaminaState_LAMINA_STATE_LOST, f.get(id).GetState())
+		require.Zero(t, f.storedBytes())
+		f.applies(f.stored(id, at, "k", 100, false))
+		require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, f.get(id).GetState(), "the node has the file and says so")
+		require.Nil(t, f.get(id).GetDateFinished())
+		require.Equal(t, int64(100), f.storedBytes(), "it counts again")
+		f.applies(f.stored(id, at, "k", 100, false))
+		require.Equal(t, int64(100), f.storedBytes(), "once")
+	})
+}
+
+// A lamina whose file is truly gone comes back by a duplicate's, and by a
+// truncated duplicate only until a whole one is told of.
+func TestLostLaminaReturnsByItsDuplicate(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		id, first := f.lamina(time.Hour)
+		cut, whole := f.another(id), f.another(id)
+		f.applies(f.stored(id, first, "first", 100, false), f.stored(id, cut, "cut", 40, true), f.stored(id, whole, "whole", 100, false))
+		require.Equal(t, "first", f.get(id).GetLaminaKey())
+		f.applies(f.missing("first"))
+
+		f.applies(f.stored(id, cut, "cut", 40, true))
+		require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, f.get(id).GetState())
+		require.Equal(t, "cut", f.get(id).GetLaminaKey())
+		require.Equal(t, api.AttemptState_ATTEMPT_STATE_DUPLICATE, f.attempt(first).GetState())
+		require.Equal(t, int64(40), f.storedBytes())
+
+		f.applies(f.stored(id, whole, "whole", 100, false))
+		require.Equal(t, "whole", f.get(id).GetLaminaKey())
+		require.Equal(t, api.AttemptState_ATTEMPT_STATE_STORED, f.attempt(whole).GetState())
+		require.Equal(t, api.AttemptState_ATTEMPT_STATE_DUPLICATE, f.attempt(cut).GetState())
+		require.Equal(t, int64(100), f.storedBytes())
+	})
 }
 
 // together runs the events' transactions so that, on PostgreSQL, both have
@@ -211,6 +258,111 @@ func waitsForLock(t *testing.T) {
 		err := db.QueryRowContext(t.Context(), "select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'").Scan(&n)
 		return err == nil && n > 0
 	}, 5*time.Second, 10*time.Millisecond, "nothing waits for a lock")
+}
+
+// auditNode is a node whose GC round does not end.
+type auditNode struct {
+	api.UnimplementedNodeControlServer
+	told  chan struct{}
+	once  sync.Once
+	stuck chan struct{}
+
+	mu  sync.Mutex
+	gcs int
+	// absent answers every Delete with the files gone; else they fail.
+	absent  bool
+	deleted map[string]int
+	records []*api.LaminaStored
+}
+
+func (n *auditNode) SetSinkState(context.Context, *api.NodeSetSinkStateRequest) (*api.NodeSetSinkStateResponse, error) {
+	n.once.Do(func() { close(n.told) })
+
+	return &api.NodeSetSinkStateResponse{}, nil
+}
+
+func (n *auditNode) Gc(ctx context.Context, _ *api.NodeGcRequest) (*api.NodeGcResponse, error) {
+	n.mu.Lock()
+	n.gcs++
+	n.mu.Unlock()
+	select {
+	case <-n.stuck:
+	case <-ctx.Done():
+	}
+
+	return &api.NodeGcResponse{}, nil
+}
+
+func (n *auditNode) Delete(_ context.Context, req *api.NodeDeleteRequest) (*api.NodeDeleteResponse, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	var out []*api.NodeDeleteResponse_Key
+	for _, k := range req.GetKeys() {
+		if n.deleted == nil {
+			n.deleted = map[string]int{}
+		}
+		n.deleted[k]++
+		r := api.DeleteResult_DELETE_RESULT_FAILED
+		if n.absent {
+			r = api.DeleteResult_DELETE_RESULT_ABSENT
+		}
+		out = append(out, api.NodeDeleteResponse_Key_builder{Key: k, Result: r}.Build())
+	}
+
+	return api.NodeDeleteResponse_builder{Keys: out}.Build(), nil
+}
+
+func (n *auditNode) SetDates(context.Context, *api.NodeSetDatesRequest) (*api.NodeSetDatesResponse, error) {
+	return &api.NodeSetDatesResponse{}, nil
+}
+
+func (n *auditNode) Reconcile(_ *api.NodeReconcileRequest, out grpc.ServerStreamingServer[api.NodeReconcileResponse]) error {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	for _, r := range n.records {
+		if err := out.Send(api.NodeReconcileResponse_builder{Record: r}.Build()); err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (n *auditNode) rounds() int {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	return n.gcs
+}
+
+// serve serves the node's control API and answers a client of it.
+func (n *auditNode) serve(t *testing.T) (string, api.NodeControlClient) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	require.NoError(t, err)
+	gs := grpc.NewServer()
+	api.RegisterNodeControlServer(gs, n)
+	go gs.Serve(l)
+	t.Cleanup(gs.Stop)
+	conn, err := grpc.NewClient(l.Addr().String(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { conn.Close() })
+
+	return l.Addr().String(), api.NewNodeControlClient(conn)
+}
+
+// `reconcile --full` heals a falsely LOST lamina: the node's record of a
+// file the CP knew brings it back.
+func TestReconcileBringsBackALostLamina(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		id, at := f.lamina(time.Hour)
+		f.applies(f.stored(id, at, "k", 100, false), f.missing("k"))
+		sk, err := f.core.d.Ent.Sink.Get(t.Context(), f.sinkId.Uuid())
+		require.NoError(t, err)
+		_, client := (&auditNode{records: []*api.LaminaStored{f.stored(id, at, "k", 100, false).GetStored()}}).serve(t)
+		require.NoError(t, NewDirectives(f.core.d).reconcile(t.Context(), client, f.node, sk, true, f.now))
+		require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, f.get(id).GetState())
+		require.Equal(t, int64(100), f.storedBytes())
+	})
 }
 
 // The instruments are made once, whoever asks first (the race detector's).
