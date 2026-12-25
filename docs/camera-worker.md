@@ -400,7 +400,7 @@ at its endpoints and reports the recovery as `reconciliation_pending`.
 
 An operator moves any other camera: `CameraDevice.Observe` with the device's
 current version and the candidate's endpoints (omit `identity` to keep the
-authenticated one), also `shale camera-device observe DEVICE '{...}'`. A changed
+authenticated one), also `shale camera-device observe <device> '{...}'`. A changed
 endpoint set clears every staged candidate. The console's Cameras page lists the
 cameras seen at another address, each candidate's state and why, and that command
 for the ones an operator must decide.

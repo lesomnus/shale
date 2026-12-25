@@ -95,7 +95,7 @@ kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64
 kubectl -n shale port-forward svc/shale-cluster 7401:7401 7403:7403 &
 echo "127.0.0.1 shale-cluster.shale.svc" | sudo tee -a /etc/hosts
 cluster() { shale --config cli.yaml --cluster-addr https://shale-cluster.shale.svc:7401 "$@"; }
-cluster login --cluster --password @cluster/admin
+cluster login --cluster @cluster/admin          # asks for the password
 
 kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'   # each node's key
 kubectl -n shale logs deploy/shale-relay | grep 'waiting for adoption'
@@ -154,7 +154,7 @@ start. At roster, its operator:
    ```
 
    `/roster.VouchService/Verify` is what checks a password
-   (`shale login --password`, the console's sign-in), and
+   (`shale login @tenant/alias`, the console's sign-in), and
    `/roster.HolderService/Add`, added where wanted, lets `shale holder add`
    make people there; a deployment that signs everybody in through a
    company's issuer needs neither ([below](#signing-in-through-a-companys-issuer)).
@@ -164,6 +164,7 @@ start. At roster, its operator:
 Then, before applying, the key goes into the Secret:
 
 ```sh
+kubectl apply -f deploy/k8s/namespace.yaml     # the Secret's namespace, which nothing has made yet
 kubectl -n shale create secret generic shale-roster --from-file=key=./shale.key
 ```
 
@@ -334,8 +335,9 @@ made:
 
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
-shale --addr https://10.1.2.74:30400 --cluster-addr https://10.1.2.74:30400 \
-      --config /dev/null login --password @acme/admin
+export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:30400
+shale login @acme/admin                        # asks for the password; keeps the session
+shale set ls
 ```
 
 `@acme/admin` is a person of a tenant that installed Shale at roster, with

@@ -203,6 +203,9 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 	if err != nil {
 		return nil, err
 	}
+	if c.Db.Driver == "" {
+		return nil, errors.New("no database is configured: name one with db.driver and db.dsn (SHALE_DB_DRIVER, SHALE_DB_DSN; `sqlite3` or `pgx`), or pass `--dev <dir>` for development mode, which keeps its own under that directory")
+	}
 	db, dia, err := c.Db.Open(ctx)
 	if err != nil {
 		return nil, err
@@ -826,6 +829,7 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 		// Ahead of who is calling: a Join is nobody's.
 		WithUnary(noHostUnary).
 		WithStream(noHostStream).
+		WithUnary(quietHeartbeats).
 		WithUnary(auth.InterceptorUnary(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithStream(auth.InterceptorStream(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithUnary(s.keyEnds()).

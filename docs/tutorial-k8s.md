@@ -119,12 +119,17 @@ Sign in from a machine that reaches a node:
 
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
-shale --addr https://10.1.2.74:30400 --config /dev/null login --password @acme/admin
+export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:30400
+shale login @acme/admin                   # asks for the password; keeps the session
 ```
 
+Nodes, relays and sinks are the cluster API's, which this deployment does not
+expose: `SHALE_CLIENT_CLUSTER_ADDR` names it, through the port-forward of
+[the README's "Adopting the hosts"](../deploy/k8s/README.md#adopting-the-hosts),
+and one of the cluster's operators signs in to it with `shale login --cluster`.
+
 The node joins by itself and waits to be adopted, for the key its log
-prints; so does the relay. Signed in to the cluster API as an operator ([the
-README's "Adopting the hosts"](../deploy/k8s/README.md#adopting-the-hosts)):
+prints; so does the relay:
 
 ```sh
 kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'

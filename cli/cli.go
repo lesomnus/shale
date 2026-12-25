@@ -74,12 +74,12 @@ func Cmd(c *cmd.Config) *xli.Command {
 			NewCmdInit(c),
 			NewCmdServe(c, l),
 			NewCmdLogin(c),
-			pdcmd.NewCmdLogout(terminalOf(c)),
+			NewCmdLogout(c),
 			NewCmdLive(c),
 			NewCmdCamera(),
 		},
 
-		Handler: xli.Chain(cfg.Load(l, version), applyClientFlags(c), xli.RequireSubcommand()),
+		Handler: xli.Chain(load(l, version), applyClientFlags(c), xli.RequireSubcommand()),
 	}
 
 	// Two trees, one per surface (§32): the generated verbs of the cluster's

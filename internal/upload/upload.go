@@ -140,10 +140,16 @@ type Uploader struct {
 
 // Result is what became of a segment.
 type Result struct {
-	Stored     bool
+	Stored bool
+	// Incomplete says a node had closed the lamina itself, without the
+	// segment's tail (§15): what that node has is not the segment. With
+	// Stored, another target has it whole.
 	Incomplete bool
-	Attempts   int
-	Err        error
+	// TooLong says a node refused the segment for its length (413): with
+	// the same max_length every node does (§12.5).
+	TooLong  bool
+	Attempts int
+	Err      error
 	// Cut says the segment ended where its node had it: bytes below the
 	// node's offset had been released under `retain: written`, so no other
 	// target could take it from the start (§12.2). The node finalizes what
@@ -170,6 +176,14 @@ var (
 	// errNoCompletion is a 200 or 201 without Upload-Complete: ?1, which a
 	// node never means; the upload resumes from the offset it holds.
 	errNoCompletion = errors.New("the node answered success without completion")
+	// errIncomplete is a key the node completed itself, without the tail,
+	// after abandon_timeout (Shale-Incomplete, §12.5, §15): nothing more
+	// goes there, and the whole segment goes to the next candidate, whose
+	// complete copy replaces it (§14).
+	errIncomplete = errors.New("the node closed the lamina without the segment's tail")
+	// errSilent is a request the node neither read on nor answered for
+	// resume_timeout (§13).
+	errSilent = errors.New("the node neither took more of the request nor answered it within resume_timeout")
 	// errForeign is a key that holds bytes this producer never sent: an
 	// earlier incarnation's upload of the same slot. They are not this
 	// segment's, so the attempt is given up and the lamina gets another
@@ -219,6 +233,12 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 				res.Err = ctx.Err()
 				return res
 			}
+			if errors.Is(err, errIncomplete) {
+				res.Incomplete = true
+			}
+			if errors.Is(err, errTooLong) {
+				res.TooLong = true
+			}
 			if seg.Released() > 0 {
 				// Bytes below the node's offset are gone from here: the
 				// segment cannot start over elsewhere. It ends where that
@@ -240,6 +260,11 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 				return res
 			}
 			u.Log.Warn("attempt failed", "key", al.GetLaminaKey(), "node", MustId(cand.GetNodeId()).String(), "err", err.Error())
+			if errors.Is(err, errIncomplete) {
+				// The node did as it should and says so to the CP itself:
+				// nothing to report, or to hold against it (§13, §27).
+				continue
+			}
 			// The failed attempt is reported before moving on (§13).
 			rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			u.Laminae.ReportAttempt(rctx, api.LaminaReportAttemptRequest_builder{
@@ -372,7 +397,31 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 	if u.Written {
 		part = u.Cfg.Part
 	}
+	// Progress is an offset past the furthest one so far (§13): an answer
+	// that names the same one again, or one below it, is none.
 	lastProgress := time.Now()
+	var furthest int64
+	advanced := func(to int64) bool {
+		if to <= furthest {
+			return false
+		}
+		furthest, lastProgress = to, time.Now()
+
+		return true
+	}
+	// again waits before the same target is asked once more, or gives it
+	// up once resume_timeout passed without progress.
+	again := func() error {
+		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
+			return errResume
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(resumePause):
+			return nil
+		}
+	}
 	for {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -402,7 +451,12 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 				// against this candidate (§41.5). The offset is asked for
 				// where requests go now, and the upload resumes from it.
 				u.failed(r.Failure())
-				lastProgress = time.Now()
+				if !errors.Is(err, errSilent) || u.leftSatellite(cand) {
+					// Silence through the satellite may be the node's: with
+					// no other way to the node it counts against the
+					// candidate, or it would be waited on forever.
+					lastProgress = time.Now()
+				}
 				status, err = 0, r.Failure()
 			case viaSatellite:
 				u.Router.Succeeded()
@@ -418,6 +472,9 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		}
 		switch {
 		case status == http.StatusCreated || status == http.StatusOK:
+			if r.Incomplete {
+				return errIncomplete
+			}
 			return nil
 		case status == http.StatusNoContent && part > 0:
 			// A part is on the device up to the offset the node reports
@@ -427,11 +484,15 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			if newOffset < 0 || newOffset > sentMax {
 				return errForeign
 			}
-			if newOffset > offset {
-				lastProgress = time.Now()
-			}
+			stuck := !advanced(newOffset) && sent >= partAlign
 			offset = newOffset
 			seg.Release(offset)
+			if stuck {
+				// It was sent whole blocks and has no more than before.
+				if err := again(); err != nil {
+					return err
+				}
+			}
 			continue
 		case status == http.StatusRequestEntityTooLarge:
 			return errTooLong
@@ -445,12 +506,18 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			if newOffset > max(offset, sentBefore) {
 				return errForeign
 			}
-			if newOffset >= 0 {
-				offset = newOffset
-				lastProgress = time.Now()
-				continue
+			if newOffset < 0 {
+				return errRefused
 			}
-			return errRefused
+			offset = newOffset
+			if !advanced(newOffset) {
+				// The offset we stated, or less: not asked again at once,
+				// nor forever.
+				if err := again(); err != nil {
+					return err
+				}
+			}
+			continue
 		case status == http.StatusServiceUnavailable:
 			// Busy: wait Retry-After on the same target (§13), but not
 			// forever: a target that stays busy past resume_timeout with
@@ -481,28 +548,42 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			u.Log.Warn("upload interrupted", "key", al.GetLaminaKey(), "url", token.RedactURL(url), "err", err.Error())
 		}
 		cur, herr := u.head(ctx, cand, key, tok, &lastProgress)
+		if errors.Is(herr, errIncomplete) {
+			return errIncomplete
+		}
 		if herr == nil {
 			if cur > sentMax {
 				return errForeign
 			}
 			if cur > offset {
 				offset = cur
-				lastProgress = time.Now()
+				advanced(cur)
 			}
 			if cur < 0 {
 				// Complete already.
 				return nil
 			}
 		}
-		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
-			return errResume
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
+		if err := again(); err != nil {
+			return err
 		}
 	}
+}
+
+// resumePause is between two requests to one target when the first made
+// no progress.
+const resumePause = 2 * time.Second
+
+// partAlign is what a node keeps of a request that does not complete: whole
+// blocks (§12.2). One that carried less may move the offset by nothing.
+const partAlign = 4 << 10
+
+// leftSatellite says requests for the candidate no longer go through a
+// satellite.
+func (u *Uploader) leftSatellite(cand *api.Candidate) bool {
+	_, via, err := u.route(cand)
+
+	return err == nil && !via
 }
 
 func (u *Uploader) retryAfter(v int64) time.Duration {
@@ -519,15 +600,17 @@ func (u *Uploader) retryAfter(v int64) time.Duration {
 
 // Reply is what one request came back with: the status, the offset a 409
 // or a 204 or the Retry-After a 503 carried, the bytes sent, whether the
-// answer said the lamina is complete, and the answer itself, without its
+// answer said the lamina is complete, whether it said the node completed
+// it itself without the tail (§15), and the answer itself, without its
 // body, for whose answer it was (§41.5).
 type Reply struct {
-	Status   int
-	Offset   int64
-	Sent     int64
-	Complete bool
-	Err      error
-	Resp     *http.Response
+	Status     int
+	Offset     int64
+	Sent       int64
+	Complete   bool
+	Incomplete bool
+	Err        error
+	Resp       *http.Response
 }
 
 // Failure is what the log says of a satellite's failure.
@@ -547,6 +630,10 @@ func (r Reply) Failure() error {
 // with `part` set on a live segment, at most that many bytes that do not
 // complete the upload (§12.2). edit, when given, sets what else the
 // request carries.
+//
+// It ends after resume_timeout in which the other side neither took more
+// of the body nor answered (§13). The time a live request waits for the
+// capture's next bytes is not the other side's and does not count.
 func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok string, al *api.Allocation, seg Segment, offset, part int64, edit func(*http.Request)) Reply {
 	live := !seg.Closed()
 	// A live segment in parts: this request carries at most `part` bytes,
@@ -559,8 +646,14 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 	if partial {
 		rd = io.LimitReader(rd, part)
 	}
-	counted := &countingReader{r: rd}
+	counted := newCountingReader(rd)
 	var body io.Reader = counted
+	parent := ctx
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	if limit := u.Cfg.ResumeTimeout; limit > 0 {
+		go counted.watch(ctx, limit, func() { cancel(errSilent) })
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, url, body)
 	if err != nil {
 		return Reply{Offset: -1, Err: err}
@@ -605,6 +698,9 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 	}
 	resp, err := u.Cfg.Client.Do(req)
 	if err != nil {
+		if parent.Err() == nil && errors.Is(context.Cause(ctx), errSilent) {
+			err = errSilent
+		}
 		return Reply{Offset: -1, Sent: counted.n.Load(), Err: err}
 	}
 	defer resp.Body.Close()
@@ -615,7 +711,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 		reason = strings.TrimSpace(string(b))
 	}
 	io.Copy(io.Discard, resp.Body)
-	complete := strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1"
+	complete := isTrue(resp.Header, storage.HdrUploadComplete)
 	if resp.StatusCode == http.StatusServiceUnavailable && reason != "" {
 		u.Log.Info("node refused", "key", al.GetLaminaKey(), "why", reason)
 	}
@@ -631,7 +727,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 			v, _ = strconv.ParseInt(s, 10, 64)
 		}
 	}
-	r := Reply{Status: resp.StatusCode, Offset: v, Sent: counted.n.Load(), Complete: complete, Resp: resp}
+	r := Reply{Status: resp.StatusCode, Offset: v, Sent: counted.n.Load(), Complete: complete, Incomplete: isTrue(resp.Header, storage.HdrIncomplete), Resp: resp}
 	if resp.StatusCode >= 500 {
 		r.Err = fmt.Errorf("server error %d", resp.StatusCode)
 	}
@@ -643,17 +739,65 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 // reads a body on a goroutine of its own, which can still be at it when Do
 // has answered -- with an error, or a node's answer that came first -- so
 // the count is atomic.
+//
+// It knows as well since when the other side is waited on: between two
+// reads the transport is sending what the last one gave it, and after the
+// last one waiting for the answer. During a read it is the segment that is
+// waited on.
 type countingReader struct {
 	r io.Reader
 	n atomic.Int64
+	// since is when the last read ended, as time after began; -1 while one
+	// is under way.
+	began time.Time
+	since atomic.Int64
+}
+
+func newCountingReader(r io.Reader) *countingReader {
+	return &countingReader{r: r, began: time.Now()}
 }
 
 func (c *countingReader) Read(p []byte) (int, error) {
+	c.since.Store(-1)
 	n, err := c.r.Read(p)
 	c.n.Add(int64(n))
+	c.since.Store(int64(time.Since(c.began)))
 
 	return n, err
 }
+
+// quiet is how long the other side has been waited on.
+func (c *countingReader) quiet() time.Duration {
+	v := c.since.Load()
+	if v < 0 {
+		return 0
+	}
+
+	return time.Since(c.began) - time.Duration(v)
+}
+
+// watch calls silent once the other side has been waited on for limit, and
+// ends with ctx.
+func (c *countingReader) watch(ctx context.Context, limit time.Duration, silent func()) {
+	t := time.NewTimer(limit)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		left := limit - c.quiet()
+		if left <= 0 {
+			silent()
+			return
+		}
+		t.Reset(left)
+	}
+}
+
+// isTrue reads a header that is a structured-field boolean.
+func isTrue(h http.Header, name string) bool { return strings.TrimSpace(h.Get(name)) == "?1" }
 
 // trailerBody fills the end-time trailer once the segment is closed, which
 // is when the body ends.
@@ -674,8 +818,9 @@ func (b *trailerBody) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// head asks the node where the upload stands: the offset, or -1 when the
-// upload is already complete. It goes where a request for the candidate
+// head asks the node where the upload stands: the offset, -1 when the
+// upload is already complete, or errIncomplete when the node completed it
+// without the tail (§15). It goes where a request for the candidate
 // goes now, and a satellite that fails it is the satellite's failure, as
 // a PUT's is (§41.5).
 func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok string, lastProgress *time.Time) (int64, error) {
@@ -683,7 +828,7 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 	if err != nil {
 		return 0, err
 	}
-	hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	hctx, cancel := context.WithTimeout(ctx, min(15*time.Second, u.Cfg.ResumeTimeout))
 	defer cancel()
 	req, err := http.NewRequestWithContext(hctx, http.MethodHead, base+"/"+key, nil)
 	if err != nil {
@@ -699,7 +844,10 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 			resp.Body.Close()
 		}
 		u.failed(f.Failure())
-		*lastProgress = time.Now()
+		if hctx.Err() == nil || u.leftSatellite(cand) {
+			// As for a PUT: silence may be the node's.
+			*lastProgress = time.Now()
+		}
 
 		return 0, f.Failure()
 	}
@@ -716,7 +864,10 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 	if resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("HEAD %d", resp.StatusCode)
 	}
-	if strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1" {
+	if isTrue(resp.Header, storage.HdrUploadComplete) {
+		if isTrue(resp.Header, storage.HdrIncomplete) {
+			return 0, errIncomplete
+		}
 		return -1, nil
 	}
 	v, err := strconv.ParseInt(resp.Header.Get(storage.HdrUploadOffset), 10, 64)

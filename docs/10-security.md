@@ -134,7 +134,9 @@ holds a credential.
   5 s. Signing out (`DELETE /session`, `POST /oidc/logout`) clears the cookie in
   that browser; a copy of it elsewhere lasts until the person is signed out
   everywhere at roster. Shale holds no password and no verifier. The `shale` CLI signs in the
-  same way (`shale login`) and keeps the session.
+  same way (`shale login`) and keeps the session, a file per API address that
+  only its owner reads; `shale logout` removes it, for the tenant API and the
+  cluster API alike.
 - **Signing in through the issuer (single sign-on).** A company whose people
   have no roster password -- they arrive at roster through their own
   directory (an Entra `Connection`), and roster with Ory Hydra in front is
@@ -858,7 +860,7 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    ```text
    shale node pending
    shale node adopt <node>
-   shale producer adopt <producer> '{"set":{"alias":"<set>"}}'   # site follows the set
+   shale producer adopt <producer> '{"set":"@acme/<set>"}'       # site follows the set
    shale reader adopt <reader> '{"sites":[{"id":"<site>"}]}'     # none: the whole tenant
    ```
 
@@ -869,12 +871,12 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    identity, between the look and the word as well, so an adoption may say
    which key it is for (`key_fingerprint` of every host's `Adopt`), and one
    that finds another key waiting is refused with `FAILED_PRECONDITION`.
-   The console sends the fingerprint it shows. `shale <host> adopt` shows
+   The console sends the fingerprint it shows. The CLI's `adopt` shows
    the host it finds and sends that one's; given the fingerprint the host's
    own log printed, it adopts that key or nothing:
 
    ```text
-   shale node adopt <node> '{"key_fingerprint":"sha256:<as its log prints>"}'
+   shale node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
    ```
 
 6. The CP issues the **host certificate** from its built-in CA

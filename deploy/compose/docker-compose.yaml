@@ -33,6 +33,7 @@ services:
     environment:
       SHALE_DB_DSN: postgres://shale:${SHALE_DB_PASSWORD:-shale}@postgres:5432/shale?sslmode=disable
       SHALE_ROSTER_ADDR: ${SHALE_ROSTER_ADDR:?roster's address}
+      SHALE_AUTH_ROSTER_INSECURE: ${SHALE_ROSTER_INSECURE:-false}
       # The CP certificate names it (§34.5), so it is set at init too.
       SHALE_CONSOLE_HOST: ${SHALE_CONSOLE_HOST:-localhost}
     configs:
@@ -52,9 +53,16 @@ services:
     environment:
       SHALE_DB_DSN: postgres://shale:${SHALE_DB_PASSWORD:-shale}@postgres:5432/shale?sslmode=disable
       SHALE_ROSTER_ADDR: ${SHALE_ROSTER_ADDR:?roster's address}
+      # `true` for a roster in plaintext, on a network that is yours alone.
+      SHALE_AUTH_ROSTER_INSECURE: ${SHALE_ROSTER_INSECURE:-false}
       # What producers are told to dial for uploads: the host's address,
       # since 7410 is published there.
       SHALE_STORAGE_ADVERTISE: ${SHALE_ADVERTISE:-}
+      # Where live is dialed (§39): the host's IP address, for the producers
+      # and viewers that are not on this machine, since the relay's own is
+      # the container's. ICE takes an address and not a name.
+      SHALE_RELAY_ADVERTISE: ${SHALE_LIVE_IP:-}
+      SHALE_RELAY_NAT_1TO1: ${SHALE_LIVE_IP:-}
       SINK_CAPACITY: ${SHALE_SINK_CAPACITY:-100GiB}
       # The name the console is opened by (§40.4): https://<it>:7402/.
       SHALE_CONSOLE_HOST: ${SHALE_CONSOLE_HOST:-localhost}
@@ -72,6 +80,9 @@ services:
       - "7403:7403"   # the operator's sign-in, for the console's cluster half
       - "7410:7410"   # Storage Node data plane
       - "7410:7410/udp" # its HTTP/3 with storage.http3: on (§35.6)
+      - "7430:7430"   # Relay: producers' live streams (§39)
+      - "7431:7431"   # Relay: viewers' WHEP
+      - "7500-7563:7500-7563/udp" # Relay: the media, `relay.udp_port_*` below
     depends_on:
       init:
         condition: service_completed_successfully
@@ -91,8 +102,8 @@ configs:
         broker: memory
       auth:
         # roster's data plane over TLS the system trusts; `ca_file` for a
-        # CA of its own, `insecure: true` for plaintext on a network that
-        # is yours alone. The key is the `roster_key` secret.
+        # CA of its own, SHALE_ROSTER_INSECURE=true for plaintext on a
+        # network that is yours alone. The key is the `roster_key` secret.
         roster:
           addr: $${env:SHALE_ROSTER_ADDR}
           key: file:/run/secrets/roster_key
@@ -122,6 +133,10 @@ configs:
         sinks:
           - path: /srv/shale/sink
             capacity: "$${env:SINK_CAPACITY:-100GiB}"
+      relay:
+        # The ports published above, one or more to a viewer.
+        udp_port_min: 7500
+        udp_port_max: 7563
 
 secrets:
   roster_key:
