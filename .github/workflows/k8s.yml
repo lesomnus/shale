@@ -4,7 +4,9 @@
 # init job makes the Secret, the CLI signs in through port-forwards with the
 # passwords roster has and adopts the storage node and the relay, each for
 # the key its log prints (deploy/k8s/README.md, "Adopting the hosts"), and a
-# rolling restart of the storage DaemonSet leaves the sink attached.
+# rolling restart of the storage DaemonSet leaves the sink attached. Beside
+# it `two-disks` (#129), on a cluster of its own: two Storage Nodes of two
+# disks each, upgraded one at a time under reads and uploads.
 name: k8s
 
 on:
@@ -72,26 +74,8 @@ jobs:
         # as the README's "roster" says.
         run: |
           set -eu
-          go build -o "$RUNNER_TEMP/roster" github.com/lesomnus/roster/cmd/roster
-          conf="$(go list -m -f '{{.Dir}}' github.com/lesomnus/roster)/roster.yaml"
-          mkdir -p "$RUNNER_TEMP/rosterd" && cd "$RUNNER_TEMP/rosterd"
-          cp "$conf" roster.yaml && chmod u+w roster.yaml
-          r() { "$RUNNER_TEMP/roster" "$@"; }
-          r init >/dev/null
-          nohup "$RUNNER_TEMP/roster" serve > serve.log 2>&1 &
-          for i in $(seq 1 30); do
-            if (exec 3<>/dev/tcp/127.0.0.1/50051) 2>/dev/null; then break; fi; sleep 1
-          done
-          r --as admin tenant add @acme
-          r --as admin tenant add @cluster
-          r --as admin control key add --allow /roster.NominationService/List,/roster.SyncService/Watch shale > shale.key
-          for t in acme cluster; do
-            r --as admin app install --tenant "$t" --serves '/shale.*/*' --administer admin \
-              --allow /roster.HolderService/Get,/roster.HolderService/Reaches,/roster.TenantService/Get,/roster.VouchService/Verify,/payday.TokenService/Introspect,/roster.EmailService/List,/roster.MailDomainService/List \
-              shale
-          done
-          r --as admin vouch reset @acme/admin > acme.pw
-          r --as admin vouch reset @cluster/admin > cluster.pw
+          deploy/k8s/test/roster.sh "$RUNNER_TEMP/rosterd"
+          cd "$RUNNER_TEMP/rosterd"
           kubectl create namespace shale
           kubectl -n shale create secret generic shale-roster --from-file=key=shale.key
           gw=$(docker exec shale-control-plane ip -4 route show default | awk '{print $3}')
@@ -107,7 +91,7 @@ jobs:
           kubectl -n shale wait --for=condition=complete job/shale-init --timeout=300s
           kubectl -n shale rollout status deploy/shale-control --timeout=300s
           kubectl -n shale rollout status deploy/shale-cluster --timeout=300s
-          kubectl -n shale rollout status ds/shale-storage --timeout=300s
+          # The storage node and the relay are ready once adopted, below.
           kubectl -n shale get pods -o wide
       - name: smoke
         run: |
@@ -145,6 +129,7 @@ jobs:
           }
           adopt node ds/shale-storage
           adopt relay deploy/shale-relay
+          kubectl -n shale rollout status ds/shale-storage --timeout=300s
           kubectl -n shale rollout status deploy/shale-relay --timeout=120s
           # Its sink attached.
           for i in $(seq 1 30); do
@@ -170,3 +155,26 @@ jobs:
           kubectl -n shale logs deploy/shale-control --tail=50 || true
           kubectl -n shale logs ds/shale-storage --tail=50 || true
           kubectl -n shale logs deploy/shale-relay --tail=50 || true
+
+  two-disks:
+    # deploy/k8s/test/two-disks.sh, which is the whole of it and runs the
+    # same on any machine with docker: it makes the disks, the image, the
+    # cluster and a roster, and says what went wrong before it takes them
+    # away.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/cluster-tools
+          key: shale-ci-two-disks-linux-amd64-kind0.31.0-eb244cba-kubectl1.35.0-a2e984a1
+      - name: two disks and a rolling upgrade
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TOOLS: ${{ runner.temp }}/cluster-tools
+        run: deploy/k8s/test/two-disks.sh

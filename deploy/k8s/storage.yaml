@@ -14,7 +14,9 @@ spec:
     type: RollingUpdate
     rollingUpdate:
       # One node at a time: its laminae are UNAVAILABLE while it restarts,
-      # and nothing else (§34.5).
+      # and nothing else (§34.5). The next one waits for the readiness probe
+      # below. Never more than one, and no maxSurge: the ports are the
+      # host's, and a sink has one node.
       maxUnavailable: 1
   template:
     metadata:
@@ -26,6 +28,10 @@ spec:
       nodeSelector:
         shale.io/storage: "true"
         kubernetes.io/arch: amd64
+      # A node told to stop takes no new request, gives those in hand five
+      # seconds, and puts what a cut upload holds on the disk; the rest of
+      # this is for a disk that is slow to take it.
+      terminationGracePeriodSeconds: 30
       tolerations:
         - key: node-role.kubernetes.io/control-plane
           operator: Exists
@@ -74,10 +80,16 @@ spec:
               protocol: UDP
             - containerPort: 7421
               name: control
+          # Ready once the CP has answered it (§35.6), not once the port is
+          # open: a rolling upgrade stops the next node on this one's word
+          # that its laminae are readable again (§34.5).
           readinessProbe:
-            tcpSocket:
+            httpGet:
+              path: /readyz
               port: 7420
-            periodSeconds: 5
+              scheme: HTTPS
+            periodSeconds: 2
+            timeoutSeconds: 2
           volumeMounts:
             - name: config
               mountPath: /etc/shale

@@ -528,6 +528,11 @@ HEAD   /laminae/{lamina_key}   upload offset and completeness, or lamina metadat
   (abandoned buffered uploads, damaged files), which they report
   ([§34.9](11-deployment.md#349-events-and-directives)).
 - Nodes also serve health and metrics endpoints, and nothing else over HTTP.
+  `GET /healthz` is 200 while the node serves. `GET /readyz` is 503 until
+  the CP has answered a heartbeat of this run and 200 from then on, a CP
+  that goes away later included: a rolling upgrade waits on it before the
+  next node ([§34.5](11-deployment.md#345-kubernetes)). Neither asks for a
+  token.
 
 A `HEAD` on a complete lamina also answers `Shale-Checksum: crc32c=<hex>`
 when the set asked for checksums ([§30](09-operations.md#30-integrity)).

@@ -7,6 +7,7 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"sync"
 	"time"
 
 	"github.com/quic-go/quic-go"
@@ -18,13 +19,23 @@ import (
 	"github.com/lesomnus/shale/internal/h3"
 )
 
+// A node told to stop answers no new connection and finishes the requests
+// in hand: drainTimeout is how long they have, and cutTimeout how long those
+// cut off after it have to put what they hold on the device. A pod's grace
+// period and systemd's TimeoutStopSec have to be longer than the two.
+const (
+	drainTimeout = 5 * time.Second
+	cutTimeout   = 2 * time.Second
+)
+
 // serveData serves the data plane on dl over TCP, and with TLS over HTTP/3
 // as well, on UDP at the same port, with the same handler and the same
 // certificates, when `storage.http3` is on (§35.6). A UDP port the node
 // cannot have leaves it serving TCP alone, with a warning: HTTP/3 is what
 // some clients add, and TCP is what every client speaks. It answers
-// whether HTTP/3 is served.
-func (n *Node) serveData(ctx context.Context, g *errgroup.Group, dl net.Listener, tlsCfg *tls.Config) bool {
+// whether HTTP/3 is served. serving is done once ctx is and no request is
+// being answered any more.
+func (n *Node) serveData(ctx context.Context, g *errgroup.Group, serving *sync.WaitGroup, dl net.Listener, tlsCfg *tls.Config) bool {
 	var quicLn *quic.Listener
 	var closeQuic func()
 	if tlsCfg != nil && n.cfg.HTTP3 {
@@ -50,12 +61,22 @@ func (n *Node) serveData(ctx context.Context, g *errgroup.Group, dl net.Listener
 
 		return err
 	})
+	serving.Add(1)
 	g.Go(func() error {
+		defer serving.Done()
 		<-ctx.Done()
-		shut, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shut, cancel := context.WithTimeout(context.Background(), drainTimeout)
 		defer cancel()
+		if err := httpSrv.Shutdown(shut); err != nil {
+			// A live upload lasts as long as its segment, and a reader may
+			// be slow: cut off, both go on from where they were, on the
+			// node's next run.
+			n.log.Info("stopping: requests cut off", "requests", n.requests.Load())
+			httpSrv.Close()
+		}
+		n.awaitRequests(cutTimeout)
 
-		return httpSrv.Shutdown(shut)
+		return nil
 	})
 	if quicLn == nil {
 		return false
@@ -70,7 +91,9 @@ func (n *Node) serveData(ctx context.Context, g *errgroup.Group, dl net.Listener
 
 		return nil
 	})
+	serving.Add(1)
 	g.Go(func() error {
+		defer serving.Done()
 		<-ctx.Done()
 		// New connections are refused from now, as TCP's are once its
 		// listener closes: a handshake the listener completed while the
@@ -78,17 +101,26 @@ func (n *Node) serveData(ctx context.Context, g *errgroup.Group, dl net.Listener
 		// connection nobody answers until its idle timeout, where a
 		// refusal sends it on at once, to TCP or the node's next run.
 		quicLn.Close()
-		shut, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+		shut, cancel := context.WithTimeout(context.Background(), drainTimeout)
 		defer cancel()
 		if err := h3Srv.Shutdown(shut); err != nil {
 			h3Srv.Close()
 		}
 		closeQuic()
+		n.awaitRequests(cutTimeout)
 
 		return nil
 	})
 
 	return true
+}
+
+// awaitRequests waits until no request is being answered, at most d: a
+// server closed under its handlers does not wait for them.
+func (n *Node) awaitRequests(d time.Duration) {
+	for end := time.Now().Add(d); n.requests.Load() > 0 && time.Now().Before(end); {
+		time.Sleep(10 * time.Millisecond)
+	}
 }
 
 // listenQuic opens the QUIC listener on the UDP port of the TCP listener,
@@ -133,15 +165,37 @@ func (n *Node) listenQuic(addr net.Addr, tlsCfg *tls.Config) (*quic.Listener, fu
 // dataHandler is the data plane as its listeners serve it: counted by HTTP
 // version, and saying on every answer, over TCP and HTTP/3 alike, that
 // HTTP/3 is on this port when it is (§35.6). The answers are otherwise the
-// same on every version.
+// same on every version. It also answers whether the node is ready, which
+// needs no token.
 func (n *Node) dataHandler(h3on bool) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/readyz" {
+			n.ready(w)
+			return
+		}
+		n.requests.Add(1)
+		defer n.requests.Add(-1)
 		n.m.requests.Add(r.Context(), 1, metric.WithAttributes(attribute.String("proto", protoOf(r))))
 		if h3on {
 			w.Header().Set("Alt-Svc", h3.AltSvc(r.Host))
 		}
 		n.dp.ServeHTTP(w, r)
 	})
+}
+
+// ready is GET /readyz (§35.6): whether the CP has answered a heartbeat
+// since the node started, so that it hands out the node's laminae again. A
+// rolling upgrade goes on to the next node on it (§34.5), which the port
+// being open is too early for: it is before the node has joined. Once true
+// it stays: a CP that goes away later is not the node's failure, and what
+// the node holds stays readable on the tokens in hand (§12.1).
+func (n *Node) ready(w http.ResponseWriter) {
+	if !n.heard.Load() {
+		http.Error(w, "no answer from the control plane yet", http.StatusServiceUnavailable)
+		return
+	}
+	w.WriteHeader(http.StatusOK)
+	w.Write([]byte("ok\n"))
 }
 
 // protoOf names a request's HTTP version as an Endpoint does: h1, h2, h3.
