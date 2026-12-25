@@ -158,17 +158,11 @@ func applyClientFlags(c *cmd.Config) xli.Handler {
 // migration drops no index. Found under its name, an index whose columns
 // changed is made again where it stands.
 //
-// Processes sharing one PostgreSQL database take turns (lockMigration): the
-// one that waited finds the schema done and changes nothing.
+// `valid.Migrate` has the processes sharing one PostgreSQL database take turns
+// (#165): the one that waited finds the schema done and changes nothing. And
+// the store says which payday migrated it, which `serve` asks where
+// `db.migrate` is off.
 func Migrate(ctx context.Context, s *cmd.Server) error {
-	unlock, err := lockMigration(ctx, s.Db, s.Dialect)
-	if err != nil {
-		return err
-	}
-	defer unlock()
-
-	// And the store says which payday migrated it, which `serve` asks where
-	// `db.migrate` is off.
 	return valid.Migrate(ctx, s.Db, s.Dialect, pd.App, func(ctx context.Context) error { return migrate(ctx, s) })
 }
 

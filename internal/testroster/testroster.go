@@ -161,7 +161,7 @@ func New(t testing.TB, also ...string) *Roster {
 	cdrv, cdsn := pdtest.DB(t)
 	c := rostercmd.Config{
 		Db:      config.DbConfig{Driver: drv, Dsn: dsn},
-		Watch:   config.WatchConfig{Broker: config.BrokerMemory, DrainEvery: 50 * time.Millisecond},
+		Watch:   config.WatchConfig{Broker: config.BrokerMemory},
 		Control: rostercmd.ControlConfig{Db: config.DbConfig{Driver: cdrv, Dsn: cdsn}},
 	}
 	k := rostercli.NewCmdInit(&c)
