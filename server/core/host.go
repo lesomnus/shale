@@ -87,8 +87,15 @@ func validateJoin(hj *api.HostJoin) error {
 	if len(hj.GetCsr()) == 0 {
 		return invalid("host.csr", "required")
 	}
-	if _, err := x509.ParseCertificateRequest(hj.GetCsr()); err != nil {
-		return invalid("host.csr", err.Error())
+	key, err := csrKey(hj.GetCsr())
+	if err != nil {
+		return err
+	}
+	// An operator adopts a host by the fingerprint it prints in its log
+	// (§33.4), so what the row shows is of the key the certificate will be
+	// for, and not what whoever joins says it is.
+	if hj.GetKeyFingerprint() != key[:23] { // As HostKey.Fingerprint shows it.
+		return invalid("host.key_fingerprint", "not of the key in host.csr")
 	}
 
 	return nil

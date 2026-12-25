@@ -55,6 +55,11 @@ type Segment struct {
 	base      int64
 	closed    bool
 	discarded bool
+	// gaveUp says the RAM budget gave the segment up (§16), and gaveUpAt how
+	// much of it had been let go by then because a node or a satellite had
+	// it.
+	gaveUp   bool
+	gaveUpAt int64
 	// passed says a satellite passed the segment through rather than took
 	// it under `retain: accepted` (§41.9): it goes on as under `committed`.
 	passed bool
@@ -188,6 +193,26 @@ func (s *Segment) Discard() {
 	s.chunks, s.held, s.marks = nil, 0, nil
 	s.mu.Unlock()
 	s.cond.Broadcast()
+}
+
+// GiveUp marks the segment given up for the RAM budget (§16): its source's
+// uploader, which may be in the middle of sending it, takes it off the
+// queue and accounts for it. Discard lets the bytes go.
+func (s *Segment) GiveUp() {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if !s.gaveUp {
+		s.gaveUp, s.gaveUpAt = true, s.base
+	}
+}
+
+// GivenUp says whether GiveUp was called, and how much a node or a
+// satellite had by then of what is not here any more.
+func (s *Segment) GivenUp() (at int64, ok bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+
+	return s.gaveUpAt, s.gaveUp
 }
 
 // Dark says whether the segment is one to skip (§38.10).

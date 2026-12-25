@@ -252,3 +252,38 @@ func TestAcceptedCutWhenTheSatelliteDies(t *testing.T) {
 	require.Positive(t, seg.Released(), "the start was let go")
 	require.Zero(t, node.puts.Load(), "the rest is not sent elsewhere")
 }
+
+// A node's answer the satellite passes through says the node closed the
+// lamina without the tail (§15): the producer keeps the segment, and it goes
+// whole to the next candidate as under `committed`.
+func TestAcceptedPassedIncompleteIsNotStored(t *testing.T) {
+	var mu sync.Mutex
+	got := map[string]string{}
+	sat := &keeper{srv: httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		b, _ := io.ReadAll(r.Body)
+		w.Header().Set(storage.HdrUploadComplete, "?1")
+		if r.URL.Path == "/laminae/truncated" {
+			if r.Header.Get(upload.HdrRetain) != "" {
+				w.Header().Set(upload.HdrPass, upload.PassFull)
+			}
+			w.Header().Set(storage.HdrUploadOffset, "3")
+			w.Header().Set(storage.HdrIncomplete, "?1")
+			w.WriteHeader(http.StatusOK)
+			return
+		}
+		mu.Lock()
+		got[r.URL.Path] = string(b)
+		mu.Unlock()
+		w.WriteHeader(http.StatusCreated)
+	}))}
+	t.Cleanup(sat.srv.Close)
+	al := allocationAt(t, "127.0.0.1:1", "laminae/truncated")
+	al.SetCandidates(append(al.GetCandidates(), allocationAt(t, "127.0.0.1:1", "laminae/whole").GetCandidates()...))
+	res := accepting(t, sat, 1<<20).Upload(t.Context(), al, closedSegment("the whole segment"))
+	require.True(t, res.Stored, "%v", res.Err)
+	require.True(t, res.Incomplete)
+	require.False(t, res.HandedOff)
+	mu.Lock()
+	defer mu.Unlock()
+	require.Equal(t, map[string]string{"/laminae/whole": "the whole segment"}, got)
+}

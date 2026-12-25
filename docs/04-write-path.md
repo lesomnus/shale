@@ -56,6 +56,15 @@ short CP outage. It adds no durable producer state:
   the slot ([§15](#15-partial-laminae)) the segment that follows begins
   after the stored one ended, and gets a lamina of its own in the same
   slot, so nothing the camera delivered is refused.
+- **A truncated lamina is allocated again to who holds its segment.** A
+  lamina a node finalized `incomplete` ([§15](#15-partial-laminae)) is
+  `COMMITTED`, and still takes the whole segment: asked with that segment's
+  own start, `LaminaService.Allocate` answers the lamina with fresh attempts,
+  and `Reallocate` and `Renew` work on it as on a `PENDING` one. A segment
+  that starts later, if only by a second, is another one, a restarted
+  producer's say, and gets a lamina of its own; the look-ahead of
+  `SetService.Allocate` is offered no attempts for it. A complete lamina is
+  answered with none, whoever asks.
 - **Open attempts per source are capped**, which bounds what a runaway
   producer can allocate. An attempt is open while it is `ALLOCATED` and
   unexpired. The cap is `max_open_attempts` (default 32), raised to what
@@ -464,14 +473,19 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
 - If the upload is already complete → `200` (the producer may have missed the
   first `201`). If the node completed it itself, the answer carries
   `Shale-Incomplete: ?1`, and the producer must not treat the segment as
-  stored ([§15](#15-partial-laminae)).
+  stored ([§15](#15-partial-laminae)). It keeps its copy and sends the whole
+  segment to the next candidate. The same goes for a `HEAD` answered so, for
+  an answer a satellite passed through, and for a satellite delivering what
+  it accepted ([§41.9](18-satellite.md#419-retain-accepted)). It is no failure
+  of the node's, so the attempt is not reported.
 - A different `Upload-Length` for the same key, or bytes past the end of a
   complete upload → `409 Conflict`.
 - Bytes that would take the upload past the token's `max_length` → `413`.
   The node then treats the upload as abandoned at once: a live one is
   finalized as incomplete with the bytes it has, a buffered one is deleted.
   The producer moves to the next candidate with a corrected profile, or
-  reports the lamina.
+  reports the lamina: a segment longer than its allocation's `max_length`
+  that every candidate refused is dropped, since no node takes it whole.
 - An answer is a commit only when it says so: `201`, or the `200` of a
   key already complete, with `Upload-Complete: ?1`. An upload the node
   had to cut short, its connection broken or the node stopping under it,
@@ -667,7 +681,16 @@ the request goes over TCP, and the target stays on TCP for a while.
 The limit is based on progress, not attempt count. A slow link may reconnect
 many times. The producer keeps resuming as long as each attempt advances the
 offset, and gives up on the target after `resume_timeout` (e.g. 2 minutes)
-without progress, or when the token cannot be renewed. The latter is no
+without progress. Only an offset past the furthest one so far is progress: a
+`409` that names the offset the request stated is asked again after a pause,
+not at once, and does not extend the limit. The limit holds within a request
+too: one whose body the node stops taking, or whose answer does not come,
+for `resume_timeout` is ended by the producer, which asks for the offset and
+goes on from there or gives up. The time a live request waits for the
+camera's next bytes does not count. The same silence through a satellite may
+be the node's or the satellite's: with `upload_via: auto` the producer goes to
+the node directly, and otherwise it counts against the candidate. The producer
+also gives up on the target when the token cannot be renewed. The latter is no
 fault of the target's and the attempt's siblings share its TTL, so it
 skips the placement retry: the producer asks for the slot again and gets a
 new attempt of the same lamina ([§12.1](#121-flow)).
@@ -728,7 +751,8 @@ it can commit after A2 did.
 - Exception: a **complete** attempt always beats an **incomplete** one ([§15](#15-partial-laminae)).
   If an abandoned live upload was finalized first and the producer later
   stored the full segment elsewhere, the full one replaces it, and the
-  truncated one becomes the duplicate.
+  truncated one becomes the duplicate. A complete lamina is replaced by
+  nothing.
 - **A late event still counts.** A `LaminaStored` for an attempt already
   marked `ABANDONED` or `FAILED` moves it to `STORED` (or `DUPLICATE`), an
   lamina already `LOST` returns to `COMMITTED`, and a lamina whose row was
@@ -783,7 +807,11 @@ From then on `HEAD` and a resumed `PUT` answer with `Shale-Incomplete: ?1`
 knows the node has closed the lamina without the tail. If it still holds the
 segment (`retain: committed`), it uploads the whole segment to the next
 candidate, and the complete copy replaces the incomplete one
-([§14](#14-duplicates-and-orphans)).
+([§14](#14-duplicates-and-orphans)). Until it is stored the incomplete one
+stays readable, and it stays for good if the producer gives the segment up.
+When no other sink is left, the one that has the truncated file takes the
+whole segment too, at a new key. The new file has the lamina's dates as they
+are by then, rescheduled or not ([§20.3](06-retention-gc.md#203-rescheduling)).
 
 The node does not parse media. Producers that use live upload must use a
 **streamable container**, fragmented MP4 ([§38.1](15-producer.md#381-inputs)),
@@ -806,7 +834,25 @@ failing, the CP or every node out of reach), the producer buffers segments
 buffer is full, it drops the oldest unstored segment and reports it LOST.
 An allocation the CP refuses for good, a start further ahead than the
 horizon allows ([§10](02-data-model.md#10-time-semantics)), drops the
-segment at once: waiting would not change the answer.
+segment at once: waiting would not change the answer. A refusal for how the
+source or the producer stands with the CP (`FAILED_PRECONDITION`,
+`PERMISSION_DENIED`, `NOT_FOUND`: no ceiling negotiated yet, a managed source
+waiting for its starting ticket, a certificate changed a moment ago) can
+pass: the segment is kept and asked for again, and dropped once such refusals
+have lasted for `resume_timeout`.
+
+**The budget holds during an upload.** It is looked at whenever a segment
+opens or closes and every second, not only between two uploads: a node that
+is busy or silent holds one upload for `resume_timeout` and more. While it is
+exceeded, the oldest segments of the sources that are behind go, the one
+being sent first, whose upload ends there. A source is behind when a closed
+segment waits behind another. Each one counts as `lost` with the reason `over
+the RAM budget`, or as `cut` when its start had been let go to a node or a
+satellite ([§12.2](#122-resumable-part-uploads)). A source that keeps up is
+not cut off in the middle of an upload, so what is held can exceed the budget
+by the segment each such source is finishing and the one it records. If the
+budget is exceeded with no source behind, the next segment about to be sent
+is dropped instead: the buffer is too small for the fleet.
 
 Producer parameters:
 
