@@ -26,8 +26,9 @@
    ...         on disconnect: resume from the reported offset (§12.2)
 7. Producer    ends the request body cleanly, with Shale-Date-Ended → the
                upload is complete
-8. Worker      last part written, unused reservation released,
-               xattr state=complete + final size, fsync   (one flush)
+8. Worker      last part written, unused reservation released, fsync;
+               then xattr state=complete + final size, fsync; the file's
+               directory, fsync   (§12.4)
 9. Node        add to the in-memory index; queue the LaminaStored event
 10. Node       reply 201 to the producer     ← commit point
 11. Producer   release the segment
@@ -204,6 +205,8 @@ PUT  /laminae/<key>   Upload-Offset: o   Upload-Complete: ?1 | ?0
        → 201                       upload complete and durable (commit)
        → 204  Upload-Offset: cur   request accepted; bytes below cur are written
        → 409  Upload-Offset: cur   o does not match the node's offset
+       → 410                       this sink cannot store it: no room, a device
+                                   error, its disk gone; store it elsewhere (§13)
        → 413                       the upload would exceed max_length (§12.5)
 HEAD /laminae/<key>
        → Upload-Offset: cur, Upload-Complete: ?0 | ?1, [Upload-Length],
@@ -292,8 +295,10 @@ Segments the node never took anything of are whole and move as under
 - On disconnect, the node flushes the aligned prefix of the buffer and drops
   the unaligned remainder. The reported offset is then 4 KiB-aligned and the
   producer resends at most a few KiB.
-- The final part pads to alignment and the node truncates the file to its
-  final length before the `fsync`.
+- The final part is written to the byte: its aligned prefix as any part, and
+  the last, partial block through the page cache. The file is never longer
+  than what the producer sent, so a node killed before the commit leaves no
+  padding for a later one, or for the abandon rule, to take for footage.
 
 **Cost on the device.** A live or slow camera writes a 16 MB part every ~30 s at
 4 Mbps. About 10 such cameras per sink add ~0.3 part-writes per second, i.e.
@@ -315,8 +320,8 @@ large write they replace.
 
 | Limit | Default | On breach |
 |---|---|---|
-| `max_uploads` per sink | 64 | new upload → `503` + `Retry-After` |
-| `uploads_per_actor` per node | 64 | new upload from that actor → `503` + `Retry-After` |
+| `max_uploads` per sink | 64 | a request to begin or to resume an upload → `503` + `Retry-After` |
+| `uploads_per_actor` per node | 64 | the same, from that actor → `503` + `Retry-After` |
 | `part_buffer_pool` per node | 12 GiB | stop reading sockets; TCP flow control slows the senders |
 | `idle_timeout` (negotiated) | 30 s without bytes | close the connection; the upload stays resumable |
 | `abandon_timeout` (negotiated, ≥ 2 × `idle_timeout`) | 5 min without bytes and no open request | abandoned: a live upload is **finalized** as an incomplete lamina ([§15](#15-partial-laminae)); a buffered one is deleted and reported |
@@ -338,7 +343,9 @@ process restart. The xattr of an `open` file records the upload's `mode` and
 `abandon_timeout` ([§23.1](07-storage-node.md#231-self-describing-laminae)), so
 the startup scan can apply the abandon rule without the token: it leaves
 `open` files alone until they have been idle for their `abandon_timeout`, then
-finalizes live ones and deletes buffered ones. After a power loss, unflushed
+finalizes live ones and deletes buffered ones. A file with neither a record
+nor a byte, left by a node killed as it made it, is no upload: a `PUT` on its
+key begins one, and the scan removes it. After a power loss, unflushed
 tail data may be gone. The file size then reflects only what persisted, so the
 producer resumes from a lower offset.
 
@@ -378,9 +385,9 @@ from partial ones after a crash. Shale gets both more cheaply:
 - **Visibility**: readers only find laminae through the index, which only
   learns about a lamina after the fsync. The node's in-memory index likewise
   exposes only completed writes.
-- **Partial detection**: the xattr says `state=open` until the final
-  `fsync`, which writes `state=complete` and the final size in the same
-  journal flush. An `open` file is an upload in progress (resumable, [§12.2](#122-resumable-part-uploads)),
+- **Partial detection**: the xattr says `state=open` until every byte is
+  durable, and only then `state=complete` and the final size
+  ([§12.4](#124-commit-semantics)). An `open` file is an upload in progress (resumable, [§12.2](#122-resumable-part-uploads)),
   or an abandoned one once idle for `abandon_timeout` ([§15](#15-partial-laminae)). A `complete` file
   whose size disagrees with its xattr is damaged: the node deletes it and
   reports it (`LaminaMissing`, [§34.9](11-deployment.md#349-events-and-directives)).
@@ -388,14 +395,42 @@ from partial ones after a crash. Shale gets both more cheaply:
   with no writer on its key before it deletes it
   ([§29](09-operations.md#29-metadata-index)).
 
-This saves a rename and a directory fsync (extra journal writes, i.e. seeks) on
-every lamina. A file cut off by a crash is simply a lost lamina, which the
+This saves a rename (an extra journal write, i.e. a seek) on every lamina. A file cut off by a crash is simply a lost lamina, which the
 design already accepts.
 
 ### 12.4 Commit semantics
 
 **Commit** means: the lamina is durable in one specific sink, and so on one
 physical device.
+
+**What a 2xx promises.**
+
+| Answer | The bytes | After the node is killed | After a power loss |
+|---|---|---|---|
+| `201`, and `200` with `Upload-Complete: ?1`; a `HEAD` with it, for a put token | durable, with their record and the file's name | there | there |
+| `204` with `Upload-Offset: o` | below `o`, written to the device, and not synced | there | may be gone |
+
+The order is what makes it so: (1) `fsync` of the bytes, the record still
+`open`; (2) the record says `complete`; (3) `fsync` of the record and of the
+directory, and of the directories above it when they are new; (4) the index,
+the event, the answer. Whenever the node or the machine stops, a record that
+says `complete` is therefore of bytes that are on the device. The second and
+third flush find little to write.
+
+- **A failed `fsync` is no commit, and never becomes one.** What the file holds
+  then is not known, and the kernel does not say so twice: the next `fsync`
+  would succeed. The upload is marked, in RAM and in its record (`open` and
+  `incomplete`), every request on its key is answered `410`
+  ([§13](#13-retry-and-reallocation)), and the abandon rule makes an
+  incomplete lamina of it at most ([§15](#15-partial-laminae)).
+- **`complete` in the file alone is not believed.** A node that was killed
+  between (2) and (3) leaves a record that may be in memory only. Before it
+  tells anybody of such a file, the node makes it durable: the startup scan
+  syncs the filesystem before it reads it, and a `PUT` or a `HEAD` that comes
+  before the scan does syncs the file.
+
+This is as good as the device's word: a disk that acknowledges a flush it did
+not do loses what it said it kept.
 
 The Storage Node decides the commit, and the producer learns of it from the
 PUT response. The `LaminaStored` event updates the index:
@@ -679,6 +714,14 @@ attempt A2 → sink S-0087 (node42) → STORED
 These errors skip same-target retries: `ENOSPC`, device I/O error, sink or
 device unavailable or quarantined, `413`, explicit reject.
 
+The node answers `410 Gone` where it knows a retry cannot help: no room on the
+filesystem, a device error, an upload whose `fsync` failed, a sink whose disk
+is not there ([§22.2](07-storage-node.md#222-sinks-and-devices)), a device it
+excluded itself ([§27](09-operations.md#27-node--device--sink-health-and-quarantine)).
+A producer takes any 4xx without an offset as final for the candidate and goes
+to the next at once. A sink that refuses because it is `CRITICAL`, or because
+the CP told it to, answers `503`, since that may pass.
+
 ### Limits
 
 ```text
@@ -733,7 +776,10 @@ GC reclaims the rest after their xattr `date_expired`
 
 **Missing laminae** are index entries whose file is gone. They are detected
 lazily: when a valid token names a key the node does not have, the node
-answers `404` and pushes `LaminaMissing`. The CP marks the lamina `LOST`,
+answers `404` and pushes `LaminaMissing`. Not having it is the file not being
+there on a sink that is; any other error (an I/O error, no descriptors left, a
+permission, a disk that is not mounted) says nothing about the file, and is a
+`503`. The CP marks the lamina `LOST`,
 unless it was `DELETING`, in which case the deletion is simply confirmed
 ([§21.2](06-retention-gc.md#212-protocol)). The node reports its own
 housekeeping the same way: a damaged file it removed ([§12.3](#123-why-there-is-no-temp-file-and-no-rename))

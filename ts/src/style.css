@@ -142,6 +142,7 @@ button.danger {
 }
 input,
 select {
+	max-width: 100%;
 	padding: 5px 8px;
 	border: 1px solid var(--line);
 	border-radius: 4px;
@@ -221,6 +222,15 @@ main h2 {
 	text-transform: uppercase;
 	letter-spacing: 0.06em;
 }
+.banner {
+	margin: 8px 0 12px;
+	padding: 8px 12px;
+	border-left: 3px solid var(--warn);
+	border-radius: 4px;
+	background: var(--warn-bg);
+	color: var(--ink);
+	overflow-wrap: anywhere;
+}
 main h1 + .lede {
 	margin: 0 0 16px;
 	color: var(--muted);
@@ -297,6 +307,14 @@ td.actions button + button {
 }
 .card .title b {
 	font-weight: 600;
+	overflow-wrap: anywhere;
+}
+/* A failure's code is one word of any length: the badge wraps rather than leaves its card. */
+.card .title .badge {
+	min-width: 0;
+	white-space: normal;
+	overflow-wrap: anywhere;
+	border-radius: 9px;
 }
 .card dl {
 	display: grid;
@@ -309,7 +327,21 @@ td.actions button + button {
 }
 .card dd {
 	margin: 0;
+	min-width: 0;
 	font-variant-numeric: tabular-nums;
+	overflow-wrap: anywhere;
+}
+.card dd.rate {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+}
+.card dd.rate .bar {
+	flex: 0 1 90px;
+	min-width: 24px;
+}
+.card dd.rate > span:last-child {
+	white-space: nowrap;
 }
 /* A key digest is one long word; let it wrap anywhere. */
 .key {
@@ -407,7 +439,7 @@ td.actions button + button {
 /* ---- the live wall ---- */
 .wall {
 	display: grid;
-	grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+	grid-template-columns: repeat(auto-fill, minmax(min(360px, 100%), 1fr));
 	gap: 12px;
 }
 .player {
@@ -424,6 +456,7 @@ td.actions button + button {
 }
 .player .under {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
 	align-items: center;
 	gap: 8px;
@@ -478,7 +511,8 @@ td.actions button + button {
 
 @media (max-width: 720px) {
 	.shell {
-		grid-template-columns: 1fr;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: auto 1fr;
 	}
 	.side {
 		flex-direction: row;
@@ -497,6 +531,25 @@ td.actions button + button {
 	main {
 		padding: 16px;
 	}
+	/* A site's choices and its members need the page's width: each under the other. */
+	table.sites thead {
+		display: none;
+	}
+	table.sites,
+	table.sites tbody,
+	table.sites tr,
+	table.sites td {
+		display: block;
+	}
+	table.sites td {
+		border-bottom: 0;
+	}
+	table.sites tr + tr {
+		border-top: 1px solid var(--line);
+	}
+	table.strips td.camera {
+		width: 80px;
+	}
 }
 
 /* Playback (§40): the deck, its controls and the axis. */
@@ -508,6 +561,7 @@ td.actions button + button {
 }
 .deck .under .mono {
 	margin-left: auto;
+	white-space: nowrap;
 }
 .deck .under a {
 	margin-left: 8px;
@@ -539,11 +593,95 @@ td.actions button + button {
 	stroke-width: 2;
 	vector-effect: non-scaling-stroke;
 }
-.axis .ticks {
+.axis .strip rect.unread {
+	fill: var(--line);
+	animation: reading 1.2s ease-in-out infinite alternate;
+}
+@keyframes reading {
+	from {
+		opacity: 0.3;
+	}
+	to {
+		opacity: 1;
+	}
+}
+@media (prefers-reduced-motion: reduce) {
+	.axis .strip rect.unread {
+		animation: none;
+	}
+}
+.axis .days {
 	display: flex;
+	flex-wrap: wrap;
 	justify-content: space-between;
+	gap: 0 12px;
 	font-size: 12px;
-	color: var(--dim);
+	margin-bottom: 4px;
+}
+.axis .ticks {
+	position: relative;
+	height: 34px;
+	overflow: hidden;
+	font-size: 12px;
+	color: var(--muted);
+}
+.axis .ticks span {
+	position: absolute;
+	top: 0;
+	padding-left: 4px;
+	border-left: 1px solid var(--line);
+	line-height: 1.3;
+	white-space: nowrap;
+}
+/* One too near the end to be written after its line is written before it. */
+.axis .ticks .last {
+	transform: translateX(-100%);
+	padding: 0 4px 0 0;
+	border-left: 0;
+	border-right: 1px solid var(--line);
+	text-align: right;
+}
+.axis .ticks .day {
+	color: var(--ink-2);
+	border-left-color: var(--muted);
+}
+.axis .ticks small {
+	display: block;
+	font-size: 11px;
+}
+.go-to {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 6px;
+}
+.zoom {
+	display: inline-flex;
+	gap: 6px;
+}
+.zone {
+	font-size: 12px;
+	white-space: nowrap;
+}
+/* ---- sites ---- */
+.kinds {
+	border: 1px solid var(--line-2);
+	border-radius: 6px;
+	margin: 0;
+	padding: 6px 10px;
+	min-width: 0;
+}
+.kinds label {
+	display: block;
+	margin: 4px 0;
+}
+.locate {
+	display: inline-flex;
+	align-items: center;
+	gap: 6px;
+}
+td.camera {
+	width: 140px;
 }
 .player .under a {
 	margin-left: 8px;

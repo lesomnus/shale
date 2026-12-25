@@ -163,64 +163,24 @@ func (p *part) flush(f *os.File, off int64) (int, error) {
 	return n, nil
 }
 
-// flushAll writes everything held at `off`, padded to alignment with
-// zeros the caller truncates away; for the last part of an upload.
-func (p *part) flushAll(f *os.File, off int64) (int, error) {
-	if p.n == 0 {
-		return 0, nil
+// flushAll writes everything held at `off`, for the last part of an upload: the
+// aligned prefix as flush does, and what does not fill a block through tail,
+// the file opened without O_DIRECT. So the file never has bytes that are not
+// the lamina's: padding it would have to be cut off again, and a node killed
+// in between would leave it (§12.2). It answers how much reached the file,
+// with an error as well.
+func (p *part) flushAll(f, tail *os.File, off int64) (int, error) {
+	n, err := p.flush(f, off)
+	if err != nil || p.n == 0 {
+		return n, err
 	}
-	held := p.n
-	padded := (held + Align - 1) &^ (Align - 1)
-	if padded > len(p.buf) {
-		// No room for the padding within the buffer: write the aligned
-		// prefix, then the remainder in a fresh aligned block.
-		n, err := p.flush(f, off)
-		if err != nil {
-			return 0, err
-		}
-		off += int64(n)
-		held = p.n
-		padded = (held + Align - 1) &^ (Align - 1)
-		if padded > len(p.buf) {
-			blk := alignedBlock(padded)
-			copy(blk, p.buf[:held])
-			if _, err := f.WriteAt(blk, off); err != nil {
-				return 0, err
-			}
-			p.n = 0
-
-			return n + held, nil
-		}
-		for i := held; i < padded; i++ {
-			p.buf[i] = 0
-		}
-		if _, err := f.WriteAt(p.buf[:padded], off); err != nil {
-			return 0, err
-		}
-		p.n = 0
-
-		return n + held, nil
+	if _, err := tail.WriteAt(p.buf[:p.n], off+int64(n)); err != nil {
+		return n, err
 	}
-	for i := held; i < padded; i++ {
-		p.buf[i] = 0
-	}
-	if _, err := f.WriteAt(p.buf[:padded], off); err != nil {
-		return 0, err
-	}
+	n += p.n
 	p.n = 0
 
-	return held, nil
-}
-
-// alignedBlock is a zeroed buffer of n bytes aligned to Align.
-func alignedBlock(n int) []byte {
-	raw := make([]byte, n+Align)
-	off := Align - int(uintptr(unsafePointer(raw))%Align)
-	if off == Align {
-		off = 0
-	}
-
-	return raw[off : off+n]
+	return n, nil
 }
 
 // openData opens the file for the data writes: with O_DIRECT where the

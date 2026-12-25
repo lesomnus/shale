@@ -22,6 +22,7 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/pdid"
@@ -236,18 +237,18 @@ func (n *Node) Run(ctx context.Context) error {
 		return err
 	}
 	n.m = newMetrics(ctx)
-	for _, sc := range n.cfg.Sinks {
-		s, err := OpenSink(sc, n.cfg.Marks)
-		if err != nil {
-			return err
+	// The identity first: whether the node ran before says what a path with no
+	// sink on it is.
+	if err := n.agent.Init(); err != nil {
+		return err
+	}
+	defer func() {
+		for _, s := range n.sinks {
+			s.Close()
 		}
-		if _, dup := n.byId[s.Id]; dup {
-			return fmt.Errorf("sink %s is listed twice", s.Path)
-		}
-		n.sinks = append(n.sinks, s)
-		n.byId[s.Id] = s
-		n.log.Info("sink", "id", s.Id.String(), "path", s.Path, "device", s.DeviceId, "fs", s.Caps.GetFilesystem(),
-			"odirect", s.Caps.GetOdirect(), "fallocate", s.Caps.GetFallocate())
+	}()
+	if err := n.openSinks(); err != nil {
+		return err
 	}
 	if len(n.sinks) == 0 {
 		return errors.New("no sinks configured")
@@ -284,9 +285,6 @@ func (n *Node) Run(ctx context.Context) error {
 	}
 
 	if err := agreeOnWorkers(n.sinks); err != nil {
-		return err
-	}
-	if err := n.agent.Init(); err != nil {
 		return err
 	}
 	n.keys.Load()
@@ -587,7 +585,23 @@ func (n *Node) dataAddress() string {
 func (n *Node) sinkReports() []*api.SinkReport {
 	var vs []*api.SinkReport
 	for _, s := range n.sinks {
-		vs = append(vs, s.Report())
+		// One whose disk is not there is not reported, as one pulled is not:
+		// it is pending adoption until it is back (§28.3).
+		if s.Present() == nil {
+			vs = append(vs, s.Report())
+		}
+	}
+
+	return vs
+}
+
+// warnings are the node's own: the sinks it does not report, and why.
+func (n *Node) warnings() []string {
+	var vs []string
+	for _, s := range n.sinks {
+		if err := s.Present(); err != nil {
+			vs = append(vs, fmt.Sprintf("sink %s: %s", s.Id, err))
+		}
 	}
 
 	return vs
@@ -597,7 +611,7 @@ func (n *Node) deviceReports() []*api.DeviceReport {
 	seen := map[string]bool{}
 	var vs []*api.DeviceReport
 	for _, s := range n.sinks {
-		if seen[s.DeviceId] {
+		if seen[s.DeviceId] || s.Present() != nil {
 			continue
 		}
 		seen[s.DeviceId] = true
@@ -606,6 +620,12 @@ func (n *Node) deviceReports() []*api.DeviceReport {
 			capacity = s.Capacity
 		}
 		dr := api.DeviceReport_builder{HardwareId: s.DeviceId, Capacity: capacity}
+		for _, o := range n.sinks {
+			if o.DeviceId == s.DeviceId {
+				dr.IoErrors += o.ioErrors.Load()
+				dr.FailedWrites += o.failedWrites.Load()
+			}
+		}
 		if q := n.queues[s.DeviceId]; q != nil {
 			dr.QueueWrite, dr.QueueRead, dr.QueueMaint = int32(q.Depth(ClassWrite)), int32(q.Depth(ClassRead)), int32(q.Depth(ClassMaint))
 		}
@@ -727,7 +747,13 @@ func (n *Node) heartbeat(ctx context.Context) error {
 	}
 	var uploads int64
 	var laminae int64
+	// What the CP is about to hear of, and its answer therefore covers.
+	excluded := map[*Sink]int64{}
 	for _, s := range n.sinks {
+		excluded[s] = s.excluded.Load()
+		if s.Recheck() != nil {
+			continue
+		}
 		uploads += s.uploads.Load()
 		laminae += int64(s.Index.Len())
 		rep := s.Report()
@@ -755,6 +781,7 @@ func (n *Node) heartbeat(ctx context.Context) error {
 		Version:         hostagent.Version,
 		UploadsInFlight: uploads,
 		IndexLaminae:    laminae,
+		Warnings:        n.warnings(),
 	}.Build())
 	if err != nil {
 		return err
@@ -771,6 +798,11 @@ func (n *Node) heartbeat(ctx context.Context) error {
 			s.SetServe(a.GetServe())
 			s.SetAccept(a.GetAcceptWrites())
 		}
+	}
+	for s, at := range excluded {
+		// The CP knows of the errors: whether the device takes writes is its
+		// to say from here (§27).
+		s.excluded.CompareAndSwap(at, 0)
 	}
 	// The CP knows the node is back and where, and the node which sinks are
 	// its to serve.
@@ -826,23 +858,69 @@ func (n *Node) keyPoll(ctx context.Context) error {
 
 // ---- scans and sweeps ----------------------------------------------------
 
+// scanIncomplete is the sink's warning while its scan could not read it all.
+const scanIncomplete = "the startup scan could not read the whole sink; it is not reconciled, and has no GC, until one does"
+
+// scanRetry is how long after a scan that failed the next one starts, at first
+// and at most.
+var scanRetry = [2]time.Duration{time.Minute, time.Hour}
+
+// scan scans the sink at startup, again until a scan has seen all of it.
 func (n *Node) scan(ctx context.Context, s *Sink) {
-	start := time.Now()
-	q := n.queue(s)
-	res, err := s.Index.Scan(ctx, s, func(k int) { n.log.Info("scan", "sink", s.Id.String(), "files", k) }, func() error {
-		return q.Submit(ctx, ClassMaint, 256*Align, func() error { return nil })
-	})
-	if err != nil {
-		n.log.Warn("scan", "sink", s.Id.String(), "err", err.Error())
-		return
+	for wait := scanRetry[0]; ; wait = min(2*wait, scanRetry[1]) {
+		err := n.scanOnce(ctx, s)
+		if err == nil {
+			s.Unwarn(scanIncomplete)
+			return
+		}
+		if ctx.Err() != nil {
+			return
+		}
+		s.Warn(scanIncomplete)
+		n.log.Warn("scan", "sink", s.Id.String(), "err", err.Error(), "retry_in", wait.String())
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(wait):
+		}
 	}
-	n.log.Info("scan done", "sink", s.Id.String(), "complete", res.Complete, "open", len(res.Open), "damaged", len(res.Damaged), "took", time.Since(start).String())
+}
+
+func (n *Node) scanOnce(ctx context.Context, s *Sink) error {
+	start := time.Now()
+	// What the last run wrote may be in memory alone, if only the process
+	// ended: a file the scan calls complete is to be one that stays (§12.4).
+	if err := s.Sync(); err != nil {
+		n.failed(s, opWrite, err)
+		return fmt.Errorf("syncfs: %w", err)
+	}
+	res, err := s.Index.Scan(ctx, s, func(k int) { n.log.Info("scan", "sink", s.Id.String(), "files", k) }, func() error {
+		return n.onDevice(ctx, s, ClassMaint, 256*Align, func() error { return nil })
+	})
+	if ctx.Err() != nil {
+		return ctx.Err()
+	}
+	for _, err := range res.Errors {
+		n.failed(s, opRead, err)
+	}
+	if res.Unread > 0 {
+		n.log.Warn("scan: not readable, and left alone", "sink", s.Id.String(), "n", res.Unread, "first", res.Errors[0].Error())
+	}
+	if errors.Is(err, errSinkGone) {
+		return err
+	}
+	if err == nil {
+		n.log.Info("scan done", "sink", s.Id.String(), "complete", res.Complete, "open", len(res.Open), "damaged", len(res.Damaged), "took", time.Since(start).String())
+	}
 
 	// Open uploads follow the abandon rule from their own record (§12.2).
 	n.dp.adoptOpen(s, res.Open)
 	n.replay(s, s.Index.Snapshot())
-	// Last, since it may wait for a request that has the key.
+	// Last, since these may wait for a request that has the key.
+	n.dp.removeEmpty(ctx, s, res.Empty)
 	n.dp.removeDamaged(ctx, s, res.Damaged)
+
+	return err
 }
 
 // replay queues the commits whose events a crash may have lost (§12.4). An
@@ -969,21 +1047,62 @@ func (c *control) Delete(ctx context.Context, req *api.NodeDeleteRequest) (*api.
 	if err != nil {
 		return nil, err
 	}
+	wctx, cancel := context.WithTimeout(ctx, keyWait)
+	defer cancel()
 	var out []*api.NodeDeleteResponse_Key
 	for _, key := range req.GetKeys() {
-		res := c.n.unlink(s, key)
+		res := c.n.unlink(wctx, s, key)
 		out = append(out, api.NodeDeleteResponse_Key_builder{Key: key, Result: res}.Build())
 	}
 
 	return api.NodeDeleteResponse_builder{Keys: out}.Build(), nil
 }
 
-// unlink removes a file and reports it (§21.2).
-func (n *Node) unlink(s *Sink, key string) api.DeleteResult {
+// keyWait bounds how long one call of the CP's, or one GC decision, waits for
+// keys that have a writer. The CP asks again.
+const keyWait = 5 * time.Second
+
+// errKeyBusy is a key whose writer did not end within keyWait.
+var errKeyBusy = errors.New("the key has a writer")
+
+// withKey calls f with the key's upload held, as whoever changes its file does:
+// no request writes the file, commits it or makes another meanwhile.
+func (n *Node) withKey(ctx context.Context, s *Sink, key string, f func(u *upload) error) error {
+	u := n.dp.enter(s, key, nil)
+	defer n.dp.leave(u, nil)
+	if !u.mu.TryLock() && !u.mu.LockUnless(ctx.Done()) {
+		return errKeyBusy
+	}
+	defer u.mu.Unlock()
+
+	return f(u)
+}
+
+// unlink removes a file and reports it (§21.2). A key that has a writer is let
+// be until ctx ends, and then answered FAILED: unlinked under it, the file
+// would be committed all the same, and be nowhere.
+func (n *Node) unlink(ctx context.Context, s *Sink, key string) api.DeleteResult {
 	path, err := s.FilePath(key)
 	if err != nil {
 		return api.DeleteResult_DELETE_RESULT_FAILED
 	}
+	res := api.DeleteResult_DELETE_RESULT_FAILED
+	if err := n.withKey(ctx, s, key, func(u *upload) error {
+		var err error
+		res, err = n.unlinkHeld(s, u, path)
+
+		return err
+	}); err != nil {
+		n.log.Warn("unlink", "key", key, "err", err.Error())
+	}
+
+	return res
+}
+
+// unlinkHeld is unlink under the key's mu.
+func (n *Node) unlinkHeld(s *Sink, u *upload, path string) (api.DeleteResult, error) {
+	const failed = api.DeleteResult_DELETE_RESULT_FAILED
+	key := u.key
 	e, _ := s.Index.Get(key)
 	var rec *api.LaminaRecord
 	var size int64
@@ -993,23 +1112,32 @@ func (n *Node) unlink(s *Sink, key string) api.DeleteResult {
 		rec, _ = ReadRecordPath(path)
 		size = st.Size()
 	}
-	// The unlink is MAINT work on the device (§21.2, §24).
-	err = n.onDevice(context.Background(), s, ClassMaint, Align, func() error { return os.Remove(path) })
-	if err != nil {
-		if errors.Is(err, os.ErrNotExist) {
-			s.Index.Remove(key)
-			return api.DeleteResult_DELETE_RESULT_ABSENT
-		}
-		n.log.Warn("unlink", "key", key, "err", err.Error())
-		return api.DeleteResult_DELETE_RESULT_FAILED
+	if err := s.Present(); err != nil {
+		return failed, err
 	}
+	// The unlink is MAINT work on the device (§21.2, §24).
+	err := n.onDevice(context.Background(), s, ClassMaint, Align, func() error { return os.Remove(path) })
+	if errors.Is(err, os.ErrNotExist) {
+		if err := s.verify(); err != nil {
+			return failed, err
+		}
+		u.untrack()
+		s.Index.Remove(key)
+
+		return api.DeleteResult_DELETE_RESULT_ABSENT, nil
+	}
+	if err != nil {
+		n.failed(s, opWrite, err)
+		return failed, err
+	}
+	u.untrack()
 	s.Index.Remove(key)
 	n.outbox.Push(api.Event_builder{Deleted: api.LaminaDeleted_builder{
 		SinkId: s.Id.Bytes(), LaminaKey: key, LaminaId: rec.GetLaminaId(), AttemptId: rec.GetAttemptId(),
 		Size: size, DateDeleted: timestamppb.Now(),
 	}.Build()}.Build())
 
-	return api.DeleteResult_DELETE_RESULT_DELETED
+	return api.DeleteResult_DELETE_RESULT_DELETED, nil
 }
 
 // SetDates rewrites the dates in the xattrs (§20.3).
@@ -1018,9 +1146,22 @@ func (c *control) SetDates(ctx context.Context, req *api.NodeSetDatesRequest) (*
 	if err != nil {
 		return nil, err
 	}
+	if err := s.Present(); err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
+	wctx, cancel := context.WithTimeout(ctx, keyWait)
+	defer cancel()
 	var absent []string
 	for _, d := range req.GetDates() {
-		if err := c.n.setDates(s, d.GetKey(), d.GetDateExpired(), d.GetDateDeleted()); err != nil {
+		err := c.n.setDates(wctx, s, d.GetKey(), d.GetDateExpired(), d.GetDateDeleted())
+		if errors.Is(err, errKeyBusy) {
+			// Absent would have the CP take the dates for settled.
+			return nil, status.Errorf(codes.Unavailable, "%s: %s", d.GetKey(), err)
+		}
+		if err != nil {
+			if !errors.Is(err, os.ErrNotExist) {
+				c.n.log.Warn("set dates", "key", d.GetKey(), "err", err.Error())
+			}
 			absent = append(absent, d.GetKey())
 		}
 	}
@@ -1028,31 +1169,49 @@ func (c *control) SetDates(ctx context.Context, req *api.NodeSetDatesRequest) (*
 	return api.NodeSetDatesResponse_builder{Absent: absent}.Build(), nil
 }
 
-func (n *Node) setDates(s *Sink, key string, expired, deleted *timestamppb.Timestamp) error {
+// setDates rewrites one file's dates, with the key held: the record is read,
+// changed and written, and a commit in between would be undone by it.
+func (n *Node) setDates(ctx context.Context, s *Sink, key string, expired, deleted *timestamppb.Timestamp) error {
 	path, err := s.FilePath(key)
 	if err != nil {
 		return err
 	}
-	rec, err := ReadRecordPath(path)
-	if err != nil {
-		return err
-	}
-	if expired != nil {
-		rec.SetDateExpiredMs(expired.AsTime().UnixMilli())
-	}
-	if deleted != nil {
-		rec.SetDateDeletedMs(deleted.AsTime().UnixMilli())
-	} else {
-		rec.SetDateDeletedMs(0)
-	}
-	if err := WriteRecordPath(path, rec); err != nil {
-		return err
-	}
-	if e, ok := s.Index.Get(key); ok {
-		s.Index.Add(EntryOf(key, rec, e.Size, e.Committed))
-	}
 
-	return nil
+	return n.withKey(ctx, s, key, func(u *upload) error {
+		rec, err := ReadRecordPath(path)
+		if err != nil {
+			n.failed(s, opRead, err)
+			return err
+		}
+		n.dp.paused(stepRead, key)
+		date := func(rec *api.LaminaRecord) {
+			if expired != nil {
+				rec.SetDateExpiredMs(expired.AsTime().UnixMilli())
+			}
+			if deleted != nil {
+				rec.SetDateDeletedMs(deleted.AsTime().UnixMilli())
+			} else {
+				rec.SetDateDeletedMs(0)
+			}
+		}
+		date(rec)
+		if err := WriteRecordPath(path, rec); err != nil {
+			n.failed(s, opWrite, err)
+			return err
+		}
+		n.dp.paused(stepDated, key)
+		if u.record != nil {
+			// An open upload commits with the record it has in RAM.
+			r := proto.Clone(u.record).(*api.LaminaRecord)
+			date(r)
+			u.setRecord(r)
+		}
+		if e, ok := s.Index.Get(key); ok {
+			s.Index.Add(EntryOf(key, rec, e.Size, e.Committed))
+		}
+
+		return nil
+	})
 }
 
 func (c *control) SetSinkState(ctx context.Context, req *api.NodeSetSinkStateRequest) (*api.NodeSetSinkStateResponse, error) {
@@ -1075,6 +1234,9 @@ func (c *control) Gc(ctx context.Context, req *api.NodeGcRequest) (*api.NodeGcRe
 	if err != nil {
 		return nil, err
 	}
+	if err := s.Present(); err != nil {
+		return nil, status.Error(codes.Unavailable, err.Error())
+	}
 	st, err := c.n.gcRound(ctx, s, api.GcReason_GC_REASON_PRESSURE, true)
 	if err != nil {
 		return nil, err
@@ -1084,11 +1246,19 @@ func (c *control) Gc(ctx context.Context, req *api.NodeGcRequest) (*api.NodeGcRe
 }
 
 // Reconcile streams every complete file newer than `since` and says which
-// of the DELETING keys are absent (§34.9).
+// of the DELETING keys are absent (§34.9). Until the startup scan has seen every
+// file the node does not know, and says that rather than answer with what it
+// has seen: the CP would take the sink for reconciled.
 func (c *control) Reconcile(req *api.NodeReconcileRequest, stream grpc.ServerStreamingServer[api.NodeReconcileResponse]) error {
 	s, err := c.sink(req.GetSinkId())
 	if err != nil {
 		return err
+	}
+	if err := s.Present(); err != nil {
+		return status.Error(codes.Unavailable, err.Error())
+	}
+	if !s.Index.Scanned() {
+		return status.Errorf(codes.Unavailable, "sink %s: the startup scan is not done", s.Id)
 	}
 	var since time.Time
 	if req.GetDateSince() != nil {
@@ -1119,6 +1289,9 @@ func (c *control) Reconcile(req *api.NodeReconcileRequest, stream grpc.ServerStr
 			continue
 		}
 		if _, err := os.Stat(path); errors.Is(err, os.ErrNotExist) {
+			if err := s.verify(); err != nil {
+				return status.Error(codes.Unavailable, err.Error())
+			}
 			k := key
 			if err := stream.Send(api.NodeReconcileResponse_builder{Absent: &k}.Build()); err != nil {
 				return err

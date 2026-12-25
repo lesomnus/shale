@@ -71,7 +71,7 @@ func TestScanKeepsAFileCommittedBetweenItsReads(t *testing.T) {
 		"deleted and stored again": {
 			before: func(t *testing.T, tn timedNode, key string) { tn.complete(t, key, make([]byte, 300), "0") },
 			do: func(t *testing.T, tn timedNode, key string) {
-				require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(tn.n.sinks[0], key))
+				require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(t.Context(), tn.n.sinks[0], key))
 				tn.complete(t, key, make([]byte, 700), "0")
 			},
 		},
@@ -113,7 +113,7 @@ func TestScanIndexesWhatIsThereByThen(t *testing.T) {
 		tn.complete(t, key, make([]byte, 300), "0")
 		s := restart(tn)
 		ran := tn.at(scanBeforeAdd, key, func() {
-			require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(s, key))
+			require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(t.Context(), s, key))
 		})
 		_, err := s.Index.Scan(t.Context(), s, nil, nil)
 		require.NoError(t, err)
@@ -126,7 +126,7 @@ func TestScanIndexesWhatIsThereByThen(t *testing.T) {
 		tn.complete(t, key, make([]byte, 300), "0")
 		s := restart(tn)
 		to := time.Now().Add(1000 * time.Hour).Truncate(time.Millisecond).UTC()
-		ran := tn.at(scanBeforeAdd, key, func() { require.NoError(t, tn.n.setDates(s, key, timestamppb.New(to), nil)) })
+		ran := tn.at(scanBeforeAdd, key, func() { require.NoError(t, tn.n.setDates(t.Context(), s, key, timestamppb.New(to), nil)) })
 		_, err := s.Index.Scan(t.Context(), s, nil, nil)
 		require.NoError(t, err)
 		require.True(t, *ran)
@@ -190,7 +190,7 @@ func TestReplaySkipsADeletedFile(t *testing.T) {
 	tn.complete(t, gone, make([]byte, 300), "0")
 	tn.complete(t, kept, make([]byte, 300), "0")
 	entries := s.Index.Snapshot()
-	require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(s, gone))
+	require.Equal(t, api.DeleteResult_DELETE_RESULT_DELETED, tn.n.unlink(t.Context(), s, gone))
 	tn.n.replay(s, entries)
 	require.Equal(t, []string{"stored", "deleted"}, tn.events(gone))
 	require.Equal(t, []string{"stored", "stored"}, tn.events(kept))

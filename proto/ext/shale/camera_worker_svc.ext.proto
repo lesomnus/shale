@@ -35,6 +35,11 @@ message CameraWorkerAdoptRequest {
   CameraWorkerRef ref = 1;
   string alias = 2 [features.field_presence = IMPLICIT];
   SiteRef site = 3;
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 4 [features.field_presence = IMPLICIT];
 }
 message CameraWorkerRenewCertificateRequest { bytes csr = 1 [features.field_presence = IMPLICIT]; }
 message CameraWorkerRenewCertificateResponse {

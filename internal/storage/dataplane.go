@@ -21,6 +21,7 @@ import (
 	"syscall"
 	"time"
 
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/pdid"
@@ -226,11 +227,39 @@ type DataPlane struct {
 	log    *slog.Logger
 	pool   *pool
 
-	mu       sync.Mutex
-	uploads  map[string]*upload // by sink+key
+	mu      sync.Mutex
+	uploads map[string]*upload // by sink+key
+	// pause, when a test sets it, is called where a node that is killed leaves
+	// a file half made or half committed, or where one changes under a read.
+	pause    func(at commitStep, key string)
 	perActor map[pdid.Id]int
 	readers  map[pdid.Id]int
 	nReaders int
+}
+
+// commitStep is a point between two changes to a lamina's file, or two reads.
+type commitStep int
+
+const (
+	// stepCreated: the file is there and has no record.
+	stepCreated commitStep = iota
+	// stepWritten: every byte is in the file, and nothing says so.
+	stepWritten
+	// stepSynced: the bytes are durable, and the record is still open.
+	stepSynced
+	// stepRecorded: the record says complete, and that is not durable.
+	stepRecorded
+	// stepRead is between two reads of a file, or a read and the write that
+	// follows from it.
+	stepRead
+	// stepDated: a file has new dates that the index does not.
+	stepDated
+)
+
+func (d *DataPlane) paused(at commitStep, key string) {
+	if d.pause != nil {
+		d.pause(at, key)
+	}
 }
 
 func newDataPlane(n *Node, l Limits) *DataPlane {
@@ -328,6 +357,18 @@ func (d *DataPlane) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		d.log.Info("refused: this node does not serve that sink", "sink", sinkId.String(), "key", key)
 		d.node.m.refused.Add(r.Context(), 1, reasonAttr("not_served"))
 		http.Error(w, "this node does not serve that sink", http.StatusServiceUnavailable)
+		return
+	}
+
+	if err := sink.Present(); err != nil {
+		// Its disk is not there: what is at the path is another one's (§22.2).
+		if r.Method == http.MethodPut {
+			d.elsewhere(w, sink, key, "sink_gone", err)
+			return
+		}
+		d.node.m.refused.Add(r.Context(), 1, reasonAttr("sink_gone"))
+		w.Header().Set(HdrRetryAfter, "30")
+		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
 
@@ -515,20 +556,26 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	defer func() { u.last = time.Now() }()
 
 	// What is on disk already.
-	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	f, rec, err := u.reopen(path)
 	var cur int64
-	var rec *api.LaminaRecord
+	admitted := false
 	switch {
 	case err == nil:
-		rec, err = ReadRecord(f)
-		if err != nil {
-			f.Close()
-			http.Error(w, "the file has no record", http.StatusConflict)
-			return
-		}
 		if rec.GetState() == api.RecordState_RECORD_STATE_COMPLETE {
-			f.Close()
 			// Already complete: the producer may have missed the 201 (§12.5).
+			err := d.settle(u, f, path, rec)
+			f.Close()
+			if errors.Is(err, errDamaged) {
+				// Nothing this key has is worth keeping: it starts over.
+				u.removeIfDamaged(d)
+				w.Header().Set(HdrUploadOffset, "0")
+				http.Error(w, err.Error(), http.StatusConflict)
+				return
+			}
+			if err != nil {
+				d.putFailed(w, sink, key, opWrite, -1, err)
+				return
+			}
 			setBool(w.Header(), HdrUploadComplete, true)
 			w.Header().Set(HdrUploadOffset, strconv.FormatInt(rec.GetSize(), 10))
 			if rec.GetIncomplete() {
@@ -540,13 +587,22 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		st, err := f.Stat()
 		if err != nil {
 			f.Close()
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			d.putFailed(w, sink, key, opRead, -1, err)
 			return
 		}
 		cur = st.Size()
+		if u.record.GetIncomplete() {
+			// What is in RAM outlives a mark that could not be written.
+			rec = u.record
+		}
 		// Before anything may refuse the request: the file is open, so the
 		// abandon rule has to know of it.
 		u.track(rec, cur)
+		if rec.GetIncomplete() {
+			f.Close()
+			d.elsewhere(w, sink, key, "io_error", errSpoiled)
+			return
+		}
 		if offset > 0 {
 			d.node.m.resumes.Add(r.Context(), 1, sinkAttr(sink))
 		}
@@ -556,11 +612,19 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 	case errors.Is(err, os.ErrNotExist):
+		if err := sink.Present(); err != nil {
+			d.putFailed(w, sink, key, opWrite, -1, err)
+			return
+		}
 		// A file tracked until now was deleted under the upload.
 		u.untrack()
 		if offset != 0 {
 			w.Header().Set(HdrUploadOffset, "0")
 			http.Error(w, "no upload at this key yet", http.StatusConflict)
+			return
+		}
+		if sink.Excluded() {
+			d.elsewhere(w, sink, key, "io_error", errors.New("the sink's device failed"))
 			return
 		}
 		if !sink.AcceptsWrites() {
@@ -571,23 +635,33 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 		if !d.admit(sink, actor) {
-			w.Header().Set(HdrRetryAfter, "10")
-			d.node.m.refused.Add(r.Context(), 1, reasonAttr("upload_limit"))
-			d.log.Info("refused: at the upload limit", "sink", sink.Id.String(), "key", key, "uploads", sink.uploads.Load(), "actor", actor.String())
-			http.Error(w, "at the upload limit", http.StatusServiceUnavailable)
+			d.atLimit(w, sink, key, actor)
 			return
 		}
 		defer d.release(sink, actor)
+		admitted = true
 
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+		if err := sink.mkdirs(filepath.Dir(path)); err != nil {
+			d.putFailed(w, sink, key, opWrite, -1, err)
 			return
 		}
 		f, err = os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o644)
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			d.putFailed(w, sink, key, opWrite, -1, err)
 			return
 		}
+		if err := sink.Present(); err != nil {
+			// Its disk went while the file was made, which may be on what was
+			// under it: nothing of this stays there.
+			f.Close()
+			os.Remove(path)
+			for p := filepath.Dir(path); len(p) > len(sink.Path) && os.Remove(p) == nil; {
+				p = filepath.Dir(p)
+			}
+			d.putFailed(w, sink, key, opWrite, -1, err)
+			return
+		}
+		d.paused(stepCreated, key)
 		rec = RecordFromToken(c, hint)
 		if started != nil {
 			rec.SetDateStartedMs(started.UnixMilli())
@@ -595,15 +669,18 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		if err := WriteRecord(f, rec); err != nil {
 			f.Close()
 			os.Remove(path)
-			http.Error(w, "cannot write the record: "+err.Error(), http.StatusInternalServerError)
+			d.putFailed(w, sink, key, opWrite, -1, fmt.Errorf("cannot write the record: %w", err))
 			return
 		}
 		if sink.Caps.GetFallocate() && hint > 0 {
 			reserve(f, hint)
 		}
 		u.track(rec, 0)
+	case errors.Is(err, ErrNoRecord):
+		http.Error(w, "the file has no record", http.StatusConflict)
+		return
 	default:
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		d.putFailed(w, sink, key, opRead, -1, err)
 		return
 	}
 	defer f.Close()
@@ -614,6 +691,14 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		http.Error(w, "offset mismatch", http.StatusConflict)
 		return
 	}
+	// An upload carried on takes a writer's place as a new one does (§12.2).
+	if !admitted {
+		if !d.admit(sink, actor) {
+			d.atLimit(w, sink, key, actor)
+			return
+		}
+		defer d.release(sink, actor)
+	}
 
 	// The running checksum (§30): a node that restarts, or dropped a tail,
 	// recomputes it from the file, as MAINT work, before it continues.
@@ -621,7 +706,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	if wantCrc && u.crcAt != cur {
 		crc, err := d.recomputeCrc(r.Context(), sink, f, cur)
 		if err != nil {
-			http.Error(w, "checksum: "+err.Error(), http.StatusInternalServerError)
+			d.putFailed(w, sink, key, opRead, cur, fmt.Errorf("checksum: %w", err))
 			return
 		}
 		u.crc, u.crcAt = crc, cur
@@ -634,9 +719,11 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	if idle <= 0 || idle > d.limits.IdleTimeoutMax {
 		idle = d.limits.IdleTimeoutMax
 	}
-	df, err := openData(path, sink.Caps.GetOdirect() && !d.limits.Buffered)
+	// A commit that failed leaves the last, unaligned bytes in the file, and
+	// O_DIRECT writes at no such offset.
+	df, err := openData(path, sink.Caps.GetOdirect() && !d.limits.Buffered && cur%Align == 0)
 	if err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		d.putFailed(w, sink, key, opWrite, cur, err)
 		return
 	}
 	defer df.Close()
@@ -665,6 +752,12 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 
 				return err
 			})
+			if deviceFailed(err) || noSpace(err) {
+				// Not an interruption: it would fail again.
+				u.crcAt = -1
+				d.putFailed(w, sink, key, opWrite, written, err)
+				return
+			}
 			if err != nil {
 				readErr = err
 				break
@@ -722,9 +815,9 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	if tooLarge {
 		// Beyond max_length: the node treats the upload as abandoned at once
 		// (§12.5), with what it holds on the device.
-		if n, err := pt.flushAll(df, written); err == nil {
-			wrote(n)
-		}
+		n, err := pt.flushAll(df, f, written)
+		wrote(n)
+		d.node.failed(sink, opWrite, err)
 		d.abandon(u, f, written, "413")
 		http.Error(w, "the upload exceeds max_length", http.StatusRequestEntityTooLarge)
 		return
@@ -738,9 +831,9 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		// offset to resume from: a handler that returned without one would
 		// answer 200, and a producer still connected would take the
 		// segment as stored (§12.5).
-		if n, err := pt.flush(df, written); err == nil {
-			wrote(n)
-		}
+		n, err := pt.flush(df, written)
+		wrote(n)
+		d.node.failed(sink, opWrite, err)
 		u.crcAt = -1
 		d.log.Debug("upload interrupted", "key", key, "offset", written, "err", readErr.Error())
 		d.interrupted(w, written, readErr)
@@ -758,7 +851,8 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return err
 		})
 		if err != nil {
-			http.Error(w, err.Error(), http.StatusInternalServerError)
+			u.crcAt = -1
+			d.putFailed(w, sink, key, opWrite, written, err)
 			return
 		}
 		wrote(n)
@@ -771,28 +865,33 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		return
 	}
 
-	// The last part, padded to alignment, and the commit with its fsync:
-	// one WRITE job; commit truncates to the size.
+	// The last part, to the byte, as one WRITE job; then the commit.
 	var n int
 	err = d.node.onDevice(r.Context(), sink, ClassWrite, int64(pt.n), func() error {
 		var err error
-		n, err = pt.flushAll(df, written)
+		n, err = pt.flushAll(df, f, written)
 
 		return err
 	})
+	wrote(n)
+	if deviceFailed(err) || noSpace(err) {
+		u.crcAt = -1
+		d.putFailed(w, sink, key, opWrite, written, err)
+		return
+	}
 	if err != nil {
 		// The device would not take it (the node is stopping): what is
 		// held reaches the device as on a disconnect, and the upload stays
 		// open for the producer to finish elsewhere or later.
-		if k, ferr := pt.flush(df, written); ferr == nil {
-			wrote(k)
-		}
+		k, ferr := pt.flush(df, written)
+		wrote(k)
+		d.node.failed(sink, opWrite, ferr)
 		u.crcAt = -1
 		d.log.Info("refused: the device would not take the last part", "sink", sink.Id.String(), "key", key, "err", err.Error())
 		http.Error(w, err.Error(), http.StatusServiceUnavailable)
 		return
 	}
-	wrote(n)
+	d.paused(stepWritten, key)
 
 	// Complete: the end of this body is the end of the lamina (§12.4).
 	var ended *time.Time
@@ -809,7 +908,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		}
 	}
 	if err := d.commit(u, f, written, ended, false); err != nil {
-		http.Error(w, err.Error(), http.StatusInternalServerError)
+		d.putFailed(w, sink, key, opWrite, written, err)
 		return
 	}
 	w.Header().Set(HdrUploadOffset, strconv.FormatInt(written, 10))
@@ -826,20 +925,79 @@ func (d *DataPlane) interrupted(w http.ResponseWriter, offset int64, why error) 
 	http.Error(w, "the upload was interrupted: "+why.Error(), http.StatusServiceUnavailable)
 }
 
-// commit finalizes an open file: the record says complete with the final
-// size, one fsync, the index, the event (§12.1 steps 8-10).
+// atLimit refuses a request for want of a writer's place (§12.2).
+func (d *DataPlane) atLimit(w http.ResponseWriter, sink *Sink, key string, actor pdid.Id) {
+	w.Header().Set(HdrRetryAfter, "10")
+	d.node.m.refused.Add(context.Background(), 1, reasonAttr("upload_limit"))
+	d.log.Info("refused: at the upload limit", "sink", sink.Id.String(), "key", key, "uploads", sink.uploads.Load(), "actor", actor.String())
+	http.Error(w, "at the upload limit", http.StatusServiceUnavailable)
+}
+
+var (
+	// errSpoiled is an upload whose bytes the device may not have kept.
+	errSpoiled = errors.New("the device failed to keep this upload")
+	// errDamaged is a complete file of another size than its record says.
+	errDamaged = errors.New("the file is not what its record says")
+)
+
+// reopen opens the key's file with its record. A file with neither a record nor
+// a byte is what a node killed as it made the file leaves: it is removed, and
+// there is none. It is called under mu, so nobody is making one now.
+func (u *upload) reopen(path string) (*os.File, *api.LaminaRecord, error) {
+	f, err := os.OpenFile(path, os.O_RDWR, 0)
+	if err != nil {
+		return nil, nil, err
+	}
+	rec, err := ReadRecord(f)
+	if err == nil {
+		return f, rec, nil
+	}
+	defer f.Close()
+	if !errors.Is(err, ErrNoRecord) {
+		return nil, nil, err
+	}
+	st, serr := f.Stat()
+	if serr != nil {
+		return nil, nil, serr
+	}
+	if st.Size() > 0 {
+		return nil, nil, err
+	}
+	if err := os.Remove(path); err != nil {
+		return nil, nil, err
+	}
+
+	return nil, nil, os.ErrNotExist
+}
+
+// commit finalizes an open file (§12.4, §12.1 steps 8-10): the bytes are made
+// durable, then the record says complete, then the record and the file's name
+// are made durable, and only then does anybody hear of it, the index first. So
+// a record that says complete is of bytes that are on the device, whenever the
+// node or the machine stops.
+//
+// An error leaves the upload open, here and in the file. After a failed fsync
+// what the file holds is not known, and the next fsync would not say so again:
+// the upload is spoiled.
 func (d *DataPlane) commit(u *upload, f *os.File, size int64, ended *time.Time, incomplete bool) error {
 	sink := u.sink
-	rec := u.record
-	d.node.m.committed.Add(context.Background(), 1, metric.WithAttributes(attribute.String("sink", sink.Id.String()), attribute.Bool("incomplete", incomplete)))
-	d.node.m.bytes.Add(context.Background(), size, sinkAttr(sink))
-	d.node.committedBytes.Add(size)
+	if err := sink.Present(); err != nil {
+		return err
+	}
+	// A copy: the upload's own stays open until all of it is done.
+	rec := proto.Clone(u.record).(*api.LaminaRecord)
 	if err := f.Truncate(size); err != nil {
 		return err
 	}
 	if sink.Caps.GetFallocate() && u.hint > size {
 		unreserve(f, size, u.hint)
 	}
+	if err := f.Sync(); err != nil {
+		d.spoil(u, f)
+		return err
+	}
+	d.paused(stepSynced, u.key)
+
 	if rec.GetCrc32C() && u.crcAt == size {
 		var sum [4]byte
 		binary.BigEndian.PutUint32(sum[:], u.crc)
@@ -855,10 +1013,20 @@ func (d *DataPlane) commit(u *upload, f *os.File, size int64, ended *time.Time, 
 	if err := WriteRecord(f, rec); err != nil {
 		return err
 	}
-	if err := f.Sync(); err != nil {
+	d.paused(stepRecorded, u.key)
+	err := f.Sync()
+	if err == nil {
+		err = sink.syncName(filepath.Dir(f.Name()))
+	}
+	if err != nil {
+		d.spoil(u, f)
 		return err
 	}
 	u.untrack()
+
+	d.node.m.committed.Add(context.Background(), 1, metric.WithAttributes(attribute.String("sink", sink.Id.String()), attribute.Bool("incomplete", incomplete)))
+	d.node.m.bytes.Add(context.Background(), size, sinkAttr(sink))
+	d.node.committedBytes.Add(size)
 
 	e := EntryOf(u.key, rec, size, now)
 	sink.Index.Add(e)
@@ -866,6 +1034,91 @@ func (d *DataPlane) commit(u *upload, f *os.File, size int64, ended *time.Time, 
 	d.node.outbox.Push(api.Event_builder{Stored: storedEvent(sink, e, now)}.Build())
 
 	return nil
+}
+
+// spoil marks an open upload the device may not have kept: its record stays
+// open and says incomplete, which nothing else does. No request completes it
+// then; the abandon rule makes of it what it can, an incomplete lamina at most.
+// The mark in RAM holds where the file does not take it.
+func (d *DataPlane) spoil(u *upload, f *os.File) {
+	rec := proto.Clone(u.record).(*api.LaminaRecord)
+	rec.SetIncomplete(true)
+	u.setRecord(rec)
+	if err := WriteRecord(f, rec); err != nil {
+		d.log.Warn("mark a spoiled upload", "key", u.key, "err", err.Error())
+	}
+}
+
+// settle makes sure of a file whose record says complete before its producer
+// is told so. In the index, it is: a commit put it there, or the scan did, once
+// all the last run wrote was durable. Otherwise the last run may have been
+// killed before it was, or this one's commit may have failed: the first is made
+// durable now, and is a commit whose event nobody sent; the second is none. It
+// is called under mu.
+func (d *DataPlane) settle(u *upload, f *os.File, path string, rec *api.LaminaRecord) error {
+	sink := u.sink
+	if _, ok := sink.Index.Get(u.key); ok {
+		return nil
+	}
+	if u.record != nil {
+		return errSpoiled
+	}
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	if st.Size() != rec.GetSize() {
+		return errDamaged
+	}
+	if err := f.Sync(); err != nil {
+		return err
+	}
+	if err := sink.syncName(filepath.Dir(path)); err != nil {
+		return err
+	}
+	e := EntryOf(u.key, rec, st.Size(), st.ModTime())
+	if sink.Index.addNew(e) {
+		d.node.outbox.Push(api.Event_builder{Stored: storedEvent(sink, e, e.Committed)}.Build())
+	}
+
+	return nil
+}
+
+// stat reads a file's record and then its size, for who does not have the key.
+// In this order a commit in between is seen as an open file, and a complete one
+// has all its bytes. The size comes with ErrNoRecord too.
+func (d *DataPlane) stat(path, key string) (*api.LaminaRecord, os.FileInfo, error) {
+	rec, err := ReadRecordPath(path)
+	if err != nil && !errors.Is(err, ErrNoRecord) {
+		return nil, nil, err
+	}
+	d.paused(stepRead, key)
+	st, serr := os.Stat(path)
+	if serr != nil {
+		return nil, nil, serr
+	}
+
+	return rec, st, err
+}
+
+// settleKey is settle for who does not have the key.
+func (d *DataPlane) settleKey(ctx context.Context, sink *Sink, key, path string) error {
+	if _, ok := sink.Index.Get(key); ok {
+		return nil
+	}
+
+	return d.node.withKey(ctx, sink, key, func(u *upload) error {
+		f, rec, err := u.reopen(path)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		if rec.GetState() != api.RecordState_RECORD_STATE_COMPLETE {
+			return errSpoiled
+		}
+
+		return d.settle(u, f, path, rec)
+	})
 }
 
 func storedEvent(sink *Sink, e *Entry, committed time.Time) *api.LaminaStored {
@@ -901,7 +1154,12 @@ func (d *DataPlane) abandon(u *upload, f *os.File, size int64, why string) {
 		if f != nil {
 			f.Close()
 		}
-		os.Remove(path)
+		if err := os.Remove(path); err != nil && !errors.Is(err, os.ErrNotExist) {
+			// Still there, and still tracked: the next sweep has it again.
+			d.node.failed(sink, opWrite, err)
+			d.log.Warn("remove abandoned", "key", u.key, "err", err.Error())
+			return
+		}
 		u.untrack()
 		d.node.outbox.Push(api.Event_builder{Missing: api.LaminaMissing_builder{
 			SinkId:       sink.Id.Bytes(),
@@ -922,6 +1180,7 @@ func (d *DataPlane) abandon(u *upload, f *os.File, size int64, why string) {
 		var err error
 		f, err = os.OpenFile(path, os.O_RDWR, 0)
 		if err != nil {
+			d.node.failed(sink, opRead, err)
 			return
 		}
 		own = true
@@ -930,6 +1189,7 @@ func (d *DataPlane) abandon(u *upload, f *os.File, size int64, why string) {
 		defer f.Close()
 	}
 	if err := d.commit(u, f, size, nil, true); err != nil {
+		d.node.failed(sink, opWrite, err)
 		d.log.Warn("finalize incomplete", "key", u.key, "err", err.Error())
 		return
 	}
@@ -945,22 +1205,45 @@ func (d *DataPlane) head(w http.ResponseWriter, r *http.Request, sink *Sink, key
 		http.Error(w, err.Error(), http.StatusBadRequest)
 		return
 	}
-	st, err := os.Stat(path)
-	if err != nil {
+	rec, st, err := d.stat(path, key)
+	if errors.Is(err, os.ErrNotExist) {
+		err = sink.verify()
+		if err == nil {
+			w.Header().Set(HdrUploadOffset, "0")
+			setBool(w.Header(), HdrUploadComplete, false)
+			if c.GetOp() == api.TokenOp_TOKEN_OP_GET {
+				d.missing(sink, key, c)
+			}
+			w.WriteHeader(http.StatusNotFound)
+			return
+		}
+	}
+	switch {
+	case errors.Is(err, ErrNoRecord) && st.Size() == 0:
+		// Made and not recorded: no upload yet, which a PUT begins (reopen).
 		w.Header().Set(HdrUploadOffset, "0")
 		setBool(w.Header(), HdrUploadComplete, false)
-		if c.GetOp() == api.TokenOp_TOKEN_OP_GET {
-			d.missing(sink, key, c)
-		}
 		w.WriteHeader(http.StatusNotFound)
 		return
-	}
-	rec, err := ReadRecordPath(path)
-	if err != nil {
+	case errors.Is(err, ErrNoRecord):
 		http.Error(w, "the file has no record", http.StatusConflict)
+		return
+	case err != nil:
+		d.unreadable(w, sink, key, err)
 		return
 	}
 	complete := rec.GetState() == api.RecordState_RECORD_STATE_COMPLETE
+	if complete && st.Size() != rec.GetSize() {
+		d.unreadable(w, sink, key, errDamaged)
+		return
+	}
+	if complete && c.GetOp() == api.TokenOp_TOKEN_OP_PUT {
+		// To the producer this is as good as a 201.
+		if err := d.settleKey(r.Context(), sink, key, path); err != nil {
+			d.unreadable(w, sink, key, err)
+			return
+		}
+	}
 	setBool(w.Header(), HdrUploadComplete, complete)
 	w.Header().Set(HdrUploadOffset, strconv.FormatInt(st.Size(), 10))
 	if sum := rec.GetChecksum(); len(sum) == 4 {
@@ -992,15 +1275,17 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	if ok {
 		size, mod = e.Size, e.Committed
 	} else {
-		st, err := os.Stat(path)
-		if err != nil {
-			d.missing(sink, key, c)
-			http.Error(w, "not found", http.StatusNotFound)
+		rec, st, err := d.stat(path, key)
+		if err != nil && !errors.Is(err, ErrNoRecord) {
+			d.unopened(w, sink, key, c, err)
 			return
 		}
-		rec, err := ReadRecordPath(path)
 		if err != nil || rec.GetState() != api.RecordState_RECORD_STATE_COMPLETE {
 			http.Error(w, "not complete", http.StatusNotFound)
+			return
+		}
+		if st.Size() != rec.GetSize() {
+			d.unreadable(w, sink, key, errDamaged)
 			return
 		}
 		size, mod = st.Size(), st.ModTime()
@@ -1031,8 +1316,7 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	// (§17, §24).
 	f, err := openRead(path, sink.Caps.GetOdirect() && !d.limits.Buffered)
 	if err != nil {
-		d.missing(sink, key, c)
-		http.Error(w, "not found", http.StatusNotFound)
+		d.unopened(w, sink, key, c, err)
 		return
 	}
 	defer f.Close()
@@ -1056,6 +1340,7 @@ func (d *DataPlane) get(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		})
 		took := time.Since(submitted)
 		timing.add(took-ran, ran, int64(n))
+		d.node.failed(sink, opRead, err)
 		if errors.Is(err, ErrBacklog) {
 			return 0, took, err
 		}
@@ -1344,6 +1629,20 @@ func alignIn(raw []byte, want int) []byte {
 	return raw[off : off+want]
 }
 
+// unopened answers a read whose file could not be opened. Only a file that is
+// not there, on a sink that is, is missing (§14): the CP takes a missing file's
+// lamina for lost. Any other error says nothing about the file.
+func (d *DataPlane) unopened(w http.ResponseWriter, sink *Sink, key string, c *api.TokenClaims, err error) {
+	if errors.Is(err, os.ErrNotExist) {
+		if err = sink.verify(); err == nil {
+			d.missing(sink, key, c)
+			http.Error(w, "not found", http.StatusNotFound)
+			return
+		}
+	}
+	d.unreadable(w, sink, key, err)
+}
+
 // missing reports a key a valid token named that this node does not have
 // (§14).
 func (d *DataPlane) missing(sink *Sink, key string, c *api.TokenClaims) {
@@ -1370,7 +1669,7 @@ func (d *DataPlane) sweepAbandoned(ctx context.Context) {
 
 	now := time.Now()
 	for _, u := range us {
-		if u.mu.TryLock() {
+		if u.sink.Present() == nil && u.mu.TryLock() {
 			d.sweep(u, now)
 			u.mu.Unlock()
 		}
@@ -1393,7 +1692,10 @@ func (d *DataPlane) sweep(u *upload, now time.Time) {
 	path, _ := u.sink.FilePath(u.key)
 	st, err := os.Stat(path)
 	if err != nil {
-		u.untrack()
+		if errors.Is(err, os.ErrNotExist) && u.sink.verify() == nil {
+			u.untrack()
+		}
+		d.node.failed(u.sink, opRead, err)
 		return
 	}
 	d.abandon(u, nil, st.Size(), "abandon_timeout")
@@ -1430,6 +1732,28 @@ func (u *upload) adopt(o OpenFile) {
 	}
 	u.last = o.Modified
 	u.track(rec, o.Size)
+}
+
+// removeEmpty removes the files the startup scan found with neither a record
+// nor a byte, if they still are that: a node killed as it made them left them.
+func (d *DataPlane) removeEmpty(ctx context.Context, sink *Sink, keys []string) {
+	for _, key := range keys {
+		path, err := sink.FilePath(key)
+		if err != nil {
+			continue
+		}
+		u := d.enter(sink, key, nil)
+		if !u.mu.LockUnless(ctx.Done()) {
+			d.leave(u, nil)
+			return
+		}
+		// reopen removes such a file.
+		if f, _, err := u.reopen(path); err == nil {
+			f.Close()
+		}
+		u.mu.Unlock()
+		d.leave(u, nil)
+	}
 }
 
 // removeDamaged removes and reports the complete files whose size disagrees

@@ -202,10 +202,14 @@ func heldBeside(t *testing.T, hold func(func(context.Context)), call func() erro
 // an operator's adoption, and the certificate the row's join record
 // keeps.
 type joiner struct {
-	kind  string
-	join  func(key *pki.HostKey) (*api.JoinAnswer, error)
-	adopt func(id []byte) error
-	kept  func(id []byte) []byte
+	kind string
+	join func(key *pki.HostKey) (*api.JoinAnswer, error)
+	// joinAs is join of a machine of that hardware id.
+	joinAs func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error)
+	adopt  func(id []byte) error
+	// adoptKey is adopt of the host seen waiting with that fingerprint.
+	adoptKey func(id []byte, fingerprint string) error
+	kept     func(id []byte) []byte
 }
 
 // joiners are the six kinds of host that join, over the fixture, which is
@@ -215,19 +219,19 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 	require.NoError(t, err)
 	f.core.d.CA = ca
 	ctx := context.Background()
-	host := func(kind string, key *pki.HostKey) *api.HostJoin {
+	host := func(kind, hardware string, key *pki.HostKey) *api.HostJoin {
 		csr, err := key.CSR(kind)
 		require.NoError(t, err)
-		return api.HostJoin_builder{HardwareId: "held-" + kind, Hostname: kind, Csr: csr, KeyFingerprint: key.Fingerprint()}.Build()
+		return api.HostJoin_builder{HardwareId: hardware, Hostname: kind, Csr: csr, KeyFingerprint: key.Fingerprint()}.Build()
 	}
-	return []joiner{{
+	out := []joiner{{
 		kind: "producer",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.Producer().Join(ctx, api.ProducerJoinRequest_builder{Tenant: "acme", Host: host("producer", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.Producer().Join(ctx, api.ProducerJoinRequest_builder{Tenant: "acme", Host: host("producer", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.Producer().Adopt(f.ctx, api.ProducerAdoptRequest_builder{Ref: api.ProducerRef_builder{Id: id}.Build(), Set: api.SetRef_builder{Id: f.set.GetId()}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.Producer().Adopt(f.ctx, api.ProducerAdoptRequest_builder{Ref: api.ProducerRef_builder{Id: id}.Build(), Set: api.SetRef_builder{Id: f.set.GetId()}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -237,12 +241,12 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 		},
 	}, {
 		kind: "reader",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.Reader().Join(ctx, api.ReaderJoinRequest_builder{Tenant: "acme", Host: host("reader", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.Reader().Join(ctx, api.ReaderJoinRequest_builder{Tenant: "acme", Host: host("reader", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.Reader().Adopt(f.ctx, api.ReaderAdoptRequest_builder{Ref: api.ReaderRef_builder{Id: id}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.Reader().Adopt(f.ctx, api.ReaderAdoptRequest_builder{Ref: api.ReaderRef_builder{Id: id}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -252,12 +256,12 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 		},
 	}, {
 		kind: "node",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.Node().Join(ctx, api.NodeJoinRequest_builder{Host: host("node", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.Node().Join(ctx, api.NodeJoinRequest_builder{Host: host("node", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.Node().Adopt(f.ctx, api.NodeAdoptRequest_builder{Ref: api.NodeRef_builder{Id: id}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.Node().Adopt(f.ctx, api.NodeAdoptRequest_builder{Ref: api.NodeRef_builder{Id: id}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -267,12 +271,12 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 		},
 	}, {
 		kind: "relay",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.Relay().Join(ctx, api.RelayJoinRequest_builder{Host: host("relay", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.Relay().Join(ctx, api.RelayJoinRequest_builder{Host: host("relay", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.Relay().Adopt(f.ctx, api.RelayAdoptRequest_builder{Ref: api.RelayRef_builder{Id: id}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.Relay().Adopt(f.ctx, api.RelayAdoptRequest_builder{Ref: api.RelayRef_builder{Id: id}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -282,12 +286,12 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 		},
 	}, {
 		kind: "satellite",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.Satellite().Join(ctx, api.SatelliteJoinRequest_builder{Host: host("satellite", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.Satellite().Join(ctx, api.SatelliteJoinRequest_builder{Host: host("satellite", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.Satellite().Adopt(f.ctx, api.SatelliteAdoptRequest_builder{Ref: api.SatelliteRef_builder{Id: id}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.Satellite().Adopt(f.ctx, api.SatelliteAdoptRequest_builder{Ref: api.SatelliteRef_builder{Id: id}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -297,12 +301,12 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 		},
 	}, {
 		kind: "camera-worker",
-		join: func(key *pki.HostKey) (*api.JoinAnswer, error) {
-			v, err := f.core.CameraWorker().Join(ctx, api.CameraWorkerJoinRequest_builder{Tenant: "acme", Host: host("camera-worker", key)}.Build())
+		joinAs: func(ctx context.Context, hardware string, key *pki.HostKey) (*api.JoinAnswer, error) {
+			v, err := f.core.CameraWorker().Join(ctx, api.CameraWorkerJoinRequest_builder{Tenant: "acme", Host: host("camera-worker", hardware, key)}.Build())
 			return v.GetAnswer(), err
 		},
-		adopt: func(id []byte) error {
-			_, err := f.core.CameraWorker().Adopt(f.ctx, api.CameraWorkerAdoptRequest_builder{Ref: api.CameraWorkerRef_builder{Id: id}.Build()}.Build())
+		adoptKey: func(id []byte, fingerprint string) error {
+			_, err := f.core.CameraWorker().Adopt(f.ctx, api.CameraWorkerAdoptRequest_builder{Ref: api.CameraWorkerRef_builder{Id: id}.Build(), KeyFingerprint: fingerprint}.Build())
 			return err
 		},
 		kept: func(id []byte) []byte {
@@ -312,6 +316,13 @@ func joiners(t *testing.T, f *capFixture) []joiner {
 			return v.GetJoin().GetCertificate()
 		},
 	}}
+	for i := range out {
+		h := out[i]
+		out[i].join = func(key *pki.HostKey) (*api.JoinAnswer, error) { return h.joinAs(ctx, "held-"+h.kind, key) }
+		out[i].adopt = func(id []byte) error { return h.adoptKey(id, "") }
+	}
+
+	return out
 }
 
 // A host's join poll that read its row before an operator adopted it and
