@@ -114,11 +114,11 @@ func joinSource(from string) string {
 	return p.String()
 }
 
-// waitingHosts are the hosts of one kind waiting for adoption: how many,
-// and the requests they made.
+// waitingHosts are the hosts of one kind waiting for adoption: how many
+// nobody knew, and the requests of the hosts in a state.
 type waitingHosts struct {
 	count func(context.Context) (int, error)
-	joins func(context.Context) ([]*api.HostJoin, error)
+	joins func(ctx context.Context, state int32) ([]*api.HostJoin, error)
 }
 
 // makeRoom says whether a host nobody knew may wait beside those that do.
@@ -143,7 +143,7 @@ func (s Core) makeRoom(ctx context.Context, from string, w waitingHosts) (func()
 	if from == "" || n < l.PerAddress {
 		return release, nil
 	}
-	rows, err := w.joins(ctx)
+	rows, err := w.joins(ctx, hostPending)
 	if err != nil {
 		return refuse(err)
 	}
@@ -187,8 +187,8 @@ func (s Core) waitingNodes() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).Node.Query().Where(node.StateEQ(hostPending), node.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).Node.Query().Where(node.StateEQ(hostPending), node.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).Node.Query().Where(node.StateEQ(state), node.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -204,8 +204,8 @@ func (s Core) waitingRelays() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).Relay.Query().Where(relay.StateEQ(hostPending), relay.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(hostPending), relay.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(state), relay.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -221,8 +221,8 @@ func (s Core) waitingSatellites() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(hostPending), satellite.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(hostPending), satellite.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(state), satellite.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -238,8 +238,8 @@ func (s Core) waitingProducers() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).Producer.Query().Where(producer.StateEQ(hostPending), producer.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).Producer.Query().Where(producer.StateEQ(hostPending), producer.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).Producer.Query().Where(producer.StateEQ(state), producer.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -255,8 +255,8 @@ func (s Core) waitingReaders() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).Reader.Query().Where(reader.StateEQ(hostPending), reader.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).Reader.Query().Where(reader.StateEQ(hostPending), reader.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).Reader.Query().Where(reader.StateEQ(state), reader.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -272,8 +272,8 @@ func (s Core) waitingCameraWorkers() waitingHosts {
 		count: func(ctx context.Context) (int, error) {
 			return s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(hostPending), cameraworker.DateErasedIsNil()).Count(ctx)
 		},
-		joins: func(ctx context.Context) ([]*api.HostJoin, error) {
-			rows, err := s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(hostPending), cameraworker.DateErasedIsNil()).All(ctx)
+		joins: func(ctx context.Context, state int32) ([]*api.HostJoin, error) {
+			rows, err := s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(state), cameraworker.DateErasedIsNil()).All(ctx)
 			out := make([]*api.HostJoin, 0, len(rows))
 			for _, v := range rows {
 				out = append(out, v.Join)
@@ -282,6 +282,41 @@ func (s Core) waitingCameraWorkers() waitingHosts {
 			return out, err
 		},
 	}
+}
+
+// waitsAgain says whether an adopted host's row holds a request with a new
+// key that nobody has answered (§33.4). As a host nobody knew is forgotten
+// once it no longer asks, so is this.
+func waitsAgain(hj *api.HostJoin, now time.Time, ttl time.Duration) bool {
+	return hj.GetRejoin() && len(hj.GetCertificate()) == 0 && now.Sub(hj.GetDateJoined().AsTime()) < ttl
+}
+
+// pendingHosts is how many hosts wait for an operator to adopt them, by
+// kind: those nobody knew, and those known that ask with a new key.
+func (s Core) pendingHosts(ctx context.Context, now time.Time) map[string]int64 {
+	out := map[string]int64{}
+	ttl := s.d.JoinLimits.filled().TTL
+	for kind, w := range map[string]waitingHosts{
+		"node": s.waitingNodes(), "relay": s.waitingRelays(), "satellite": s.waitingSatellites(),
+		"producer": s.waitingProducers(), "reader": s.waitingReaders(), "camera-worker": s.waitingCameraWorkers(),
+	} {
+		n, err := w.count(ctx)
+		if err != nil {
+			continue
+		}
+		known, err := w.joins(ctx, int32(api.HostState_HOST_STATE_ADOPTED))
+		if err != nil {
+			continue
+		}
+		for _, hj := range known {
+			if waitsAgain(hj, now, ttl) {
+				n++
+			}
+		}
+		out[kind] = int64(n)
+	}
+
+	return out
 }
 
 // expireJoins removes the hosts that wait for adoption and have not asked

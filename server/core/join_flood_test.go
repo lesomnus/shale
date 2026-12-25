@@ -124,3 +124,34 @@ func TestPendingJoinsExpire(t *testing.T) {
 		})
 	}
 }
+
+// A known host that asks with a new key waits for an operator as a new one
+// does, and is counted (§31): until it is adopted, or no longer asks.
+// Before, only rows nobody had adopted were.
+func TestPendingHostsCountsKnownOnes(t *testing.T) {
+	f := newCapFixture(t)
+	pending := func(kind string) int64 { return f.core.pendingHosts(t.Context(), f.now)[kind] }
+	for _, h := range joiners(t, f) {
+		t.Run(h.kind, func(t *testing.T) {
+			first, err := pki.NewHostKey()
+			require.NoError(t, err)
+			joined, err := h.join(first)
+			require.NoError(t, err)
+			require.Equal(t, int64(1), pending(h.kind))
+			require.NoError(t, h.adopt(joined.GetId()))
+			require.Zero(t, pending(h.kind))
+
+			second, err := pki.NewHostKey()
+			require.NoError(t, err)
+			_, err = h.join(second)
+			require.NoError(t, err)
+			require.Equal(t, int64(1), pending(h.kind), "known, with a new key")
+			was := f.now
+			f.now = f.now.Add(DefaultJoinPendingTTL)
+			require.Zero(t, pending(h.kind), "and no longer asking")
+			f.now = was
+			require.NoError(t, h.adopt(joined.GetId()))
+			require.Zero(t, pending(h.kind))
+		})
+	}
+}

@@ -421,10 +421,12 @@ are direct, idempotent, and repeat until acknowledged.
 - An event refused for what it says (another node's sink, a lamina it
   cannot be applied to) is logged and left out of `applied`, and the rest of
   the batch is applied. An event the store could not apply just then (a
-  deadlock or serialization abort, a connection lost, a database busy) is
-  tried again in the CP, three times in all; if it still does not go
-  through, `PushEvents` fails with `Unavailable` and the node sends the
-  batch again, the events already applied included.
+  deadlock or serialization abort, a connection lost, a database busy, its
+  disk full, read-only or failing) is tried again in the CP, three times in
+  all; if it still does not go through, `PushEvents` fails with `Unavailable`
+  and the node sends the batch again, the events already applied included. A
+  control plane whose own disk is full therefore loses no event as long as
+  the nodes' outboxes hold them, and reconciliation has the rest.
 - Events lost in a node crash are covered by reconciliation below.
 
 **Directives: CP → node.** The CP calls the node's control API
@@ -459,21 +461,34 @@ goes out in pages of 500 laminae and 500 duplicates per sink, each pass from
 where the last one stopped, so files a node fails to delete do not keep the
 rest from being asked for.
 
+**Not yet.** A node answers `UNAVAILABLE` to a `Reconcile` before its startup
+scan has seen the whole sink, to a `SetDates` naming a file that has had a
+writer for more than 5 s, and to either or a `Gc` for a sink whose disk is not
+there. That is no failure of the node: the directive is still owed, and is sent
+for that sink again after a pause (2 s, doubling up to 64 s), and the node's
+other directives go on meanwhile. `SetDates` answered so leaves
+`dates_synced = false`. Any other error ends the pass, and the node is told
+everything again.
+
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
 `date_since`, and say which of the `deleting` keys are already absent. The CP runs
-it, with `date_since` = the newest `date_committed` it knows for that sink minus a
-margin:
+it, with `date_since` = the start of the sink's last reconciliation
+(`date_reconciled`) minus a margin of an hour, and with none, which is
+everything, for a sink that has not been reconciled on the node it is on:
 
 - when a node is adopted or re-joins, for each of its sinks,
 - when a sink is adopted by another node ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)),
 - when a node's heartbeats resume after it was down,
 - every `reconcile_interval` (default 24 hours), for every sink,
-- with `since = 0` for a full index rebuild ([§29](09-operations.md#29-metadata-index)).
+- when an operator asks (`shale sink reconcile`), and from the beginning, for
+  a full index rebuild, with `full` ([§29](09-operations.md#29-metadata-index)).
 
-A node whose startup scan has not seen the whole sink, or whose disk is not
-there, answers `UNAVAILABLE`, and the sink is not reconciled until it is asked
-again.
+It begins at the last reconciliation and not at the newest commit the CP knows,
+because a commit after a lost one says nothing of it. Only a reconciliation that
+was done whole moves `date_reconciled`: not one a node answered `UNAVAILABLE`,
+one that broke off, or one with a record the CP's store could not take. It is
+owed until it is done.
 
 Commits whose events were lost become known this way instead of staying
 orphans, and laminae stuck in `DELETING` because a node died between the

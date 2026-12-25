@@ -164,8 +164,8 @@ message Sink {
   bool accept_writes = 19;
   google.protobuf.Timestamp date_seen = 20 [(orm.field) = {nullable: true}];
   int64 uploads_in_flight = 21;
-  // The newest date_committed the CP knows for this sink, for reconciliation
-  // (§34.9).
+  // When the last reconciliation that was done whole began, where the next
+  // begins; none until the node the sink is on was asked once (§34.9).
   google.protobuf.Timestamp date_reconciled = 22 [(orm.field) = {nullable: true}];
   // The node that last reported the sink, which may differ from `node` while
   // a claim is refused or pending (§28.3).

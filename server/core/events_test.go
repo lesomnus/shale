@@ -452,6 +452,10 @@ func TestStoreRefused(t *testing.T) {
 		{&pgconn.PgError{Code: "53100"}, true},                        // disk_full
 		{&pgconn.PgError{Code: "57P01"}, true},                        // admin_shutdown
 		{&pgconn.PgError{Code: "57014"}, true},                        // query_canceled
+		{&pgconn.PgError{Code: "58030"}, true},                        // io_error
+		{&pgconn.PgError{Code: "25006"}, true},                        // read_only_sql_transaction
+		{&pgconn.PgError{Code: "XX001"}, true},                        // data_corrupted
+		{&pgconn.PgError{Code: "XX000"}, false},                       // internal_error
 		{&pgconn.PgError{Code: "23505"}, false},                       // unique_violation
 		{&pgconn.PgError{Code: "23503"}, false},                       // foreign_key_violation
 		{&pgconn.PgError{Code: "22P02"}, false},                       // invalid_text_representation
@@ -459,7 +463,16 @@ func TestStoreRefused(t *testing.T) {
 		{&pgconn.PgError{Code: "40"}, false},
 		{sqlite3.LOCKED, true},
 		{sqlite3.BUSY, true},
+		{sqlite3.FULL, true},
+		{sqlite3.IOERR, true},
+		{sqlite3.IOERR_WRITE, true},
+		{fmt.Errorf("ent: %w", sqlite3.IOERR_FSYNC), true},
+		{sqlite3.READONLY, true},
+		{sqlite3.CANTOPEN, true},
+		{sqlite3.CORRUPT, true},
 		{sqlite3.CONSTRAINT, false},
+		{sqlite3.TOOBIG, false},
+		{sqlite3.MISMATCH, false},
 		{driver.ErrBadConn, true},
 		{sql.ErrConnDone, true},
 		{fmt.Errorf("begin: %w", context.DeadlineExceeded), true},

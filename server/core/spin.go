@@ -14,9 +14,6 @@ import (
 	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/ent/attempt"
 	"github.com/lesomnus/shale/internal/ent/lamina"
-	"github.com/lesomnus/shale/internal/ent/node"
-	"github.com/lesomnus/shale/internal/ent/producer"
-	"github.com/lesomnus/shale/internal/ent/relay"
 	"github.com/lesomnus/shale/internal/ent/satellite"
 	"github.com/lesomnus/shale/internal/ent/signingkey"
 	"github.com/lesomnus/shale/internal/ent/sink"
@@ -280,17 +277,8 @@ func (j *Jobs) Once(ctx context.Context) error {
 	// The gauges of §31: hosts pending adoption, laminae waiting to be
 	// unlinked, bytes per tenant.
 	m := j.d.metrics()
-	if n, err := j.d.Ent.Node.Query().Where(node.StateEQ(hostPending), node.DateErasedIsNil()).Count(ctx); err == nil {
-		m.PendingHosts.Record(ctx, int64(n), kindAttr("node"))
-	}
-	if n, err := j.d.Ent.Producer.Query().Where(producer.StateEQ(hostPending), producer.DateErasedIsNil()).Count(ctx); err == nil {
-		m.PendingHosts.Record(ctx, int64(n), kindAttr("producer"))
-	}
-	if n, err := j.d.Ent.Relay.Query().Where(relay.StateEQ(hostPending), relay.DateErasedIsNil()).Count(ctx); err == nil {
-		m.PendingHosts.Record(ctx, int64(n), kindAttr("relay"))
-	}
-	if n, err := j.d.Ent.Satellite.Query().Where(satellite.StateEQ(hostPending), satellite.DateErasedIsNil()).Count(ctx); err == nil {
-		m.PendingHosts.Record(ctx, int64(n), kindAttr("satellite"))
+	for kind, n := range (Core{d: j.d}).pendingHosts(ctx, now) {
+		m.PendingHosts.Record(ctx, n, kindAttr(kind))
 	}
 	if n, err := j.d.Ent.Lamina.Query().Where(lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).Count(ctx); err == nil {
 		m.Deleting.Record(ctx, int64(n))

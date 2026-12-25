@@ -308,8 +308,8 @@ export type Sink = Message<"shale.Sink"> & {
   uploadsInFlight: bigint;
 
   /**
-   * The newest date_committed the CP knows for this sink, for reconciliation
-   * (§34.9).
+   * When the last reconciliation that was done whole began, where the next
+   * begins; none until the node the sink is on was asked once (§34.9).
    *
    * @generated from field: google.protobuf.Timestamp date_reconciled = 22;
    */

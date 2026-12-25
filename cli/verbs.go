@@ -88,7 +88,7 @@ var verbs = map[string]verbHelp{
 		`shale sink adopt @<sink> '{"node":"@<node>"}'`},
 	"sink/retire": {"write no more to a sink", "What it holds is read until it expires (§28.4).",
 		`shale sink retire @<sink>`},
-	"sink/reconcile": {"compare a sink with the index", "The leader asks the node what it holds; `full` begins from the start rather than from the last commit known (§29).",
+	"sink/reconcile": {"compare a sink with the index", "The leader asks the node what it holds; `full` begins from the start rather than from the last time it did (§29).",
 		`shale sink reconcile @<sink> '{"full":true}'`},
 	"sink/gc": {"ask for a GC round on a sink", "The leader runs it through the node (§21). `shale gc run` also waits for it.",
 		`shale sink gc @<sink>`},

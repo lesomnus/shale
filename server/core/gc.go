@@ -308,7 +308,8 @@ func (s coreSink) Adopt(ctx context.Context, req *api.SinkAdoptRequest) (*api.Si
 }
 
 // Reconcile asks for a reconciliation of one sink, or of every sink, which
-// the leader carries out (§34.9); `full` is the index rebuild of §29.
+// the leader carries out (§34.9) from where the last one began; `full` is the
+// index rebuild of §29.
 func (s coreSink) Reconcile(ctx context.Context, req *api.SinkReconcileRequest) (*api.SinkReconcileResponse, error) {
 	if _, err := actor(ctx); err != nil {
 		return nil, err
@@ -343,7 +344,7 @@ func (s coreSink) Reconcile(ctx context.Context, req *api.SinkReconcileRequest) 
 		if req.GetFull() {
 			how = "full"
 		}
-		if _, err := s.ask(ctx, sk, LabelReconcile, how, func(p *api.SinkPatchRequest_builder) { p.DateReconciledNull = z.Ptr(true) }); err != nil {
+		if _, err := s.ask(ctx, sk, LabelReconcile, how, nil); err != nil {
 			return nil, err
 		}
 		n++

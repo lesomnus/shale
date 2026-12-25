@@ -47,8 +47,9 @@ const (
 	// DefaultReconcileInterval is how often every sink is reconciled even
 	// when nothing happened (§34.9).
 	DefaultReconcileInterval = 24 * time.Hour
-	// reconcileMargin is subtracted from the newest commit the CP knows
-	// when asking a node for what it missed.
+	// reconcileMargin is subtracted from a sink's last reconciliation when
+	// its node is asked for what the CP missed since: for the clocks of the
+	// two, and a commit that was not in the node's index yet.
 	reconcileMargin = time.Hour
 	// resendAfter is how long a Delete waits for its event before it is
 	// sent again.
@@ -82,6 +83,8 @@ type Directives struct {
 	locate   map[pdid.Id]string
 	backoff  map[pdid.Id]time.Time
 	fails    map[pdid.Id]int
+	// notYet has the directives a node could not carry out just then.
+	notYet map[sinkDirective]pause
 	// busy has the nodes a worker is telling, and what ends that worker.
 	busy  map[pdid.Id]context.CancelFunc
 	slots chan struct{}
@@ -96,6 +99,19 @@ type deleteWalk struct {
 	lamina, duplicate uuid.UUID
 }
 
+// sinkDirective is one kind of directive about one sink.
+type sinkDirective struct {
+	sink pdid.Id
+	call string
+}
+
+// pause is how often in a row a directive was not carried out, and when it
+// is sent again.
+type pause struct {
+	fails int
+	until time.Time
+}
+
 type nodeConn struct {
 	addr string
 	conn *grpc.ClientConn
@@ -107,7 +123,8 @@ func NewDirectives(d *Deps) *Directives {
 		d: d, Every: DefaultDirectivesEvery,
 		conns: map[pdid.Id]*nodeConn{}, alive: map[pdid.Id]bool{}, accept: map[pdid.Id]bool{},
 		sentAt: map[pdid.Id]map[string]time.Time{}, deleting: map[pdid.Id]deleteWalk{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
-		busy: map[pdid.Id]context.CancelFunc{}, slots: make(chan struct{}, directiveWorkers),
+		notYet: map[sinkDirective]pause{},
+		busy:   map[pdid.Id]context.CancelFunc{}, slots: make(chan struct{}, directiveWorkers),
 	}
 }
 
@@ -290,12 +307,51 @@ func (s *Directives) tell(ctx context.Context, n *ent.Node, resume bool) {
 		return
 	}
 	s.fails[id]++
-	wait := time.Duration(1<<uint(min(s.fails[id], 6))) * time.Second
+	wait := retryIn(s.fails[id])
 	s.backoff[id] = s.d.now().Add(wait)
 	s.mu.Unlock()
 	s.drop(id)
 	s.d.metrics().DirectiveErrors.Add(ctx, 1)
 	s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
+}
+
+// retryIn is the pause after so many failures in a row.
+func retryIn(fails int) time.Duration {
+	return time.Duration(1<<uint(min(fails, 6))) * time.Second
+}
+
+// paused says whether a directive waits before it is sent again, and owed
+// whether the last time it was sent it was not carried out.
+func (s *Directives) paused(d sinkDirective) (paused, owed bool) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	p, owed := s.notYet[d]
+
+	return owed && s.d.now().Before(p.until), owed
+}
+
+// carried keeps how a directive went. One answered Unavailable is "not yet"
+// and no failure of the pass: the node is scanning the sink, a file has a
+// writer, or the disk is not there (§34.9). It is sent again after a pause,
+// and the node's other directives go on. Any other error is the answer.
+func (s *Directives) carried(ctx context.Context, sk *ent.Sink, d sinkDirective, err error) (later bool, _ error) {
+	if err != nil && (status.Code(err) != codes.Unavailable || ctx.Err() != nil) {
+		return false, err
+	}
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	if err == nil {
+		delete(s.notYet, d)
+		return false, nil
+	}
+	p := s.notYet[d]
+	p.fails++
+	wait := retryIn(p.fails)
+	p.until = s.d.now().Add(wait)
+	s.notYet[d] = p
+	s.log().Info("directive not carried out yet", "sink", sk.Alias, "directive", d.call, "retry_in", wait.String(), "err", err.Error())
+
+	return true, nil
 }
 
 // forgetSent drops the Deletes sent resendAfter ago or earlier, which are
@@ -366,6 +422,19 @@ func (s *Directives) node(ctx context.Context, n *ent.Node, resume bool, now tim
 		return err
 	}
 
+	// tell sends one directive about a sink, unless it waits after a "not
+	// yet"; a node told everything again is told that too.
+	unsure := false
+	tell := func(sk *ent.Sink, call string, send func() error) error {
+		d := sinkDirective{pdid.Id(sk.Id), call}
+		if paused, _ := s.paused(d); paused && !resume {
+			return nil
+		}
+		later, err := s.carried(ctx, sk, d, send())
+		unsure = unsure || later
+
+		return err
+	}
 	for _, sk := range sinks {
 		sid := pdid.Id(sk.Id)
 		attached := sk.Attachment == int32(api.SinkAttachment_SINK_ATTACHMENT_ATTACHED)
@@ -415,22 +484,34 @@ func (s *Directives) node(ctx context.Context, n *ent.Node, resume bool, now tim
 		if err := s.deletes(ctx, client, nodeId, sk, now, resume); err != nil {
 			return err
 		}
-		if err := s.dates(ctx, client, sk); err != nil {
+		if err := tell(sk, "SetDates", func() error { return s.dates(ctx, client, sk) }); err != nil {
 			return err
 		}
-		if err := s.gc(ctx, client, sk); err != nil {
+		if err := tell(sk, "Gc", func() error { return s.gc(ctx, client, sk) }); err != nil {
 			return err
 		}
 
 		// Reconciliation: on resume, on adoption (never reconciled), on an
-		// operator's request, and every reconcile_interval (§34.9).
-		full := sk.Labels[LabelReconcile] == "full"
-		due := resume || sk.DateReconciled == nil || now.Sub(*sk.DateReconciled) > DefaultReconcileInterval || full
+		// operator's request, every reconcile_interval (§34.9), and when the
+		// last of these was not done.
+		asked := sk.Labels[LabelReconcile]
+		_, owed := s.paused(sinkDirective{sid, "Reconcile"})
+		due := resume || owed || sk.DateReconciled == nil || now.Sub(*sk.DateReconciled) > DefaultReconcileInterval || asked != ""
 		if due {
-			if err := s.reconcile(ctx, client, nodeId, sk, full, now); err != nil {
+			if err := tell(sk, "Reconcile", func() error { return s.reconcile(ctx, client, nodeId, sk, asked == "full", now) }); err != nil {
 				return err
 			}
 		}
+	}
+	if unsure {
+		// A node that went away in the middle of a call reads as Unavailable
+		// too, and one that is back since has forgotten the state its sinks
+		// were given. The next pass says that again, and finds out.
+		s.mu.Lock()
+		for _, sk := range sinks {
+			delete(s.accept, pdid.Id(sk.Id))
+		}
+		s.mu.Unlock()
 	}
 
 	// Bay LEDs (§27): sent once per change, not retried.
@@ -681,7 +762,7 @@ func (s *Directives) gc(ctx context.Context, client api.NodeControlClient, sk *e
 // with what `also` writes beside it. The labels are read again while the row
 // is held: carrying it out took a while, and a request made meanwhile, of
 // this or of another kind, stays.
-func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(p *api.SinkPatchRequest_builder)) error {
+func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(held *ent.Sink, p *api.SinkPatchRequest_builder)) error {
 	core := Core{d: s.d}
 
 	return core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
@@ -694,7 +775,7 @@ func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also 
 			p.Labels = cleared(held.Labels, key)
 		}
 		if also != nil {
-			also(&p)
+			also(held, &p)
 		}
 		_, err = own.Sink().Patch(ctx, p.Build())
 
@@ -716,20 +797,13 @@ func cleared(labels map[string]string, key string) map[string]string {
 }
 
 // reconcile asks the node for what the CP may have missed on a sink and
-// applies it as if the events had arrived (§34.9, §29).
+// applies it as if the events had arrived (§34.9, §29): everything the sink
+// committed since it was last reconciled, or everything there is where it
+// never was. Only one that was done whole counts as the last.
 func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient, nodeId pdid.Id, sk *ent.Sink, full bool, now time.Time) error {
 	var since time.Time
-	if !full {
-		newest, err := s.d.Ent.Lamina.Query().
-			Where(lamina.SinkIdEQ(sk.Id), lamina.DateCommittedNotNil()).
-			Order(ent.Desc(lamina.FieldDateCommitted)).
-			First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return err
-		}
-		if newest != nil && newest.DateCommitted != nil {
-			since = newest.DateCommitted.Add(-reconcileMargin)
-		}
+	if !full && sk.DateReconciled != nil {
+		since = sk.DateReconciled.Add(-reconcileMargin)
 	}
 	deleting, err := s.d.Ent.Lamina.Query().
 		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).
@@ -754,6 +828,15 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		return fmt.Errorf("Reconcile %s: %w", sk.Alias, err)
 	}
 	core := Core{d: s.d}
+	apply := func(ev *api.Event) error {
+		return core.tryEvent(ctx, nodeId, ev, func() bool { return true })
+	}
+	// What the store does not take is asked for again: passed over, it would
+	// be behind the date the next reconciliation begins at. The words are
+	// carried as "not yet" is.
+	notTaken := func(err error) error {
+		return status.Errorf(codes.Unavailable, "reconcile %s: the store did not take what the node has: %s", sk.Alias, err)
+	}
 	var total, records, learned, absent int64
 	for {
 		item, err := stream.Recv()
@@ -776,26 +859,31 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 			if err == nil && !(known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) && known.LaminaKey != rec.GetLaminaKey()) && (known.Edges.Lamina == nil || known.Edges.Lamina.State != int32(api.LaminaState_LAMINA_STATE_LOST)) && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
 				continue
 			}
-			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				return core.applyStored(ctx, own, nodeId, rec)
-			}); err != nil {
+			if err := apply(api.Event_builder{Stored: rec}.Build()); storeRefused(err) {
+				return notTaken(err)
+			} else if err != nil {
 				s.log().Warn("reconcile record", "sink", sk.Alias, "key", rec.GetLaminaKey(), "err", err.Error())
 				continue
 			}
 			learned++
 		case item.HasAbsent():
 			absent++
-			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				return core.applyMissing(ctx, own, nodeId, api.LaminaMissing_builder{
-					SinkId: sk.Id[:], LaminaKey: item.GetAbsent(), Reason: api.MissingReason_MISSING_REASON_NOT_FOUND,
-				}.Build())
-			}); err != nil {
+			if err := apply(api.Event_builder{Missing: api.LaminaMissing_builder{
+				SinkId: sk.Id[:], LaminaKey: item.GetAbsent(), Reason: api.MissingReason_MISSING_REASON_NOT_FOUND,
+			}.Build()}.Build()); storeRefused(err) {
+				return notTaken(err)
+			} else if err != nil {
 				s.log().Warn("reconcile absent", "sink", sk.Alias, "key", item.GetAbsent(), "err", err.Error())
 			}
 		}
 	}
 
-	if err := s.served(ctx, sk, LabelReconcile, func(p *api.SinkPatchRequest_builder) { p.DateReconciled = timestamppb.New(now) }); err != nil {
+	if err := s.served(ctx, sk, LabelReconcile, func(held *ent.Sink, p *api.SinkPatchRequest_builder) {
+		// Adopted by another node meanwhile, it was not reconciled there.
+		if held.NodeId == sk.NodeId {
+			p.DateReconciled = timestamppb.New(now)
+		}
+	}); err != nil {
 		return err
 	}
 	s.mu.Lock()

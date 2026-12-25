@@ -77,7 +77,7 @@
 | **Event** | What a node reports to the CP: `LaminaStored`, `LaminaDeleted`, `LaminaMissing` |
 | **Directive** | What the CP orders a node to do through its control API; derived from state and re-sent until acknowledged |
 | **Node Control API** | The gRPC service a node serves for the CP: delete, set dates, sink state, locate, GC, reconcile, install certificate |
-| **Reconciliation** | The CP asking a node for every complete file newer than the last commit it knows on a sink |
+| **Reconciliation** | The CP asking a node for every complete file committed since a sink was last reconciled |
 | **Duplicate** | A second stored attempt of an already committed lamina |
 | **Orphan** | A file in a sink unknown to the index |
 | **Lost Lamina** | A lamina that could not be stored, or whose file is gone |

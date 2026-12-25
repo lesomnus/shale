@@ -479,7 +479,7 @@ publishing, the event is lost. On startup the node republishes `LaminaStored`
 for every file modified within the last `event_replay_window` (10 minutes),
 which covers a quick restart. A longer outage is covered by
 **reconciliation**: when the node's heartbeats resume, the CP asks it for
-every complete file newer than the last commit it knows on each sink
+every complete file committed since each sink was last reconciled
 ([§34.9](11-deployment.md#349-events-and-directives)). Anything still missed
 becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#213-orphans)).
 
@@ -782,7 +782,10 @@ it can commit after A2 did.
   device is final; the CP's timeouts are guesses. So a lamina made `LOST` by
   a `LaminaMissing` that was wrong comes back too, when its file or a
   duplicate of it is told of again: by the node's replay after a restart, or
-  by `reconcile --full`.
+  by a reconciliation. An ordinary one names only the files committed since
+  the sink's last ([§34.9](11-deployment.md#349-events-and-directives)), so
+  for older ones an operator asks for a full one
+  ([§29](09-operations.md#29-metadata-index)).
 - A duplicate's file is left for GC, which reclaims it once its xattr dates
   say so ([§21.3](06-retention-gc.md#213-orphans)), or at once when the
   lamina is deleted early ([§20.3](06-retention-gc.md#203-rescheduling)). Once

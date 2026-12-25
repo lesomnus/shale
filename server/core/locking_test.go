@@ -536,19 +536,47 @@ type auditNode struct {
 	// absent answers every Delete with the files gone; else they fail.
 	absent  bool
 	deleted map[string]int
+	// records are the files the node has; Reconcile answers those committed
+	// after what it is asked from, as a node does.
 	records []*api.LaminaStored
+	// refuse is what a call about a sink is refused with, if anything.
+	refuse func(call string, sink []byte) error
+	// states, asked and dated are the calls that came.
+	states int
+	asked  []*api.NodeReconcileRequest
+	dated  int
+}
+
+func (n *auditNode) refused(call string, sink []byte) error {
+	if n.refuse == nil {
+		return nil
+	}
+
+	return n.refuse(call, sink)
+}
+
+// with runs f beside no call.
+func (n *auditNode) with(f func()) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	f()
 }
 
 func (n *auditNode) SetSinkState(context.Context, *api.NodeSetSinkStateRequest) (*api.NodeSetSinkStateResponse, error) {
 	n.once.Do(func() { close(n.told) })
+	n.with(func() { n.states++ })
 
 	return &api.NodeSetSinkStateResponse{}, nil
 }
 
-func (n *auditNode) Gc(ctx context.Context, _ *api.NodeGcRequest) (*api.NodeGcResponse, error) {
+func (n *auditNode) Gc(ctx context.Context, req *api.NodeGcRequest) (*api.NodeGcResponse, error) {
 	n.mu.Lock()
 	n.gcs++
+	err := n.refused("Gc", req.GetSinkId())
 	n.mu.Unlock()
+	if err != nil {
+		return nil, err
+	}
 	select {
 	case <-n.stuck:
 	case <-ctx.Done():
@@ -576,14 +604,28 @@ func (n *auditNode) Delete(_ context.Context, req *api.NodeDeleteRequest) (*api.
 	return api.NodeDeleteResponse_builder{Keys: out}.Build(), nil
 }
 
-func (n *auditNode) SetDates(context.Context, *api.NodeSetDatesRequest) (*api.NodeSetDatesResponse, error) {
+func (n *auditNode) SetDates(_ context.Context, req *api.NodeSetDatesRequest) (*api.NodeSetDatesResponse, error) {
+	n.mu.Lock()
+	defer n.mu.Unlock()
+	n.dated++
+	if err := n.refused("SetDates", req.GetSinkId()); err != nil {
+		return nil, err
+	}
+
 	return &api.NodeSetDatesResponse{}, nil
 }
 
-func (n *auditNode) Reconcile(_ *api.NodeReconcileRequest, out grpc.ServerStreamingServer[api.NodeReconcileResponse]) error {
+func (n *auditNode) Reconcile(req *api.NodeReconcileRequest, out grpc.ServerStreamingServer[api.NodeReconcileResponse]) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
+	n.asked = append(n.asked, req)
+	if err := n.refused("Reconcile", req.GetSinkId()); err != nil {
+		return err
+	}
 	for _, r := range n.records {
+		if string(r.GetSinkId()) != string(req.GetSinkId()) || req.GetDateSince() != nil && !r.GetDateCommitted().AsTime().After(req.GetDateSince().AsTime()) {
+			continue
+		}
 		if err := out.Send(api.NodeReconcileResponse_builder{Record: r}.Build()); err != nil {
 			return err
 		}
