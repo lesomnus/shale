@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
@@ -662,6 +663,9 @@ func (p *Proxy) finish(h *held, why string) {
 // node that has it after all undoes (§14). It forgets those
 // delivered that the producer has not asked about for as long.
 func (p *Proxy) sweep(ctx context.Context) {
+	var reports sync.WaitGroup
+	defer reports.Wait()
+	place := make(chan struct{}, maxReports)
 	for _, h := range p.admitted() {
 		resume, _, _, _ := limits(h.handoff)
 		h.mu.Lock()
@@ -693,11 +697,20 @@ func (p *Proxy) sweep(ctx context.Context) {
 			p.Log.Warn("the producer stopped sending; the node keeps what it has", "key", h.key, "held", h.Len())
 			p.forget(h)
 		default:
+			// Beside each other: the CP may take long over one, and the rest
+			// of the sweep does not wait for it.
 			eng := &upload.Uploader{Laminae: p.Laminae, Log: p.Log}
-			p.reportLost(ctx, eng, h, lostReason(errStoppedSending))
+			reports.Go(func() {
+				place <- struct{}{}
+				defer func() { <-place }()
+				p.reportLost(ctx, eng, h, lostReason(errStoppedSending))
+			})
 		}
 	}
 }
+
+// maxReports is how many losses a sweep reports at once.
+const maxReports = 8
 
 var errStoppedSending = errors.New("the producer stopped sending before any node took the segment")
 

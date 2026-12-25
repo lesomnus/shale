@@ -187,3 +187,53 @@ func TestSweepReportsWhatNoNodeKept(t *testing.T) {
 		})
 	}
 }
+
+// togetherCp answers no failure before `all` of them are being reported.
+type togetherCp struct {
+	*laminae
+	all  int32
+	n    atomic.Int32
+	open chan struct{}
+}
+
+func (c *togetherCp) ReportFailure(ctx context.Context, req *api.LaminaReportFailureRequest, opts ...grpc.CallOption) (*api.Lamina, error) {
+	if c.n.Add(1) == c.all {
+		close(c.open)
+	}
+	select {
+	case <-c.open:
+		return c.laminae.ReportFailure(ctx, req, opts...)
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
+}
+
+// Losses are reported beside each other: a CP that is slow to answer one, up
+// to 10 s, does not hold up the others, nor what the sweep lets go (#411).
+func TestSweepReportsTogether(t *testing.T) {
+	const segments = 3
+	n := newNode(t)
+	n.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Connection", "close")
+		w.WriteHeader(http.StatusForbidden)
+	})
+	r := newRig(t, 64<<20, 64<<10, n)
+	cp, _ := r.accepting(32 << 20)
+	r.proxy.Laminae = &togetherCp{laminae: cp, all: segments, open: make(chan struct{})}
+	p := r.producer(true)
+	for range segments {
+		al := r.allocation(p, pdid.New(9), []*node{n}, nil)
+		require.Equal(t, http.StatusNoContent, r.handoffPut(p, al, 0, []byte("abc"), false, 0, api.Handoff_builder{Allocation: al}.Build()).StatusCode)
+		h := r.proxy.heldOf(mustLamina(t, al))
+		require.Eventually(t, func() bool {
+			h.mu.Lock()
+			defer h.mu.Unlock()
+			return h.sending == nil
+		}, patience, time.Millisecond)
+		r.quiet(al)
+	}
+	r.proxy.sweep(t.Context())
+	_, failures := cp.reported()
+	require.Len(t, failures, segments)
+	require.Empty(t, r.proxy.admitted())
+}
