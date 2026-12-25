@@ -87,8 +87,11 @@ type Sink struct {
 	accept  atomic.Bool
 	serve   atomic.Bool
 	uploads atomic.Int64
-	// critical is set by GC when nothing could be freed (§21.1).
+	// critical is that the sink went under its critical watermark and has not
+	// been back over the low one since (§21.1); only Pressure sets it. dry is
+	// that GC said it has nothing to reclaim there.
 	critical atomic.Bool
+	dry      atomic.Bool
 
 	// reserved is what open uploads may still write, counted against a
 	// declared capacity.
@@ -229,7 +232,9 @@ func (s *Sink) Free() (capacity, free int64) {
 	return s.Capacity, head
 }
 
-// Pressure is where the sink stands against its watermarks (§21.1).
+// Pressure is where the sink stands against its watermarks (§21.1): of its free
+// space alone, but that a sink once CRITICAL is so until it is over the low
+// watermark, so that one at the edge does not go back and forth.
 func (s *Sink) Pressure() api.Pressure {
 	capacity, free := s.Free()
 	if capacity <= 0 {
@@ -237,13 +242,17 @@ func (s *Sink) Pressure() api.Pressure {
 	}
 	ratio := float64(free) / float64(capacity)
 	switch {
-	case s.critical.Load() || ratio < s.Marks.Critical:
+	case ratio < s.Marks.Critical:
+		s.critical.Store(true)
 		return api.Pressure_PRESSURE_CRITICAL
-	case ratio < s.Marks.Low:
-		return api.Pressure_PRESSURE_RECLAIM
+	case ratio >= s.Marks.Low:
+		s.critical.Store(false)
+		return api.Pressure_PRESSURE_NORMAL
+	case s.critical.Load():
+		return api.Pressure_PRESSURE_CRITICAL
 	}
 
-	return api.Pressure_PRESSURE_NORMAL
+	return api.Pressure_PRESSURE_RECLAIM
 }
 
 // AcceptsWrites is whether a new upload may open here.

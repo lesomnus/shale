@@ -37,7 +37,7 @@ func (n *Node) gcLoop(ctx context.Context) error {
 					continue
 				}
 				if s.Pressure() == api.Pressure_PRESSURE_NORMAL {
-					s.critical.Store(false)
+					s.dry.Store(false)
 					continue
 				}
 				if _, err := n.gcRound(ctx, s, api.GcReason_GC_REASON_PRESSURE, false); err != nil {
@@ -114,11 +114,11 @@ func (n *Node) gcRound(ctx context.Context, s *Sink, reason api.GcReason, force 
 
 	if len(cands) == 0 {
 		if reason == api.GcReason_GC_REASON_PRESSURE && free < int64(float64(capacity)*s.Marks.Critical) {
-			// Nothing approvable and below critical: refuse uploads (§21.1).
-			if !s.critical.Load() {
+			// Nothing approvable and below critical: the sink refuses uploads
+			// until it has room again (§21.1).
+			if !s.dry.Swap(true) {
 				n.log.Warn("sink critical: nothing to reclaim", "sink", s.Id.String())
 			}
-			s.critical.Store(true)
 		}
 
 		return st, nil
@@ -190,10 +190,6 @@ func (n *Node) gcRound(ctx context.Context, s *Sink, reason api.GcReason, force 
 		}
 	}
 
-	_, free = s.Free()
-	if reason == api.GcReason_GC_REASON_PRESSURE && free >= int64(float64(capacity)*s.Marks.Critical) {
-		s.critical.Store(false)
-	}
 	n.log.Info("gc", "sink", s.Id.String(), "reason", reason.String(), "proposed", st.proposed, "deleted", st.deleted, "reclaimed", st.reclaimed)
 	n.m.reclaimed.Add(ctx, st.reclaimed, sinkAttr(s))
 
