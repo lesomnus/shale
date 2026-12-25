@@ -280,7 +280,7 @@ cat > dns-policy.json <<'EOF'
 EOF
 shale address-policy add @dns - < dns-policy.json && rm dns-policy.json
 shale address-policy activate @dns
-shale address-policy get @dns -o protojson   # dns_sync: what the leader last did
+shale address-policy get -o protojson @dns   # dns_sync: what the leader last did
 ```
 
 Every name Shale writes carries a TXT record

@@ -23,7 +23,7 @@ import (
 // browser anywhere -- and keeps the login in its file. Every command after
 // presents the login's access token, for Shale's API, to both surfaces, and
 // renews it before it ends; `shale logout` removes the file and revokes the
-// tokens at the issuer.
+// tokens at the issuer (logout.go).
 //
 // The issuer, the CLI's client and the API's audience are the control
 // plane's to say (`GET /session/ways`), so nothing about the issuer is

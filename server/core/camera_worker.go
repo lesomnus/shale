@@ -40,7 +40,7 @@ func (s Core) issueWorker(ctx context.Context, hj *api.HostJoin, id pdid.Id) ([]
 	return pki.EncodeCerts(c), pki.Serial(c), c.NotAfter, nil
 }
 
-func workerCSRKey(csr []byte) (string, error) {
+func csrKey(csr []byte) (string, error) {
 	r, err := x509.ParseCertificateRequest(csr)
 	if err != nil {
 		return "", invalid("csr", "invalid certificate request")
@@ -110,7 +110,7 @@ func (s coreCameraWorker) Adopt(ctx context.Context, r *api.CameraWorkerAdoptReq
 			return failed("this worker has no pending join request")
 		}
 		rec := proto.Clone(w.GetJoin()).(*api.HostJoin)
-		key, err := workerCSRKey(rec.GetCsr())
+		key, err := csrKey(rec.GetCsr())
 		if err != nil {
 			return err
 		}
@@ -212,7 +212,7 @@ func (s coreCameraWorker) Join(ctx context.Context, req *api.CameraWorkerJoinReq
 	if err := validateJoin(hj); err != nil {
 		return nil, err
 	}
-	key, err := workerCSRKey(hj.GetCsr())
+	key, err := csrKey(hj.GetCsr())
 	if err != nil {
 		return nil, err
 	}
@@ -319,7 +319,7 @@ func (s coreCameraWorker) RenewCertificate(ctx context.Context, req *api.CameraW
 	if err := cameraMessage(req); err != nil {
 		return nil, err
 	}
-	key, err := workerCSRKey(req.GetCsr())
+	key, err := csrKey(req.GetCsr())
 	if err != nil {
 		return nil, err
 	}

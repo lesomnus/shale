@@ -96,6 +96,17 @@ message Node {
     domain: 12
     // An operator erases one (`shale node erase`); the gate policy closes the rest.
     global: {writes: {}}
+    // `ls -o table`: whether a host is adopted and when it was last heard,
+    // which is what the list is read for.
+    columns: [
+      {field: "alias"},
+      {field: "state"},
+      {field: "date_seen", title: "SEEN"},
+      {field: "date_created", title: "CREATED"},
+      {field: "hostname", wide: true},
+      {field: "version", wide: true},
+      {field: "id", wide: true}
+    ]
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -173,6 +184,17 @@ message Relay {
     domain: 24
     // An operator patches the labels and erases one; the gate policy closes the rest.
     global: {writes: {}}
+    // `ls -o table`: whether a host is adopted and when it was last heard,
+    // which is what the list is read for.
+    columns: [
+      {field: "alias"},
+      {field: "state"},
+      {field: "date_seen", title: "SEEN"},
+      {field: "date_created", title: "CREATED"},
+      {field: "hostname", wide: true},
+      {field: "version", wide: true},
+      {field: "id", wide: true}
+    ]
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -261,6 +283,17 @@ message Satellite {
     domain: 43
     // An operator patches the labels and erases one; the gate policy closes the rest.
     global: {writes: {}}
+    // `ls -o table`: whether a host is adopted and when it was last heard,
+    // which is what the list is read for.
+    columns: [
+      {field: "alias"},
+      {field: "state"},
+      {field: "date_seen", title: "SEEN"},
+      {field: "date_created", title: "CREATED"},
+      {field: "hostname", wide: true},
+      {field: "version", wide: true},
+      {field: "id", wide: true}
+    ]
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -371,6 +404,17 @@ message Producer {
   };
   option (payday.entity) = {
     domain: 22
+    // `ls -o table`: whether a host is adopted and when it was last heard,
+    // which is what the list is read for.
+    columns: [
+      {field: "alias"},
+      {field: "state"},
+      {field: "date_seen", title: "SEEN"},
+      {field: "date_created", title: "CREATED"},
+      {field: "hostname", wide: true},
+      {field: "version", wide: true},
+      {field: "id", wide: true}
+    ]
     list: {
       order: [
         {field: {name: "date_created"}},
@@ -457,6 +501,17 @@ message Reader {
   };
   option (payday.entity) = {
     domain: 23
+    // `ls -o table`: whether a host is adopted and when it was last heard,
+    // which is what the list is read for.
+    columns: [
+      {field: "alias"},
+      {field: "state"},
+      {field: "date_seen", title: "SEEN"},
+      {field: "date_created", title: "CREATED"},
+      {field: "hostname", wide: true},
+      {field: "version", wide: true},
+      {field: "id", wide: true}
+    ]
     list: {
       order: [
         {field: {name: "date_created"}},

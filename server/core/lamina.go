@@ -80,6 +80,7 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 	t := a.now
 	if req.GetDateStarted() != nil {
 		t = req.GetDateStarted().AsTime()
+		a.resend = true
 	}
 	// The segment's own start decides which lamina of its slot it is
 	// (§12.1, §15); the slot's start stands in when the producer gave none.
@@ -158,6 +159,8 @@ func byWhom(by, reason string) string {
 
 // Reallocate is the next candidate after the ones an allocation carried
 // (§13): the ranking again, skipping every sink that already has an attempt.
+// A lamina a node truncated is reallocated as a PENDING one is, for the
+// segment's holder to store it whole (§15).
 func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateRequest) (*api.Allocation, error) {
 	f, err := actor(ctx)
 	if err != nil {
@@ -172,7 +175,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	if err != nil {
 		return nil, err
 	}
-	if obj.GetState() != api.LaminaState_LAMINA_STATE_PENDING {
+	if !replaceable(obj.GetState(), obj.GetIncomplete()) {
 		return nil, failed("lamina is %s, not pending", obj.GetState())
 	}
 
@@ -201,6 +204,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	if err != nil {
 		return nil, err
 	}
+	a.resend = true
 
 	objId := mustId(obj.GetId())
 	tried, err := s.ent(ctx).Attempt.Query().Where(attempt.LaminaIdEQ(objId.Uuid())).All(ctx)
@@ -208,6 +212,10 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		return nil, err
 	}
 	used := map[pdid.Id]bool{}
+	// spare are the sinks of a truncated lamina that refused nothing: the
+	// one that has it, and those whose attempts its commit ended. A fresh
+	// key there is as good, once no other sink is left.
+	spare := map[pdid.Id]bool{}
 	for _, t := range tried {
 		// A sink where the producer found an earlier incarnation's bytes
 		// at the key is not a sink that failed: a fresh attempt there has a
@@ -216,6 +224,17 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 			continue
 		}
 		used[pdid.Id(t.SinkId)] = true
+	}
+	if obj.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED {
+		for id := range used {
+			spare[id] = true
+		}
+		for _, t := range tried {
+			switch api.AttemptState(t.State) {
+			case api.AttemptState_ATTEMPT_STATE_FAILED, api.AttemptState_ATTEMPT_STATE_ALLOCATED:
+				delete(spare, pdid.Id(t.SinkId))
+			}
+		}
 	}
 
 	epoch := epochOf(set)
@@ -227,6 +246,11 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		if !used[ranked[i].Id] {
 			next = &ranked[i]
 			break
+		}
+	}
+	for i := range ranked {
+		if next == nil && spare[ranked[i].Id] {
+			next = &ranked[i]
 		}
 	}
 	if next == nil {
@@ -346,6 +370,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
+	a.resend = true
 	if kindOf(f.Actor) == DomProducer {
 		if err := s.producerOwns(ctx, f.Actor, set); err != nil {
 			return nil, err

@@ -88,8 +88,15 @@ func validateJoin(hj *api.HostJoin) error {
 	if len(hj.GetCsr()) == 0 {
 		return invalid("host.csr", "required")
 	}
-	if _, err := x509.ParseCertificateRequest(hj.GetCsr()); err != nil {
-		return invalid("host.csr", err.Error())
+	key, err := csrKey(hj.GetCsr())
+	if err != nil {
+		return err
+	}
+	// An operator adopts a host by the fingerprint it prints in its log
+	// (§33.4), so what the row shows is of the key the certificate will be
+	// for, and not what whoever joins says it is.
+	if hj.GetKeyFingerprint() != key[:23] { // As HostKey.Fingerprint shows it.
+		return invalid("host.key_fingerprint", "not of the key in host.csr")
 	}
 
 	return nil
@@ -1162,7 +1169,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale node adopt " + alias
+		answer.Message = "waiting for adoption: shale node adopt @" + alias
 		if auto {
 			v, err = s.adoptNode(ctx, s.own(ctx), v, "", req.GetSinks(), req.GetDevices())
 			if err != nil {
@@ -1552,7 +1559,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale relay adopt " + alias
+		answer.Message = "waiting for adoption: shale relay adopt @" + alias
 		if auto {
 			v, err = s.adoptRelay(ctx, s.own(ctx), v, "")
 			if err != nil {

@@ -4,7 +4,9 @@ import (
 	"context"
 	"net"
 
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/peer"
+	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent"
@@ -98,10 +100,32 @@ func (s coreSource) Add(ctx context.Context, req *api.SourceAddRequest) (*api.So
 		return err
 	})
 	if err != nil {
-		return nil, err
+		return nil, s.taken(ctx, err, set, req.GetAlias())
 	}
 
 	return out, nil
+}
+
+// taken is an Add's error, which says where the source that has the alias
+// is: an alias is the tenant's, not the set's, so the source in the way may
+// be in a set the caller did not name. A caller who does not see that
+// source is told what they were before.
+func (s coreSource) taken(ctx context.Context, err error, set *api.Set, alias string) error {
+	if status.Code(err) != codes.AlreadyExists || alias == "" {
+		return err
+	}
+	v, verr := s.Next().Source().Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{
+		Slug: api.SourceRefBySlug_builder{Alias: &alias, Tenant: api.TenantRef_builder{Id: set.GetTenant().GetId()}.Build()}.Build(),
+	}.Build()}.Build())
+	if verr != nil {
+		return err
+	}
+	in, verr := s.Next().Set().Get(ctx, api.SetGetRequest_builder{Ref: api.SetRef_builder{Id: v.GetSet().GetId()}.Build()}.Build())
+	if verr != nil {
+		return err
+	}
+
+	return status.Errorf(codes.AlreadyExists, "Source already exists: %q is in set %q", v.GetAlias(), in.GetAlias())
 }
 
 type coreSiteMember struct {
