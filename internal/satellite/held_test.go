@@ -228,8 +228,12 @@ func TestAcceptedSupersededWhileAdmitted(t *testing.T) {
 			require.Eventually(t, func() bool { return first() != was }, patience, time.Millisecond)
 			close(answer)
 
-			require.Equal(t, http.StatusServiceUnavailable, older.wait(t, "the older request").StatusCode)
-			resp := <-newer
+			resp := older.wait(t, "the older request")
+			if refused != nil || resp.StatusCode != http.StatusAccepted {
+				// Taken, it may find the newer one has sent all of it by now.
+				require.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
+			}
+			resp = <-newer
 			if refused == nil {
 				require.Equal(t, http.StatusAccepted, resp.StatusCode)
 			} else {
