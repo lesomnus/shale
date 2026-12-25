@@ -40,6 +40,7 @@ import (
 	"github.com/lesomnus/payday/gate"
 	"github.com/lesomnus/payday/grpcx"
 	"github.com/lesomnus/payday/pdid"
+	"github.com/lesomnus/payday/serve"
 	"github.com/lesomnus/payday/spin"
 	"github.com/lesomnus/payday/watch"
 	"github.com/lesomnus/payday/web"
@@ -818,6 +819,10 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 	// relay, every few seconds. Their arrive/answer records were most of what
 	// the cluster surface logged and said nothing a failed heartbeat would not
 	// say on its own.
+	//
+	// One limiter for the calls and the streams a tenant opens, so that both
+	// are one count: each call of `Limiter` makes another.
+	limiter := sc.Limiter()
 	chain := grpcx.Serving(ctx,
 		grpcx.WithDeadline(sc.CallTimeout()),
 		grpcx.WithPolled(
@@ -837,7 +842,8 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 		WithUnary(s.credential(surface)).
 		// A call costs what it asks for (`pd.Cost`): one, but for an AddMany,
 		// which costs one for each of its items.
-		WithUnary(grpcx.LimitUnary(sc.Limiter(), gate.ByTenant(), pd.Cost)).
+		WithUnary(grpcx.LimitUnary(limiter, gate.ByTenant(), pd.Cost)).
+		WithStream(grpcx.LimitStream(limiter, gate.ByTenant())).
 		WithUnary(grpcx.LimitUnary(s.actorLimiter(), byActor, pd.Cost)).
 		With(gate.Interceptor(policy)).
 		With(s.Watch.Interceptor()).
@@ -861,7 +867,9 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 		}
 	}
 
-	g := grpc.NewServer(os...)
+	// gRPC's own `NewServer` with what a stop needs built in: [Stop] refuses to
+	// serve one made without it.
+	g := Stop.NewServer(os...)
 	switch surface {
 	case SurfaceTenant:
 		registerTenant(g, s.Walled)
@@ -985,7 +993,15 @@ type Listener struct {
 	Http *http.Server
 }
 
-// Serve answers one surface on `l` until the context is done.
+// Stop is how a control plane stops: `payday/serve`'s times, nine and a half
+// seconds at most, under the ten `docker stop` waits before it kills. A
+// `Watch` ends only when its client hangs up, so what is still open after the
+// grace is cut.
+var Stop serve.Stop
+
+// Serve answers one surface on `l`, and on its HTTP listener, until the
+// context is done, and lets what it is answering end before it returns, for
+// [serve.Stop.Limit] at most.
 func (s *Server) Serve(ctx context.Context, surface Surface, l net.Listener) error {
 	g, err := s.Grpc(ctx, surface)
 	if err != nil {
@@ -1009,24 +1025,18 @@ func (s *Server) Serve(ctx context.Context, surface Surface, l net.Listener) err
 	}
 	l = pl
 
-	stop, err := s.serveHttp(ctx, surface, g)
+	h, err := s.listenHttp(ctx, surface, g)
 	if err != nil {
 		return err
 	}
-	defer stop()
 
-	go func() {
-		<-ctx.Done()
-		g.GracefulStop()
-	}()
-
-	return g.Serve(l)
+	return Stop.Serve(ctx, serve.Plane{Grpc: g, On: []net.Listener{l}, Http: h})
 }
 
-// serveHttp is the second listener for a browser, on the same server (a
+// listenHttp is the second listener for a browser, on the same server (a
 // Connect call arrives as JSON over POST and goes through the same
 // interceptors and behind the same wall). Nothing opens unless configured.
-func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server) (func(), error) {
+func (s *Server) listenHttp(ctx context.Context, surface Surface, g *grpc.Server) ([]serve.Http, error) {
 	sc := s.cfg.Server
 	if surface == SurfaceCluster {
 		sc = s.cfg.Cluster
@@ -1036,7 +1046,7 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 		// The sign-in endpoint needs a listener: two ports up from the
 		// API by default (7402 beside 7400, 7403 beside 7401).
 		if sessions == nil {
-			return func() {}, nil
+			return nil, nil
 		}
 		sc.Http.Addr = defaultHttpAddr(s.cfg.ListenAddr(surface, true))
 	}
@@ -1095,22 +1105,11 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 	srv := newHttpServer(h)
 	if tlsCfg != nil {
 		srv.TLSConfig = tlsCfg
-		go func() {
-			if err := srv.ServeTLS(l, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
-				log.From(ctx).ErrorContext(ctx, "http", slog.String("err", err.Error()))
-			}
-		}()
-	} else {
-		go func() {
-			if err := srv.Serve(l); err != nil && !errors.Is(err, http.ErrServerClosed) {
-				log.From(ctx).ErrorContext(ctx, "http", slog.String("err", err.Error()))
-			}
-		}()
 	}
 
 	log.From(ctx).InfoContext(ctx, "http", slog.String("addr", l.Addr().String()))
 
-	return func() { srv.Close() }, nil
+	return []serve.Http{{Server: srv, On: []net.Listener{l}}}, nil
 }
 
 // newHttpServer is a surface's HTTP listener's server. The header timeout is

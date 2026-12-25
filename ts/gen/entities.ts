@@ -36,6 +36,7 @@ import { RowSealSchema } from './shale/payday/rowseal_pb.js'
 import { SetSchema, SourceSchema } from './shale/set_pb.js'
 import { SiteSchema } from './shale/site_pb.js'
 import { SiteMemberSchema } from './shale/member_pb.js'
+import { StoreMarkSchema } from './shale/payday/storemark_pb.js'
 import { TenantSchema } from './shale/payday/tenant_pb.js'
 import { AccessService } from './shale/payday/access_svc_pb.js'
 import { AddressPolicyService, PlacementPolicyService, SigningKeyService, UploadPolicyService } from './shale/policy_svc_pb.js'
@@ -60,6 +61,7 @@ import { RowSealService } from './shale/payday/rowseal_svc_pb.js'
 import { SetService, SourceService } from './shale/set_svc_pb.js'
 import { SiteService } from './shale/site_svc_pb.js'
 import { SiteMemberService } from './shale/member_svc_pb.js'
+import { StoreMarkService } from './shale/payday/storemark_svc_pb.js'
 import { TenantService } from './shale/payday/tenant_svc_pb.js'
 
 /** shale.Access, as the store holds it. */
@@ -504,6 +506,16 @@ export const Source = {
 	service: SourceService,
 } as const satisfies EntityDesc
 
+/** shale.StoreMark, as the store holds it. */
+export const StoreMark = {
+	typeName: "shale.StoreMark",
+	schema: StoreMarkSchema,
+	domain: 253,
+	key: "id",
+	ids: ["id"],
+	service: StoreMarkService,
+} as const satisfies EntityDesc
+
 /** shale.Tenant, as the store holds it. */
 export const Tenant = {
 	typeName: "shale.Tenant",
@@ -529,5 +541,5 @@ export const UploadPolicy = {
 } as const satisfies EntityDesc
 
 /** Every entity of this app, which is what a store is opened over. */
-export const entities = [Access, AddressPolicy, Archived, Attempt, Audit, CameraAssignment, CameraBinding, CameraCredential, CameraCredentialVersion, CameraDevice, CameraJob, CameraNetwork, CameraPolicy, CameraPreset, CameraWorker, CertificateAuthority, Delegation, Device, Holder, Lamina, Node, Outbox, Owed, PlacementPolicy, Producer, Reach, Reader, Relay, RowSeal, Satellite, Set, SigningKey, Sink, Site, SiteMember, Source, Tenant, UploadPolicy] as const
+export const entities = [Access, AddressPolicy, Archived, Attempt, Audit, CameraAssignment, CameraBinding, CameraCredential, CameraCredentialVersion, CameraDevice, CameraJob, CameraNetwork, CameraPolicy, CameraPreset, CameraWorker, CertificateAuthority, Delegation, Device, Holder, Lamina, Node, Outbox, Owed, PlacementPolicy, Producer, Reach, Reader, Relay, RowSeal, Satellite, Set, SigningKey, Sink, Site, SiteMember, Source, StoreMark, Tenant, UploadPolicy] as const
 

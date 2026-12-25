@@ -1257,3 +1257,28 @@ node, or take the sink out of its configuration and restart it, first. A
 producer needs no upgrade for the `410` of
 [§13](04-write-path.md#immediate-reallocation). A node of the version before
 reads what this one writes.
+
+### 32.10 Upgrading to filters numbered by their fields
+
+A filter of a `List` or a `Watch` numbers each field as the entity does
+(payday's docs/migrating.md, "A filter's field has the number of the field
+it compares"). Shale asks its own API and roster's this way, so **the
+control plane, every host, the `shale` command and roster move together**,
+the consoles by a reload:
+
+- **A producer or an edge of the build before** lists its set's sources as
+  it starts, by a filter this control plane reads as a site, and does not get
+  them, so it does not start recording. One that is running goes on until
+  it starts again, so upgrade it before it does. A producer of this build
+  does not start against a control plane of the build before either.
+- **A roster of the build before** does not read which app a list of
+  somebody's keys is for, and answers the keys of every app.
+
+**The store says which payday migrated it**, in one row of a new table,
+`storemark`. A control plane without `db.migrate` refuses to serve a
+database that says nothing, so it is migrated by this build first
+(`db.migrate: true`, or `shale init`).
+
+A control plane that is told to stop lets what it is answering end for five
+seconds and then cuts what is still open; a `Watch` used to hold it until its
+client hung up.

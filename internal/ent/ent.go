@@ -85,6 +85,8 @@ import (
 
 	entsource "github.com/lesomnus/shale/internal/ent/source"
 
+	entstoremark "github.com/lesomnus/shale/internal/ent/storemark"
+
 	enttenant "github.com/lesomnus/shale/internal/ent/tenant"
 
 	entuploadpolicy "github.com/lesomnus/shale/internal/ent/uploadpolicy"
@@ -184,6 +186,7 @@ func checkColumn(t, c string) error {
 			entsite.Table:                    entsite.ValidColumn,
 			entsitemember.Table:              entsitemember.ValidColumn,
 			entsource.Table:                  entsource.ValidColumn,
+			entstoremark.Table:               entstoremark.ValidColumn,
 			enttenant.Table:                  enttenant.ValidColumn,
 			entuploadpolicy.Table:            entuploadpolicy.ValidColumn,
 		})
