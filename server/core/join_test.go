@@ -8,6 +8,8 @@ import (
 	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/protobuf/reflect/protoreflect"
+	"google.golang.org/protobuf/reflect/protoregistry"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/pki"
@@ -115,4 +117,23 @@ func TestRejoinDoesNotMoveAKnownNode(t *testing.T) {
 	require.True(t, beat(), "its certificate names the address it was at")
 	require.Equal(t, "192.0.2.20:7410", row().GetDataAddress())
 	require.False(t, beat(), "asked once")
+}
+
+// Every kind of host's agent calls are its own, a kind added later included.
+func TestHostOnlyNamesEveryKindOfHost(t *testing.T) {
+	kinds := 0
+	protoregistry.GlobalFiles.RangeFiles(func(f protoreflect.FileDescriptor) bool {
+		for i := range f.Services().Len() {
+			sv := f.Services().Get(i)
+			if f.Package() != "shale" || sv.Methods().ByName("Join") == nil {
+				continue
+			}
+			kinds++
+			for _, m := range []string{"Join", "Heartbeat", "RenewCertificate"} {
+				require.True(t, HostOnly("/"+string(sv.FullName())+"/"+m), "%s/%s", sv.FullName(), m)
+			}
+		}
+		return true
+	})
+	require.Equal(t, 6, kinds)
 }

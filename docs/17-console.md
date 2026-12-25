@@ -164,6 +164,9 @@ package carry it, and a binary built without it (a checkout with no node)
 answers that path with a line saying so. The page opened this way is the
 listener's own origin, so the tenant API needs only `allow_web: true`.
 
+Neither API's HTTP listener takes a host's calls: opening it to people opens
+no way to join ([§35.2](12-api.md#352-two-api-surfaces)).
+
 The cluster API's listener is another origin (7403 beside 7402, or 30403
 beside 30402 on a NodePort), so the console reaches it cross-origin and
 that listener names the console's origin in `origins:` — every name the

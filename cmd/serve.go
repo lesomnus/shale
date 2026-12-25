@@ -27,9 +27,11 @@ import (
 	"github.com/protobuf-orm/ent/dialect"
 	entsql "github.com/protobuf-orm/ent/dialect/sql"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/auth/authoidc"
@@ -813,6 +815,9 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 			api.SatelliteService_Heartbeat_FullMethodName,
 		),
 	).
+		// Ahead of who is calling: a Join is nobody's.
+		WithUnary(noHostUnary).
+		WithStream(noHostStream).
 		WithUnary(auth.InterceptorUnary(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithStream(auth.InterceptorStream(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithUnary(s.keyEnds()).
@@ -854,6 +859,46 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 	healthpb.RegisterHealthServer(g, health.NewServer())
 
 	return g, nil
+}
+
+// browserKey marks the context of a call that came in on a surface's HTTP
+// listener, the one `allow_web` opens to pages, and not on its API's own.
+type browserKey struct{}
+
+// fromBrowsers marks every request of a surface's HTTP listener. The web
+// layer hands a call to the same gRPC server with the request's context, so
+// the interceptors see it whichever protocol the call was made in.
+func fromBrowsers(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), browserKey{}, true)))
+	})
+}
+
+// noHost refuses a host's own calls on a browser's listener (§35.2): a host
+// dials the API's, and a deployment opens this one to wherever its people
+// are, which is no place to answer Join from.
+func noHost(ctx context.Context, method string) error {
+	if ctx.Value(browserKey{}) != nil && core.HostOnly(method) {
+		return status.Errorf(codes.PermissionDenied, "%s: a host's call, not served on the listener browsers use; dial the API's own address", method)
+	}
+
+	return nil
+}
+
+func noHostUnary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	if err := noHost(ctx, info.FullMethod); err != nil {
+		return nil, err
+	}
+
+	return handler(ctx, req)
+}
+
+func noHostStream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	if err := noHost(ss.Context(), info.FullMethod); err != nil {
+		return err
+	}
+
+	return handler(srv, ss)
 }
 
 // public is what a surface serves without a credential it knows: every
@@ -1029,7 +1074,7 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 		h.Handle("/", console.Handler())
 	}
 
-	srv := &http.Server{Handler: h}
+	srv := &http.Server{Handler: fromBrowsers(h)}
 	if cfg, err := s.tlsConfig(); err == nil && cfg != nil {
 		srv.TLSConfig = cfg
 		go func() {
