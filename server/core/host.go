@@ -501,6 +501,9 @@ func (s coreProducer) Adopt(ctx context.Context, req *api.ProducerAdoptRequest) 
 		return nil, failed("set %s already has a producer", set.GetAlias())
 	}
 
+	if err := adoptedFor(p.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
 	rec := p.GetJoin()
 	if rec == nil || len(rec.GetCsr()) == 0 {
 		return nil, failed("this producer has no pending join request")
@@ -968,6 +971,9 @@ func (s coreReader) Adopt(ctx context.Context, req *api.ReaderAdoptRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
+	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
 	rec := r.GetJoin()
 	if rec == nil || len(rec.GetCsr()) == 0 {
 		return nil, failed("this reader has no pending join request")
@@ -1222,7 +1228,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale node adopt " + alias
+		answer.Message = "waiting for adoption: shale node adopt @" + alias
 		if auto {
 			v, err = s.adoptNode(ctx, s.own(ctx), v, "", req.GetSinks(), req.GetDevices())
 			if err != nil {
@@ -1364,6 +1370,10 @@ func (s coreNode) Adopt(ctx context.Context, req *api.NodeAdoptRequest) (*api.No
 		Ref: req.GetRef(),
 	}.Build())
 	if err != nil {
+		return nil, err
+	}
+
+	if err := adoptedFor(n.GetJoin(), req.GetKeyFingerprint()); err != nil {
 		return nil, err
 	}
 
@@ -1630,7 +1640,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale relay adopt " + alias
+		answer.Message = "waiting for adoption: shale relay adopt @" + alias
 		if auto {
 			v, err = s.adoptRelay(ctx, s.own(ctx), v, "")
 			if err != nil {
@@ -1757,6 +1767,9 @@ func (s coreRelay) Adopt(ctx context.Context, req *api.RelayAdoptRequest) (*api.
 	}
 	r, err := s.RelayServiceServer.Get(ctx, api.RelayGetRequest_builder{Ref: req.GetRef()}.Build())
 	if err != nil {
+		return nil, err
+	}
+	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
 		return nil, err
 	}
 

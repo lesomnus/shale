@@ -365,7 +365,7 @@ function PendingNode(props: { node: Node }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id) }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
 				>
 					adopt
 				</button>
@@ -402,7 +402,7 @@ function PendingRelay(props: { relay: Relay }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id) }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
 				>
 					adopt
 				</button>
@@ -439,7 +439,7 @@ function PendingSatellite(props: { satellite: Satellite }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id) }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
 				>
 					adopt
 				</button>
@@ -663,7 +663,7 @@ function PendingProducer(props: { producer: Producer; sets: Set[] }): ReactNode 
 					disabled={adopt.state === 'pending' || chosen === undefined}
 					onClick={() => {
 						if (chosen === undefined) return
-						adopt.call({ ref: byId(v.id), set: byId(chosen.id) }).catch(() => {})
+						adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '', set: byId(chosen.id) }).catch(() => {})
 					}}
 				>
 					adopt
@@ -701,7 +701,7 @@ function PendingReader(props: { reader: Reader }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id), sites: [] }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '', sites: [] }).catch(() => {})}
 					title="the whole tenant; narrow it to sites with the CLI"
 				>
 					adopt

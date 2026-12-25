@@ -836,6 +836,15 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    past either, a host nobody knew is refused with `RESOURCE_EXHAUSTED`
    until an operator adopts or erases some. A host with a row already,
    waiting or adopted, is answered whatever the count.
+   **The source address** is the connection's. Behind a proxy that passes
+   TLS through it is the proxy's, for every host alike, unless the active
+   `AddressPolicy` names the proxy in `trusted_proxies` and the proxy says
+   whom it carries with the PROXY protocol
+   ([§34.10](11-deployment.md#3410-node-addresses)); behind one that cannot,
+   and where one NAT address stands for more than a hundred new hosts, raise
+   the two per-address settings. No HTTP header is believed: a caller writes
+   those.
+
    A new Producer gets a random alias from the server's normal name generator,
    with collisions retried by the store. Its hostname remains inventory
    metadata: two machines with the same hostname get different aliases, and
@@ -856,14 +865,17 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    Producer adoption may include an explicit `alias`; when it is omitted,
    the producer keeps the alias the CP already assigned it.
 
-   **The source address** is the connection's. Behind a proxy that passes
-   TLS through it is the proxy's, for every host alike, unless the active
-   `AddressPolicy` names the proxy in `trusted_proxies` and the proxy says
-   whom it carries with the PROXY protocol
-   ([§34.10](11-deployment.md#3410-node-addresses)); behind one that cannot,
-   and where one NAT address stands for more than a hundred new hosts, raise
-   the two per-address settings. No HTTP header is believed: a caller writes
-   those.
+   `Join` takes a waiting host's place for whoever names its hardware
+   identity, between the look and the word as well, so an adoption may say
+   which key it is for (`key_fingerprint` of every host's `Adopt`), and one
+   that finds another key waiting is refused with `FAILED_PRECONDITION`.
+   The console sends the fingerprint it shows. `shale <host> adopt` shows
+   the host it finds and sends that one's; given the fingerprint the host's
+   own log printed, it adopts that key or nothing:
+
+   ```text
+   shale node adopt <node> '{"key_fingerprint":"sha256:<as its log prints>"}'
+   ```
 
 6. The CP issues the **host certificate** from its built-in CA
    ([§33.5](#335-tls)) and the next `Join` answers with it, the CA bundle,

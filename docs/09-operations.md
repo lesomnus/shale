@@ -466,7 +466,7 @@ shale logout                               # forgets the issuer's login
 
 # hosts (§33.4)
 shale node ls|pending|get|erase|watch
-shale node adopt <node>
+shale node adopt <node> '{"key_fingerprint":"sha256:<...>"}'  # the key its log prints; every host's adopt takes it (§33.4)
 shale node resolve <node> '{"from":"<ip>"}'                 # the endpoint that caller would get (§34.10)
 shale relay ls|pending|get|patch|erase|watch                 # patch: labels
 shale relay adopt <relay>

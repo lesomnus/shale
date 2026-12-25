@@ -109,6 +109,9 @@ func (s coreCameraWorker) Adopt(ctx context.Context, r *api.CameraWorkerAdoptReq
 		if len(w.GetJoin().GetCsr()) == 0 {
 			return failed("this worker has no pending join request")
 		}
+		if err := adoptedFor(w.GetJoin(), r.GetKeyFingerprint()); err != nil {
+			return err
+		}
 		rec := proto.Clone(w.GetJoin()).(*api.HostJoin)
 		key, err := csrKey(rec.GetCsr())
 		if err != nil {

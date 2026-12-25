@@ -8,6 +8,8 @@ import (
 	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/reflect/protoreflect"
 	"google.golang.org/protobuf/reflect/protoregistry"
 
@@ -136,4 +138,38 @@ func TestHostOnlyNamesEveryKindOfHost(t *testing.T) {
 		return true
 	})
 	require.Equal(t, 6, kinds)
+}
+
+// An operator adopts the key they looked at: a request that took its place
+// between the look and the click is refused, for a host waiting the first
+// time and for one back with a new key, and the one looked at is adopted.
+func TestAdoptIsOfTheKeySeen(t *testing.T) {
+	f := newCapFixture(t)
+	for _, h := range joiners(t, f) {
+		t.Run(h.kind, func(t *testing.T) {
+			for _, again := range []bool{false, true} {
+				seen, err := pki.NewHostKey()
+				require.NoError(t, err)
+				waiting, err := h.join(seen)
+				require.NoError(t, err)
+				require.Equal(t, again, waiting.GetRejoin())
+				other, err := pki.NewHostKey()
+				require.NoError(t, err)
+				_, err = h.join(other)
+				require.NoError(t, err)
+
+				err = h.adoptKey(waiting.GetId(), seen.Fingerprint())
+				require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
+				require.ErrorContains(t, err, other.Fingerprint())
+
+				still, err := h.join(seen)
+				require.NoError(t, err)
+				require.Equal(t, api.HostState_HOST_STATE_PENDING, still.GetState())
+				require.NoError(t, h.adoptKey(waiting.GetId(), seen.Fingerprint()))
+				got, err := h.join(seen)
+				require.NoError(t, err)
+				require.Equal(t, api.HostState_HOST_STATE_ADOPTED, got.GetState())
+			}
+		})
+	}
 }

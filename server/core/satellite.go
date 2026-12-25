@@ -127,7 +127,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale satellite adopt " + alias
+		answer.Message = "waiting for adoption: shale satellite adopt @" + alias
 		if auto {
 			v, err = s.adoptSatellite(ctx, s.own(ctx), v, "")
 			if err != nil {
@@ -253,6 +253,9 @@ func (s coreSatellite) Adopt(ctx context.Context, req *api.SatelliteAdoptRequest
 	}
 	v, err := s.SatelliteServiceServer.Get(ctx, api.SatelliteGetRequest_builder{Ref: req.GetRef()}.Build())
 	if err != nil {
+		return nil, err
+	}
+	if err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint()); err != nil {
 		return nil, err
 	}
 
