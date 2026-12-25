@@ -415,10 +415,12 @@ are direct, idempotent, and repeat until acknowledged.
 - An event refused for what it says (another node's sink, a lamina it
   cannot be applied to) is logged and left out of `applied`, and the rest of
   the batch is applied. An event the store could not apply just then (a
-  deadlock or serialization abort, a connection lost, a database busy) is
-  tried again in the CP, three times in all; if it still does not go
-  through, `PushEvents` fails with `Unavailable` and the node sends the
-  batch again, the events already applied included.
+  deadlock or serialization abort, a connection lost, a database busy, its
+  disk full, read-only or failing) is tried again in the CP, three times in
+  all; if it still does not go through, `PushEvents` fails with `Unavailable`
+  and the node sends the batch again, the events already applied included. A
+  control plane whose own disk is full therefore loses no event as long as
+  the nodes' outboxes hold them, and reconciliation has the rest.
 - Events lost in a node crash are covered by reconciliation below.
 
 **Directives: CP → node.** The CP calls the node's control API
