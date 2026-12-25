@@ -251,13 +251,16 @@ func TestAcceptedSupersededWhileAdmitted(t *testing.T) {
 // told to go on without the satellite.
 func TestAcceptedGivenUpUnacknowledged(t *testing.T) {
 	n := newNode(t)
-	n.srv.Close() // no node to be had
 	r := newRig(t, 64<<20, 64<<10, n)
 	cp, _ := r.accepting(32 << 20)
 	p := r.producer(true)
 	al := r.allocation(p, pdid.New(9), []*node{n}, nil)
-	open := r.openPart(p, al, 0, "?1", api.Handoff_builder{Allocation: al, ResumeTimeoutMs: 1000, AbandonTimeoutMs: 1000}.Build())
+	open := r.openPart(p, al, 0, "?1", api.Handoff_builder{Allocation: al}.Build())
 	open.body.Write([]byte("abc"))
+	r.holds(al, 3)
+
+	eng := &upload.Uploader{Laminae: cp, Log: r.proxy.Log}
+	r.proxy.giveUp(t.Context(), eng, r.proxy.heldOf(mustLamina(t, al)), errors.New("abandoned"))
 	require.Equal(t, http.StatusGone, open.wait(t, "the open request").StatusCode)
 	_, failures := cp.reported()
 	require.Empty(t, failures)
