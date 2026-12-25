@@ -26,6 +26,7 @@ type fakeChunks struct {
 	mu    sync.Mutex
 	calls []fakeCall
 	fail  map[int64]int // offset: how many reads there fail first
+	took  time.Duration // what every read says it took
 }
 
 type fakeCall struct {
@@ -35,7 +36,7 @@ type fakeCall struct {
 }
 
 func newFakeChunks(size, chunk, ahead int) *fakeChunks {
-	f := &fakeChunks{data: make([]byte, size), fail: map[int64]int{}}
+	f := &fakeChunks{data: make([]byte, size), fail: map[int64]int{}, took: time.Millisecond}
 	for i := range f.data {
 		f.data[i] = byte(i*13 + i>>10)
 	}
@@ -56,7 +57,7 @@ func newFakeChunks(size, chunk, ahead int) *fakeChunks {
 			return 0, 0, ErrBacklog
 		}
 		n := copy(b, f.data[min(off, int64(len(f.data))):])
-		return n, time.Millisecond, nil
+		return n, f.took, nil
 	}
 	return f
 }
@@ -110,6 +111,10 @@ func TestChunkReaderWithoutReadAheadReadsOnDemand(t *testing.T) {
 func TestChunkReaderReadsAhead(t *testing.T) {
 	const chunk = 4 * Align
 	f := newFakeChunks(5*chunk+1000, chunk, 2)
+	// Far longer than any wait for the reads ahead here, however loaded the
+	// machine is: they end at once, and only a read the response makes itself
+	// adds it to the stall.
+	f.took = time.Hour
 	one := make([]byte, 1)
 	_, err := f.cr.Read(one)
 	require.NoError(t, err)
@@ -121,7 +126,8 @@ func TestChunkReaderReadsAhead(t *testing.T) {
 	require.Equal(t, f.data, append(one, rest...))
 	f.cr.wait()
 	require.ElementsMatch(t, []int64{0, chunk, 2 * chunk, 3 * chunk, 4 * chunk, 5 * chunk}, f.offsets())
-	require.Less(t, f.cr.stall, 6*time.Millisecond, "the response did not wait on every read")
+	require.GreaterOrEqual(t, f.cr.stall, time.Hour, "the first read is the response's")
+	require.Less(t, f.cr.stall, 2*time.Hour, "and the only one")
 }
 
 // A requested range bounds the reads ahead too.
