@@ -2,7 +2,10 @@ package cli
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"strings"
+	"time"
 
 	"github.com/lesomnus/xli"
 	"github.com/lesomnus/xli/arg"
@@ -12,6 +15,7 @@ import (
 	"github.com/lesomnus/shale/api"
 
 	"github.com/lesomnus/shale/cmd"
+	"github.com/lesomnus/shale/server/core"
 )
 
 // custom are the operations that mean something (§32), mounted beside the
@@ -115,6 +119,8 @@ func addIndexCommands(t *pdcmd.Tree, c *cmd.Config) {
 	})
 }
 
+func gib(n int64) string { return fmt.Sprintf("%.1f GiB", float64(n)/(1<<30)) }
+
 func addCustom(t *pdcmd.Tree, c *cmd.Config, cluster bool) {
 	for path, method := range custom {
 		group := path[:strings.IndexByte(path, '/')]
@@ -128,6 +134,54 @@ func addCustom(t *pdcmd.Tree, c *cmd.Config, cluster bool) {
 		if t.Command(group) == nil {
 			t.Add(group, &xli.Command{Brief: groups[group]})
 		}
+		h := verbs[path]
+		u.Brief, u.Synop, u.Examples = h.brief, h.long, h.example
+		if fields := requestFields(method); fields != "" {
+			u.Synop += "\n\n    REQ takes:" + fields
+		}
 		t.Add(path, u)
+	}
+	if cluster {
+		t.After("gc/run", waitForGc)
+	}
+}
+
+// gcWait is how long `gc run` waits for the round it asked for; none in a
+// test whose API runs no round.
+var gcWait = 2 * time.Minute
+
+// waitForGc follows a round `gc run` asked for to its end, and says on
+// stderr what became of it: the call only puts the request on the sink's
+// row, where the leader finds it, and answers the row as it was.
+func waitForGc(ctx context.Context, call pdcmd.Call) {
+	before, ok := call.Answered.(*api.Sink)
+	if !ok || gcWait <= 0 {
+		return
+	}
+	fmt.Fprintf(os.Stderr, "gc: asked for a round on %s; waiting for the leader\n", before.GetAlias())
+	ctx, cancel := context.WithTimeout(ctx, gcWait)
+	defer cancel()
+	sinks := api.NewSinkServiceClient(call.Conn)
+	for {
+		select {
+		case <-ctx.Done():
+			fmt.Fprintf(os.Stderr, "gc: not run yet; `shale sink get @%s` shows the label %s empty once it has\n", before.GetAlias(), core.LabelGc)
+			return
+		case <-time.After(time.Second):
+		}
+		v, err := sinks.Get(ctx, api.SinkGetRequest_builder{Ref: api.SinkRef_builder{Id: before.GetId()}.Build()}.Build())
+		if err != nil {
+			if ctx.Err() == nil {
+				fmt.Fprintf(os.Stderr, "gc: %v\n", err)
+				return
+			}
+			continue
+		}
+		if v.GetLabels()[core.LabelGc] != "" {
+			continue
+		}
+		fmt.Fprintf(os.Stderr, "gc: the round on %s is done; free %s, %s before it (as the node last reported)\n",
+			v.GetAlias(), gib(v.GetFree()), gib(before.GetFree()))
+		return
 	}
 }

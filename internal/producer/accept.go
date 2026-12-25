@@ -145,7 +145,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 			seg.pass()
 			res.Passed = true
-			if (r.Status == http.StatusCreated || r.Status == http.StatusOK) && r.Complete {
+			if (r.Status == http.StatusCreated || r.Status == http.StatusOK) && r.Complete && !r.Incomplete {
 				res.Stored = true
 				return res, nil, true
 			}
@@ -302,8 +302,10 @@ func (u *Uploader) heldAt(ctx context.Context, base, key, tok string) (int64, bo
 	v, ok := acceptedOf(resp)
 	if !ok {
 		// The node's answer, passed on: the satellite holds nothing of it,
-		// and the node may have it whole.
-		if resp.StatusCode == http.StatusOK && strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1" {
+		// and the node may have it whole. A lamina it closed without
+		// the tail is not that (§15).
+		if resp.StatusCode == http.StatusOK && strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1" &&
+			strings.TrimSpace(resp.Header.Get(storage.HdrIncomplete)) != "?1" {
 			return -1, true, nil
 		}
 		return 0, false, nil

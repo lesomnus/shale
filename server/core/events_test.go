@@ -25,6 +25,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent/attempt"
+	"github.com/lesomnus/shale/internal/ent/lamina"
 )
 
 // push is the node's batch as it pushes it: what the CP answered applied,
@@ -476,42 +477,29 @@ func TestStoreRefused(t *testing.T) {
 	}
 }
 
-// A real deadlock on PostgreSQL, made by construction: ReportFailure holds
-// the first of a lamina's two open attempts it wrote; the node's stored
-// event of the other writes its attempt and the lamina, and waits for the
-// held one; ReportFailure, released, waits for the stored event's
-// attempt. The stored event waited first, so PostgreSQL's deadlock
-// detection aborts it (40P01), and it is tried again once ReportFailure
-// is through: the lamina is COMMITTED and the event applied. Before, the
-// abort refused the event for good (#343). SQLite takes the database whole
-// at BEGIN, so the two cannot interleave there.
+// A real deadlock on PostgreSQL, made by construction: a transaction that
+// does not keep the order of camera.go holds one of a lamina's two attempts;
+// the node's stored event of the other holds the lamina and waits for the
+// held one; the transaction then asks for the lamina. The stored event
+// waited first, so PostgreSQL's deadlock detection aborts it (40P01), and it
+// is tried again once the transaction is over: the lamina is COMMITTED and
+// the event applied. Before, the abort refused the event for good (#343).
+// SQLite takes the database whole at BEGIN, so the two cannot interleave
+// there.
 func TestEventTriedAgainAfterADeadlock(t *testing.T) {
 	f := newAcceptFixtureOn(t, pgConfig(t))
 	logs := f.logged()
-	id, a := f.lamina(time.Hour)
-	b := f.another(id)
+	id, mine := f.lamina(time.Hour)
+	other := f.another(id)
 
-	written, release := make(chan pdid.Id, 1), make(chan struct{})
-	f.core.d.failureHeld = func(ctx context.Context) {
-		v, err := f.core.ent(ctx).Attempt.Query().Where(attempt.LaminaIdEQ(id.Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_FAILED))).Only(ctx)
-		if err != nil {
-			t.Error(err)
-			written <- pdid.Nil
-		} else {
-			written <- pdid.Id(v.Id)
-		}
-		<-release
-	}
-	failed := make(chan error, 1)
-	go func() {
-		_, err := f.core.Lamina().ReportFailure(as(f.producer), api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: id.Bytes()}.Build(), Reason: "gave up"}.Build())
-		failed <- err
-	}()
-	mine := a
-	if <-written == a {
-		mine = b
-	}
-	f.core.d.failureHeld = nil
+	db, err := sql.Open("pgx", os.Getenv("SHALE_E2E_DB_DSN"))
+	require.NoError(t, err)
+	defer db.Close()
+	tx, err := db.BeginTx(t.Context(), nil)
+	require.NoError(t, err)
+	defer tx.Rollback()
+	_, err = tx.Exec("select 1 from "+attempt.Table+" where id = $1 for update", other.String())
+	require.NoError(t, err)
 
 	type pushed struct {
 		n   int32
@@ -522,24 +510,17 @@ func TestEventTriedAgainAfterADeadlock(t *testing.T) {
 		n, err := f.push(f.stored(id, mine, "k", 10, false))
 		done <- pushed{n, err}
 	}()
-	// The stored event reaches the held attempt and waits for it; it is
-	// released inside the second PostgreSQL waits before it looks for a
+	// Asked for inside the second PostgreSQL waits before it looks for a
 	// deadlock.
-	db, err := sql.Open("pgx", os.Getenv("SHALE_E2E_DB_DSN"))
-	require.NoError(t, err)
-	defer db.Close()
-	require.Eventually(t, func() bool {
-		var n int
-		err := db.QueryRowContext(t.Context(), "select count(*) from pg_stat_activity where datname = current_database() and wait_event_type = 'Lock'").Scan(&n)
-		return err == nil && n > 0
-	}, 5*time.Second, 10*time.Millisecond, "the stored event waits for the held attempt")
-	close(release)
+	waitsForLock(t)
+	_, err = tx.Exec("select 1 from "+lamina.Table+" where id = $1 for update", id.String())
+	require.NoError(t, err, "the stored event is the one aborted")
+	require.NoError(t, tx.Rollback())
 
-	require.NoError(t, <-failed, "ReportFailure goes through")
 	got := <-done
 	require.NoError(t, got.err)
 	require.Equal(t, int32(1), got.n)
-	require.Contains(t, logs.String(), "40P01", "the stored event was the one aborted")
+	require.Contains(t, logs.String(), "40P01")
 	require.Contains(t, logs.String(), "event tried again")
 	require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, f.get(id).GetState())
 	require.Equal(t, api.AttemptState_ATTEMPT_STATE_STORED, f.attempt(mine).GetState())

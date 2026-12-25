@@ -65,14 +65,13 @@ class PackageContentTest(unittest.TestCase):
                         "etc/shale/shale-edge.yaml.example": "deploy/deb/shale-edge.yaml.example",
                         "lib/systemd/system/shale@.service": "deploy/systemd/shale@.service",
                         "usr/share/shale/edge/camera_lan.py": "deploy/edge/camera_lan.py",
-                        "usr/share/doc/shale/README.systemd.md": "deploy/systemd/README.md",
-                        "usr/share/doc/shale/docs/managed-edge.md": "docs/managed-edge.md",
-                        "usr/share/doc/shale/deploy/edge/README.md": "deploy/edge/README.md",
+                        "usr/share/doc/shale/README.md": "README.md",
                     }
-                    for guide in ("camera-policy", "camera-first-enrollment-trust", "camera-credentials",
-                                  "camera-worker-drivers", "camera-tls-identity", "camera-provisioner",
-                                  "camera-worker"):
-                        files[f"usr/share/doc/shale/docs/{guide}.md"] = f"docs/{guide}.md"
+                    guides = [*ROOT.glob("docs/*.md"), *ROOT.glob("deploy/*/README.md")]
+                    self.assertGreater(len(guides), 20)
+                    for guide in guides:
+                        relative = guide.relative_to(ROOT).as_posix()
+                        files[f"usr/share/doc/shale/{relative}"] = relative
                     for installed, source in files.items():
                         with self.subTest(installed=installed):
                             path = extracted / installed
@@ -80,6 +79,8 @@ class PackageContentTest(unittest.TestCase):
                             self.assertEqual(path.read_bytes(), (ROOT / source).read_bytes())
                             expected_mode = 0o755 if installed.endswith(".py") else 0o644
                             self.assertEqual(stat.S_IMODE(path.stat().st_mode), expected_mode)
+                    self.assertEqual(os.readlink(extracted / "usr/share/doc/shale/README.systemd.md"),
+                                     "deploy/systemd/README.md")
                     self.assertFalse((extracted / "etc/shale/shale.yaml").exists())
                     self.assertFalse((extracted / "etc/shale/camera-dhcp.conf").exists())
                     self.assertFalse((extracted / "etc/NetworkManager").exists())
@@ -117,21 +118,16 @@ class PackageContentTest(unittest.TestCase):
 
     def check_guide_links(self, documents):
         count = 0
-        guides = ("docs/managed-edge.md", "docs/camera-policy.md", "docs/camera-first-enrollment-trust.md",
-                  "docs/camera-credentials.md",
-                  "docs/camera-worker-drivers.md", "docs/camera-tls-identity.md",
-                  "docs/camera-provisioner.md", "docs/camera-worker.md",
-                  "deploy/edge/README.md")
-        for relative in guides:
-            guide = documents / relative
+        for guide in sorted(p for p in documents.rglob("*.md") if not p.is_symlink()):
+            relative = guide.relative_to(documents)
             for link in re.findall(r"\[[^\]]+\]\(([^)]+)\)", guide.read_text()):
                 if "://" in link or link.startswith("#"):
                     continue
                 target = (guide.parent / link.split("#", 1)[0]).resolve()
                 self.assertTrue(target.is_relative_to(documents.resolve()))
-                self.assertTrue(target.is_file(), f"broken installed guide link: {relative}: {link}")
+                self.assertTrue(target.exists(), f"broken installed guide link: {relative}: {link}")
                 count += 1
-        self.assertGreaterEqual(count, 2)
+        self.assertGreaterEqual(count, 100)
 
 
 if __name__ == "__main__":

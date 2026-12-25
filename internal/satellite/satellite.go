@@ -22,6 +22,7 @@ import (
 	"os"
 	"strings"
 	"sync"
+	"sync/atomic"
 	"time"
 
 	"golang.org/x/sync/errgroup"
@@ -138,6 +139,8 @@ type Satellite struct {
 	// beat holds heartbeats to one at a time: the ticker's, and those a
 	// caller it does not know asks for (§41.3).
 	beat sync.Mutex
+	// introduced says the CP answered a heartbeat of this incarnation.
+	introduced atomic.Bool
 	// wake has the next heartbeat go now: a live feed wants a fresher
 	// token (§41.8).
 	wake chan struct{}
@@ -249,7 +252,6 @@ func (s *Satellite) Run(ctx context.Context) error {
 		return err
 	}
 	s.m = newMetrics(ctx)
-	s.proxy.ctx = ctx
 	if err := s.agent.Init(); err != nil {
 		return err
 	}
@@ -286,6 +288,9 @@ func (s *Satellite) Run(ctx context.Context) error {
 	}
 
 	g, ctx := errgroup.WithContext(ctx)
+	// The deliveries end when the satellite begins to stop, whyever it
+	// does, and it takes nothing from then on (§41.9).
+	s.proxy.ctx = ctx
 	srv := &http.Server{
 		Handler:           s.proxy,
 		ReadHeaderTimeout: 30 * time.Second,
@@ -605,6 +610,7 @@ func (s *Satellite) heartbeat(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
+	s.introduced.Store(true)
 	p.assigned.set(resp.GetProducers())
 	s.live.set(resp.GetProducers())
 	if resp.GetRenewCertificate() || s.agent.NeedsRenewal(time.Now()) {
@@ -627,8 +633,16 @@ func (s *Satellite) heartbeat(ctx context.Context) error {
 }
 
 // recordHolder has the CP record the satellite as a lamina's holder
-// before it takes the lamina's bytes (§41.9).
+// before it takes the lamina's bytes (§41.9). Not before the CP has heard
+// this incarnation: its first heartbeat makes LOST whatever the CP has the
+// satellite hold that the heartbeat does not name, which a lamina recorded
+// just now would be.
 func (s *Satellite) recordHolder(ctx context.Context, lamina pdid.Id) error {
+	if !s.introduced.Load() {
+		if err := s.heartbeat(ctx); err != nil {
+			return err
+		}
+	}
 	_, err := api.NewSatelliteServiceClient(cpConn{s}).Accept(ctx, api.SatelliteAcceptRequest_builder{LaminaId: lamina.Bytes()}.Build())
 
 	return err

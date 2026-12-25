@@ -10,6 +10,7 @@ import (
 
 	"github.com/lesomnus/payday/config"
 	_ "github.com/lesomnus/payday/config/dbsqlite3"
+	"github.com/ncruces/go-sqlite3"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc/codes"
@@ -53,6 +54,7 @@ func TestStoreRefusedReadsARecordersFailure(t *testing.T) {
 	}{
 		{"a deadlock on the recorder's row", fmt.Errorf("trail: %w", deadlock), true},
 		{"a connection gone under the recorder", fmt.Errorf("trail: %w", driver.ErrBadConn), true},
+		{"a statement whose context ended under it", fmt.Errorf("trail: %w", sqlite3.INTERRUPT), true},
 		{"a failure of the recorder's own", errors.New("trail: a row it would not write"), false},
 	} {
 		t.Run(c.name, func(t *testing.T) {

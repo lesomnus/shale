@@ -9,6 +9,7 @@
 # the `shale-roster` Secret, with the deployment key roster's operator
 # minted for Shale (README, "roster"):
 #
+#   kubectl apply -f deploy/k8s/namespace.yaml
 #   kubectl -n shale create secret generic shale-roster --from-file=key=./shale.key
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization

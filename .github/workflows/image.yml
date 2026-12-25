@@ -213,7 +213,10 @@ jobs:
           done
           (cd dist && sha256sum -- * > SHA256SUMS)
 
+          # Without a version before it GitHub would list what was merged since
+          # `edge`, which is this commit or the one before: nothing, or one
+          # change, as if that were the release.
           gh release create "$GITHUB_REF_NAME" dist/* --verify-tag \
             --title "$GITHUB_REF_NAME" --prerelease="$PRERELEASE" --latest="$LATEST" \
             --notes "The image: \`ghcr.io/lesomnus/shale:${VERSION}${DIGEST:+@$DIGEST}\`" \
-            --generate-notes ${PREVIOUS:+--notes-start-tag "$PREVIOUS"}
+            ${PREVIOUS:+--generate-notes --notes-start-tag "$PREVIOUS"}

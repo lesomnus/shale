@@ -119,7 +119,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		}
 		answer.Id = id.Bytes()
 		answer.Alias = alias
-		answer.Message = "waiting for adoption: shale satellite adopt " + alias
+		answer.Message = "waiting for adoption: shale satellite adopt @" + alias
 		if auto {
 			v, err = s.adoptSatellite(ctx, s.own(ctx), v, "")
 			if err != nil {
@@ -980,6 +980,11 @@ func (s Core) satelliteLost(ctx context.Context, sat pdid.Id, why string, lost f
 func (s Core) loseLamina(ctx context.Context, sat pdid.Id, o *ent.Lamina, reason string, now time.Time, lost func(*ent.Lamina) bool) (bool, error) {
 	for again := false; ; again = true {
 		err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+			// The lamina before its attempts (camera.go); the versions below
+			// say whether it moved since it was read.
+			if _, err := s.lockLamina(ctx, o.Id); err != nil {
+				return err
+			}
 			open, err := s.ent(ctx).Attempt.Query().
 				Where(attempt.LaminaIdEQ(o.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED))).
 				All(ctx)

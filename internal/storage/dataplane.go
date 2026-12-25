@@ -1432,6 +1432,50 @@ func (u *upload) adopt(o OpenFile) {
 	u.track(rec, o.Size)
 }
 
+// removeDamaged removes and reports the complete files whose size disagrees
+// with their record (§12.3), of those the startup scan suspects. The scan read
+// them while the node served, so each is judged again under its key's upload:
+// with mu held no request writes the file or makes another in its place.
+func (d *DataPlane) removeDamaged(ctx context.Context, sink *Sink, keys []string) {
+	for _, key := range keys {
+		u := d.enter(sink, key, nil)
+		if !u.mu.LockUnless(ctx.Done()) {
+			d.leave(u, nil)
+			return
+		}
+		u.removeIfDamaged(d)
+		u.mu.Unlock()
+		d.leave(u, nil)
+	}
+}
+
+// removeIfDamaged is called under mu.
+func (u *upload) removeIfDamaged(d *DataPlane) {
+	path, err := u.sink.FilePath(u.key)
+	if err != nil {
+		return
+	}
+	rec, err := ReadRecordPath(path)
+	if err != nil || rec.GetState() != api.RecordState_RECORD_STATE_COMPLETE {
+		return
+	}
+	st, err := os.Lstat(path)
+	if err != nil || st.Size() == rec.GetSize() {
+		return
+	}
+	if err := os.Remove(path); err != nil {
+		if errors.Is(err, os.ErrNotExist) {
+			// The CP deleted it, which is reported as that.
+			return
+		}
+		d.log.Warn("remove damaged", "key", u.key, "err", err.Error())
+	}
+	d.node.outbox.Push(api.Event_builder{Missing: api.LaminaMissing_builder{
+		SinkId: u.sink.Id.Bytes(), LaminaKey: u.key, LaminaId: rec.GetLaminaId(), AttemptId: rec.GetAttemptId(),
+		Reason: api.MissingReason_MISSING_REASON_DAMAGED, DateObserved: timestamppb.Now(),
+	}.Build()}.Build())
+}
+
 // uploadAges is, per sink, how far behind the wall clock the data time of
 // its oldest open upload is (§31): the live lag.
 func (d *DataPlane) uploadAges(now time.Time) map[*Sink]time.Duration {

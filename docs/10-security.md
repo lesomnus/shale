@@ -134,7 +134,9 @@ holds a credential.
   5 s. Signing out (`DELETE /session`, `POST /oidc/logout`) clears the cookie in
   that browser; a copy of it elsewhere lasts until the person is signed out
   everywhere at roster. Shale holds no password and no verifier. The `shale` CLI signs in the
-  same way (`shale login`) and keeps the session.
+  same way (`shale login`) and keeps the session, a file per API address that
+  only its owner reads; `shale logout` removes it, for the tenant API and the
+  cluster API alike.
 - **Signing in through the issuer (single sign-on).** A company whose people
   have no roster password -- they arrive at roster through their own
   directory (an Entra `Connection`), and roster with Ory Hydra in front is
@@ -867,7 +869,7 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    ```text
    shale node pending
    shale node adopt <node>
-   shale producer adopt <producer> '{"set":{"alias":"<set>"}}'   # site follows the set
+   shale producer adopt <producer> '{"set":"@acme/<set>"}'       # site follows the set
    shale reader adopt <reader> '{"sites":[{"id":"<site>"}]}'     # none: the whole tenant
    ```
 
@@ -889,8 +891,9 @@ and the bundle, and the host verifies one against the other before it keeps
 either. If a certificate has already expired, for instance a chassis
 that sat in storage for a year, the host goes back to step 3 with the same
 hardware identity. `Join` hands a host its key's certificate back, which has
-run out (only a camera worker's is issued anew), so the host takes a new key, appears as "known host, new key" in
-`shale <host> pending` and the console, and one `adopt` puts it
+run out (only a camera worker's is issued anew), so the host takes a new
+key, appears as "known host, new key" in the pending list of its kind
+(`shale node pending`) and the console, and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
 unless the `adopt` names others. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default

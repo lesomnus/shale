@@ -88,6 +88,17 @@ type allocCtx struct {
 	why    map[pdid.Id]string
 	caller string
 	now    time.Time
+	// resend says the call is about a segment the caller holds, by its own
+	// start, and not about a slot ahead: it may be given attempts for a
+	// lamina a node closed without the segment's tail (replaceable).
+	resend bool
+}
+
+// replaceable says whether a lamina still takes a segment: PENDING, or
+// COMMITTED with a truncated file a node finalized (§15), which a complete
+// one replaces (§14). A complete lamina never does.
+func replaceable(state api.LaminaState, incomplete bool) bool {
+	return state == api.LaminaState_LAMINA_STATE_PENDING || state == api.LaminaState_LAMINA_STATE_COMMITTED && incomplete
 }
 
 func (s Core) allocCtx(ctx context.Context, set *api.Set) (*allocCtx, error) {
@@ -367,6 +378,14 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 			existing = o
 		}
 	}
+	truncated := existing != nil && existing.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED) && existing.Incomplete
+	if a.resend && truncated && started.After(existing.DateStarted.Add(time.Millisecond)) {
+		// Only the very segment a node has truncated takes its place, and
+		// its start is known to the millisecond. One that starts later is
+		// what a producer that restarted records next, and is not to put
+		// away the footage before it.
+		existing, truncated = nil, false
+	}
 	if existing != nil && existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && segmentAfter(existing, started, slack) {
 		// The slot's stored lamina ended before this segment began: the
 		// camera stopped and came back within the slot (§15), and the
@@ -393,9 +412,10 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 	)
 	if existing != nil {
 		objId = pdid.Id(existing.Id)
-		if existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
+		if existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && !(a.resend && truncated) {
 			// Already committed, lost, or deleted: the same lamina, with
-			// nothing to upload to.
+			// nothing to upload to. One a node truncated is uploaded again
+			// by who still holds the segment (§15).
 			return api.Allocation_builder{
 				LaminaId:       objId.Bytes(),
 				CaptureEpoch:   captureEpoch,
@@ -500,6 +520,14 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 	expiredMs = started.Add(expire).UnixMilli()
 	if !none {
 		deletedMs = started.Add(del).UnixMilli()
+	}
+	if existing != nil && truncated {
+		// The file that replaces a stored one keeps the dates the lamina
+		// has by now, rescheduled or not (§20.3).
+		expiredMs, deletedMs = existing.DateExpired.UnixMilli(), 0
+		if existing.DateDeleted != nil {
+			deletedMs = existing.DateDeleted.UnixMilli()
+		}
 	}
 
 	var cands []*api.Candidate

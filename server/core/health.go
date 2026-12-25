@@ -14,6 +14,8 @@ import (
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/ent/device"
+	"github.com/lesomnus/shale/internal/ent/node"
+	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/lesomnus/shale/internal/ent/sink"
 )
 
@@ -238,24 +240,40 @@ func (s Core) producerReport(ctx context.Context, nodeId, producer pdid.Id, now 
 	if !s.d.allowReport(nodeId, producer, now) {
 		return nil
 	}
-	n, err := s.ent(ctx).Node.Get(ctx, nodeId.Uuid())
-	if err != nil {
-		return err
-	}
-	score := nodeScore(n, now) + ScoreProducerReport
-	_, err = s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
-		Ref:              api.NodeRef_builder{Id: nodeId.Bytes()}.Build(),
-		FailureScore:     z.Ptr(score),
-		DateScored:       timestamppb.New(now),
-		DateUpdatedForce: z.Ptr(true),
-	}.Build())
+	// The score is read, decayed and written back, so the row is held: two
+	// producers that report at once both count.
+	return s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		q := s.ent(ctx).Node.Query().Where(node.IdEQ(nodeId.Uuid()))
+		q.Modify(s.hold)
+		n, err := q.Only(ctx)
+		if err != nil {
+			return err
+		}
+		_, err = own.Node().Patch(ctx, api.NodePatchRequest_builder{
+			Ref:              api.NodeRef_builder{Id: nodeId.Bytes()}.Build(),
+			FailureScore:     z.Ptr(nodeScore(n, now) + ScoreProducerReport),
+			DateScored:       timestamppb.New(now),
+			DateUpdatedForce: z.Ptr(true),
+		}.Build())
 
-	return err
+		return err
+	})
+}
+
+// lockDevice holds a device's row and answers it as it is then: a health and
+// a score are decided on what they were, so nothing else -- its node's
+// heartbeat, the leader's sweep, an operator -- decides in between. Its sinks
+// are written after it.
+func (s Core) lockDevice(ctx context.Context, by predicate.Device) (*ent.Device, error) {
+	q := s.ent(ctx).Device.Query().Where(by)
+	q.Modify(s.hold)
+
+	return q.First(ctx)
 }
 
 // healthSweep re-evaluates every device on decay alone, so a quarantined
 // device is released after its cool-down and a SUSPECT one returns.
-func (s Core) healthSweep(ctx context.Context, srv api.Server, now time.Time) error {
+func (s Core) healthSweep(ctx context.Context, now time.Time) error {
 	devices, err := s.ent(ctx).Device.Query().
 		Where(device.DateErasedIsNil(), device.HealthIn(int32(api.DeviceHealth_DEVICE_HEALTH_SUSPECT), int32(api.DeviceHealth_DEVICE_HEALTH_QUARANTINED))).
 		All(ctx)
@@ -263,7 +281,15 @@ func (s Core) healthSweep(ctx context.Context, srv api.Server, now time.Time) er
 		return err
 	}
 	for _, d := range devices {
-		if err := s.scoreDevice(ctx, srv, d, 0, nil, now); err != nil {
+		if err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+			// As it is now: an operator may have retired it since.
+			held, err := s.lockDevice(ctx, device.IdEQ(d.Id))
+			if err != nil {
+				return err
+			}
+
+			return s.scoreDevice(ctx, own, held, 0, nil, now)
+		}); err != nil {
 			s.d.log().Warn("health sweep", "device", d.Alias, "err", err.Error())
 		}
 	}
