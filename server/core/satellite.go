@@ -166,7 +166,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.satelliteNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetUploadAddress()))
 			if err != nil {
 				return nil, err
@@ -288,7 +288,9 @@ func (s coreSatellite) RenewCertificate(ctx context.Context, req *api.SatelliteR
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.satelliteNames(ctx, f.Actor, v.GetAlias(), v.GetInterfaces(), v.GetUploadAddress()))
 	if err != nil {
 		return nil, err

@@ -863,10 +863,22 @@ either. If a certificate has already expired, for instance a chassis
 that sat in storage for a year, the host goes back to step 3 with the same
 hardware identity, appears as "known host, new key", and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
-unless the `adopt` names others. A cluster that trusts its
+unless the `adopt` names others. Until then the row stays the host's it was
+adopted for: its certificate goes on working, and its addresses are those it
+last reported. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default
 is `manual`, because a hardware identity is a claim the host makes, not one
-the CP can verify.
+the CP can verify. A camera worker is always adopted by an operator.
+
+**`auto_adopt` is for a closed network.** `control.auto_adopt: true` adopts
+every node, relay and satellite the CP does not know as it joins, with
+nobody asked: **anyone who reaches `Join` becomes a host of the cluster**,
+is given video to store and to relay, and the keys that go with the kind it
+says it is. It is for development mode, which turns it on for the hosts in
+its own process, and for a network where everything that reaches the APIs is
+yours already. It is off by default and in the manifests under `deploy/`.
+It admits hosts and no more: a known host with a new key waits for `readopt`
+whatever `auto_adopt` says.
 
 **Erasing a host** is soft (`shale node erase`, `shale producer erase`,
 `shale reader erase`). The CP resolves every mTLS peer to its row and compares

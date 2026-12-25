@@ -218,9 +218,33 @@ func (s Core) tenantFor(ctx context.Context, alias string) (*api.Tenant, error) 
 	return found, nil
 }
 
-// autoAdopt says whether this join is adopted at once.
+// autoAdopt says whether a host nobody knew is adopted at once. A known
+// host with a new key is not its question: that is readoptAuto's.
 func (s Core) autoAdopt(kind pdid.Domain, hj *api.HostJoin, from string) bool {
 	return s.d.AutoAdopt != nil && s.d.AutoAdopt(kind, hj, from)
+}
+
+// readoptAuto says whether a known host that presents a new key gets its
+// certificate at once (`readopt: auto`, §33.4). A hardware id is a claim
+// anybody can make, so whoever this trusts takes the host's identity over:
+// it is its own setting, manual by default, and `auto_adopt` does not
+// imply it.
+func (s Core) readoptAuto() bool { return s.d.Readopt == "auto" }
+
+// renewed puts the CSR of a renewal in a host's join record. The caller is
+// the host the certificate names, so the record is that key's from here on,
+// and a rejoin somebody else asked for in its name meanwhile is dropped:
+// what the row shows is of the key its certificate is for (§33.4).
+func renewed(rec *api.HostJoin, csr []byte) error {
+	key, err := csrKey(csr)
+	if err != nil {
+		return err
+	}
+	rec.SetCsr(csr)
+	rec.SetKeyFingerprint(key[:23]) // As HostKey.Fingerprint shows it.
+	rec.SetRejoin(false)
+
+	return nil
 }
 
 // moved says that a patch was refused because a test it carried did not
@@ -378,7 +402,7 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || s.autoAdopt(DomProducer, hj, from) {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -538,7 +562,9 @@ func (s coreProducer) RenewCertificate(ctx context.Context, req *api.ProducerRen
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, pki.Names{})
 	if err != nil {
 		return nil, err
@@ -882,7 +908,7 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || s.autoAdopt(DomReader, hj, from) {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -1022,7 +1048,9 @@ func (s coreReader) RenewCertificate(ctx context.Context, req *api.ReaderRenewCe
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, pki.Names{})
 	if err != nil {
 		return nil, err
@@ -1218,7 +1246,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.nodeNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetDataAddress()))
 			if err != nil {
 				return nil, err
@@ -1244,7 +1272,6 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 			if _, err := s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
 				Ref:         api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
-				Interfaces:  req.GetInterfaces(),
 				DateUpdated: js.version,
 			}.Build()); err != nil {
 				return nil, pollWrote(err, &answer)
@@ -1349,7 +1376,9 @@ func (s coreNode) RenewCertificate(ctx context.Context, req *api.NodeRenewCertif
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.nodeNames(ctx, f.Actor, n.GetAlias(), n.GetInterfaces(), n.GetDataAddress()))
 	if err != nil {
 		return nil, err
@@ -1443,6 +1472,9 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	if exp := n.GetDateCertExpired(); exp != nil && now.After(renewAt(n.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
+	if !resp.RenewCertificate && firstSeen(n) && !certCoversAddresses(n.GetJoin().GetCertificate(), req.GetInterfaces()) {
+		resp.RenewCertificate = true
+	}
 	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: n.GetAlias()}, n.GetJoin().GetCertificate()) {
 		resp.RenewCertificate = true
 	}
@@ -1451,6 +1483,12 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	}
 
 	return resp.Build(), nil
+}
+
+// firstSeen says whether a node has not been heard since it was adopted:
+// adoption stamps both dates with the one time.
+func firstSeen(n *api.Node) bool {
+	return n.HasDateSeen() && n.HasDateAdopted() && !n.GetDateSeen().AsTime().After(n.GetDateAdopted().AsTime())
 }
 
 func (s coreNode) Resolve(ctx context.Context, req *api.NodeResolveRequest) (*api.NodeResolveResponse, error) {
@@ -1607,7 +1645,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.relayNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetIngestAddress(), req.GetWhepAddress()))
 			if err != nil {
 				return nil, err
@@ -1712,7 +1750,9 @@ func (s coreRelay) RenewCertificate(ctx context.Context, req *api.RelayRenewCert
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.relayNames(ctx, f.Actor, r.GetAlias(), r.GetInterfaces(), r.GetIngestAddress(), r.GetWhepAddress()))
 	if err != nil {
 		return nil, err
