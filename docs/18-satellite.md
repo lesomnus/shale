@@ -612,6 +612,8 @@ HEAD /laminae/<key>   Shale-Retain: accepted
 (`internal/upload`), so it fails over as the producer would have
 ([§13](04-write-path.md#13-retry-and-reallocation)):
 
+- once the producer was told that something is held, since until then it may
+  go on without the satellite and send to the same key;
 - the candidates in order, from the first byte as they arrive, a live
   segment as one live request; `HEAD` and resume on a broken request,
   `Retry-After` on `503`, the next candidate after `resume_timeout` without

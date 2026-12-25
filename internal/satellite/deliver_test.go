@@ -237,3 +237,30 @@ func TestSweepReportsTogether(t *testing.T) {
 	require.Len(t, failures, segments)
 	require.Empty(t, r.proxy.admitted())
 }
+
+// Nothing goes to a node before the producer was told that something is held:
+// until then it may go to the node itself, as under `committed`, and two that
+// send one segment to one key supersede each other without end (#411).
+func TestDeliveryBeginsWithTheAcknowledgement(t *testing.T) {
+	n := newNode(t)
+	var came atomic.Int32
+	h := n.srv.Config.Handler
+	n.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		came.Add(1)
+		h.ServeHTTP(w, r)
+	})
+	r := newRig(t, 64<<20, 64<<10, n)
+	r.accepting(32 << 20)
+	p := r.producer(true)
+	al := r.allocation(p, pdid.New(9), []*node{n}, nil)
+	open := r.openPart(p, al, 0, "?1", api.Handoff_builder{Allocation: al}.Build())
+	open.body.Write([]byte("abc"))
+	r.holds(al, 3)
+	time.Sleep(300 * time.Millisecond)
+	require.Zero(t, came.Load(), "the producer has not been told")
+
+	open.body.Close()
+	require.Equal(t, http.StatusAccepted, open.wait(t, "the request").StatusCode)
+	require.Eventually(t, func() bool { return r.proxy.delivered.Load() == 1 }, patience, 10*time.Millisecond)
+	require.EqualValues(t, 1, came.Load())
+}

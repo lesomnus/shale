@@ -239,8 +239,27 @@ func (h *held) ack(n int64) (int64, bool, bool) {
 	}
 	h.acked = max(h.acked, n)
 	h.touched = time.Now()
+	h.cond.Broadcast()
 
 	return n, h.closed && n == h.n, true
+}
+
+// awaitAck waits until the producer was told that something is held, and says
+// whether it was before the segment was let go or ctx ended.
+func (h *held) awaitAck(ctx context.Context) bool {
+	stop := context.AfterFunc(ctx, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.cond.Broadcast()
+	})
+	defer stop()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for h.acked == 0 && h.aborted == nil && ctx.Err() == nil {
+		h.cond.Wait()
+	}
+
+	return h.acked > 0 && h.aborted == nil && ctx.Err() == nil
 }
 
 // touch is a request from the producer.

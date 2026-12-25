@@ -512,7 +512,9 @@ func limits(hd *api.Handoff) (resume, abandon, retryCap time.Duration, retries i
 // the satellite's calls for the producers assigned to it. Rounds that fail
 // are tried again after a backoff, until abandon_timeout passes without
 // any byte reaching a node; then the segment is given up and reported
-// LOST, as a producer reports one it gives up.
+// LOST, as a producer reports one it gives up. It begins once the producer was
+// told that something is held: until then the producer may turn to the node
+// itself, and two that send to one key supersede each other.
 func (p *Proxy) deliver(h *held) {
 	base := p.ctx
 	if base == nil {
@@ -524,7 +526,7 @@ func (p *Proxy) deliver(h *held) {
 	done := h.aborted != nil
 	h.mu.Unlock()
 	defer cancel()
-	if done {
+	if done || !h.awaitAck(ctx) {
 		// Let go before its delivery began.
 		return
 	}
