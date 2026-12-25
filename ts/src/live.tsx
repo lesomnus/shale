@@ -11,21 +11,21 @@
  * @module
  */
 
-import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode, type RefObject } from 'react'
 
-import { useQuery, useRow } from '@lesomnus/payday/react'
+import { useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { Source as SourceEntity } from '../gen/entities.js'
 import type { LiveSource } from '../gen/shale/set_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
-import { SetService } from '../gen/shale/set_svc_pb.js'
+import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
 import { app } from './client.js'
 import { PickSet, unhex } from './segments.js'
 import { report, supported, transform, type Report } from './timing.js'
 import { On, useSurfaces } from './surface.js'
-import { Badge, Err, Loading, byId, date, hex, type Tone } from './ui.js'
+import { Badge, Empty, Err, Loading, NoSuch, Stale, absent, byId, date, hex, isId, short, usePolled, type Tone } from './ui.js'
 
 export function Live(props: { set: string | undefined }): ReactNode {
 	return (
@@ -33,63 +33,119 @@ export function Live(props: { set: string | undefined }): ReactNode {
 			<h1>Live</h1>
 			<p className="lede">The cameras of a set as they are now, through the relay. Nothing is recorded here, and nothing here is missed by the recording.</p>
 			<On surface="tenant" note="Watching is a tenant's: sign in to the tenant API.">
-				{props.set === undefined ? <PickSet to="live" /> : <Wall id={unhex(props.set)} />}
+				{props.set === undefined ? (
+					<PickSet to="live" />
+				) : !isId(props.set) ? (
+					<NoSuch what="set">
+						<PickSet to="live" />
+					</NoSuch>
+				) : (
+					<Wall key={props.set} id={unhex(props.set)} />
+				)}
 			</On>
 		</>
 	)
 }
 
-/** useLive asks `Live` for a set, and again before its tokens lapse. */
-export function useLive(id: Uint8Array): { sources: LiveSource[] | undefined; error: unknown } {
+/** LiveFeed is what `Live` last answered for a set, and how that goes. */
+export interface LiveFeed {
+	/** The cameras, as last answered: an ask that fails leaves them. */
+	readonly sources: LiveSource[] | undefined
+	/** What the last ask failed with, until one succeeds. */
+	readonly error: unknown
+	/** When `sources` was answered. */
+	readonly asOf: number | undefined
+	/** refresh asks again now, for a token the relay refused or a relay that is gone. */
+	readonly refresh: () => void
+}
+
+/** Asked again no sooner than this after the last answer, however many players ask. */
+const REFRESH = 5_000
+
+/**
+ * useLive asks `Live` for a set, and again before its tokens lapse. An ask
+ * that fails leaves the cameras as they were, since what plays needs nothing
+ * of the control plane until its token ends, and is made again in ten seconds.
+ */
+export function useLive(id: Uint8Array): LiveFeed {
 	const s = useSurfaces()
 	const transport = s.sessions.tenant?.session.transport
-	const [state, setState] = useState<{ sources: LiveSource[] | undefined; error: unknown }>({ sources: undefined, error: null })
+	const [state, setState] = useState<Omit<LiveFeed, 'refresh'>>({ sources: undefined, error: undefined, asOf: undefined })
+	const again = useRef<(() => void) | undefined>(undefined)
 	useEffect(() => {
 		if (transport === undefined) return
 		let stop = false
 		let timer: ReturnType<typeof setTimeout> | undefined
+		let asking = false
+		let last = 0
+		const later = (wait: number): void => {
+			if (timer !== undefined) clearTimeout(timer)
+			timer = setTimeout(() => void ask(), wait)
+		}
 		const ask = async (): Promise<void> => {
+			if (asking || stop) return
+			asking = true
 			try {
 				const r = await app(transport).set.live({ ref: byId(id) })
 				if (stop) return
-				setState({ sources: r.sources, error: null })
+				setState({ sources: r.sources, error: undefined, asOf: Date.now() })
 				// Again a minute before the earliest token lapses, and not
 				// sooner than every ten seconds.
 				const exp = Math.min(...r.sources.map((v) => date(v.dateExpired)?.getTime() ?? Infinity))
-				const wait = Number.isFinite(exp) ? Math.max(10_000, exp - Date.now() - 60_000) : 5 * 60_000
-				timer = setTimeout(() => void ask(), wait)
+				later(Number.isFinite(exp) ? Math.max(10_000, exp - Date.now() - 60_000) : 5 * 60_000)
 			} catch (err) {
 				if (stop) return
-				setState({ sources: undefined, error: err })
-				timer = setTimeout(() => void ask(), 10_000)
+				setState((v) => ({ ...v, error: err }))
+				later(10_000)
+			} finally {
+				asking = false
+				last = Date.now()
 			}
+		}
+		again.current = () => {
+			if (!asking) later(Math.max(0, last + REFRESH - Date.now()))
 		}
 		void ask()
 
 		return () => {
 			stop = true
+			again.current = undefined
 			if (timer !== undefined) clearTimeout(timer)
 		}
 	}, [transport, hex(id)])
+	const refresh = useCallback(() => again.current?.(), [])
 
-	return state
+	return { ...state, refresh }
 }
 
 function Wall(props: { id: Uint8Array }): ReactNode {
-	const set = useQuery(SetService.method.get, { ref: byId(props.id) })
+	const set = usePolled(SetService.method.get, { ref: byId(props.id) }, 15_000)
+	// For the cameras' names, which `Live` does not say.
+	const names = usePolled(SourceService.method.list, { filters: [{ set: byId(props.id) }], size: 200 }, 15_000)
 	const live = useLive(props.id)
-	if (set.state === 'error') return <Err error={set.error} />
-	if (live.error !== null) return <Err error={live.error} />
-	if (set.data === undefined || live.sources === undefined) return <Loading />
+	if (set.state === 'error' && set.data === undefined) {
+		return absent(set.error) ? (
+			<NoSuch what="set">
+				<PickSet to="live" />
+			</NoSuch>
+		) : (
+			<Err error={set.error} />
+		)
+	}
+	if (live.sources === undefined && live.error !== undefined) return <Err error={live.error} />
+	// The names come first, so that no camera is drawn as its identifier and renamed.
+	if (set.data === undefined || live.sources === undefined || names.state === 'pending') return <Loading />
 
 	return (
 		<>
 			<h2>{set.data.alias}</h2>
+			<Stale of={[{ asOf: live.asOf, failing: live.error, data: live.sources }]} />
+			{live.sources.length === 0 && <Empty>This set has no camera yet.</Empty>}
 			<div className="wall">
 				{[...live.sources]
 					.sort((a, b) => a.ordinal - b.ordinal)
 					.map((v) => (
-						<Player key={key(v.sourceId)} set={props.id} source={v} />
+						<Player key={key(v.sourceId)} set={props.id} source={v} refresh={live.refresh} />
 					))}
 			</div>
 		</>
@@ -99,7 +155,7 @@ function Wall(props: { id: Uint8Array }): ReactNode {
 export type Status = { tone: Tone; text: string }
 
 /** Player is one camera: WHEP against the relay, or the sandbox's own scene. */
-function Player(props: { set: Uint8Array; source: LiveSource }): ReactNode {
+function Player(props: { set: Uint8Array; source: LiveSource; refresh: () => void }): ReactNode {
 	const v = props.source
 	const src = useRow<Source>(SourceEntity.typeName, v.sourceId)
 	const video = useRef<HTMLVideoElement>(null)
@@ -108,21 +164,22 @@ function Player(props: { set: Uint8Array; source: LiveSource }): ReactNode {
 	// The sandbox's relay is played by the page: there is no byte of video
 	// behind its address, and the wall is what is being looked at.
 	const fake = useSurfaces().mode.kind === 'sandbox'
+	const name = src?.alias ?? short(v.sourceId)
 
 	useEffect(() => {
 		const el = video.current
 		if (el === null || !fake) return
 
-		return fakeScene(el, src?.alias ?? hex(v.sourceId).slice(0, 8), setStatus)
-	}, [fake])
-	useWhep(video, v.whepUrl, v.viewToken, setStatus, !fake, setDelay)
+		return fakeScene(el, name, setStatus)
+	}, [fake, name])
+	useWhep(video, v.whepUrl, v.viewToken, setStatus, !fake, { onDelay: setDelay, refresh: props.refresh })
 
 	return (
 		<div className="player">
 			<video ref={video} autoPlay playsInline muted controls />
 			<div className="under">
 				<b>
-					{src?.alias ?? hex(v.sourceId).slice(0, 8)}
+					{name}
 					<span className="dim"> #{v.ordinal}</span>
 				</b>
 				<Badge tone={status.tone}>{status.text}</Badge>
@@ -139,32 +196,80 @@ function Player(props: { set: Uint8Array; source: LiveSource }): ReactNode {
 	)
 }
 
+/** WAITS are how long a camera that stopped waits before it is opened again: longer each time, up to half a minute. */
+const WAITS = [1000, 2000, 4000, 8000, 15_000, 30_000]
+/** A connection that says it is disconnected often recovers by itself; one that has not after this is opened again. */
+const LOST = 5_000
+/** A session that played this long before it stopped begins with the first wait again. */
+const HELD = 30_000
+
 /**
  * useWhep keeps one WHEP session on a video element while `on`: opened for
- * the URL, renewed with each fresh token the page is handed (§39.4), and
- * opened again only when the relay will not renew it -- the session ended,
- * or a relay that does not take renewals -- since the relay ends a session
- * with its token.
+ * the URL and renewed with each fresh token the page is handed (§39.4), since
+ * the relay ends a session with its token. A session that stops -- the relay
+ * went away, or will not renew it, or refused the offer -- is opened again,
+ * each time after a longer wait, until it plays. A token the relay refused is
+ * asked for anew first (`refresh`), and so is the address, which the control
+ * plane changes when it moves a camera to another relay.
  */
-export function useWhep(video: RefObject<HTMLVideoElement | null>, url: string | undefined, token: string | undefined, setStatus: (s: Status) => void, on: boolean, onDelay?: (ms: number) => void): void {
+export function useWhep(
+	video: RefObject<HTMLVideoElement | null>,
+	url: string | undefined,
+	token: string | undefined,
+	setStatus: (s: Status) => void,
+	on: boolean,
+	opts: { onDelay?: (ms: number | undefined) => void; refresh?: () => void } = {},
+): void {
 	const session = useRef<Whep | null>(null)
-	const latest = useRef(token)
-	latest.current = token
+	const latest = useRef({ token, opts })
+	latest.current = { token, opts }
+	const tries = useRef(0)
+	/** Why the next opening is waited for: a fresh token ends the wait of a refused one only. */
+	const waiting = useRef<'refused' | 'gone' | undefined>(undefined)
 	const [again, setAgain] = useState(0)
 	useEffect(() => {
+		tries.current = 0
+	}, [on, url])
+	useEffect(() => {
 		const el = video.current
-		if (!on || el === null || url === undefined || latest.current === undefined) return
-		const s = whep(el, url, latest.current, setStatus, onDelay)
+		if (!on || el === null || url === undefined || latest.current.token === undefined) return
+		waiting.current = undefined
+		let timer: ReturnType<typeof setTimeout> | undefined
+		let since: number | undefined
+		const s = whep(
+			el,
+			url,
+			latest.current.token,
+			(v) => {
+				if (v.tone === 'ok') since ??= Date.now()
+				setStatus(v)
+			},
+			(why, refused) => {
+				if (timer !== undefined || session.current !== s) return
+				if (since !== undefined && Date.now() - since > HELD) tries.current = 0
+				const wait = WAITS[Math.min(tries.current, WAITS.length - 1)]!
+				tries.current++
+				waiting.current = refused ? 'refused' : 'gone'
+				// The token, or the relay itself, may not be the camera's any more.
+				if (refused || tries.current > 1) latest.current.opts.refresh?.()
+				latest.current.opts.onDelay?.(undefined)
+				setStatus({ tone: 'warn', text: `${why}; trying again in ${wait / 1000} s` })
+				s.close()
+				timer = setTimeout(() => setAgain((n) => n + 1), wait)
+			},
+			(ms) => latest.current.opts.onDelay?.(ms),
+		)
 		session.current = s
 
 		return () => {
-			s.close()
+			if (timer !== undefined) clearTimeout(timer)
 			if (session.current === s) session.current = null
+			s.close()
 		}
 	}, [on, url, again])
 	useEffect(() => {
 		const s = session.current
-		if (s === null || token === undefined) return
+		if (s === null || token === undefined || waiting.current === 'gone') return
 		void s.renew(token).then((ok) => {
 			if (!ok && session.current === s) setAgain((n) => n + 1)
 		})
@@ -182,12 +287,16 @@ export interface Whep {
  * whep plays one source through the relay, as web/live.html does. Where the
  * browser can, the session is timed (§39.4): the relay marks each frame, and
  * the page reports how long frames took to show, telling `onDelay` too.
+ * `onDown` is told once it plays no more, why, and whether the relay refused
+ * the token.
  */
-export function whep(el: HTMLVideoElement, url: string, token: string, setStatus: (s: Status) => void, onDelay?: (ms: number) => void): Whep {
+export function whep(el: HTMLVideoElement, url: string, token: string, setStatus: (s: Status) => void, onDown: (why: string, refused: boolean) => void, onDelay?: (ms: number) => void): Whep {
 	const pc = new RTCPeerConnection()
 	let session: string | null = null
 	let closed = false
 	let current = token
+	let playing: MediaStream | undefined
+	let lost: ReturnType<typeof setTimeout> | undefined
 	const base = url.slice(0, url.indexOf('/whep/'))
 	const video = pc.addTransceiver('video', { direction: 'recvonly' })
 	pc.addTransceiver('audio', { direction: 'recvonly' })
@@ -195,21 +304,35 @@ export function whep(el: HTMLVideoElement, url: string, token: string, setStatus
 	let measuring: Report | undefined
 	let unlisten: (() => void) | undefined
 	if (timed) unlisten = transform(video.receiver, (t) => measuring?.frame(t))
+	const down = (why: string, refused = false): void => {
+		if (!closed) onDown(why, refused)
+	}
 	pc.ontrack = (ev) => {
 		const stream = ev.streams[0]
-		if (stream !== undefined) el.srcObject = stream
+		if (stream === undefined || closed || stream === playing) return
+		playing = stream
+		el.srcObject = stream
+		// An element without `autoplay` shows nothing until it is told to.
+		void el.play().catch(() => {})
 	}
 	pc.onconnectionstatechange = () => {
+		if (closed) return
+		if (lost !== undefined) clearTimeout(lost)
+		lost = undefined
 		switch (pc.connectionState) {
 			case 'connected':
 				setStatus({ tone: 'ok', text: 'live' })
 				break
 			case 'failed':
+			case 'closed':
+				down('the relay is gone')
+				break
 			case 'disconnected':
-				setStatus({ tone: 'bad', text: pc.connectionState })
+				setStatus({ tone: 'warn', text: 'the relay does not answer' })
+				lost = setTimeout(() => down('the relay does not answer'), LOST)
 				break
 			default:
-				setStatus({ tone: 'dim', text: pc.connectionState })
+				setStatus({ tone: 'dim', text: pc.connectionState === 'new' ? 'connecting' : pc.connectionState })
 		}
 	}
 	const opened = (async (): Promise<void> => {
@@ -224,18 +347,32 @@ export function whep(el: HTMLVideoElement, url: string, token: string, setStatus
 			setStatus({ tone: 'dim', text: 'asking the relay' })
 			const offerUrl = new URL(url, location.href)
 			if (timed) offerUrl.searchParams.set('timing', '1')
-			const resp = await fetch(offerUrl, {
-				method: 'POST',
-				headers: { 'Content-Type': 'application/sdp', Authorization: 'Shale ' + token },
-				body: pc.localDescription?.sdp ?? '',
-			})
+			let resp: Response
+			try {
+				resp = await fetch(offerUrl, {
+					method: 'POST',
+					headers: { 'Content-Type': 'application/sdp', Authorization: 'Shale ' + token },
+					body: pc.localDescription?.sdp ?? '',
+				})
+			} catch {
+				down('the relay cannot be reached')
+
+				return
+			}
 			if (resp.status !== 201) {
-				setStatus({ tone: 'bad', text: `refused: ${resp.status} ${(await resp.text()).trim()}`.slice(0, 80) })
+				down(`the relay said ${resp.status} ${(await resp.text()).trim()}`.slice(0, 80), resp.status === 401 || resp.status === 403)
 
 				return
 			}
 			session = resp.headers.get('Location')
-			await pc.setRemoteDescription({ type: 'answer', sdp: await resp.text() })
+			const answer = await resp.text()
+			if (closed) {
+				// Closed while the relay was answering: it holds a session nobody watches.
+				if (session !== null) void fetch(base + session, { method: 'DELETE' }).catch(() => {})
+
+				return
+			}
+			await pc.setRemoteDescription({ type: 'answer', sdp: answer })
 			// A relay that predates timing says nothing of it, and its frames
 			// carry no SEI to read.
 			if (timed && resp.headers.get('Shale-Timing') === '1' && session !== null && !closed) {
@@ -252,20 +389,24 @@ export function whep(el: HTMLVideoElement, url: string, token: string, setStatus
 				)
 			}
 		} catch (err) {
-			if (!closed) setStatus({ tone: 'bad', text: String(err).slice(0, 80) })
+			down(String(err).slice(0, 80))
 		}
 	})()
 
 	return {
 		close: () => {
+			if (closed) return
 			closed = true
+			if (lost !== undefined) clearTimeout(lost)
 			measuring?.stop()
 			unlisten?.()
 			if (session !== null) {
 				void fetch(base + session, { method: 'DELETE' }).catch(() => {})
 			}
 			pc.close()
-			el.srcObject = null
+			// Only what this session put there: a recording may play on the
+			// element by now, and setting `srcObject` at all unloads it.
+			if (playing !== undefined && el.srcObject === playing) el.srcObject = null
 		},
 		renew: async (token) => {
 			if (token === current) return true

@@ -17,6 +17,7 @@ import (
 	"github.com/protobuf-orm/ent/dialect/sql"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/ent/predicate"
 	"github.com/lesomnus/shale/internal/ent/reader"
 	"github.com/lesomnus/shale/internal/ent/site"
@@ -646,6 +647,27 @@ func NewSites(d *Deps) *Sites {
 	return &Sites{d: d, cache: map[pdid.Id]sitesEntry{}}
 }
 
+// ent and own read through the transaction the call is in, if it is in one,
+// as Core's do: the wall asks for a caller's sites at every read, those
+// inside a transaction too, and a read through the pool there takes a
+// second connection while the first is held. SQLite's memdb (the sandbox's)
+// refuses it outright, and a pool with none left waits for itself.
+func (s *Sites) ent(ctx context.Context) *ent.Client {
+	if v, ok := ctx.Value(txKey{}).(txBound); ok {
+		return v.ent
+	}
+
+	return s.d.Ent
+}
+
+func (s *Sites) own(ctx context.Context) api.Server {
+	if v, ok := ctx.Value(txKey{}).(txBound); ok {
+		return v.own
+	}
+
+	return s.d.Own
+}
+
 // Of is the frame.Sets payday's Grouped scope reads.
 func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 	f, ok := frame.From(ctx)
@@ -680,7 +702,7 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 		// further inside each execution RPC. An unassigned worker has no all-sites flag.
 		// Read each time and not kept, as a producer's: a set placed in a
 		// site moves the worker of its cameras with it (Place).
-		w, err := s.d.Own.CameraWorker().Get(ctx, api.CameraWorkerGetRequest_builder{Ref: api.CameraWorkerRef_builder{Id: f.Actor.Bytes()}.Build()}.Build())
+		w, err := s.own(ctx).CameraWorker().Get(ctx, api.CameraWorkerGetRequest_builder{Ref: api.CameraWorkerRef_builder{Id: f.Actor.Bytes()}.Build()}.Build())
 		if err != nil {
 			return nil, false, err
 		}
@@ -692,7 +714,7 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 	case DomReader:
 		// A reader is a host and nobody: a site's kind says which people see
 		// it, and a reader sees the sites it is a member of and no more.
-		r, err := s.d.Ent.Reader.Query().Where(reader.IdEQ(f.Actor.Uuid())).Only(ctx)
+		r, err := s.ent(ctx).Reader.Query().Where(reader.IdEQ(f.Actor.Uuid())).Only(ctx)
 		if err != nil {
 			return nil, false, err
 		}
@@ -700,7 +722,7 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 			e.all = true
 			break
 		}
-		ms, err := s.d.Ent.SiteMember.Query().Where(sitemember.ReaderIdEQ(f.Actor.Uuid())).All(ctx)
+		ms, err := s.ent(ctx).SiteMember.Query().Where(sitemember.ReaderIdEQ(f.Actor.Uuid())).All(ctx)
 		if err != nil {
 			return nil, false, err
 		}
@@ -712,7 +734,7 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 		// producer with it (Place), and a producer told its old site for
 		// ten seconds, on every control plane that kept it, would be
 		// refused its own set while it records. One read by key a call.
-		p, err := s.d.Own.Producer().Get(ctx, api.ProducerGetRequest_builder{Ref: api.ProducerRef_builder{Id: f.Actor.Bytes()}.Build()}.Build())
+		p, err := s.own(ctx).Producer().Get(ctx, api.ProducerGetRequest_builder{Ref: api.ProducerRef_builder{Id: f.Actor.Bytes()}.Build()}.Build())
 		if err != nil {
 			return nil, false, err
 		}
@@ -725,9 +747,12 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 		e.all = true
 	}
 
-	s.mu.Lock()
-	s.cache[f.Actor] = e
-	s.mu.Unlock()
+	// What a transaction read may be what it wrote and then takes back.
+	if _, in := ctx.Value(txKey{}).(txBound); !in {
+		s.mu.Lock()
+		s.cache[f.Actor] = e
+		s.mu.Unlock()
+	}
 
 	return uuidsOf(e.ids, pdid.Id.Uuid), e.all, nil
 }
@@ -737,7 +762,7 @@ func (s *Sites) Of(ctx context.Context) (vs []uuid.UUID, all bool, err error) {
 // no, as everywhere), and nobody by their row; where it does not, whoever's
 // row has all_sites, from the frame or else read.
 func (s *Sites) everySite(ctx context.Context, f *frame.Frame) (bool, error) {
-	return everySite(ctx, s.Operators, s.d.Own, f)
+	return everySite(ctx, s.Operators, s.own(ctx), f)
 }
 
 // ofPerson is the sites of a person who does not see every site: the
@@ -752,7 +777,7 @@ func (s *Sites) everySite(ctx context.Context, f *frame.Frame) (bool, error) {
 // every COMPANY site by a membership. Both read the sites' identifiers
 // only; what the wall shows is still these and no more.
 func (s *Sites) ofPerson(ctx context.Context, f *frame.Frame) ([]pdid.Id, error) {
-	ids, err := s.d.Ent.Site.Query().Where(
+	ids, err := s.ent(ctx).Site.Query().Where(
 		site.TenantIdEQ(f.Tenant.Uuid()),
 		site.Or(
 			site.And(site.DateErasedIsNil(), site.VisibilityEQ(int32(api.SiteVisibility_SITE_VISIBILITY_EVERYBODY))),
@@ -770,7 +795,7 @@ func (s *Sites) ofPerson(ctx context.Context, f *frame.Frame) ([]pdid.Id, error)
 		return out, nil
 	}
 
-	company, err := s.d.Ent.Site.Query().Where(
+	company, err := s.ent(ctx).Site.Query().Where(
 		site.TenantIdEQ(f.Tenant.Uuid()),
 		site.DateErasedIsNil(),
 		site.VisibilityEQ(int32(api.SiteVisibility_SITE_VISIBILITY_COMPANY)),
