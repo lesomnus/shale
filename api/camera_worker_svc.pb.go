@@ -45,6 +45,8 @@ type CameraWorkerAddRequest struct {
 	xxx_hidden_DateCertIssued         *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_cert_issued,json=dateCertIssued"`
 	xxx_hidden_Certificate            []byte                 `protobuf:"bytes,22,opt,name=certificate"`
 	xxx_hidden_CaHash                 *string                `protobuf:"bytes,23,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Interfaces             *[]*HostInterface      `protobuf:"bytes,24,rep,name=interfaces"`
+	xxx_hidden_Network                *HostNetwork           `protobuf:"bytes,25,opt,name=network"`
 	XXX_raceDetectHookData            protoimpl.RaceDetectHookData
 	XXX_presence                      [1]uint32
 	unknownFields                     protoimpl.UnknownFields
@@ -226,12 +228,28 @@ func (x *CameraWorkerAddRequest) GetCaHash() string {
 	return ""
 }
 
+func (x *CameraWorkerAddRequest) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
+func (x *CameraWorkerAddRequest) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *CameraWorkerAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 21)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 23)
 }
 
 func (x *CameraWorkerAddRequest) SetTenant(v *TenantRef) {
@@ -311,12 +329,20 @@ func (x *CameraWorkerAddRequest) SetCertificate(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Certificate = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 21)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 23)
 }
 
 func (x *CameraWorkerAddRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 21)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 23)
+}
+
+func (x *CameraWorkerAddRequest) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
+func (x *CameraWorkerAddRequest) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
 }
 
 func (x *CameraWorkerAddRequest) HasId() bool {
@@ -396,6 +422,13 @@ func (x *CameraWorkerAddRequest) HasCaHash() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 20)
 }
 
+func (x *CameraWorkerAddRequest) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *CameraWorkerAddRequest) ClearId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Id = nil
@@ -443,6 +476,10 @@ func (x *CameraWorkerAddRequest) ClearCaHash() {
 	x.xxx_hidden_CaHash = nil
 }
 
+func (x *CameraWorkerAddRequest) ClearNetwork() {
+	x.xxx_hidden_Network = nil
+}
+
 type CameraWorkerAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -467,6 +504,8 @@ type CameraWorkerAddRequest_builder struct {
 	DateCertIssued         *timestamppb.Timestamp
 	Certificate            []byte
 	CaHash                 *string
+	Interfaces             []*HostInterface
+	Network                *HostNetwork
 }
 
 func (b0 CameraWorkerAddRequest_builder) Build() *CameraWorkerAddRequest {
@@ -474,7 +513,7 @@ func (b0 CameraWorkerAddRequest_builder) Build() *CameraWorkerAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 21)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 23)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Tenant = b.Tenant
@@ -496,13 +535,15 @@ func (b0 CameraWorkerAddRequest_builder) Build() *CameraWorkerAddRequest {
 	x.xxx_hidden_ApprovedKeyFingerprint = b.ApprovedKeyFingerprint
 	x.xxx_hidden_DateCertIssued = b.DateCertIssued
 	if b.Certificate != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 21)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 23)
 		x.xxx_hidden_Certificate = b.Certificate
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 21)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 23)
 		x.xxx_hidden_CaHash = b.CaHash
 	}
+	x.xxx_hidden_Interfaces = &b.Interfaces
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -897,6 +938,8 @@ type CameraWorkerSelect struct {
 	xxx_hidden_DateCertIssued         bool                   `protobuf:"varint,21,opt,name=date_cert_issued,json=dateCertIssued"`
 	xxx_hidden_Certificate            bool                   `protobuf:"varint,22,opt,name=certificate"`
 	xxx_hidden_CaHash                 bool                   `protobuf:"varint,23,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Interfaces             bool                   `protobuf:"varint,24,opt,name=interfaces"`
+	xxx_hidden_Network                bool                   `protobuf:"varint,25,opt,name=network"`
 	XXX_raceDetectHookData            protoimpl.RaceDetectHookData
 	XXX_presence                      [1]uint32
 	unknownFields                     protoimpl.UnknownFields
@@ -1089,9 +1132,23 @@ func (x *CameraWorkerSelect) GetCaHash() bool {
 	return false
 }
 
+func (x *CameraWorkerSelect) GetInterfaces() bool {
+	if x != nil {
+		return x.xxx_hidden_Interfaces
+	}
+	return false
+}
+
+func (x *CameraWorkerSelect) GetNetwork() bool {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return false
+}
+
 func (x *CameraWorkerSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 25)
 }
 
 func (x *CameraWorkerSelect) SetTenant(v *TenantSelect) {
@@ -1104,102 +1161,112 @@ func (x *CameraWorkerSelect) SetSite(v *SiteSelect) {
 
 func (x *CameraWorkerSelect) SetAlias(v bool) {
 	x.xxx_hidden_Alias = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 25)
 }
 
 func (x *CameraWorkerSelect) SetName(v bool) {
 	x.xxx_hidden_Name = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 25)
 }
 
 func (x *CameraWorkerSelect) SetDesc(v bool) {
 	x.xxx_hidden_Desc = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 25)
 }
 
 func (x *CameraWorkerSelect) SetLabels(v bool) {
 	x.xxx_hidden_Labels = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 25)
 }
 
 func (x *CameraWorkerSelect) SetHardwareId(v bool) {
 	x.xxx_hidden_HardwareId = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 25)
 }
 
 func (x *CameraWorkerSelect) SetHostname(v bool) {
 	x.xxx_hidden_Hostname = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 25)
 }
 
 func (x *CameraWorkerSelect) SetState(v bool) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 25)
 }
 
 func (x *CameraWorkerSelect) SetCertSerial(v bool) {
 	x.xxx_hidden_CertSerial = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 25)
 }
 
 func (x *CameraWorkerSelect) SetJoin(v bool) {
 	x.xxx_hidden_Join = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateErased(v bool) {
 	x.xxx_hidden_DateErased = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateAdopted(v bool) {
 	x.xxx_hidden_DateAdopted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateSeen(v bool) {
 	x.xxx_hidden_DateSeen = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateCertExpired(v bool) {
 	x.xxx_hidden_DateCertExpired = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 25)
 }
 
 func (x *CameraWorkerSelect) SetVersion(v bool) {
 	x.xxx_hidden_Version = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 25)
 }
 
 func (x *CameraWorkerSelect) SetApprovedKeyFingerprint(v bool) {
 	x.xxx_hidden_ApprovedKeyFingerprint = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 25)
 }
 
 func (x *CameraWorkerSelect) SetDateCertIssued(v bool) {
 	x.xxx_hidden_DateCertIssued = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 25)
 }
 
 func (x *CameraWorkerSelect) SetCertificate(v bool) {
 	x.xxx_hidden_Certificate = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 25)
 }
 
 func (x *CameraWorkerSelect) SetCaHash(v bool) {
 	x.xxx_hidden_CaHash = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 23)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 25)
+}
+
+func (x *CameraWorkerSelect) SetInterfaces(v bool) {
+	x.xxx_hidden_Interfaces = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 25)
+}
+
+func (x *CameraWorkerSelect) SetNetwork(v bool) {
+	x.xxx_hidden_Network = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 25)
 }
 
 func (x *CameraWorkerSelect) HasAll() bool {
@@ -1363,6 +1430,20 @@ func (x *CameraWorkerSelect) HasCaHash() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 22)
 }
 
+func (x *CameraWorkerSelect) HasInterfaces() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 23)
+}
+
+func (x *CameraWorkerSelect) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 24)
+}
+
 func (x *CameraWorkerSelect) ClearAll() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_All = false
@@ -1476,6 +1557,16 @@ func (x *CameraWorkerSelect) ClearCaHash() {
 	x.xxx_hidden_CaHash = false
 }
 
+func (x *CameraWorkerSelect) ClearInterfaces() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 23)
+	x.xxx_hidden_Interfaces = false
+}
+
+func (x *CameraWorkerSelect) ClearNetwork() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 24)
+	x.xxx_hidden_Network = false
+}
+
 type CameraWorkerSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1502,6 +1593,8 @@ type CameraWorkerSelect_builder struct {
 	DateCertIssued         *bool
 	Certificate            *bool
 	CaHash                 *bool
+	Interfaces             *bool
+	Network                *bool
 }
 
 func (b0 CameraWorkerSelect_builder) Build() *CameraWorkerSelect {
@@ -1509,90 +1602,98 @@ func (b0 CameraWorkerSelect_builder) Build() *CameraWorkerSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 25)
 		x.xxx_hidden_All = *b.All
 	}
 	x.xxx_hidden_Tenant = b.Tenant
 	x.xxx_hidden_Site = b.Site
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 25)
 		x.xxx_hidden_Alias = *b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 25)
 		x.xxx_hidden_Name = *b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 25)
 		x.xxx_hidden_Desc = *b.Desc
 	}
 	if b.Labels != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 25)
 		x.xxx_hidden_Labels = *b.Labels
 	}
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 25)
 		x.xxx_hidden_HardwareId = *b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 25)
 		x.xxx_hidden_Hostname = *b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 25)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 25)
 		x.xxx_hidden_CertSerial = *b.CertSerial
 	}
 	if b.Join != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 25)
 		x.xxx_hidden_Join = *b.Join
 	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 25)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateErased != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 25)
 		x.xxx_hidden_DateErased = *b.DateErased
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 25)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	if b.DateAdopted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 25)
 		x.xxx_hidden_DateAdopted = *b.DateAdopted
 	}
 	if b.DateSeen != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 25)
 		x.xxx_hidden_DateSeen = *b.DateSeen
 	}
 	if b.DateCertExpired != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 25)
 		x.xxx_hidden_DateCertExpired = *b.DateCertExpired
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 25)
 		x.xxx_hidden_Version = *b.Version
 	}
 	if b.ApprovedKeyFingerprint != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 25)
 		x.xxx_hidden_ApprovedKeyFingerprint = *b.ApprovedKeyFingerprint
 	}
 	if b.DateCertIssued != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 25)
 		x.xxx_hidden_DateCertIssued = *b.DateCertIssued
 	}
 	if b.Certificate != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 25)
 		x.xxx_hidden_Certificate = *b.Certificate
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 23)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 25)
 		x.xxx_hidden_CaHash = *b.CaHash
+	}
+	if b.Interfaces != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 25)
+		x.xxx_hidden_Interfaces = *b.Interfaces
+	}
+	if b.Network != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 25)
+		x.xxx_hidden_Network = *b.Network
 	}
 	return m0
 }
@@ -1627,6 +1728,9 @@ type CameraWorkerPatchRequest struct {
 	xxx_hidden_Certificate            []byte                 `protobuf:"bytes,44,opt,name=certificate"`
 	xxx_hidden_CertificateNull        bool                   `protobuf:"varint,45,opt,name=certificate_null,json=certificateNull"`
 	xxx_hidden_CaHash                 *string                `protobuf:"bytes,46,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Interfaces             *[]*HostInterface      `protobuf:"bytes,48,rep,name=interfaces"`
+	xxx_hidden_Network                *HostNetwork           `protobuf:"bytes,50,opt,name=network"`
+	xxx_hidden_NetworkNull            bool                   `protobuf:"varint,51,opt,name=network_null,json=networkNull"`
 	XXX_raceDetectHookData            protoimpl.RaceDetectHookData
 	XXX_presence                      [1]uint32
 	unknownFields                     protoimpl.UnknownFields
@@ -1883,6 +1987,29 @@ func (x *CameraWorkerPatchRequest) GetCaHash() string {
 	return ""
 }
 
+func (x *CameraWorkerPatchRequest) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
+func (x *CameraWorkerPatchRequest) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
+func (x *CameraWorkerPatchRequest) GetNetworkNull() bool {
+	if x != nil {
+		return x.xxx_hidden_NetworkNull
+	}
+	return false
+}
+
 func (x *CameraWorkerPatchRequest) SetRef(v *CameraWorkerRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -1893,22 +2020,22 @@ func (x *CameraWorkerPatchRequest) SetSite(v *SiteRef) {
 
 func (x *CameraWorkerPatchRequest) SetSiteNull(v bool) {
 	x.xxx_hidden_SiteNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetName(v string) {
 	x.xxx_hidden_Name = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDesc(v string) {
 	x.xxx_hidden_Desc = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 5, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetLabels(v map[string]string) {
@@ -1917,22 +2044,22 @@ func (x *CameraWorkerPatchRequest) SetLabels(v map[string]string) {
 
 func (x *CameraWorkerPatchRequest) SetHardwareId(v string) {
 	x.xxx_hidden_HardwareId = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetHostname(v string) {
 	x.xxx_hidden_Hostname = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetState(v HostState) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetCertSerial(v string) {
 	x.xxx_hidden_CertSerial = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetJoin(v *HostJoin) {
@@ -1941,7 +2068,7 @@ func (x *CameraWorkerPatchRequest) SetJoin(v *HostJoin) {
 
 func (x *CameraWorkerPatchRequest) SetJoinNull(v bool) {
 	x.xxx_hidden_JoinNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -1950,7 +2077,7 @@ func (x *CameraWorkerPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *CameraWorkerPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
@@ -1959,7 +2086,7 @@ func (x *CameraWorkerPatchRequest) SetDateAdopted(v *timestamppb.Timestamp) {
 
 func (x *CameraWorkerPatchRequest) SetDateAdoptedNull(v bool) {
 	x.xxx_hidden_DateAdoptedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
@@ -1968,7 +2095,7 @@ func (x *CameraWorkerPatchRequest) SetDateSeen(v *timestamppb.Timestamp) {
 
 func (x *CameraWorkerPatchRequest) SetDateSeenNull(v bool) {
 	x.xxx_hidden_DateSeenNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) {
@@ -1977,17 +2104,17 @@ func (x *CameraWorkerPatchRequest) SetDateCertExpired(v *timestamppb.Timestamp) 
 
 func (x *CameraWorkerPatchRequest) SetDateCertExpiredNull(v bool) {
 	x.xxx_hidden_DateCertExpiredNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetVersion(v string) {
 	x.xxx_hidden_Version = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetApprovedKeyFingerprint(v string) {
 	x.xxx_hidden_ApprovedKeyFingerprint = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetDateCertIssued(v *timestamppb.Timestamp) {
@@ -1996,7 +2123,7 @@ func (x *CameraWorkerPatchRequest) SetDateCertIssued(v *timestamppb.Timestamp) {
 
 func (x *CameraWorkerPatchRequest) SetDateCertIssuedNull(v bool) {
 	x.xxx_hidden_DateCertIssuedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetCertificate(v []byte) {
@@ -2004,17 +2131,30 @@ func (x *CameraWorkerPatchRequest) SetCertificate(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Certificate = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetCertificateNull(v bool) {
 	x.xxx_hidden_CertificateNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 31)
 }
 
 func (x *CameraWorkerPatchRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 27, 28)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 27, 31)
+}
+
+func (x *CameraWorkerPatchRequest) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
+func (x *CameraWorkerPatchRequest) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
+func (x *CameraWorkerPatchRequest) SetNetworkNull(v bool) {
+	x.xxx_hidden_NetworkNull = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 30, 31)
 }
 
 func (x *CameraWorkerPatchRequest) HasRef() bool {
@@ -2206,6 +2346,20 @@ func (x *CameraWorkerPatchRequest) HasCaHash() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 27)
 }
 
+func (x *CameraWorkerPatchRequest) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
+func (x *CameraWorkerPatchRequest) HasNetworkNull() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 30)
+}
+
 func (x *CameraWorkerPatchRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -2333,6 +2487,15 @@ func (x *CameraWorkerPatchRequest) ClearCaHash() {
 	x.xxx_hidden_CaHash = nil
 }
 
+func (x *CameraWorkerPatchRequest) ClearNetwork() {
+	x.xxx_hidden_Network = nil
+}
+
+func (x *CameraWorkerPatchRequest) ClearNetworkNull() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 30)
+	x.xxx_hidden_NetworkNull = false
+}
+
 type CameraWorkerPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2404,6 +2567,13 @@ type CameraWorkerPatchRequest_builder struct {
 	// outright: setting both this and certificate clears.
 	CertificateNull *bool
 	CaHash          *string
+	Interfaces      []*HostInterface
+	Network         *HostNetwork
+	// Clear network instead of writing it.
+	// It takes a field of its own because an unset value already means
+	// "leave it alone", so no value could have meant NULL. It wins
+	// outright: setting both this and network clears.
+	NetworkNull *bool
 }
 
 func (b0 CameraWorkerPatchRequest_builder) Build() *CameraWorkerPatchRequest {
@@ -2413,87 +2583,93 @@ func (b0 CameraWorkerPatchRequest_builder) Build() *CameraWorkerPatchRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Site = b.Site
 	if b.SiteNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 31)
 		x.xxx_hidden_SiteNull = *b.SiteNull
 	}
 	if b.Alias != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 31)
 		x.xxx_hidden_Alias = b.Alias
 	}
 	if b.Name != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 31)
 		x.xxx_hidden_Name = b.Name
 	}
 	if b.Desc != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 5, 31)
 		x.xxx_hidden_Desc = b.Desc
 	}
 	x.xxx_hidden_Labels = b.Labels
 	if b.HardwareId != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 31)
 		x.xxx_hidden_HardwareId = b.HardwareId
 	}
 	if b.Hostname != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 31)
 		x.xxx_hidden_Hostname = b.Hostname
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 31)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.CertSerial != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 31)
 		x.xxx_hidden_CertSerial = b.CertSerial
 	}
 	x.xxx_hidden_Join = b.Join
 	if b.JoinNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 31)
 		x.xxx_hidden_JoinNull = *b.JoinNull
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 31)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_DateAdopted = b.DateAdopted
 	if b.DateAdoptedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 31)
 		x.xxx_hidden_DateAdoptedNull = *b.DateAdoptedNull
 	}
 	x.xxx_hidden_DateSeen = b.DateSeen
 	if b.DateSeenNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 31)
 		x.xxx_hidden_DateSeenNull = *b.DateSeenNull
 	}
 	x.xxx_hidden_DateCertExpired = b.DateCertExpired
 	if b.DateCertExpiredNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 31)
 		x.xxx_hidden_DateCertExpiredNull = *b.DateCertExpiredNull
 	}
 	if b.Version != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 31)
 		x.xxx_hidden_Version = b.Version
 	}
 	if b.ApprovedKeyFingerprint != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 31)
 		x.xxx_hidden_ApprovedKeyFingerprint = b.ApprovedKeyFingerprint
 	}
 	x.xxx_hidden_DateCertIssued = b.DateCertIssued
 	if b.DateCertIssuedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 31)
 		x.xxx_hidden_DateCertIssuedNull = *b.DateCertIssuedNull
 	}
 	if b.Certificate != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 31)
 		x.xxx_hidden_Certificate = b.Certificate
 	}
 	if b.CertificateNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 31)
 		x.xxx_hidden_CertificateNull = *b.CertificateNull
 	}
 	if b.CaHash != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 27, 28)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 27, 31)
 		x.xxx_hidden_CaHash = b.CaHash
+	}
+	x.xxx_hidden_Interfaces = &b.Interfaces
+	x.xxx_hidden_Network = b.Network
+	if b.NetworkNull != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 30, 31)
+		x.xxx_hidden_NetworkNull = *b.NetworkNull
 	}
 	return m0
 }
@@ -3220,11 +3396,12 @@ func (b0 CameraWorkerWatchItem_builder) Build() *CameraWorkerWatchItem {
 }
 
 type CameraWorkerJoinRequest struct {
-	state             protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Host   *HostJoin              `protobuf:"bytes,1,opt,name=host"`
-	xxx_hidden_Tenant string                 `protobuf:"bytes,2,opt,name=tenant"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Host       *HostJoin              `protobuf:"bytes,1,opt,name=host"`
+	xxx_hidden_Tenant     string                 `protobuf:"bytes,2,opt,name=tenant"`
+	xxx_hidden_Interfaces *[]*HostInterface      `protobuf:"bytes,3,rep,name=interfaces"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *CameraWorkerJoinRequest) Reset() {
@@ -3266,12 +3443,25 @@ func (x *CameraWorkerJoinRequest) GetTenant() string {
 	return ""
 }
 
+func (x *CameraWorkerJoinRequest) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
 func (x *CameraWorkerJoinRequest) SetHost(v *HostJoin) {
 	x.xxx_hidden_Host = v
 }
 
 func (x *CameraWorkerJoinRequest) SetTenant(v string) {
 	x.xxx_hidden_Tenant = v
+}
+
+func (x *CameraWorkerJoinRequest) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
 }
 
 func (x *CameraWorkerJoinRequest) HasHost() bool {
@@ -3290,6 +3480,9 @@ type CameraWorkerJoinRequest_builder struct {
 
 	Host   *HostJoin
 	Tenant string
+	// Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+	// where it is (§34.10).
+	Interfaces []*HostInterface
 }
 
 func (b0 CameraWorkerJoinRequest_builder) Build() *CameraWorkerJoinRequest {
@@ -3298,6 +3491,7 @@ func (b0 CameraWorkerJoinRequest_builder) Build() *CameraWorkerJoinRequest {
 	_, _ = b, x
 	x.xxx_hidden_Host = b.Host
 	x.xxx_hidden_Tenant = b.Tenant
+	x.xxx_hidden_Interfaces = &b.Interfaces
 	return m0
 }
 
@@ -3632,11 +3826,12 @@ func (b0 CameraWorkerRenewCertificateResponse_builder) Build() *CameraWorkerRene
 }
 
 type CameraWorkerHeartbeatRequest struct {
-	state              protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_CaHash  string                 `protobuf:"bytes,1,opt,name=ca_hash,json=caHash"`
-	xxx_hidden_Version string                 `protobuf:"bytes,2,opt,name=version"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state                 protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_CaHash     string                 `protobuf:"bytes,1,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Version    string                 `protobuf:"bytes,2,opt,name=version"`
+	xxx_hidden_Interfaces *[]*HostInterface      `protobuf:"bytes,3,rep,name=interfaces"`
+	unknownFields         protoimpl.UnknownFields
+	sizeCache             protoimpl.SizeCache
 }
 
 func (x *CameraWorkerHeartbeatRequest) Reset() {
@@ -3678,6 +3873,15 @@ func (x *CameraWorkerHeartbeatRequest) GetVersion() string {
 	return ""
 }
 
+func (x *CameraWorkerHeartbeatRequest) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
 func (x *CameraWorkerHeartbeatRequest) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = v
 }
@@ -3686,11 +3890,19 @@ func (x *CameraWorkerHeartbeatRequest) SetVersion(v string) {
 	x.xxx_hidden_Version = v
 }
 
+func (x *CameraWorkerHeartbeatRequest) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
 type CameraWorkerHeartbeatRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	CaHash  string
 	Version string
+	// Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+	// after it started or joined, when they change, and now and then. None says
+	// nothing has changed.
+	Interfaces []*HostInterface
 }
 
 func (b0 CameraWorkerHeartbeatRequest_builder) Build() *CameraWorkerHeartbeatRequest {
@@ -3699,6 +3911,7 @@ func (b0 CameraWorkerHeartbeatRequest_builder) Build() *CameraWorkerHeartbeatReq
 	_, _ = b, x
 	x.xxx_hidden_CaHash = b.CaHash
 	x.xxx_hidden_Version = b.Version
+	x.xxx_hidden_Interfaces = &b.Interfaces
 	return m0
 }
 
@@ -4521,7 +4734,7 @@ var File_shale_camera_worker_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x1fshale/camera_worker_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x12shale/camera.proto\x1a\x18shale/camera_svc.g.proto\x1a\x19shale/camera_worker.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\x1a\x16shale/host_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x15shale/set_svc.g.proto\x1a\x16shale/site_svc.g.proto\"\xf8\a\n" +
+	"\x1fshale/camera_worker_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x12shale/camera.proto\x1a\x18shale/camera_svc.g.proto\x1a\x19shale/camera_worker.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\x1a\x16shale/host_svc.g.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x15shale/set_svc.g.proto\x1a\x16shale/site_svc.g.proto\"\xdc\b\n" +
 	"\x16CameraWorkerAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -4546,7 +4759,11 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\tB\x05\xaa\x01\x02\b\x02R\x16approvedKeyFingerprint\x12D\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampR\x0edateCertIssued\x12 \n" +
 	"\vcertificate\x18\x16 \x01(\fR\vcertificate\x12\x17\n" +
-	"\aca_hash\x18\x17 \x01(\tR\x06caHash\x1a9\n" +
+	"\aca_hash\x18\x17 \x01(\tR\x06caHash\x124\n" +
+	"\n" +
+	"interfaces\x18\x18 \x03(\v2\x14.shale.HostInterfaceR\n" +
+	"interfaces\x12,\n" +
+	"\anetwork\x18\x19 \x01(\v2\x12.shale.HostNetworkR\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"u\n" +
@@ -4559,7 +4776,7 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x03key\"W\n" +
 	"\x15CameraWorkerRefBySlug\x12\x14\n" +
 	"\x05alias\x18\x04 \x01(\tR\x05alias\x12(\n" +
-	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\"\xe4\x05\n" +
+	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\"\x9e\x06\n" +
 	"\x12CameraWorkerSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -4587,7 +4804,12 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\bR\x16approvedKeyFingerprint\x12(\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\bR\x0edateCertIssued\x12 \n" +
 	"\vcertificate\x18\x16 \x01(\bR\vcertificate\x12\x17\n" +
-	"\aca_hash\x18\x17 \x01(\bR\x06caHash\"\xf2\t\n" +
+	"\aca_hash\x18\x17 \x01(\bR\x06caHash\x12\x1e\n" +
+	"\n" +
+	"interfaces\x18\x18 \x01(\bR\n" +
+	"interfaces\x12\x18\n" +
+	"\anetwork\x18\x19 \x01(\bR\anetwork\"\xf9\n" +
+	"\n" +
 	"\x18CameraWorkerPatchRequest\x12(\n" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.CameraWorkerRefR\x03ref\x12\"\n" +
 	"\x04site\x18\x06 \x01(\v2\x0e.shale.SiteRefR\x04site\x12\x1b\n" +
@@ -4619,7 +4841,12 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x15date_cert_issued_null\x18+ \x01(\bR\x12dateCertIssuedNull\x12 \n" +
 	"\vcertificate\x18, \x01(\fR\vcertificate\x12)\n" +
 	"\x10certificate_null\x18- \x01(\bR\x0fcertificateNull\x12\x17\n" +
-	"\aca_hash\x18. \x01(\tR\x06caHash\x1a9\n" +
+	"\aca_hash\x18. \x01(\tR\x06caHash\x124\n" +
+	"\n" +
+	"interfaces\x180 \x03(\v2\x14.shale.HostInterfaceR\n" +
+	"interfaces\x12,\n" +
+	"\anetwork\x182 \x01(\v2\x12.shale.HostNetworkR\anetwork\x12!\n" +
+	"\fnetwork_null\x183 \x01(\bR\vnetworkNull\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\"3\n" +
@@ -4650,10 +4877,13 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x15CameraWorkerWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12)\n" +
 	"\x05value\x18\x02 \x01(\v2\x13.shale.CameraWorkerR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"]\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\x93\x01\n" +
 	"\x17CameraWorkerJoinRequest\x12#\n" +
 	"\x04host\x18\x01 \x01(\v2\x0f.shale.HostJoinR\x04host\x12\x1d\n" +
-	"\x06tenant\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\"E\n" +
+	"\x06tenant\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\x124\n" +
+	"\n" +
+	"interfaces\x18\x03 \x03(\v2\x14.shale.HostInterfaceR\n" +
+	"interfaces\"E\n" +
 	"\x18CameraWorkerJoinResponse\x12)\n" +
 	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"\xb5\x01\n" +
 	"\x18CameraWorkerAdoptRequest\x12(\n" +
@@ -4665,10 +4895,13 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"s\n" +
 	"$CameraWorkerRenewCertificateResponse\x12'\n" +
 	"\vcertificate\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\vcertificate\x12\"\n" +
-	"\tca_bundle\x18\x02 \x01(\fB\x05\xaa\x01\x02\b\x02R\bcaBundle\"_\n" +
+	"\tca_bundle\x18\x02 \x01(\fB\x05\xaa\x01\x02\b\x02R\bcaBundle\"\x95\x01\n" +
 	"\x1cCameraWorkerHeartbeatRequest\x12\x1e\n" +
 	"\aca_hash\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06caHash\x12\x1f\n" +
-	"\aversion\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\"S\n" +
+	"\aversion\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\x124\n" +
+	"\n" +
+	"interfaces\x18\x03 \x03(\v2\x14.shale.HostInterfaceR\n" +
+	"interfaces\"S\n" +
 	"\x1dCameraWorkerHeartbeatResponse\x122\n" +
 	"\x11renew_certificate\x18\x01 \x01(\bB\x05\xaa\x01\x02\b\x02R\x10renewCertificate\"\x8c\x01\n" +
 	"\x19CameraWorkerRevokeRequest\x12(\n" +
@@ -4758,18 +4991,20 @@ var file_shale_camera_worker_svc_g_proto_goTypes = []any{
 	(HostState)(0),                               // 32: shale.HostState
 	(*HostJoin)(nil),                             // 33: shale.HostJoin
 	(*timestamppb.Timestamp)(nil),                // 34: google.protobuf.Timestamp
-	(*TenantSelect)(nil),                         // 35: shale.TenantSelect
-	(*SiteSelect)(nil),                           // 36: shale.SiteSelect
-	(*CameraWorker)(nil),                         // 37: shale.CameraWorker
-	(*JoinAnswer)(nil),                           // 38: shale.JoinAnswer
-	(*CameraAssignment)(nil),                     // 39: shale.CameraAssignment
-	(*CameraNetwork)(nil),                        // 40: shale.CameraNetwork
-	(*CameraJob)(nil),                            // 41: shale.CameraJob
-	(*CameraBinding)(nil),                        // 42: shale.CameraBinding
-	(*CameraDevice)(nil),                         // 43: shale.CameraDevice
-	(*CameraJobRef)(nil),                         // 44: shale.CameraJobRef
-	(*ProducerStatus)(nil),                       // 45: shale.ProducerStatus
-	(*LiveSource)(nil),                           // 46: shale.LiveSource
+	(*HostInterface)(nil),                        // 35: shale.HostInterface
+	(*HostNetwork)(nil),                          // 36: shale.HostNetwork
+	(*TenantSelect)(nil),                         // 37: shale.TenantSelect
+	(*SiteSelect)(nil),                           // 38: shale.SiteSelect
+	(*CameraWorker)(nil),                         // 39: shale.CameraWorker
+	(*JoinAnswer)(nil),                           // 40: shale.JoinAnswer
+	(*CameraAssignment)(nil),                     // 41: shale.CameraAssignment
+	(*CameraNetwork)(nil),                        // 42: shale.CameraNetwork
+	(*CameraJob)(nil),                            // 43: shale.CameraJob
+	(*CameraBinding)(nil),                        // 44: shale.CameraBinding
+	(*CameraDevice)(nil),                         // 45: shale.CameraDevice
+	(*CameraJobRef)(nil),                         // 46: shale.CameraJobRef
+	(*ProducerStatus)(nil),                       // 47: shale.ProducerStatus
+	(*LiveSource)(nil),                           // 48: shale.LiveSource
 }
 var file_shale_camera_worker_svc_g_proto_depIdxs = []int32{
 	30, // 0: shale.CameraWorkerAddRequest.tenant:type_name -> shale.TenantRef
@@ -4782,84 +5017,90 @@ var file_shale_camera_worker_svc_g_proto_depIdxs = []int32{
 	34, // 7: shale.CameraWorkerAddRequest.date_seen:type_name -> google.protobuf.Timestamp
 	34, // 8: shale.CameraWorkerAddRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
 	34, // 9: shale.CameraWorkerAddRequest.date_cert_issued:type_name -> google.protobuf.Timestamp
-	2,  // 10: shale.CameraWorkerGetRequest.ref:type_name -> shale.CameraWorkerRef
-	4,  // 11: shale.CameraWorkerGetRequest.select:type_name -> shale.CameraWorkerSelect
-	3,  // 12: shale.CameraWorkerRef.slug:type_name -> shale.CameraWorkerRefBySlug
-	30, // 13: shale.CameraWorkerRefBySlug.tenant:type_name -> shale.TenantRef
-	35, // 14: shale.CameraWorkerSelect.tenant:type_name -> shale.TenantSelect
-	36, // 15: shale.CameraWorkerSelect.site:type_name -> shale.SiteSelect
-	2,  // 16: shale.CameraWorkerPatchRequest.ref:type_name -> shale.CameraWorkerRef
-	31, // 17: shale.CameraWorkerPatchRequest.site:type_name -> shale.SiteRef
-	28, // 18: shale.CameraWorkerPatchRequest.labels:type_name -> shale.CameraWorkerPatchRequest.LabelsEntry
-	32, // 19: shale.CameraWorkerPatchRequest.state:type_name -> shale.HostState
-	33, // 20: shale.CameraWorkerPatchRequest.join:type_name -> shale.HostJoin
-	34, // 21: shale.CameraWorkerPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	34, // 22: shale.CameraWorkerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
-	34, // 23: shale.CameraWorkerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
-	34, // 24: shale.CameraWorkerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
-	34, // 25: shale.CameraWorkerPatchRequest.date_cert_issued:type_name -> google.protobuf.Timestamp
-	9,  // 26: shale.CameraWorkerListRequest.filters:type_name -> shale.CameraWorkerFilter
-	4,  // 27: shale.CameraWorkerListRequest.select:type_name -> shale.CameraWorkerSelect
-	37, // 28: shale.CameraWorkerListResponse.items:type_name -> shale.CameraWorker
-	2,  // 29: shale.CameraWorkerFilter.ref:type_name -> shale.CameraWorkerRef
-	30, // 30: shale.CameraWorkerFilter.tenant:type_name -> shale.TenantRef
-	31, // 31: shale.CameraWorkerFilter.site:type_name -> shale.SiteRef
-	29, // 32: shale.CameraWorkerFilter.labels:type_name -> shale.CameraWorkerFilter.LabelsEntry
-	9,  // 33: shale.CameraWorkerWatchRequest.filters:type_name -> shale.CameraWorkerFilter
-	12, // 34: shale.CameraWorkerWatchResponse.items:type_name -> shale.CameraWorkerWatchItem
-	37, // 35: shale.CameraWorkerWatchItem.value:type_name -> shale.CameraWorker
-	33, // 36: shale.CameraWorkerJoinRequest.host:type_name -> shale.HostJoin
-	38, // 37: shale.CameraWorkerJoinResponse.answer:type_name -> shale.JoinAnswer
-	2,  // 38: shale.CameraWorkerAdoptRequest.ref:type_name -> shale.CameraWorkerRef
-	31, // 39: shale.CameraWorkerAdoptRequest.site:type_name -> shale.SiteRef
-	2,  // 40: shale.CameraWorkerRevokeRequest.ref:type_name -> shale.CameraWorkerRef
-	34, // 41: shale.CameraWorkerRevokeRequest.expected_version:type_name -> google.protobuf.Timestamp
-	23, // 42: shale.CameraWorkerPollResponse.assignments:type_name -> shale.CameraWorkerAssignment
-	24, // 43: shale.CameraWorkerPollResponse.jobs:type_name -> shale.CameraWorkerWork
-	39, // 44: shale.CameraWorkerAssignment.assignment:type_name -> shale.CameraAssignment
-	40, // 45: shale.CameraWorkerAssignment.network:type_name -> shale.CameraNetwork
-	41, // 46: shale.CameraWorkerWork.job:type_name -> shale.CameraJob
-	39, // 47: shale.CameraWorkerWork.assignment:type_name -> shale.CameraAssignment
-	40, // 48: shale.CameraWorkerWork.network:type_name -> shale.CameraNetwork
-	42, // 49: shale.CameraWorkerWork.binding:type_name -> shale.CameraBinding
-	43, // 50: shale.CameraWorkerWork.device:type_name -> shale.CameraDevice
-	44, // 51: shale.CameraWorkerCheckJobRequest.ref:type_name -> shale.CameraJobRef
-	24, // 52: shale.CameraWorkerObservation.work:type_name -> shale.CameraWorkerWork
-	45, // 53: shale.CameraWorkerObservation.producer_status:type_name -> shale.ProducerStatus
-	46, // 54: shale.CameraWorkerObservation.live:type_name -> shale.LiveSource
-	0,  // 55: shale.CameraWorkerService.Add:input_type -> shale.CameraWorkerAddRequest
-	1,  // 56: shale.CameraWorkerService.Get:input_type -> shale.CameraWorkerGetRequest
-	5,  // 57: shale.CameraWorkerService.Patch:input_type -> shale.CameraWorkerPatchRequest
-	2,  // 58: shale.CameraWorkerService.Erase:input_type -> shale.CameraWorkerRef
-	7,  // 59: shale.CameraWorkerService.List:input_type -> shale.CameraWorkerListRequest
-	10, // 60: shale.CameraWorkerService.Watch:input_type -> shale.CameraWorkerWatchRequest
-	13, // 61: shale.CameraWorkerService.Join:input_type -> shale.CameraWorkerJoinRequest
-	15, // 62: shale.CameraWorkerService.Adopt:input_type -> shale.CameraWorkerAdoptRequest
-	16, // 63: shale.CameraWorkerService.RenewCertificate:input_type -> shale.CameraWorkerRenewCertificateRequest
-	18, // 64: shale.CameraWorkerService.Heartbeat:input_type -> shale.CameraWorkerHeartbeatRequest
-	20, // 65: shale.CameraWorkerService.Revoke:input_type -> shale.CameraWorkerRevokeRequest
-	21, // 66: shale.CameraWorkerService.Poll:input_type -> shale.CameraWorkerPollRequest
-	25, // 67: shale.CameraWorkerService.CheckJob:input_type -> shale.CameraWorkerCheckJobRequest
-	25, // 68: shale.CameraWorkerService.ObserveJob:input_type -> shale.CameraWorkerCheckJobRequest
-	37, // 69: shale.CameraWorkerService.Add:output_type -> shale.CameraWorker
-	37, // 70: shale.CameraWorkerService.Get:output_type -> shale.CameraWorker
-	37, // 71: shale.CameraWorkerService.Patch:output_type -> shale.CameraWorker
-	6,  // 72: shale.CameraWorkerService.Erase:output_type -> shale.CameraWorkerEraseResponse
-	8,  // 73: shale.CameraWorkerService.List:output_type -> shale.CameraWorkerListResponse
-	11, // 74: shale.CameraWorkerService.Watch:output_type -> shale.CameraWorkerWatchResponse
-	14, // 75: shale.CameraWorkerService.Join:output_type -> shale.CameraWorkerJoinResponse
-	37, // 76: shale.CameraWorkerService.Adopt:output_type -> shale.CameraWorker
-	17, // 77: shale.CameraWorkerService.RenewCertificate:output_type -> shale.CameraWorkerRenewCertificateResponse
-	19, // 78: shale.CameraWorkerService.Heartbeat:output_type -> shale.CameraWorkerHeartbeatResponse
-	37, // 79: shale.CameraWorkerService.Revoke:output_type -> shale.CameraWorker
-	22, // 80: shale.CameraWorkerService.Poll:output_type -> shale.CameraWorkerPollResponse
-	24, // 81: shale.CameraWorkerService.CheckJob:output_type -> shale.CameraWorkerWork
-	26, // 82: shale.CameraWorkerService.ObserveJob:output_type -> shale.CameraWorkerObservation
-	69, // [69:83] is the sub-list for method output_type
-	55, // [55:69] is the sub-list for method input_type
-	55, // [55:55] is the sub-list for extension type_name
-	55, // [55:55] is the sub-list for extension extendee
-	0,  // [0:55] is the sub-list for field type_name
+	35, // 10: shale.CameraWorkerAddRequest.interfaces:type_name -> shale.HostInterface
+	36, // 11: shale.CameraWorkerAddRequest.network:type_name -> shale.HostNetwork
+	2,  // 12: shale.CameraWorkerGetRequest.ref:type_name -> shale.CameraWorkerRef
+	4,  // 13: shale.CameraWorkerGetRequest.select:type_name -> shale.CameraWorkerSelect
+	3,  // 14: shale.CameraWorkerRef.slug:type_name -> shale.CameraWorkerRefBySlug
+	30, // 15: shale.CameraWorkerRefBySlug.tenant:type_name -> shale.TenantRef
+	37, // 16: shale.CameraWorkerSelect.tenant:type_name -> shale.TenantSelect
+	38, // 17: shale.CameraWorkerSelect.site:type_name -> shale.SiteSelect
+	2,  // 18: shale.CameraWorkerPatchRequest.ref:type_name -> shale.CameraWorkerRef
+	31, // 19: shale.CameraWorkerPatchRequest.site:type_name -> shale.SiteRef
+	28, // 20: shale.CameraWorkerPatchRequest.labels:type_name -> shale.CameraWorkerPatchRequest.LabelsEntry
+	32, // 21: shale.CameraWorkerPatchRequest.state:type_name -> shale.HostState
+	33, // 22: shale.CameraWorkerPatchRequest.join:type_name -> shale.HostJoin
+	34, // 23: shale.CameraWorkerPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	34, // 24: shale.CameraWorkerPatchRequest.date_adopted:type_name -> google.protobuf.Timestamp
+	34, // 25: shale.CameraWorkerPatchRequest.date_seen:type_name -> google.protobuf.Timestamp
+	34, // 26: shale.CameraWorkerPatchRequest.date_cert_expired:type_name -> google.protobuf.Timestamp
+	34, // 27: shale.CameraWorkerPatchRequest.date_cert_issued:type_name -> google.protobuf.Timestamp
+	35, // 28: shale.CameraWorkerPatchRequest.interfaces:type_name -> shale.HostInterface
+	36, // 29: shale.CameraWorkerPatchRequest.network:type_name -> shale.HostNetwork
+	9,  // 30: shale.CameraWorkerListRequest.filters:type_name -> shale.CameraWorkerFilter
+	4,  // 31: shale.CameraWorkerListRequest.select:type_name -> shale.CameraWorkerSelect
+	39, // 32: shale.CameraWorkerListResponse.items:type_name -> shale.CameraWorker
+	2,  // 33: shale.CameraWorkerFilter.ref:type_name -> shale.CameraWorkerRef
+	30, // 34: shale.CameraWorkerFilter.tenant:type_name -> shale.TenantRef
+	31, // 35: shale.CameraWorkerFilter.site:type_name -> shale.SiteRef
+	29, // 36: shale.CameraWorkerFilter.labels:type_name -> shale.CameraWorkerFilter.LabelsEntry
+	9,  // 37: shale.CameraWorkerWatchRequest.filters:type_name -> shale.CameraWorkerFilter
+	12, // 38: shale.CameraWorkerWatchResponse.items:type_name -> shale.CameraWorkerWatchItem
+	39, // 39: shale.CameraWorkerWatchItem.value:type_name -> shale.CameraWorker
+	33, // 40: shale.CameraWorkerJoinRequest.host:type_name -> shale.HostJoin
+	35, // 41: shale.CameraWorkerJoinRequest.interfaces:type_name -> shale.HostInterface
+	40, // 42: shale.CameraWorkerJoinResponse.answer:type_name -> shale.JoinAnswer
+	2,  // 43: shale.CameraWorkerAdoptRequest.ref:type_name -> shale.CameraWorkerRef
+	31, // 44: shale.CameraWorkerAdoptRequest.site:type_name -> shale.SiteRef
+	35, // 45: shale.CameraWorkerHeartbeatRequest.interfaces:type_name -> shale.HostInterface
+	2,  // 46: shale.CameraWorkerRevokeRequest.ref:type_name -> shale.CameraWorkerRef
+	34, // 47: shale.CameraWorkerRevokeRequest.expected_version:type_name -> google.protobuf.Timestamp
+	23, // 48: shale.CameraWorkerPollResponse.assignments:type_name -> shale.CameraWorkerAssignment
+	24, // 49: shale.CameraWorkerPollResponse.jobs:type_name -> shale.CameraWorkerWork
+	41, // 50: shale.CameraWorkerAssignment.assignment:type_name -> shale.CameraAssignment
+	42, // 51: shale.CameraWorkerAssignment.network:type_name -> shale.CameraNetwork
+	43, // 52: shale.CameraWorkerWork.job:type_name -> shale.CameraJob
+	41, // 53: shale.CameraWorkerWork.assignment:type_name -> shale.CameraAssignment
+	42, // 54: shale.CameraWorkerWork.network:type_name -> shale.CameraNetwork
+	44, // 55: shale.CameraWorkerWork.binding:type_name -> shale.CameraBinding
+	45, // 56: shale.CameraWorkerWork.device:type_name -> shale.CameraDevice
+	46, // 57: shale.CameraWorkerCheckJobRequest.ref:type_name -> shale.CameraJobRef
+	24, // 58: shale.CameraWorkerObservation.work:type_name -> shale.CameraWorkerWork
+	47, // 59: shale.CameraWorkerObservation.producer_status:type_name -> shale.ProducerStatus
+	48, // 60: shale.CameraWorkerObservation.live:type_name -> shale.LiveSource
+	0,  // 61: shale.CameraWorkerService.Add:input_type -> shale.CameraWorkerAddRequest
+	1,  // 62: shale.CameraWorkerService.Get:input_type -> shale.CameraWorkerGetRequest
+	5,  // 63: shale.CameraWorkerService.Patch:input_type -> shale.CameraWorkerPatchRequest
+	2,  // 64: shale.CameraWorkerService.Erase:input_type -> shale.CameraWorkerRef
+	7,  // 65: shale.CameraWorkerService.List:input_type -> shale.CameraWorkerListRequest
+	10, // 66: shale.CameraWorkerService.Watch:input_type -> shale.CameraWorkerWatchRequest
+	13, // 67: shale.CameraWorkerService.Join:input_type -> shale.CameraWorkerJoinRequest
+	15, // 68: shale.CameraWorkerService.Adopt:input_type -> shale.CameraWorkerAdoptRequest
+	16, // 69: shale.CameraWorkerService.RenewCertificate:input_type -> shale.CameraWorkerRenewCertificateRequest
+	18, // 70: shale.CameraWorkerService.Heartbeat:input_type -> shale.CameraWorkerHeartbeatRequest
+	20, // 71: shale.CameraWorkerService.Revoke:input_type -> shale.CameraWorkerRevokeRequest
+	21, // 72: shale.CameraWorkerService.Poll:input_type -> shale.CameraWorkerPollRequest
+	25, // 73: shale.CameraWorkerService.CheckJob:input_type -> shale.CameraWorkerCheckJobRequest
+	25, // 74: shale.CameraWorkerService.ObserveJob:input_type -> shale.CameraWorkerCheckJobRequest
+	39, // 75: shale.CameraWorkerService.Add:output_type -> shale.CameraWorker
+	39, // 76: shale.CameraWorkerService.Get:output_type -> shale.CameraWorker
+	39, // 77: shale.CameraWorkerService.Patch:output_type -> shale.CameraWorker
+	6,  // 78: shale.CameraWorkerService.Erase:output_type -> shale.CameraWorkerEraseResponse
+	8,  // 79: shale.CameraWorkerService.List:output_type -> shale.CameraWorkerListResponse
+	11, // 80: shale.CameraWorkerService.Watch:output_type -> shale.CameraWorkerWatchResponse
+	14, // 81: shale.CameraWorkerService.Join:output_type -> shale.CameraWorkerJoinResponse
+	39, // 82: shale.CameraWorkerService.Adopt:output_type -> shale.CameraWorker
+	17, // 83: shale.CameraWorkerService.RenewCertificate:output_type -> shale.CameraWorkerRenewCertificateResponse
+	19, // 84: shale.CameraWorkerService.Heartbeat:output_type -> shale.CameraWorkerHeartbeatResponse
+	39, // 85: shale.CameraWorkerService.Revoke:output_type -> shale.CameraWorker
+	22, // 86: shale.CameraWorkerService.Poll:output_type -> shale.CameraWorkerPollResponse
+	24, // 87: shale.CameraWorkerService.CheckJob:output_type -> shale.CameraWorkerWork
+	26, // 88: shale.CameraWorkerService.ObserveJob:output_type -> shale.CameraWorkerObservation
+	75, // [75:89] is the sub-list for method output_type
+	61, // [61:75] is the sub-list for method input_type
+	61, // [61:61] is the sub-list for extension type_name
+	61, // [61:61] is the sub-list for extension extendee
+	0,  // [0:61] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_worker_svc_g_proto_init() }

@@ -75,6 +75,9 @@ message Node {
   // Cumulative failure score with a 24 h half-life (§27).
   double failure_score = 26;
   google.protobuf.Timestamp date_scored = 27 [(orm.field) = {nullable: true}];
+  // Where it is on the network, as the CP writes it (§34.10): the address to
+  // try first and the one its heartbeats come from.
+  HostNetwork network = 28 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -100,9 +103,12 @@ message Node {
     columns: [
       {field: "alias"},
       {field: "state"},
+      {field: "network.address", title: "ADDRESS"},
       {field: "date_seen", title: "SEEN"},
       {field: "date_created", title: "CREATED"},
       {field: "hostname", wide: true},
+      {field: "network.addresses", title: "ADDRESSES", wide: true},
+      {field: "network.observed_address", title: "OBSERVED", wide: true},
       {field: "version", wide: true},
       {field: "id", wide: true}
     ]
@@ -162,6 +168,9 @@ message Relay {
   // host:port of the WHEP listener viewers reach (§39.4).
   string whep_address = 24 [(payday.field) = {personal: false}];
   RelayStatus status = 25;
+  // Where it is on the network, as the CP writes it (§34.10): the address to
+  // try first and the one its heartbeats come from.
+  HostNetwork network = 26 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -187,9 +196,12 @@ message Relay {
     columns: [
       {field: "alias"},
       {field: "state"},
+      {field: "network.address", title: "ADDRESS"},
       {field: "date_seen", title: "SEEN"},
       {field: "date_created", title: "CREATED"},
       {field: "hostname", wide: true},
+      {field: "network.addresses", title: "ADDRESSES", wide: true},
+      {field: "network.observed_address", title: "OBSERVED", wide: true},
       {field: "version", wide: true},
       {field: "id", wide: true}
     ]
@@ -260,6 +272,9 @@ message Satellite {
   // the relays of the producers it serves are chosen among those, and it
   // feeds no other. Empty means any relay.
   map<string, string> relay_selector = 25;
+  // Where it is on the network, as the CP writes it (§34.10): the address to
+  // try first and the one its heartbeats come from.
+  HostNetwork network = 26 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -285,9 +300,12 @@ message Satellite {
     columns: [
       {field: "alias"},
       {field: "state"},
+      {field: "network.address", title: "ADDRESS"},
       {field: "date_seen", title: "SEEN"},
       {field: "date_created", title: "CREATED"},
       {field: "hostname", wide: true},
+      {field: "network.addresses", title: "ADDRESSES", wide: true},
+      {field: "network.observed_address", title: "OBSERVED", wide: true},
       {field: "version", wide: true},
       {field: "id", wide: true}
     ]
@@ -370,6 +388,12 @@ message Producer {
   // CP then leaves it there though its satellite's relay_selector does not
   // match, until that relay is down or its satellite changes.
   bool relay_pinned = 27 [(orm.field) = {default: ""}];
+  // Its interfaces and their addresses, as it reports them (§34.10). A
+  // default, so the column is added to a database that predates it.
+  repeated HostInterface interfaces = 28 [(orm.field) = {default: ""}];
+  // Where it is on the network, as the CP writes it (§34.10): the address to
+  // try first and the one its heartbeats come from.
+  HostNetwork network = 29 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -406,9 +430,12 @@ message Producer {
     columns: [
       {field: "alias"},
       {field: "state"},
+      {field: "network.address", title: "ADDRESS"},
       {field: "date_seen", title: "SEEN"},
       {field: "date_created", title: "CREATED"},
       {field: "hostname", wide: true},
+      {field: "network.addresses", title: "ADDRESSES", wide: true},
+      {field: "network.observed_address", title: "OBSERVED", wide: true},
       {field: "version", wide: true},
       {field: "id", wide: true}
     ]
@@ -467,6 +494,12 @@ message Reader {
   // The hash of the CA bundle it holds, from its heartbeat (§33.5). A
   // default, so the column is added to a database that predates it.
   string ca_hash = 21 [(orm.field) = {default: ""}];
+  // Its interfaces and their addresses, as it reports them (§34.10). A
+  // default, so the column is added to a database that predates it.
+  repeated HostInterface interfaces = 22 [(orm.field) = {default: ""}];
+  // Where it is on the network, as the CP writes it (§34.10): the address to
+  // try first and the one its heartbeats come from.
+  HostNetwork network = 23 [(orm.field) = {nullable: true}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}
@@ -503,9 +536,12 @@ message Reader {
     columns: [
       {field: "alias"},
       {field: "state"},
+      {field: "network.address", title: "ADDRESS"},
       {field: "date_seen", title: "SEEN"},
       {field: "date_created", title: "CREATED"},
       {field: "hostname", wide: true},
+      {field: "network.addresses", title: "ADDRESSES", wide: true},
+      {field: "network.observed_address", title: "OBSERVED", wide: true},
       {field: "version", wide: true},
       {field: "id", wide: true}
     ]

@@ -51,6 +51,8 @@ type CameraWorker struct {
 	xxx_hidden_DateCertIssued         *timestamppb.Timestamp `protobuf:"bytes,21,opt,name=date_cert_issued,json=dateCertIssued"`
 	xxx_hidden_Certificate            []byte                 `protobuf:"bytes,22,opt,name=certificate"`
 	xxx_hidden_CaHash                 string                 `protobuf:"bytes,23,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Interfaces             *[]*HostInterface      `protobuf:"bytes,24,rep,name=interfaces"`
+	xxx_hidden_Network                *HostNetwork           `protobuf:"bytes,25,opt,name=network"`
 	unknownFields                     protoimpl.UnknownFields
 	sizeCache                         protoimpl.SizeCache
 }
@@ -241,6 +243,22 @@ func (x *CameraWorker) GetCaHash() string {
 	return ""
 }
 
+func (x *CameraWorker) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
+func (x *CameraWorker) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *CameraWorker) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -339,6 +357,14 @@ func (x *CameraWorker) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = v
 }
 
+func (x *CameraWorker) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
+func (x *CameraWorker) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *CameraWorker) HasTenant() bool {
 	if x == nil {
 		return false
@@ -409,6 +435,13 @@ func (x *CameraWorker) HasDateCertIssued() bool {
 	return x.xxx_hidden_DateCertIssued != nil
 }
 
+func (x *CameraWorker) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *CameraWorker) ClearTenant() {
 	x.xxx_hidden_Tenant = nil
 }
@@ -449,6 +482,10 @@ func (x *CameraWorker) ClearDateCertIssued() {
 	x.xxx_hidden_DateCertIssued = nil
 }
 
+func (x *CameraWorker) ClearNetwork() {
+	x.xxx_hidden_Network = nil
+}
+
 type CameraWorker_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -481,6 +518,12 @@ type CameraWorker_builder struct {
 	// The hash of the CA bundle it holds, from its heartbeat (§33.5). A
 	// default, so the column is added to a database that predates it.
 	CaHash string
+	// Its interfaces and their addresses, as it reports them (§34.10). A
+	// default, so the column is added to a database that predates it.
+	Interfaces []*HostInterface
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 CameraWorker_builder) Build() *CameraWorker {
@@ -510,6 +553,8 @@ func (b0 CameraWorker_builder) Build() *CameraWorker {
 	x.xxx_hidden_DateCertIssued = b.DateCertIssued
 	x.xxx_hidden_Certificate = b.Certificate
 	x.xxx_hidden_CaHash = b.CaHash
+	x.xxx_hidden_Interfaces = &b.Interfaces
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -517,7 +562,7 @@ var File_shale_camera_worker_proto protoreflect.FileDescriptor
 
 const file_shale_camera_worker_proto_rawDesc = "" +
 	"\n" +
-	"\x19shale/camera_worker.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\x1a\x10shale/site.proto\x1a\x19shale/payday/tenant.proto\"\xb9\v\n" +
+	"\x19shale/camera_worker.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x10shale/host.proto\x1a\x10shale/site.proto\x1a\x19shale/payday/tenant.proto\"\x94\r\n" +
 	"\fCameraWorker\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12'\n" +
@@ -545,10 +590,14 @@ const file_shale_camera_worker_proto_rawDesc = "" +
 	"\x18approved_key_fingerprint\x18\x14 \x01(\tR\x16approvedKeyFingerprint\x12L\n" +
 	"\x10date_cert_issued\x18\x15 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x0edateCertIssued\x12(\n" +
 	"\vcertificate\x18\x16 \x01(\fB\x06\xea\x82\x16\x028\x01R\vcertificate\x12 \n" +
-	"\aca_hash\x18\x17 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\x06caHash\x1a9\n" +
+	"\aca_hash\x18\x17 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\x06caHash\x12=\n" +
+	"\n" +
+	"interfaces\x18\x18 \x03(\v2\x14.shale.HostInterfaceB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
+	"interfaces\x124\n" +
+	"\anetwork\x18\x19 \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xb8\x02\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x9e\x03\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
@@ -558,7 +607,7 @@ const file_shale_camera_worker_proto_rawDesc = "" +
 	"\x06tenant\x10\x020\x01\x1a'\x12\bhardware\x1a\x0f\n" +
 	"\vhardware_id\x10\b\x1a\n" +
 	"\n" +
-	"\x06tenant\x10\x02\x8a\xbb\x16\xa8\x01\b\x1f2A\n" +
+	"\x06tenant\x10\x02\x8a\xbb\x16\x8e\x02\b\x1f2A\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -570,10 +619,13 @@ const file_shale_camera_worker_proto_rawDesc = "" +
 	"\x04site\x1a\b\n" +
 	"\x06labels \x14(d:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
 	"\x02id\x18\x01B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
@@ -586,6 +638,8 @@ var file_shale_camera_worker_proto_goTypes = []any{
 	(HostState)(0),                // 4: shale.HostState
 	(*HostJoin)(nil),              // 5: shale.HostJoin
 	(*timestamppb.Timestamp)(nil), // 6: google.protobuf.Timestamp
+	(*HostInterface)(nil),         // 7: shale.HostInterface
+	(*HostNetwork)(nil),           // 8: shale.HostNetwork
 }
 var file_shale_camera_worker_proto_depIdxs = []int32{
 	2,  // 0: shale.CameraWorker.tenant:type_name -> shale.Tenant
@@ -600,11 +654,13 @@ var file_shale_camera_worker_proto_depIdxs = []int32{
 	6,  // 9: shale.CameraWorker.date_seen:type_name -> google.protobuf.Timestamp
 	6,  // 10: shale.CameraWorker.date_cert_expired:type_name -> google.protobuf.Timestamp
 	6,  // 11: shale.CameraWorker.date_cert_issued:type_name -> google.protobuf.Timestamp
-	12, // [12:12] is the sub-list for method output_type
-	12, // [12:12] is the sub-list for method input_type
-	12, // [12:12] is the sub-list for extension type_name
-	12, // [12:12] is the sub-list for extension extendee
-	0,  // [0:12] is the sub-list for field type_name
+	7,  // 12: shale.CameraWorker.interfaces:type_name -> shale.HostInterface
+	8,  // 13: shale.CameraWorker.network:type_name -> shale.HostNetwork
+	14, // [14:14] is the sub-list for method output_type
+	14, // [14:14] is the sub-list for method input_type
+	14, // [14:14] is the sub-list for extension type_name
+	14, // [14:14] is the sub-list for extension extendee
+	0,  // [0:14] is the sub-list for field type_name
 }
 
 func init() { file_shale_camera_worker_proto_init() }

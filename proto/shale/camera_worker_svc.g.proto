@@ -83,6 +83,8 @@ message CameraWorkerAddRequest {
   google.protobuf.Timestamp date_cert_issued = 21;
   bytes certificate = 22;
   string ca_hash = 23;
+  repeated HostInterface interfaces = 24;
+  HostNetwork network = 25;
 }
 
 message CameraWorkerGetRequest {
@@ -126,6 +128,8 @@ message CameraWorkerSelect {
   bool date_cert_issued = 21;
   bool certificate = 22;
   bool ca_hash = 23;
+  bool interfaces = 24;
+  bool network = 25;
 }
 
 message CameraWorkerPatchRequest {
@@ -197,6 +201,13 @@ message CameraWorkerPatchRequest {
   // outright: setting both this and certificate clears.
   bool certificate_null = 45;
   string ca_hash = 46;
+  repeated HostInterface interfaces = 48;
+  HostNetwork network = 50;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 51;
 }
 
 message CameraWorkerEraseResponse {
@@ -315,6 +326,9 @@ message CameraWorkerWatchItem {
 message CameraWorkerJoinRequest {
   HostJoin host = 1;
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 
 message CameraWorkerJoinResponse {
@@ -344,6 +358,10 @@ message CameraWorkerRenewCertificateResponse {
 message CameraWorkerHeartbeatRequest {
   string ca_hash = 1 [features.field_presence = IMPLICIT];
   string version = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 3;
 }
 
 message CameraWorkerHeartbeatResponse {

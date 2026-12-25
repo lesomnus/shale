@@ -671,6 +671,66 @@ If a node's address changed in the meantime:
 Changing a node's addresses never touches laminae. Their location is
 `(sink_id, lamina_key)` ([§23.3](07-storage-node.md#233-index-metadata-control-plane)).
 
+**Where to reach a host.** An operator who has to get to a machine, a
+Raspberry Pi beside its cameras say, reads its address off its row: every
+kind of host reports its interfaces, and the CP notes beside them where the
+host's calls come from. None of it but the interfaces of a node, a relay and
+a satellite is what endpoints are chosen from.
+
+- **What a host reports** (`interfaces`): each interface that is up with an
+  address that is not link-local (169.254/16, fe80::/10), with its name, its
+  hardware address, its addresses and their prefix lengths, whether it has
+  the machine's default route, and its **kind**:
+
+  | kind | what it is |
+  |---|---|
+  | `LAN` | a port of the machine, or a bond, a VLAN or a bridge that stands on one; and whatever carries the default route, a container's own `eth0` among it |
+  | `VPN` | a tunnel: WireGuard, Tailscale, OpenVPN, PPP, GRE |
+  | `CONTAINER` | the plumbing of the machine's containers and virtual machines: `docker0`, `br-…`, `veth…`, `cni0`, `flannel.1`, `cali…`, `virbr0`, `podman0`, `kube-ipvs0`, a virtual machine's tap |
+  | `LOOPBACK` | loopback |
+
+  The kind is what the kernel says of the interface under `/sys/class/net`,
+  not its name: a bridge the machine's port is in is a LAN whatever it is
+  called, and one over nothing but containers' veths is plumbing. A name
+  decides only where there is no `/sys` (macOS), and between tunnels, where
+  Calico's and Cilium's own are plumbing.
+
+  A producer, a reader and a camera worker report the kinds `LAN` and `VPN`
+  alone. A node, a relay and a satellite report every kind, since the
+  resolver chooses from their list and an `AddressPolicy` may name any
+  network in it: what the resolver sees is what it saw before there were
+  kinds, and it does not read them.
+- **When.** A waiting host says it with every `Join`, so that whoever is to
+  adopt it can go and look. An adopted node, relay and satellite say it with
+  every heartbeat; the others with the first after they started or joined,
+  with the next after it changed, and every ten minutes in any case, for a
+  CP that was upgraded meanwhile.
+- **What the CP makes of it** (`network`): `address`, the one to try first
+  -- of the interface with the default route, else of another LAN, else of a
+  VPN, and IPv4 before IPv6 -- and `addresses`, all of them as
+  `interface=address` in that order, with no container's and no loopback
+  among them.
+- **What the CP saw** (`network.observed_address`, and `date_observed`, since
+  when it has been that one): the address the host's last heartbeat came
+  from, which is the connection's, or the one a proxy in `trusted_proxies`
+  names, exactly as a join's is
+  ([§33.4](10-security.md#334-joining-and-adoption)). Behind a NAT it is the
+  NAT's, and behind a proxy that names nobody the proxy's: it says which
+  site a host is at when the reported address, `192.168.0.20`, is one every
+  site has. The reported address is the one to use on the host's own
+  network or VPN. Loopback is a host in the CP's own machine. A `Join` is
+  not counted, since anybody can make one; its address is in the request
+  (`join.source_address`).
+
+Both are written with the heartbeat that finds them changed, and not again.
+Neither is a line on the trail, which keeps what people decide
+([§26.5](08-sizing.md#265-the-control-planes-database)). `shale <kind> ls -o
+table` shows `ADDRESS`, `-o wide` every address and the observed one, `get`
+the interfaces, and the console's *Hosts* page the same. A host built before
+this reports nothing (a node, a relay and a satellite, no kinds): its
+address is `-`, *address not reported* in the console, and the observed one
+is there all the same. A newer host's report is ignored by an older CP.
+
 ### 34.11 Running a satellite
 
 A satellite ([§41](18-satellite.md#41-satellite)) stands where producers can

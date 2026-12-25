@@ -68,6 +68,9 @@ type Agent struct {
 	Log *slog.Logger
 	// Now is the clock a certificate's expiry is read by; time.Now when nil.
 	Now func() time.Time
+	// Network is the interfaces Reachable answers; this machine's when nil.
+	// Tests replace it.
+	Network func() []*api.HostInterface
 
 	// mu guards key and id, which joining again (Admit) replaces while the
 	// host serves with them.
@@ -83,6 +86,8 @@ type Agent struct {
 	refused atomic.Int32
 	taken   atomic.Bool
 	joining atomic.Bool
+
+	network network
 
 	// trust is the bundle trustOf as a pool (TrustPool).
 	trustMu sync.Mutex
@@ -744,6 +749,7 @@ func (a *Agent) join(ctx context.Context, call JoinFunc, dial func(context.Conte
 					return Answer{}, err
 				}
 				a.setId(id)
+				a.network.joined()
 				a.Log.Info("adopted", "id", id.String(), "alias", ans.JoinAnswer.GetAlias(),
 					"serial", pki.Serial(leaf), "expires", leaf.NotAfter)
 
@@ -903,36 +909,6 @@ func (a *Agent) Renew(ctx context.Context, conn *grpc.ClientConn, call func(ctx 
 	}
 
 	return a.Store.SetCert(cert, bundle)
-}
-
-// Interfaces lists the machine's interfaces and addresses, which a node or
-// relay reports (§34.10).
-func Interfaces() []*api.HostInterface {
-	ifs, err := net.Interfaces()
-	if err != nil {
-		return nil
-	}
-	var out []*api.HostInterface
-	for _, i := range ifs {
-		if i.Flags&net.FlagUp == 0 {
-			continue
-		}
-		addrs, err := i.Addrs()
-		if err != nil {
-			continue
-		}
-		var vs []string
-		for _, a := range addrs {
-			if n, ok := a.(*net.IPNet); ok && !n.IP.IsLinkLocalUnicast() {
-				vs = append(vs, n.IP.String())
-			}
-		}
-		if len(vs) > 0 {
-			out = append(out, api.HostInterface_builder{Name: i.Name, Addresses: vs}.Build())
-		}
-	}
-
-	return out
 }
 
 // BundleHash is what heartbeats report about the bundle held.

@@ -63,7 +63,9 @@ type Relay struct {
 	// WhepAddress holds the value of the "whep_address" field.
 	WhepAddress string `json:"whep_address,omitempty"`
 	// Status holds the value of the "status" field.
-	Status       *api.RelayStatus `json:"status,omitempty"`
+	Status *api.RelayStatus `json:"status,omitempty"`
+	// Network holds the value of the "network" field.
+	Network      *api.HostNetwork `json:"network,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -88,6 +90,8 @@ func (*Relay) scanValues(columns []string) ([]any, error) {
 			values[i] = entrelay.ValueScanner.Interfaces.ScanValue()
 		case entrelay.FieldStatus:
 			values[i] = entrelay.ValueScanner.Status.ScanValue()
+		case entrelay.FieldNetwork:
+			values[i] = entrelay.ValueScanner.Network.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -249,6 +253,12 @@ func (_m *Relay) assignValues(columns []string, values []any) error {
 			} else {
 				_m.Status = value
 			}
+		case entrelay.FieldNetwork:
+			if value, err := entrelay.ValueScanner.Network.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Network = value
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -358,6 +368,9 @@ func (_m *Relay) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("status=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Status))
+	builder.WriteString(", ")
+	builder.WriteString("network=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Network))
 	builder.WriteByte(')')
 	return builder.String()
 }

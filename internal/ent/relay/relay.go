@@ -57,6 +57,8 @@ const (
 	FieldWhepAddress = "whep_address"
 	// FieldStatus holds the string denoting the status field in the database.
 	FieldStatus = "status"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// Table holds the table name of the relay in the database.
 	Table = "relay"
 )
@@ -86,6 +88,7 @@ var Columns = []string{
 	FieldIngestAddress,
 	FieldWhepAddress,
 	FieldStatus,
+	FieldNetwork,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -104,6 +107,7 @@ var (
 		Join       field.TypeValueScanner[*api.HostJoin]
 		Interfaces field.TypeValueScanner[[]*api.HostInterface]
 		Status     field.TypeValueScanner[*api.RelayStatus]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

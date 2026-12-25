@@ -18,6 +18,7 @@ import (
 	"fmt"
 	"log/slog"
 	mrand "math/rand/v2"
+	"net"
 	"slices"
 	"strings"
 	"sync"
@@ -25,6 +26,7 @@ import (
 	"time"
 
 	"golang.org/x/sync/errgroup"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
@@ -304,8 +306,27 @@ func hostJoin(key *pki.HostKey, name, hw string, kind api.HardwareIdKind) (*api.
 	}.Build(), nil
 }
 
-func interfaces(addr string) []*api.HostInterface {
-	return []*api.HostInterface{api.HostInterface_builder{Name: "eth0", Addresses: []string{addr}}.Build()}
+// interfaces are what a host at addr reports (§34.10): its port, and the
+// VPN's when it has one. A node, a relay and a satellite say its containers'
+// bridge too, which no page shows.
+func interfaces(addr string, more ...*api.HostInterface) []*api.HostInterface {
+	last := addr[strings.LastIndexByte(addr, '.')+1:]
+
+	return append([]*api.HostInterface{api.HostInterface_builder{
+		Name:         "eth0",
+		Addresses:    []string{addr + "/24"},
+		Mac:          "02:44:00:00:00:" + ("0" + last)[len(last)-1:],
+		Kind:         api.HostInterfaceKind_HOST_INTERFACE_KIND_LAN,
+		DefaultRoute: true,
+	}.Build()}, more...)
+}
+
+func docker0() *api.HostInterface {
+	return api.HostInterface_builder{Name: "docker0", Addresses: []string{"172.17.0.1/16"}, Kind: api.HostInterfaceKind_HOST_INTERFACE_KIND_CONTAINER}.Build()
+}
+
+func tailscale0(addr string) *api.HostInterface {
+	return api.HostInterface_builder{Name: "tailscale0", Addresses: []string{addr + "/32"}, Kind: api.HostInterfaceKind_HOST_INTERFACE_KIND_VPN}.Build()
 }
 
 // ---- nodes ---------------------------------------------------------------
@@ -403,7 +424,7 @@ func (b *Sandbox) runNode(ctx context.Context, ops context.Context, n *node) err
 		r, err := retry(ctx, func() (*api.NodeJoinResponse, error) {
 			return b.S.Walled.Node().Join(ctx, api.NodeJoinRequest_builder{
 				Host:           hj,
-				Interfaces:     interfaces(n.addr),
+				Interfaces:     interfaces(n.addr, docker0()),
 				Sinks:          n.sinkReports(),
 				Devices:        n.deviceReports(0),
 				ControlAddress: n.addr + ":7411",
@@ -458,7 +479,7 @@ func (b *Sandbox) runNode(ctx context.Context, ops context.Context, n *node) err
 			return b.S.Walled.Node().Heartbeat(me, api.NodeHeartbeatRequest_builder{
 				Devices:         n.deviceReports(tick),
 				Sinks:           n.sinkReports(),
-				Interfaces:      interfaces(n.addr),
+				Interfaces:      interfaces(n.addr, docker0()),
 				ControlAddress:  n.addr + ":7411",
 				DataAddress:     n.addr + ":7410",
 				Version:         "sandbox",
@@ -555,7 +576,7 @@ func (b *Sandbox) runRelay(ctx context.Context, ops context.Context, name string
 		r, err := retry(ctx, func() (*api.RelayJoinResponse, error) {
 			return b.S.Walled.Relay().Join(ctx, api.RelayJoinRequest_builder{
 				Host:          hj,
-				Interfaces:    interfaces(addr),
+				Interfaces:    interfaces(addr, docker0()),
 				IngestAddress: addr + ":7440",
 				WhepAddress:   addr + ":7441",
 			}.Build())
@@ -593,7 +614,7 @@ func (b *Sandbox) runRelay(ctx context.Context, ops context.Context, name string
 		viewers := int32(mrand.IntN(3))
 		if _, err := retry(ctx, func() (*api.RelayHeartbeatResponse, error) {
 			return b.S.Walled.Relay().Heartbeat(me, api.RelayHeartbeatRequest_builder{
-				Interfaces:    interfaces(addr),
+				Interfaces:    interfaces(addr, docker0()),
 				IngestAddress: addr + ":7440",
 				WhepAddress:   addr + ":7441",
 				Version:       "sandbox",
@@ -634,6 +655,14 @@ type camera struct {
 	last  []byte
 }
 
+// producerInterfaces are a producer's: beside its cameras, on the site's
+// network and on the VPN its operator reaches it by.
+func producerInterfaces(name string) []*api.HostInterface {
+	last := fmt.Sprint(len(name) + 50)
+
+	return interfaces("10.44.8."+last, tailscale0("100.64.8."+last))
+}
+
 func (b *Sandbox) runProducer(ctx context.Context, admin context.Context, name string, cameras []string, adopt bool) error {
 	key, err := pki.NewHostKey()
 	if err != nil {
@@ -643,9 +672,10 @@ func (b *Sandbox) runProducer(ctx context.Context, admin context.Context, name s
 	if err != nil {
 		return err
 	}
+	at := producerInterfaces(name)
 	join := func() (*api.JoinAnswer, error) {
 		r, err := retry(ctx, func() (*api.ProducerJoinResponse, error) {
-			return b.S.Walled.Producer().Join(ctx, api.ProducerJoinRequest_builder{Host: hj, Tenant: "acme"}.Build())
+			return b.S.Walled.Producer().Join(ctx, api.ProducerJoinRequest_builder{Host: hj, Tenant: "acme", Interfaces: at}.Build())
 		})
 		if err != nil {
 			return nil, err
@@ -683,6 +713,8 @@ func (b *Sandbox) runProducer(ctx context.Context, admin context.Context, name s
 	if err != nil {
 		return fmt.Errorf("producer %s: %w", name, err)
 	}
+	// Its site is behind a NAT, whose address is what the control plane sees.
+	me = peer.NewContext(me, &peer.Peer{Addr: &net.TCPAddr{IP: net.IPv4(198, 51, 100, 20), Port: 40000}})
 
 	// The set it was adopted for (§33.4), then its sources (§38.4).
 	var set *api.Set
@@ -832,10 +864,11 @@ func (b *Sandbox) producerHeartbeats(ctx context.Context, me context.Context, na
 		}
 		if _, err := retry(ctx, func() (*api.ProducerHeartbeatResponse, error) {
 			return b.S.Walled.Producer().Heartbeat(me, api.ProducerHeartbeatRequest_builder{
-				Sources:   reports,
-				Load:      api.HostLoad_builder{Cpu: 0.6 + mrand.Float64()*0.2, Temperature: 58 + mrand.Float64()*6, UplinkBps: 9_000_000 + int64(mrand.IntN(2_000_000))}.Build(),
-				Version:   "sandbox",
-				Admission: admission,
+				Interfaces: producerInterfaces(name),
+				Sources:    reports,
+				Load:       api.HostLoad_builder{Cpu: 0.6 + mrand.Float64()*0.2, Temperature: 58 + mrand.Float64()*6, UplinkBps: 9_000_000 + int64(mrand.IntN(2_000_000))}.Build(),
+				Version:    "sandbox",
+				Admission:  admission,
 			}.Build())
 		}); err != nil {
 			b.Log.Warn("sandbox: producer heartbeat", "name", name, "err", err.Error())
@@ -933,7 +966,7 @@ func (b *Sandbox) runReader(ctx context.Context, name string) error {
 	}
 	for {
 		r, err := retry(ctx, func() (*api.ReaderJoinResponse, error) {
-			return b.S.Walled.Reader().Join(ctx, api.ReaderJoinRequest_builder{Host: hj, Tenant: "acme"}.Build())
+			return b.S.Walled.Reader().Join(ctx, api.ReaderJoinRequest_builder{Host: hj, Tenant: "acme", Interfaces: interfaces("10.44.0.60")}.Build())
 		})
 		if err != nil {
 			return fmt.Errorf("reader %s: join: %w", name, err)
@@ -950,7 +983,7 @@ func (b *Sandbox) runReader(ctx context.Context, name string) error {
 			b.Log.Info("sandbox: reader up", "name", name)
 			for {
 				if _, err := retry(ctx, func() (*api.ReaderHeartbeatResponse, error) {
-					return b.S.Walled.Reader().Heartbeat(me, api.ReaderHeartbeatRequest_builder{Version: "sandbox"}.Build())
+					return b.S.Walled.Reader().Heartbeat(me, api.ReaderHeartbeatRequest_builder{Version: "sandbox", Interfaces: interfaces("10.44.0.60")}.Build())
 				}); err != nil {
 					b.Log.Warn("sandbox: reader heartbeat", "err", err.Error())
 				}

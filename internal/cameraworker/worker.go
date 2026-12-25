@@ -58,7 +58,10 @@ type Config struct {
 	// Reading sets nothing; only a job's preset time_sync writes a clock.
 	Clocks        camera.ClockReader
 	ClockInterval time.Duration
-	Log           *slog.Logger
+	// Network is the interfaces it reports (§34.10); the machine's when nil.
+	// Tests replace it.
+	Network func() []*api.HostInterface
+	Log     *slog.Logger
 }
 
 type Worker struct {
@@ -118,7 +121,7 @@ func New(c Config) (*Worker, error) {
 	if c.InitialObservations != nil {
 		c.Discoverer = cameradiscovery.WithInitial{Discoverer: c.Discoverer, Provider: c.InitialObservations}
 	}
-	a := &hostagent.Agent{Kind: Domain, HardwareId: c.HardwareID, Store: pki.Store{Dir: c.StateDir}, Cp: c.Cp, CaHash: c.CaHash, Dev: c.Dev, Log: c.Log}
+	a := &hostagent.Agent{Kind: Domain, HardwareId: c.HardwareID, Store: pki.Store{Dir: c.StateDir}, Cp: c.Cp, CaHash: c.CaHash, Dev: c.Dev, Log: c.Log, Network: c.Network}
 	if err := a.Init(); err != nil {
 		return nil, err
 	}
@@ -147,7 +150,7 @@ func (w *Worker) Run(ctx context.Context) error {
 		// machine request.
 		if w.agent.MustJoin() {
 			_, err := w.agent.Admit(ctx, func(ctx context.Context, conn *grpc.ClientConn, host *api.HostJoin) (hostagent.Answer, error) {
-				v, err := api.NewCameraWorkerServiceClient(conn).Join(ctx, api.CameraWorkerJoinRequest_builder{Host: host, Tenant: w.cfg.Tenant}.Build())
+				v, err := api.NewCameraWorkerServiceClient(conn).Join(ctx, api.CameraWorkerJoinRequest_builder{Host: host, Tenant: w.cfg.Tenant, Interfaces: w.agent.Reachable()}.Build())
 				if err != nil {
 					return hostagent.Answer{}, err
 				}
@@ -213,12 +216,14 @@ func (w *Worker) heartbeat(ctx context.Context, conn *grpc.ClientConn) error {
 	defer ticker.Stop()
 	for {
 		call, done := context.WithTimeout(ctx, 10*time.Second)
-		v, err := api.NewCameraWorkerServiceClient(conn).Heartbeat(call, api.CameraWorkerHeartbeatRequest_builder{CaHash: w.agent.BundleHash(), Version: hostagent.Version}.Build())
+		ifs, told := w.agent.Moved()
+		v, err := api.NewCameraWorkerServiceClient(conn).Heartbeat(call, api.CameraWorkerHeartbeatRequest_builder{Interfaces: ifs, CaHash: w.agent.BundleHash(), Version: hostagent.Version}.Build())
 		done()
 		if err != nil {
 			return err
 		}
 		w.agent.Answered(nil)
+		told()
 		if v.GetRenewCertificate() || w.agent.NeedsRenewal(time.Now()) {
 			err := w.agent.Renew(ctx, conn, func(ctx context.Context, conn *grpc.ClientConn, csr []byte) ([]byte, []byte, error) {
 				v, err := api.NewCameraWorkerServiceClient(conn).RenewCertificate(ctx, api.CameraWorkerRenewCertificateRequest_builder{Csr: csr}.Build())

@@ -399,6 +399,18 @@ func (_u *NodeUpdate) ClearDateScored() *NodeUpdate {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *NodeUpdate) SetNetwork(v *api.HostNetwork) *NodeUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *NodeUpdate) ClearNetwork() *NodeUpdate {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdate) Mutation() *NodeMutation {
 	return _u.mutation
@@ -653,6 +665,22 @@ func (_u *NodeUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.DateScoredCleared() {
 		_spec.ClearField(entnode.FieldDateScored, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entnode.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entnode.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entnode.FieldNetwork); ok {
+		_spec.SetField(entnode.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entnode.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -1044,6 +1072,18 @@ func (_u *NodeUpdateOne) ClearDateScored() *NodeUpdateOne {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *NodeUpdateOne) SetNetwork(v *api.HostNetwork) *NodeUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *NodeUpdateOne) ClearNetwork() *NodeUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the NodeMutation object of the builder.
 func (_u *NodeUpdateOne) Mutation() *NodeMutation {
 	return _u.mutation
@@ -1328,6 +1368,22 @@ func (_u *NodeUpdateOne) sqlSave(ctx context.Context) (_node *Node, err error) {
 	}
 	if _u.mutation.DateScoredCleared() {
 		_spec.ClearField(entnode.FieldDateScored, field.TypeTime)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entnode.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entnode.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entnode.FieldNetwork); ok {
+		_spec.SetField(entnode.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entnode.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Node{config: _u.config}

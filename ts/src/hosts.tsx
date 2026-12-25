@@ -17,9 +17,9 @@ import { useCall, useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { Set as SetEntity } from '../gen/entities.js'
-import { HardwareIdKind, UnfedReason } from '../gen/shale/common_pb.js'
+import { HardwareIdKind, HostInterfaceKind, UnfedReason } from '../gen/shale/common_pb.js'
 import { HostState, type Node, type Producer, type Reader, type Relay, type Satellite } from '../gen/shale/host_pb.js'
-import type { HostJoin } from '../gen/shale/common_pb.js'
+import type { HostInterface, HostJoin, HostNetwork } from '../gen/shale/common_pb.js'
 import { NodeService, ProducerService, ReaderService, RelayService, SatelliteService } from '../gen/shale/host_svc_pb.js'
 import type { Set } from '../gen/shale/set_pb.js'
 import { SetService } from '../gen/shale/set_svc_pb.js'
@@ -81,6 +81,47 @@ function Identity(props: { join: HostJoin | undefined; hardwareId: string }): Re
 				</div>
 			)}
 		</div>
+	)
+}
+
+/**
+ * Where is where to reach a host (§34.10): the address the control plane
+ * says to try first, and on asking the rest, and the one its heartbeats come
+ * from, which is another where there is a NAT or a proxy between.
+ */
+function Where(props: { host: { network?: HostNetwork | undefined; interfaces: HostInterface[] } }): ReactNode {
+	const { network, interfaces } = props.host
+	const all = (network?.addresses ?? '').split(' ').filter((v) => v !== '')
+	const observed = network?.observedAddress ?? ''
+	const first = network?.address ?? ''
+	const said = first === '' ? <span className="dim">address not reported</span> : <span className="mono">{first}</span>
+	if (all.length === 0 && observed === '') return <div className="where">{said}</div>
+
+	return (
+		<details className="where">
+			<summary>{said}</summary>
+			{all.map((v) => {
+				const cut = v.indexOf('=')
+				const i = interfaces.find((w) => w.name === v.slice(0, cut))
+
+				return (
+					<div key={v}>
+						<span className="mono">{v.slice(cut + 1)}</span>{' '}
+						<span className="dim">
+							{v.slice(0, cut)}
+							{i?.kind === HostInterfaceKind.VPN && ' · VPN'}
+							{i?.defaultRoute === true && ' · default route'}
+							{(i?.mac ?? '') !== '' && ` · ${i?.mac}`}
+						</span>
+					</div>
+				)
+			})}
+			{observed !== '' && (
+				<div className="dim" title="the address its heartbeats come from: a NAT's or a proxy's where there is one between it and the control plane">
+					seen from <span className="mono">{observed}</span> since <Ago at={network?.dateObserved} />
+				</div>
+			)}
+		</details>
 	)
 }
 
@@ -201,6 +242,7 @@ function ClusterHosts(): ReactNode {
 									<td>{v.alias}</td>
 									<td>
 										{v.hostname} <span className="dim mono">{v.dataAddress}</span>
+										<Where host={v} />
 										{v.status !== undefined && v.status.warnings.length > 0 && (
 											<div className="warn">{v.status.warnings.join('; ')}</div>
 										)}
@@ -248,7 +290,10 @@ function ClusterHosts(): ReactNode {
 									<td>
 										{v.alias} <span className="dim mono">{short(v.id)}</span>
 									</td>
-									<td>{v.hostname}</td>
+									<td>
+										{v.hostname}
+										<Where host={v} />
+									</td>
 									<td>
 										<Seen at={v.dateSeen} adopted />
 									</td>
@@ -310,6 +355,7 @@ function SatelliteRow(props: { satellite: Satellite; relayName: (id: Uint8Array)
 			</td>
 			<td>
 				{v.hostname} <span className="dim mono">{v.uploadAddress}</span>
+				<Where host={v} />
 			</td>
 			<td>
 				<Seen at={v.dateSeen} adopted />
@@ -353,6 +399,7 @@ function PendingNode(props: { node: Node }): ReactNode {
 			<td>
 				{v.hostname}
 				{v.alias !== '' && <span className="dim"> as {v.alias}</span>}
+				<Where host={v} />
 			</td>
 			<td>
 				<Identity join={v.join} hardwareId={v.hardwareId} />
@@ -390,7 +437,10 @@ function PendingRelay(props: { relay: Relay }): ReactNode {
 					</>
 				)}
 			</td>
-			<td>{v.hostname}</td>
+			<td>
+				{v.hostname}
+				<Where host={v} />
+			</td>
 			<td>
 				<Identity join={v.join} hardwareId={v.hardwareId} />
 			</td>
@@ -427,7 +477,10 @@ function PendingSatellite(props: { satellite: Satellite }): ReactNode {
 					</>
 				)}
 			</td>
-			<td>{v.hostname}</td>
+			<td>
+				{v.hostname}
+				<Where host={v} />
+			</td>
 			<td>
 				<Identity join={v.join} hardwareId={v.hardwareId} />
 			</td>
@@ -546,7 +599,10 @@ function TenantHosts(): ReactNode {
 							{adoptedR.map((v) => (
 								<tr key={key(v.id)}>
 									<td>{v.alias}</td>
-									<td>{v.hostname}</td>
+									<td>
+										{v.hostname}
+										<Where host={v} />
+									</td>
 									<td>
 										<Seen at={v.dateSeen} adopted />
 									</td>
@@ -572,7 +628,10 @@ function ProducerRow(props: { producer: Producer }): ReactNode {
 	return (
 		<tr>
 			<td>{v.alias}</td>
-			<td>{v.hostname}</td>
+			<td>
+				{v.hostname}
+				<Where host={v} />
+			</td>
 			<td>
 				<Seen at={v.dateSeen} adopted />
 			</td>
@@ -641,7 +700,10 @@ function PendingProducer(props: { producer: Producer; sets: Set[] }): ReactNode 
 					</>
 				)}
 			</td>
-			<td>{v.hostname}</td>
+			<td>
+				{v.hostname}
+				<Where host={v} />
+			</td>
 			<td>
 				<Identity join={v.join} hardwareId={v.hardwareId} />
 			</td>
@@ -689,7 +751,10 @@ function PendingReader(props: { reader: Reader }): ReactNode {
 					</>
 				)}
 			</td>
-			<td>{v.hostname}</td>
+			<td>
+				{v.hostname}
+				<Where host={v} />
+			</td>
 			<td>
 				<Identity join={v.join} hardwareId={v.hardwareId} />
 			</td>

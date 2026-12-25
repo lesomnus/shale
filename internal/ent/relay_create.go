@@ -196,6 +196,12 @@ func (_c *RelayCreate) SetStatus(v *api.RelayStatus) *RelayCreate {
 	return _c
 }
 
+// SetNetwork sets the "network" field.
+func (_c *RelayCreate) SetNetwork(v *api.HostNetwork) *RelayCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetId sets the "id" field.
 func (_c *RelayCreate) SetId(v uuid.UUID) *RelayCreate {
 	_c.mutation.SetId(v)
@@ -437,6 +443,17 @@ func (_c *RelayCreate) createSpec() (*Relay, *sqlgraph.CreateSpec, error) {
 		}
 		_spec.SetField(entrelay.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entrelay.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entrelay.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	return _node, _spec, nil
 }

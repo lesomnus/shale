@@ -50,6 +50,9 @@ func (e *Node) Proto() *api.Node {
 	if e.DateScored != nil {
 		x.SetDateScored(timestamppb.New(*e.DateScored))
 	}
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
+	}
 	return x
 }
 func (e *Relay) Proto() *api.Relay {
@@ -88,6 +91,9 @@ func (e *Relay) Proto() *api.Relay {
 	x.SetWhepAddress(e.WhepAddress)
 	if e.Status != nil {
 		x.SetStatus(e.Status)
+	}
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
 	}
 	return x
 }
@@ -128,6 +134,9 @@ func (e *Satellite) Proto() *api.Satellite {
 		x.SetStatus(e.Status)
 	}
 	x.SetRelaySelector(e.RelaySelector)
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
+	}
 	return x
 }
 func (e *Producer) Proto() *api.Producer {
@@ -201,6 +210,10 @@ func (e *Producer) Proto() *api.Producer {
 	}
 	x.SetUnfed(api.UnfedReason(e.Unfed))
 	x.SetRelayPinned(e.RelayPinned)
+	x.SetInterfaces(e.Interfaces)
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
+	}
 	return x
 }
 func (e *Reader) Proto() *api.Reader {
@@ -241,5 +254,9 @@ func (e *Reader) Proto() *api.Reader {
 	x.SetVersion(e.Version)
 	x.SetAllSites(e.AllSites)
 	x.SetCaHash(e.CaHash)
+	x.SetInterfaces(e.Interfaces)
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
+	}
 	return x
 }

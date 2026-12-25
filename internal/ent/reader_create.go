@@ -181,6 +181,18 @@ func (_c *ReaderCreate) SetNillableCaHash(v *string) *ReaderCreate {
 	return _c
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_c *ReaderCreate) SetInterfaces(v []*api.HostInterface) *ReaderCreate {
+	_c.mutation.SetInterfaces(v)
+	return _c
+}
+
+// SetNetwork sets the "network" field.
+func (_c *ReaderCreate) SetNetwork(v *api.HostNetwork) *ReaderCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *ReaderCreate) SetTenantId(v uuid.UUID) *ReaderCreate {
 	_c.mutation.SetTenantId(v)
@@ -414,6 +426,28 @@ func (_c *ReaderCreate) createSpec() (*Reader, *sqlgraph.CreateSpec, error) {
 	if value, ok := _c.mutation.CaHash(); ok {
 		_spec.SetField(entreader.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
+	}
+	if value, ok := _c.mutation.Interfaces(); ok {
+		vv, err := entreader.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entreader.FieldInterfaces, field.TypeJson, vv)
+		_node.Interfaces = value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entreader.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entreader.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

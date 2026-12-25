@@ -56,6 +56,10 @@ const (
 	FieldUnfed = "unfed"
 	// FieldRelayPinned holds the string denoting the relay_pinned field in the database.
 	FieldRelayPinned = "relay_pinned"
+	// FieldInterfaces holds the string denoting the interfaces field in the database.
+	FieldInterfaces = "interfaces"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// FieldSiteId holds the string denoting the site_id field in the database.
@@ -139,6 +143,8 @@ var Columns = []string{
 	FieldCaHash,
 	FieldUnfed,
 	FieldRelayPinned,
+	FieldInterfaces,
+	FieldNetwork,
 	FieldTenantId,
 	FieldSiteId,
 	FieldSetId,
@@ -167,8 +173,10 @@ var (
 	DefaultRelayPinned bool
 	// ValueScanner of all Producer fields.
 	ValueScanner struct {
-		Join   field.TypeValueScanner[*api.HostJoin]
-		Status field.TypeValueScanner[*api.ProducerStatus]
+		Join       field.TypeValueScanner[*api.HostJoin]
+		Status     field.TypeValueScanner[*api.ProducerStatus]
+		Interfaces field.TypeValueScanner[[]*api.HostInterface]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

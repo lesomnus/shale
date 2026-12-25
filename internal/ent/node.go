@@ -67,7 +67,9 @@ type Node struct {
 	// FailureScore holds the value of the "failure_score" field.
 	FailureScore float64 `json:"failure_score,omitempty"`
 	// DateScored holds the value of the "date_scored" field.
-	DateScored   *time.Time `json:"date_scored,omitempty"`
+	DateScored *time.Time `json:"date_scored,omitempty"`
+	// Network holds the value of the "network" field.
+	Network      *api.HostNetwork `json:"network,omitempty"`
 	selectValues sql.SelectValues
 }
 
@@ -94,6 +96,8 @@ func (*Node) scanValues(columns []string) ([]any, error) {
 			values[i] = entnode.ValueScanner.Interfaces.ScanValue()
 		case entnode.FieldStatus:
 			values[i] = entnode.ValueScanner.Status.ScanValue()
+		case entnode.FieldNetwork:
+			values[i] = entnode.ValueScanner.Network.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -268,6 +272,12 @@ func (_m *Node) assignValues(columns []string, values []any) error {
 				_m.DateScored = new(time.Time)
 				*_m.DateScored = value.Time
 			}
+		case entnode.FieldNetwork:
+			if value, err := entnode.ValueScanner.Network.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Network = value
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -385,6 +395,9 @@ func (_m *Node) String() string {
 		builder.WriteString("date_scored=")
 		builder.WriteString(v.Format(time.ANSIC))
 	}
+	builder.WriteString(", ")
+	builder.WriteString("network=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Network))
 	builder.WriteByte(')')
 	return builder.String()
 }

@@ -15,6 +15,7 @@ import (
 	entsite "github.com/lesomnus/shale/internal/ent/site"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
 	"github.com/protobuf-orm/ent/schema/field"
 )
 
@@ -335,6 +336,36 @@ func (_u *CameraWorkerUpdate) ClearCaHash() *CameraWorkerUpdate {
 	return _u
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_u *CameraWorkerUpdate) SetInterfaces(v []*api.HostInterface) *CameraWorkerUpdate {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *CameraWorkerUpdate) AppendInterfaces(v []*api.HostInterface) *CameraWorkerUpdate {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *CameraWorkerUpdate) ClearInterfaces() *CameraWorkerUpdate {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *CameraWorkerUpdate) SetNetwork(v *api.HostNetwork) *CameraWorkerUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *CameraWorkerUpdate) ClearNetwork() *CameraWorkerUpdate {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // SetSiteId sets the "site_id" field.
 func (_u *CameraWorkerUpdate) SetSiteId(v uuid.UUID) *CameraWorkerUpdate {
 	_u.mutation.SetSiteId(v)
@@ -577,6 +608,43 @@ func (_u *CameraWorkerUpdate) sqlSave(ctx context.Context) (_node int, err error
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entcameraworker.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entcameraworker.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entcameraworker.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcameraworker.FieldInterfaces); ok {
+		_spec.SetField(entcameraworker.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entcameraworker.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entcameraworker.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entcameraworker.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entcameraworker.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcameraworker.FieldNetwork); ok {
+		_spec.SetField(entcameraworker.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entcameraworker.FieldNetwork, field.TypeJson)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -932,6 +1000,36 @@ func (_u *CameraWorkerUpdateOne) ClearCaHash() *CameraWorkerUpdateOne {
 	return _u
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_u *CameraWorkerUpdateOne) SetInterfaces(v []*api.HostInterface) *CameraWorkerUpdateOne {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *CameraWorkerUpdateOne) AppendInterfaces(v []*api.HostInterface) *CameraWorkerUpdateOne {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *CameraWorkerUpdateOne) ClearInterfaces() *CameraWorkerUpdateOne {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *CameraWorkerUpdateOne) SetNetwork(v *api.HostNetwork) *CameraWorkerUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *CameraWorkerUpdateOne) ClearNetwork() *CameraWorkerUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // SetSiteId sets the "site_id" field.
 func (_u *CameraWorkerUpdateOne) SetSiteId(v uuid.UUID) *CameraWorkerUpdateOne {
 	_u.mutation.SetSiteId(v)
@@ -1204,6 +1302,43 @@ func (_u *CameraWorkerUpdateOne) sqlSave(ctx context.Context) (_node *CameraWork
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entcameraworker.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entcameraworker.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entcameraworker.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcameraworker.FieldInterfaces); ok {
+		_spec.SetField(entcameraworker.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entcameraworker.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entcameraworker.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entcameraworker.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entcameraworker.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entcameraworker.FieldNetwork); ok {
+		_spec.SetField(entcameraworker.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entcameraworker.FieldNetwork, field.TypeJson)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{

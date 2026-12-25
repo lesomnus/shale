@@ -306,7 +306,7 @@ export function denied(err: unknown): boolean {
  * readers: what they show, and what reading them takes.
  */
 export const HOSTS_DENIED =
-	"You hold no role of Shale's that reads hosts: a producer's and a reader's rows show the machine's hardware identity, hostname, the address it joined from and its certificate, " +
+	"You hold no role of Shale's that reads hosts: a producer's and a reader's rows show the machine's hardware identity, hostname, network addresses and certificate, " +
 	'so reading them is a role at roster naming them (ProducerService and ReaderService Get, List and Watch). Ask an administrator for one.'
 
 /** Err is an error the page could not do anything about. */

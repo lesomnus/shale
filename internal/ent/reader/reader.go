@@ -50,6 +50,10 @@ const (
 	FieldAllSites = "all_sites"
 	// FieldCaHash holds the string denoting the ca_hash field in the database.
 	FieldCaHash = "ca_hash"
+	// FieldInterfaces holds the string denoting the interfaces field in the database.
+	FieldInterfaces = "interfaces"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// EdgeTenant holds the string denoting the tenant edge name in mutations.
@@ -86,6 +90,8 @@ var Columns = []string{
 	FieldVersion,
 	FieldAllSites,
 	FieldCaHash,
+	FieldInterfaces,
+	FieldNetwork,
 	FieldTenantId,
 }
 
@@ -104,7 +110,9 @@ var (
 	DefaultCaHash string
 	// ValueScanner of all Reader fields.
 	ValueScanner struct {
-		Join field.TypeValueScanner[*api.HostJoin]
+		Join       field.TypeValueScanner[*api.HostJoin]
+		Interfaces field.TypeValueScanner[[]*api.HostInterface]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

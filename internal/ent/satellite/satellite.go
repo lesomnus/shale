@@ -57,6 +57,8 @@ const (
 	FieldStatus = "status"
 	// FieldRelaySelector holds the string denoting the relay_selector field in the database.
 	FieldRelaySelector = "relay_selector"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// Table holds the table name of the satellite in the database.
 	Table = "satellite"
 )
@@ -86,6 +88,7 @@ var Columns = []string{
 	FieldUploadAddress,
 	FieldStatus,
 	FieldRelaySelector,
+	FieldNetwork,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -104,6 +107,7 @@ var (
 		Join       field.TypeValueScanner[*api.HostJoin]
 		Interfaces field.TypeValueScanner[[]*api.HostInterface]
 		Status     field.TypeValueScanner[*api.SatelliteStatus]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

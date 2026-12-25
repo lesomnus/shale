@@ -260,6 +260,7 @@ message NodeAddRequest {
   NodeStatus status = 25;
   double failure_score = 26 [features.field_presence = IMPLICIT];
   google.protobuf.Timestamp date_scored = 27;
+  HostNetwork network = 28;
 }
 
 message NodeGetRequest {
@@ -300,6 +301,7 @@ message NodeSelect {
   bool status = 25;
   bool failure_score = 26;
   bool date_scored = 27;
+  bool network = 28;
 }
 
 message NodePatchRequest {
@@ -369,6 +371,12 @@ message NodePatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and date_scored clears.
   bool date_scored_null = 55;
+  HostNetwork network = 56;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 57;
 }
 
 message NodeEraseResponse {
@@ -604,6 +612,7 @@ message RelayAddRequest {
   string ingest_address = 23 [features.field_presence = IMPLICIT];
   string whep_address = 24 [features.field_presence = IMPLICIT];
   RelayStatus status = 25;
+  HostNetwork network = 26;
 }
 
 message RelayGetRequest {
@@ -642,6 +651,7 @@ message RelaySelect {
   bool ingest_address = 23;
   bool whep_address = 24;
   bool status = 25;
+  bool network = 26;
 }
 
 message RelayPatchRequest {
@@ -704,6 +714,12 @@ message RelayPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and status clears.
   bool status_null = 51;
+  HostNetwork network = 52;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 53;
 }
 
 message RelayEraseResponse {
@@ -902,6 +918,7 @@ message SatelliteAddRequest {
   string upload_address = 23 [features.field_presence = IMPLICIT];
   SatelliteStatus status = 24;
   map<string, string> relay_selector = 25;
+  HostNetwork network = 26;
 }
 
 message SatelliteGetRequest {
@@ -940,6 +957,7 @@ message SatelliteSelect {
   bool upload_address = 23;
   bool status = 24;
   bool relay_selector = 25;
+  bool network = 26;
 }
 
 message SatellitePatchRequest {
@@ -1002,6 +1020,12 @@ message SatellitePatchRequest {
   // outright: setting both this and status clears.
   bool status_null = 49;
   map<string, string> relay_selector = 50;
+  HostNetwork network = 52;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 53;
 }
 
 message SatelliteEraseResponse {
@@ -1224,6 +1248,8 @@ message ProducerAddRequest {
   SatelliteRef satellite = 25;
   UnfedReason unfed = 26;
   bool relay_pinned = 27;
+  repeated HostInterface interfaces = 28;
+  HostNetwork network = 29;
 }
 
 message ProducerGetRequest {
@@ -1259,6 +1285,8 @@ message ProducerSelect {
   SatelliteSelect satellite = 25;
   bool unfed = 26;
   bool relay_pinned = 27;
+  bool interfaces = 28;
+  bool network = 29;
 }
 
 message ProducerPatchRequest {
@@ -1344,6 +1372,13 @@ message ProducerPatchRequest {
   bool satellite_null = 51;
   UnfedReason unfed = 52;
   bool relay_pinned = 54;
+  repeated HostInterface interfaces = 56;
+  HostNetwork network = 58;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 59;
 }
 
 message ProducerEraseResponse {
@@ -1465,6 +1500,9 @@ message ProducerJoinRequest {
   // The tenant this producer is meant for, implied in a single-organization
   // cluster.
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 
 message ProducerJoinResponse {
@@ -1508,6 +1546,10 @@ message ProducerHeartbeatRequest {
   // `satellite` or `auto` is assigned a satellite, and one that says
   // nothing, or `direct`, is not.
   UploadReport upload = 8;
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 9;
 }
 
 message ProducerHeartbeatResponse {
@@ -1557,6 +1599,8 @@ message ReaderAddRequest {
   string version = 19 [features.field_presence = IMPLICIT];
   bool all_sites = 20 [features.field_presence = IMPLICIT];
   string ca_hash = 21;
+  repeated HostInterface interfaces = 22;
+  HostNetwork network = 23;
 }
 
 message ReaderGetRequest {
@@ -1597,6 +1641,8 @@ message ReaderSelect {
   bool version = 19;
   bool all_sites = 20;
   bool ca_hash = 21;
+  bool interfaces = 22;
+  bool network = 23;
 }
 
 message ReaderPatchRequest {
@@ -1650,6 +1696,13 @@ message ReaderPatchRequest {
   string version = 38;
   bool all_sites = 40;
   string ca_hash = 42;
+  repeated HostInterface interfaces = 44;
+  HostNetwork network = 46;
+  // Clear network instead of writing it.
+  // It takes a field of its own because an unset value already means
+  // "leave it alone", so no value could have meant NULL. It wins
+  // outright: setting both this and network clears.
+  bool network_null = 47;
 }
 
 message ReaderEraseResponse {
@@ -1767,6 +1820,9 @@ message ReaderWatchItem {
 message ReaderJoinRequest {
   HostJoin host = 1;
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 
 message ReaderJoinResponse {
@@ -1797,6 +1853,10 @@ message ReaderRenewCertificateResponse {
 message ReaderHeartbeatRequest {
   string ca_hash = 1 [features.field_presence = IMPLICIT];
   string version = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 3;
 }
 
 message ReaderHeartbeatResponse {

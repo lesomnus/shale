@@ -328,15 +328,17 @@ func (s coreProducer) Join(ctx context.Context, req *api.ProducerJoinRequest) (*
 	}
 	tid := mustId(t.GetId())
 
+	ifs := s.reported(req.GetInterfaces())
+
 	return polled(s.Core, "producer", func() (*api.ProducerJoinResponse, error) {
-		return s.join(ctx, hj, from, tid)
+		return s.join(ctx, hj, ifs, from, tid)
 	}, func(a *api.JoinAnswer) *api.ProducerJoinResponse {
 		return api.ProducerJoinResponse_builder{Answer: a}.Build()
 	})
 }
 
 // join is one poll of Join: the row read, a decision, and its write.
-func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, tid pdid.Id) (*api.ProducerJoinResponse, error) {
+func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, ifs []*api.HostInterface, from string, tid pdid.Id) (*api.ProducerJoinResponse, error) {
 	row, err := s.ent(ctx).Producer.Query().
 		Where(producer.HardwareIdEQ(strings.ToLower(hj.GetHardwareId())), producer.TenantIdEQ(tid.Uuid()), producer.DateErasedIsNil()).
 		First(ctx)
@@ -370,6 +372,8 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 			State:      api.HostState_HOST_STATE_PENDING,
 			Join:       s.joinRecord(hj, from, false),
 			Version:    hj.GetVersion(),
+			Interfaces: ifs,
+			Network:    s.located(nil, ifs, ""),
 		}.Build())
 		if err != nil {
 			return nil, err
@@ -393,6 +397,8 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 		if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 			Ref:         api.ProducerRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
+			Interfaces:  changed(row.Interfaces, ifs),
+			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
 			Hostname:    z.Ptr(hj.GetHostname()),
 			Version:     z.Ptr(hj.GetVersion()),
 			DateUpdated: js.version,
@@ -461,7 +467,8 @@ func (s coreProducer) Patch(ctx context.Context, req *api.ProducerPatchRequest) 
 		req.HasState() || req.HasCertSerial() || req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() ||
 		req.HasDateSeen() || req.HasDateSeenNull() || req.HasDateCertExpired() || req.HasDateCertExpiredNull() ||
 		req.HasRelay() || req.HasRelayNull() || req.HasSatellite() || req.HasSatelliteNull() || req.HasStatus() || req.HasStatusNull() ||
-		req.HasVersion() || req.HasCaHash() || req.HasUnfed() || req.HasRelayPinned() {
+		req.HasVersion() || req.HasCaHash() || req.HasUnfed() || req.HasRelayPinned() ||
+		len(req.GetInterfaces()) > 0 || req.HasNetwork() || req.HasNetworkNull() {
 		return nil, status.Error(codes.PermissionDenied, "a producer's alias, name, desc, labels and live are a person's to patch; the rest of the row is the system's")
 	}
 
@@ -615,6 +622,7 @@ func (s coreProducer) Heartbeat(ctx context.Context, req *api.ProducerHeartbeatR
 		return nil, err
 	}
 	now := s.d.now()
+	ifs := s.reported(req.GetInterfaces())
 	if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 		Ref:      api.ProducerRef_builder{Id: p.GetId()}.Build(),
 		DateSeen: timestamppb.New(now),
@@ -627,6 +635,8 @@ func (s coreProducer) Heartbeat(ctx context.Context, req *api.ProducerHeartbeatR
 		}.Build(),
 		Version:          z.Ptr(req.GetVersion()),
 		CaHash:           z.Ptr(req.GetCaHash()),
+		Interfaces:       changed(p.GetInterfaces(), ifs),
+		Network:          s.located(p.GetNetwork(), said(ifs, p.GetInterfaces()), observed(ctx)),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -848,15 +858,17 @@ func (s coreReader) Join(ctx context.Context, req *api.ReaderJoinRequest) (*api.
 	}
 	tid := mustId(t.GetId())
 
+	ifs := s.reported(req.GetInterfaces())
+
 	return polled(s.Core, "reader", func() (*api.ReaderJoinResponse, error) {
-		return s.join(ctx, hj, from, tid)
+		return s.join(ctx, hj, ifs, from, tid)
 	}, func(a *api.JoinAnswer) *api.ReaderJoinResponse {
 		return api.ReaderJoinResponse_builder{Answer: a}.Build()
 	})
 }
 
 // join is one poll of Join, as a producer's is.
-func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid pdid.Id) (*api.ReaderJoinResponse, error) {
+func (s coreReader) join(ctx context.Context, hj *api.HostJoin, ifs []*api.HostInterface, from string, tid pdid.Id) (*api.ReaderJoinResponse, error) {
 	row, err := s.ent(ctx).Reader.Query().
 		Where(reader.HardwareIdEQ(strings.ToLower(hj.GetHardwareId())), reader.TenantIdEQ(tid.Uuid()), reader.DateErasedIsNil()).
 		First(ctx)
@@ -893,6 +905,8 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 			State:      api.HostState_HOST_STATE_PENDING,
 			Join:       s.joinRecord(hj, from, false),
 			Version:    hj.GetVersion(),
+			Interfaces: ifs,
+			Network:    s.located(nil, ifs, ""),
 		}.Build()); err != nil {
 			return nil, err
 		}
@@ -911,6 +925,8 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 		if _, err := s.own(ctx).Reader().Patch(ctx, api.ReaderPatchRequest_builder{
 			Ref:         api.ReaderRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
+			Interfaces:  changed(row.Interfaces, ifs),
+			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
 			Hostname:    z.Ptr(hj.GetHostname()),
 			DateUpdated: js.version,
 		}.Build()); err != nil {
@@ -1104,11 +1120,14 @@ func (s coreReader) Heartbeat(ctx context.Context, req *api.ReaderHeartbeatReque
 		return nil, err
 	}
 	now := s.d.now()
+	ifs := s.reported(req.GetInterfaces())
 	if _, err := s.own(ctx).Reader().Patch(ctx, api.ReaderPatchRequest_builder{
 		Ref:              api.ReaderRef_builder{Id: r.GetId()}.Build(),
 		DateSeen:         timestamppb.New(now),
 		Version:          z.Ptr(req.GetVersion()),
 		CaHash:           z.Ptr(req.GetCaHash()),
+		Interfaces:       changed(r.GetInterfaces(), ifs),
+		Network:          s.located(r.GetNetwork(), said(ifs, r.GetInterfaces()), observed(ctx)),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {
 		return nil, err
@@ -1218,6 +1237,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 			Hostname:       hj.GetHostname(),
 			State:          api.HostState_HOST_STATE_PENDING,
 			Join:           s.joinRecord(hj, from, false),
+			Network:        s.located(nil, req.GetInterfaces(), ""),
 			Interfaces:     req.GetInterfaces(),
 			ControlAddress: req.GetControlAddress(),
 			DataAddress:    req.GetDataAddress(),
@@ -1246,6 +1266,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		v, err := s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
 			Ref:            api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:           s.joinRecord(hj, from, js.join.GetRejoin()),
+			Network:        s.located(row.Network, req.GetInterfaces(), ""),
 			Hostname:       z.Ptr(hj.GetHostname()),
 			Interfaces:     req.GetInterfaces(),
 			ControlAddress: z.Ptr(req.GetControlAddress()),
@@ -1468,6 +1489,7 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 			IndexLaminae:    req.GetIndexLaminae(),
 			Warnings:        req.GetWarnings(),
 		}.Build(),
+		Network:          s.located(n.GetNetwork(), said(req.GetInterfaces(), n.GetInterfaces()), observed(ctx)),
 		DateUpdatedForce: z.Ptr(true),
 	}
 	if len(req.GetInterfaces()) > 0 {
@@ -1630,6 +1652,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 			Hostname:      hj.GetHostname(),
 			State:         api.HostState_HOST_STATE_PENDING,
 			Join:          s.joinRecord(hj, from, false),
+			Network:       s.located(nil, req.GetInterfaces(), ""),
 			Interfaces:    req.GetInterfaces(),
 			IngestAddress: req.GetIngestAddress(),
 			WhepAddress:   req.GetWhepAddress(),
@@ -1657,6 +1680,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		v, err := s.own(ctx).Relay().Patch(ctx, api.RelayPatchRequest_builder{
 			Ref:           api.RelayRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:          s.joinRecord(hj, from, js.join.GetRejoin()),
+			Network:       s.located(row.Network, req.GetInterfaces(), ""),
 			Hostname:      z.Ptr(hj.GetHostname()),
 			Interfaces:    req.GetInterfaces(),
 			IngestAddress: z.Ptr(req.GetIngestAddress()),
@@ -1844,6 +1868,7 @@ func (s coreRelay) Heartbeat(ctx context.Context, req *api.RelayHeartbeatRequest
 		CaHash:           z.Ptr(req.GetCaHash()),
 		Version:          z.Ptr(req.GetVersion()),
 		Status:           st,
+		Network:          s.located(r.GetNetwork(), said(req.GetInterfaces(), r.GetInterfaces()), observed(ctx)),
 		DateUpdatedForce: z.Ptr(true),
 	}
 	if len(req.GetInterfaces()) > 0 {
