@@ -14,7 +14,7 @@ import { key } from '@lesomnus/payday/store'
 
 import { Source as SourceEntity } from '../gen/entities.js'
 import { LaminaSkipReason, LaminaState, type Lamina } from '../gen/shale/lamina_pb.js'
-import { GapReason, LaminaService, ReadState, type LaminaListResponse, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
+import { GapReason, LaminaService, ReadState, type LaminaListResponse, type TimelineGap, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
 import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
@@ -235,6 +235,9 @@ function Strips(props: { set: Uint8Array }): ReactNode {
 					<i style={{ background: 'var(--ok)' }} /> stored
 				</span>
 				<span>
+					<i className="cut" /> cut short
+				</span>
+				<span>
 					<i style={{ background: 'var(--warn)' }} /> unavailable
 				</span>
 				<span>
@@ -296,25 +299,61 @@ export interface Run {
 	available: boolean
 	n: number
 	size: bigint
+	/** Cut short with its producer. */
 	incomplete: boolean
+	/** Where it ends is an estimate. */
+	estimated: boolean
 }
 
-/** runs is what of the laminae an axis `w` wide draws between two moments: a day of a camera is thousands of them. */
-export function runs(laminae: readonly TimelineLamina[], from: number, to: number, w: number): Run[] {
+export function runClass(r: Run): string {
+	return !r.available ? 'unavailable' : r.incomplete ? 'lamina cut' : 'lamina'
+}
+
+/** runTitle is what a run says on hover. */
+export function runTitle(r: Run): string {
+	const what = `${clock(r.a)} – ${r.estimated ? 'about ' : ''}${clock(r.b)} · ${r.n > 1 ? `${r.n} segments, ` : ''}${bytes(r.size)}`
+
+	return r.incomplete ? `${what} · cut short: the producer stopped before the end of ${r.n > 1 ? 'each' : 'this segment'}${r.estimated ? ', and when is an estimate until it is played' : ''}` : what
+}
+
+/** gapTitle is what a gap says on hover. */
+export function gapTitle(g: TimelineGap): string {
+	const why: Partial<Record<GapReason, string>> = {
+		[GapReason.IN_PROGRESS]: 'still being stored, not yet available',
+		[GapReason.DARK]: 'dark: nothing was stored on purpose',
+		[GapReason.LOST]: 'lost',
+		[GapReason.DELETED]: 'deleted',
+		[GapReason.UNAVAILABLE]: 'stored, and unavailable now',
+	}
+
+	return `${clock(date(g.dateFrom)?.getTime() ?? 0)} – ${clock(date(g.dateTo)?.getTime() ?? 0)} · ${why[g.reason] ?? 'nothing recorded'}`
+}
+
+/**
+ * runs is what of the laminae an axis `w` wide draws between two moments: a
+ * day of a camera is thousands of them. One cut short is not drawn as one
+ * with whole ones, nor over the next, which the estimate of its end may
+ * reach; `ended` is where it does end, when that is known.
+ */
+export function runs(laminae: readonly TimelineLamina[], from: number, to: number, w: number, ended: (l: TimelineLamina) => number | undefined = () => undefined): Run[] {
 	const px = (to - from) / w
 	const out: Run[] = []
-	for (const l of laminae) {
+	for (const [i, l] of laminae.entries()) {
 		const a = date(l.dateStarted)?.getTime()
-		const b = date(l.dateEnded)?.getTime()
-		if (a === undefined || b === undefined || b <= from || a >= to) continue
+		const known = l.incomplete ? ended(l) : undefined
+		let b = known ?? date(l.dateEnded)?.getTime()
+		if (a === undefined || b === undefined) continue
+		const next = l.incomplete ? date(laminae[i + 1]?.dateStarted)?.getTime() : undefined
+		if (next !== undefined && next > a) b = Math.min(b, next)
+		if (b <= from || b <= a || a >= to) continue
 		const available = l.state === ReadState.AVAILABLE
 		const last = out[out.length - 1]
-		if (last !== undefined && b - a < 3 * px && last.available === available && a - last.b < px) {
+		if (last !== undefined && b - a < 3 * px && last.available === available && last.incomplete === l.incomplete && a - last.b < px) {
 			last.b = Math.max(last.b, b)
 			last.n++
 			last.size += l.size
-			last.incomplete ||= l.incomplete
-		} else out.push({ a, b, available, n: 1, size: l.size, incomplete: l.incomplete })
+			last.estimated ||= l.incomplete && known === undefined
+		} else out.push({ a, b, available, n: 1, size: l.size, incomplete: l.incomplete, estimated: l.incomplete && known === undefined })
 	}
 
 	return out
@@ -329,12 +368,16 @@ function Strip(props: { source: TimelineSource; from: number; to: number }): Rea
 		const a = date(g.dateFrom)?.getTime()
 		const b = date(g.dateTo)?.getTime()
 		if (a === undefined || b === undefined) continue
-		rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={22} />)
+		rects.push(
+			<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={22}>
+				<title>{gapTitle(g)}</title>
+			</rect>,
+		)
 	}
 	for (const r of runs(props.source.laminae, props.from, props.to, w)) {
 		rects.push(
-			<rect key={`l${r.a}`} className={r.available ? 'lamina' : 'unavailable'} x={x(r.a)} y={2} width={Math.max(1, x(r.b) - x(r.a) - 0.5)} height={18} rx={1}>
-				<title>{`${clock(r.a)} – ${clock(r.b)} · ${r.n > 1 ? `${r.n} segments, ` : ''}${bytes(r.size)}${r.incomplete ? ' · incomplete' : ''}`}</title>
+			<rect key={`l${r.a}`} className={runClass(r)} x={x(r.a)} y={r.incomplete ? 11 : 2} width={Math.max(r.incomplete ? 2 : 1, x(r.b) - x(r.a) - 0.5)} height={r.incomplete ? 9 : 18} rx={1}>
+				<title>{runTitle(r)}</title>
 			</rect>,
 		)
 	}

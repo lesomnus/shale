@@ -58,6 +58,9 @@ const ms = (v: Parameters<typeof date>[0]): number => date(v)?.getTime() ?? 0
 
 /** readTimeline reads a range, following every answer's `next`. */
 export async function readTimeline(transport: Transport, of: Of, from: number, to: number): Promise<Read> {
+	// A playhead falls between milliseconds, which a Timestamp is not made of.
+	from = Math.floor(from)
+	to = Math.ceil(to)
 	const lamina = app(transport).lamina
 	const which = 'source' in of ? { source: byId(of.source) } : { set: byId(of.set) }
 	const slices: Array<[number, number]> = []
@@ -113,12 +116,14 @@ function together(answers: TimelineSource[][]): TimelineSource[] {
  * the new says it.
  */
 export function follow(old: Read, tail: Read): Read {
+	// A segment that was still being stored, and is a lamina now.
+	const stored = new Set(tail.sources.flatMap((s) => s.laminae.map((l) => `${hex(s.sourceId)}/${ms(l.dateStarted)}`)))
 	const before = old.sources.map((s) =>
 		create(TimelineSourceSchema, {
 			sourceId: s.sourceId,
 			ordinal: s.ordinal,
 			laminae: s.laminae.filter((l) => ms(l.dateStarted) < tail.from && (l.dateEnded === undefined || ms(l.dateEnded) <= tail.from)),
-			gaps: s.gaps.filter((g) => ms(g.dateFrom) < tail.from).map((g) => (ms(g.dateTo) <= tail.from ? g : { ...g, dateTo: timestampFromMs(tail.from) })),
+			gaps: s.gaps.filter((g) => ms(g.dateFrom) < tail.from && !stored.has(`${hex(s.sourceId)}/${ms(g.dateFrom)}`)).map((g) => (ms(g.dateTo) <= tail.from ? g : { ...g, dateTo: timestampFromMs(tail.from) })),
 		}),
 	)
 

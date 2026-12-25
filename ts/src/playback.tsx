@@ -19,17 +19,18 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 
 import { key } from '@lesomnus/payday/store'
 
-import { LaminaService, ReadState, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
+import { GapReason, LaminaService, ReadState, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
 import type { LiveSource } from '../gen/shale/set_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
 import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
-import { Apart, admit, join, joins, split, truncated, type Part, type Piece } from './export.js'
-import { firstFragment, fragmentTime, indexSize, parseIndex, parseInit, type Bytes, type Init, type Key } from './fmp4.js'
+import { Apart, admit, join, joins, split, type Part, type Piece } from './export.js'
+import { fragmentTime, indexSize, parseIndex, parseInit, type Bytes, type Init, type Key } from './fmp4.js'
 import { useLive, useWhep, type Status } from './live.js'
-import { PickSet, gapClass, runs, unhex } from './segments.js'
+import { PickSet, gapClass, gapTitle, runs, runClass, runTitle, unhex } from './segments.js'
 import { On, useSurfaces } from './surface.js'
 import { readTimeline, useTimeline } from './timeline.js'
+import { openCut, truncated, type Cut } from './truncated.js'
 import { Badge, Err, Loading, NoSuch, Stale, absent, byId, clock, date, hex, isId, sameId, useCall, usePolled } from './ui.js'
 
 export function Playback(props: { set: string | undefined; source: string | undefined; query: string }): ReactNode {
@@ -203,6 +204,8 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 	const [refused, setRefused] = useState<string | undefined>(undefined)
 	// The files a range across a change of the encoder downloads as.
 	const [parts, setParts] = useState<Part[]>([])
+	// Where recordings cut short were found to end, of which the timeline has an estimate.
+	const [ends, setEnds] = useState<ReadonlyMap<string, number>>(() => new Map(found))
 	const exportLink = useCall(LaminaService.method.export)
 	const strip = tl.data?.sources[0]
 
@@ -211,17 +214,17 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 
 	/** look reads a range of this camera's timeline, for a moment the axis does not hold. */
 	const look = useCallback(
-		async (a: number, b: number): Promise<TimelineLamina[]> => {
-			if (transport === undefined) return []
+		async (a: number, b: number): Promise<TimelineSource | undefined> => {
+			if (transport === undefined) return undefined
 
-			return (await readTimeline(transport, { source: props.source.id }, a, b)).sources[0]?.laminae ?? []
+			return (await readTimeline(transport, { source: props.source.id }, a, b)).sources[0]
 		},
 		[transport, hex(props.source.id)],
 	)
 
 	// The engine follows the timeline and the relay as they change.
 	useEffect(() => {
-		if (tl.data !== undefined) engine.current?.learn(strip?.laminae ?? [], tl.data.from, tl.data.to)
+		if (tl.data !== undefined) engine.current?.learn(strip, tl.data.from, tl.data.to)
 	}, [tl.data])
 	useEffect(() => {
 		engine.current?.setRecent(props.live)
@@ -263,14 +266,15 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 			engine.current = null
 		}
 		if (engine.current === null) {
-			engine.current = new Engine(el, wall, {
+			engine.current = new Engine(el, wall, slotOf(props.source), {
 				status: setStatus,
 				head: setHead,
 				live: () => setMode('live'),
 				look,
+				ended: () => setEnds(new Map(found)),
 				renew: props.refresh,
 			})
-			if (tl.data !== undefined) engine.current.learn(strip?.laminae ?? [], tl.data.from, tl.data.to)
+			if (tl.data !== undefined) engine.current.learn(strip, tl.data.from, tl.data.to)
 			engine.current.setRecent(props.live)
 		}
 		void engine.current.seek(wall)
@@ -377,7 +381,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 		const began = performance.now()
 		// Read for the range itself: the marks may lie outside what the axis
 		// shows by now, and a token may have ended since it was drawn.
-		const laminae = await look(a, b)
+		const laminae = (await look(a, b))?.laminae ?? []
 		const { bytes, timing } = await exportRange(laminae, a, b, slotOf(props.source), (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
 		const name = `${props.source.alias}-${new Date(a).toISOString().replace(/[:.]/g, '-')}-${Math.round((b - a) / 1000)}s.mp4`
 		const joined = performance.now()
@@ -453,7 +457,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 				<span className="grow" />
 				<GoTo at={head ?? to} go={jump} disabled={false} />
 			</div>
-			<Axis strip={strip} read={tl.data} loading={tl.loading} from={from} to={to} head={mode === 'live' ? undefined : head} mark={mark} onPick={seek} />
+			<Axis strip={strip} ends={ends} read={tl.data} loading={tl.loading} from={from} to={to} head={mode === 'live' ? undefined : head} mark={mark} onPick={seek} />
 			<div className="controls axis-controls">
 				<button onClick={() => pan(-0.5)} title="show what came before">
 					◀ earlier
@@ -611,6 +615,8 @@ function useWide<T extends Element>(): [React.RefObject<T | null>, number] {
 /** Axis is the time axis: what is stored and what is missing, the playhead, the export marks. */
 function Axis(props: {
 	strip: TimelineSource | undefined
+	/** Where recordings cut short were found to end, by `keyOf`. */
+	ends: ReadonlyMap<string, number>
 	/** What of the time was read: the rest is on its way, and is drawn as that. */
 	read: { from: number; to: number } | undefined
 	loading: boolean
@@ -633,14 +639,25 @@ function Axis(props: {
 			const a = date(g.dateFrom)?.getTime()
 			const b = date(g.dateTo)?.getTime()
 			if (a === undefined || b === undefined || b <= from || a >= to) continue
-			rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={6} width={Math.max(1, x(b) - x(a))} height={h - 12} />)
+			rects.push(
+				<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={6} width={Math.max(1, x(b) - x(a))} height={h - 12}>
+					<title>{gapTitle(g)}</title>
+				</rect>,
+			)
 		}
-		for (const r of runs(props.strip?.laminae ?? [], from, to, w)) {
-			rects.push(<rect key={`l${r.a}`} className={r.available ? 'lamina' : 'unavailable'} x={x(r.a)} y={8} width={Math.max(1, x(r.b) - x(r.a) - 0.5)} height={h - 16} rx={1} />)
+		for (const r of runs(props.strip?.laminae ?? [], from, to, w, (l) => props.ends.get(keyOf(l)))) {
+			// One cut short is half as high, so that it is not told by its color alone.
+			const y = r.incomplete ? h / 2 : 8
+			rects.push(
+				<rect key={`l${r.a}`} className={runClass(r)} x={x(r.a)} y={y} width={Math.max(r.incomplete ? 2 : 1, x(r.b) - x(r.a) - 0.5)} height={h - 8 - y} rx={1}>
+					<title>{runTitle(r)}</title>
+				</rect>,
+			)
 		}
 
 		return rects
-	}, [props.strip, from, to])
+	}, [props.strip, props.ends, from, to])
+	const cut = (props.strip?.laminae ?? []).some((l) => l.incomplete && (date(l.dateStarted)?.getTime() ?? to) < to && (props.ends.get(keyOf(l)) ?? date(l.dateEnded)?.getTime() ?? 0) > from)
 	const unread: Array<[number, number]> = props.read === undefined ? [[from, to]] : [[from, Math.min(to, props.read.from)], [Math.max(from, props.read.to), to]]
 	const pick = (e: React.MouseEvent<SVGSVGElement>): void => {
 		const r = e.currentTarget.getBoundingClientRect()
@@ -677,6 +694,13 @@ function Axis(props: {
 					</span>
 				))}
 			</div>
+			{cut && (
+				<div className="legend">
+					<span>
+						<i className="cut" /> cut short: its producer stopped before the end; it plays up to there
+					</span>
+				</div>
+			)}
 		</div>
 	)
 }
@@ -686,19 +710,43 @@ function Axis(props: {
 /** Lamina is a stored one as the engine keeps it, with times in ms. */
 interface Lamina {
 	id: string
+	/** What its bytes are known by (`keyOf`). */
+	key: string
 	start: number
+	/** For one cut short, the timeline's estimate until its bytes were looked at. */
 	end: number
+	/** Where the timeline says it ends. */
+	told: number
 	size: number
 	url: string
 	available: boolean
+	/** Cut short with its producer: no index, and no `date_ended` of its own. */
+	cut: boolean
 }
+
+/**
+ * keyOf names a lamina's bytes: those of one cut short are replaced when its
+ * producer comes back with the whole segment, and the lamina is the same.
+ */
+function keyOf(l: TimelineLamina): string {
+	return `${hex(l.laminaId)}/${l.size}`
+}
+
+/**
+ * found is where laminae cut short end, in wall-clock ms by `keyOf`, for
+ * those whose bytes were looked at; where it began, for one that has nothing
+ * to play.
+ */
+const found = new Map<string, number>()
 
 /** Meta is what a lamina's bytes say about themselves, fetched once. */
 interface Meta {
 	init: Init
 	keys: Key[]
-	/** Where the fragments end: the index begins there. */
+	/** Where the fragments end: the index begins there, if there is one. */
 	dataEnd: number
+	/** Of a lamina without an index: where it was cut, and its keyframes one at a time. */
+	cut?: Cut
 }
 
 /** Spent sums what requests took: sent to the response's head, then its body. */
@@ -774,15 +822,17 @@ async function range(url: string, from: number, to: number, spent?: Spent, progr
 	return r.status === 200 ? b.slice(from, to + 1) : b
 }
 
-const metas = new Map<string, Promise<Meta>>()
+const metas = new Map<string, Promise<Meta | undefined>>()
 
-/** metaOf reads a lamina's index and init segment, once per lamina. */
-function metaOf(l: Lamina): Promise<Meta> {
-	let p = metas.get(l.id)
+/**
+ * metaOf reads a lamina's index and init segment, once per lamina; undefined
+ * is one cut short before it had anything that plays.
+ */
+function metaOf(l: Lamina): Promise<Meta | undefined> {
+	let p = metas.get(l.key)
 	if (p === undefined) {
 		p = (async () => {
-			const tail = await range(l.url, Math.max(0, l.size - 16), l.size - 1)
-			const n = indexSize(tail)
+			const n = l.cut ? 0 : indexSize(await range(l.url, Math.max(0, l.size - 16), l.size - 1))
 			if (n > 0) {
 				const idx = parseIndex(await range(l.url, l.size - n, l.size - 1))
 				if (idx !== undefined && idx.keys.length > 0) {
@@ -793,18 +843,14 @@ function metaOf(l: Lamina): Promise<Meta> {
 					return { init, keys: idx.keys, dataEnd: l.size - n }
 				}
 			}
-			// No index (a lamina cut short): the init segment and the first
-			// fragment are what the head says, and playback starts there.
-			const head = await range(l.url, 0, Math.min(l.size, 512 << 10) - 1)
-			const init = parseInit(head)
-			const off = firstFragment(head)
-			if (init === undefined || off < 0) throw new Error('not a lamina this plays')
-			const time = fragmentTime(head, init.track, off) ?? 0
+			// No index, as a lamina cut short has none: what its fragments say.
+			const cut = await openCut((from, to) => range(l.url, from, to - 1), l.size)
+			if (cut === undefined && !l.cut) throw new Error('not a lamina this plays')
 
-			return { init, keys: [{ time, offset: off }], dataEnd: l.size }
+			return cut === undefined ? undefined : { init: cut.init, keys: cut.keys, dataEnd: cut.dataEnd, cut }
 		})()
-		metas.set(l.id, p)
-		p.catch(() => metas.delete(l.id))
+		metas.set(l.key, p)
+		p.catch(() => metas.delete(l.key))
 	}
 
 	return p
@@ -818,12 +864,22 @@ const ahead = 20
  */
 const chunk = 1 << 20
 
+/** Job is bytes on their way into the SourceBuffer. */
+interface Job {
+	bytes: Bytes
+	place: Placed | undefined
+	done: () => void
+	fail: (e: unknown) => void
+}
+
 interface Hooks {
 	status: (s: Status) => void
 	head: (wall: number | undefined) => void
 	live: () => void
 	/** look reads the camera's timeline for a range the engine does not know. */
-	look: (from: number, to: number) => Promise<TimelineLamina[]>
+	look: (from: number, to: number) => Promise<TimelineSource | undefined>
+	/** ended hears that the end of a recording cut short was found. */
+	ended: () => void
 	/** renew asks for a fresh token when the relay refused the one there is. */
 	renew: () => void
 }
@@ -850,6 +906,11 @@ const NEXT = 24 * HOUR
 /** The relay's window is minutes long; nothing older than this is asked of it. */
 const RECENT = 20 * MINUTE
 
+/** playing is what the page says while a lamina plays. */
+function playing(l: Lamina): Status {
+	return { tone: 'ok', text: l.cut ? `playing a recording cut short at ${clock(l.end)}` : 'playing the recording' }
+}
+
 /**
  * Engine drives one MediaSource: a moment becomes a lamina and a keyframe,
  * the bytes stream in ahead of the playhead, the next lamina follows, and
@@ -863,21 +924,28 @@ class Engine {
 	private readonly base: number
 	private readonly ends: number = Date.now() + HOUR
 	private laminae: Lamina[] = []
+	/** open is where a segment is still being stored: nobody can read it yet. */
+	private open: Array<{ start: number; end: number }> = []
 	/** known is what of the camera's time the laminae are all of. */
 	private known: { from: number; to: number } | undefined
 	private recent: { url: string; token: string } | undefined
 	private gen = 0
 	/** codecs is what the SourceBuffer was last made or changed for. */
 	private codecs = ''
-	private queue: Array<{ bytes: Bytes; place: Placed | undefined; done: () => void; fail: (e: unknown) => void }> = []
+	private queue: Job[] = []
+	/** adding is the job the SourceBuffer is at. */
+	private adding: Job | undefined
 	private stream: { lamina: Lamina; meta: Meta; next: number } | { recentEnd: number } | undefined
-	private pumping = false
+	/** pumping is the pick a pump is at work for. */
+	private pumping: number | undefined
+	/** still is the media time the element was found standing at, out of frames. */
+	private still: number | undefined
 	private closed = false
 	/** target is the media time the engine itself last set, so its own seek is not taken for the viewer's. */
 	private target: number | undefined
 	private loading = false
 
-	constructor(private readonly video: HTMLVideoElement, wall: number, private readonly hooks: Hooks) {
+	constructor(private readonly video: HTMLVideoElement, wall: number, /** How long a segment may be, in ms. */ private readonly slot: number, private readonly hooks: Hooks) {
 		this.base = Math.min(Date.now() - 24 * HOUR, wall - 12 * HOUR)
 		this.url = URL.createObjectURL(this.ms)
 		this.ms.addEventListener('sourceopen', () => {
@@ -894,7 +962,7 @@ class Engine {
 			if (this.closed) return
 			this.closed = true
 			this.gen++
-			this.queue = []
+			this.drop()
 			this.hooks.status({ tone: 'bad', text: `the player stopped${video.error === null ? '' : `: ${video.error.message}`}`.slice(0, 120) })
 		})
 		if (video.srcObject !== null) video.srcObject = null
@@ -902,23 +970,69 @@ class Engine {
 	}
 
 	/** learn is the camera's timeline of a range as just read: it replaces what was known of that range, and joins what is known beside it. */
-	learn(laminae: TimelineLamina[], from: number, to: number): void {
+	learn(of: TimelineSource | undefined, from: number, to: number): void {
 		const k = this.known
 		const beside = k !== undefined && k.from <= to && from <= k.to
-		const fresh = laminae
+		const fresh = (of?.laminae ?? [])
 			.map((l) => ({
 				id: hex(l.laminaId),
+				key: keyOf(l),
 				start: date(l.dateStarted)?.getTime() ?? 0,
-				end: date(l.dateEnded)?.getTime() ?? 0,
+				end: (l.incomplete ? found.get(keyOf(l)) : undefined) ?? date(l.dateEnded)?.getTime() ?? 0,
+				told: date(l.dateEnded)?.getTime() ?? 0,
 				size: Number(l.size),
 				url: l.url,
-				available: l.state === ReadState.AVAILABLE && !l.incomplete,
+				available: l.state === ReadState.AVAILABLE,
+				cut: l.incomplete,
 			}))
 			.filter((l) => l.start > 0 && l.end > l.start && l.url !== '')
 		const ids = new Set(fresh.map((l) => l.id))
 		const kept = beside ? this.laminae.filter((l) => !ids.has(l.id) && (l.end <= from || l.start >= to)) : []
 		this.laminae = [...kept, ...fresh].sort((a, b) => a.start - b.start)
+		const open = (of?.gaps ?? [])
+			.filter((g) => g.reason === GapReason.IN_PROGRESS)
+			.map((g) => ({ start: date(g.dateFrom)?.getTime() ?? 0, end: date(g.dateTo)?.getTime() ?? 0 }))
+		this.open = [...(beside ? this.open.filter((o) => o.end <= from || o.start >= to) : []), ...open]
 		this.known = beside ? { from: Math.min(k.from, from), to: Math.max(k.to, to) } : { from, to }
+	}
+
+	/** opens says whether a segment is still being stored in some of a time, and is not a lamina yet. */
+	private opens(from: number, to: number): boolean {
+		return this.open.some((o) => o.start < to && o.end > from)
+	}
+
+	/**
+	 * reach is how far a lamina cut short can have gone on: past the estimate
+	 * of its end to that of its segment, but not into the next one.
+	 */
+	private reach(l: Lamina): number {
+		const next = this.laminae.find((x) => x.start > l.start)
+
+		return Math.min(Math.max(l.told, l.end, l.start + this.slot), next?.start ?? Infinity)
+	}
+
+	/** covering is the lamina a moment is in, or may be, for one cut short whose bytes have not said where it ends. */
+	private covering(wall: number): Lamina | undefined {
+		return this.laminae.find((l) => l.available && l.start <= wall && wall < (l.cut ? Math.min(found.get(l.key) ?? Infinity, this.reach(l)) : l.end))
+	}
+
+	/**
+	 * opened is a lamina's meta, once its end is known from it: the timeline
+	 * only estimates that of one cut short. Undefined is one with nothing
+	 * that plays, which is not looked at again.
+	 */
+	private async opened(l: Lamina): Promise<Meta | undefined> {
+		const meta = await metaOf(l)
+		if (!l.cut) return meta
+		const end = l.start + (meta?.cut?.seconds ?? 0) * 1000
+		for (const x of [l, ...this.laminae]) if (x.key === l.key) x.end = end
+		if (meta === undefined) this.laminae = this.laminae.filter((x) => x.key !== l.key)
+		if (found.get(l.key) !== end) {
+			found.set(l.key, end)
+			this.hooks.ended()
+		}
+
+		return meta
 	}
 
 	/** knows says whether what is stored about a moment is known, as far as it can be: the last minute is still being written. */
@@ -959,7 +1073,7 @@ class Engine {
 	destroy(): void {
 		this.closed = true
 		this.gen++
-		this.queue = []
+		this.drop()
 		try {
 			if (this.ms.readyState === 'open') this.ms.endOfStream()
 		} catch {
@@ -983,18 +1097,20 @@ class Engine {
 		const gen = ++this.gen
 		const t = this.media(wall)
 		this.hooks.head(wall)
-		if (this.buffered(t)) {
+		// Not without its stream, which a pick that found nothing let go of: it would end with what is buffered.
+		if (this.stream !== undefined && this.buffered(t)) {
+			const l = this.covering(wall)
+			if (l !== undefined && 'lamina' in this.stream) this.hooks.status(playing(l))
 			this.setTime(t)
 			void this.video.play().catch(() => {})
 			return
 		}
 		this.stream = undefined
-		this.queue = []
+		this.drop()
 		if (this.sb !== undefined && this.sb.updating) this.sb.abort()
 		this.loading = true
 		try {
-			const covers = (): Lamina | undefined => this.laminae.find((l) => l.available && l.start <= wall && wall < l.end)
-			let lamina = covers()
+			let lamina = this.covering(wall)
 			if (lamina === undefined && !this.knows(wall)) {
 				// Off the axis, or on one that is still being read.
 				this.hooks.status({ tone: 'dim', text: `looking at ${clock(wall)}` })
@@ -1005,27 +1121,53 @@ class Engine {
 					return
 				}
 				if (gen !== this.gen) return
-				lamina = covers()
+				lamina = this.covering(wall)
 			}
-			if (lamina !== undefined) {
-				await this.playLamina(lamina, wall, gen)
-				return
+			while (lamina !== undefined) {
+				if (lamina.cut) {
+					// Only its bytes say whether it goes on as far as this.
+					this.hooks.status({ tone: 'dim', text: 'looking for where the recording was cut short' })
+					try {
+						await this.opened(lamina)
+					} catch (err) {
+						if (gen === this.gen) this.hooks.status({ tone: 'bad', text: String(err).slice(0, 80) })
+						return
+					}
+					if (gen !== this.gen) return
+				}
+				if (wall < lamina.end) {
+					await this.playLamina(lamina, wall, gen)
+					return
+				}
+				lamina = this.covering(wall)
 			}
+			const short = this.cutBefore(wall)
+			const why = short !== undefined ? `cut short at ${clock(short)}` : this.opens(wall, wall + 1) ? `${clock(wall)} is still being stored, not yet available` : `nothing at ${clock(wall)}`
 			const recent = wall > Date.now() - RECENT
 			if (recent && (await this.playRecent(wall, gen)) === 'plays') return
 			if (gen !== this.gen) return
 			const next = await this.nextAfter(wall).catch(() => undefined)
 			if (gen !== this.gen) return
 			if (next !== undefined) {
-				await this.playLamina(next, next.start, gen, `nothing at ${clock(wall)}; from the next recording`)
+				await this.playLamina(next, next.start, gen, `${why}; from the next recording`)
 				return
 			}
 			// Nothing stored after it: what the relay holds, from where that begins.
-			if (recent && (await this.playRecent(wall, gen, true)) === 'plays') return
-			if (gen === this.gen) this.hooks.status({ tone: 'warn', text: `nothing recorded at ${clock(wall)}, nor in the day after it` })
+			if (recent && (await this.playRecent(wall, gen, why)) === 'plays') return
+			if (gen !== this.gen) return
+			// What played before is another moment than the one picked.
+			this.video.pause()
+			this.hooks.status({ tone: 'warn', text: why.startsWith('nothing') ? `nothing recorded at ${clock(wall)}, nor in the day after it` : short !== undefined ? `${why}; nothing recorded after it` : why })
 		} finally {
 			if (gen === this.gen) this.loading = false
 		}
+	}
+
+	/** cutBefore is where the recording before a moment was cut short, if its segment would have gone on to it. */
+	private cutBefore(wall: number): number | undefined {
+		const l = this.laminae.findLast((l) => l.available && l.start <= wall)
+
+		return l !== undefined && l.cut && found.has(l.key) && wall < this.reach(l) ? l.end : undefined
 	}
 
 	/** setTime moves the playhead, and remembers it was the engine that did. */
@@ -1039,7 +1181,7 @@ class Engine {
 		if (this.closed || !this.video.seeking || this.loading) return
 		const t = this.video.currentTime
 		if (this.target !== undefined && Math.abs(t - this.target) < 0.1) return
-		if (this.buffered(t)) return
+		if (this.stream !== undefined && this.buffered(t)) return
 		void this.seek(this.wall(t))
 	}
 
@@ -1069,9 +1211,16 @@ class Engine {
 		const t = this.video.currentTime
 		this.hop()
 		void this.pump(this.gen)
+		this.watch(t)
+	}
+
+	/** watch looks at the element again in a while, and one that still stands at `t` goes on after what is buffered. */
+	private watch(t: number): void {
 		setTimeout(() => {
-			if (this.closed || this.video.currentTime !== t || this.video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return
+			if (this.closed || this.video.paused || this.video.currentTime !== t || this.video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return
+			this.still = t
 			this.hop(SHORT)
+			void this.pump(this.gen)
 		}, STILL)
 	}
 
@@ -1130,19 +1279,29 @@ class Engine {
 
 	private async playLamina(l: Lamina, wall: number, gen: number, note?: string): Promise<void> {
 		this.hooks.status({ tone: 'dim', text: 'reading the index' })
-		let meta: Meta
+		let meta: Meta | undefined
+		let k: Key | undefined
+		const rel = (wall - l.start) / 1000
 		try {
-			meta = await metaOf(l)
+			meta = await this.opened(l)
+			if (gen !== this.gen) return
+			k = await meta?.cut?.keyAt(rel)
 		} catch (err) {
 			if (gen === this.gen) this.hooks.status({ tone: 'bad', text: String(err).slice(0, 80) })
 			return
 		}
 		if (gen !== this.gen) return
+		if (meta === undefined) {
+			// Cut short before a whole fragment of it: as if it were not there.
+			await this.seek(wall)
+			return
+		}
 		const first = meta.keys[0]!
-		const rel = (wall - l.start) / 1000
-		let k = first
-		for (const x of meta.keys) {
-			if ((x.time - first.time) / meta.init.timescale <= rel) k = x
+		if (k === undefined) {
+			k = first
+			for (const x of meta.keys) {
+				if ((x.time - first.time) / meta.init.timescale <= rel) k = x
+			}
 		}
 		// The lamina's first key fragment came at date_started: that is where
 		// its decode time sits on the wall clock.
@@ -1152,16 +1311,16 @@ class Engine {
 		this.stream = { lamina: l, meta, next: k.offset }
 		this.setTime(Math.max(this.media(wall), this.media(l.start) + (k.time - first.time) / meta.init.timescale))
 		void this.video.play().catch(() => {})
-		this.hooks.status(note === undefined ? { tone: 'ok', text: 'playing the recording' } : { tone: 'warn', text: note })
+		this.hooks.status(note === undefined ? playing(l) : { tone: 'warn', text: note })
 		await this.pump(gen)
 	}
 
 	/**
 	 * playRecent plays a moment from the relay's window, if the window covers
 	 * it: one that begins later is another time than was asked for, and plays
-	 * only for `later`, which says so. `gone` is a relay with nothing to give.
+	 * only for `later`, which says why. `gone` is a relay with nothing to give.
 	 */
-	private async playRecent(wall: number, gen: number, later = false): Promise<'plays' | 'later' | 'gone'> {
+	private async playRecent(wall: number, gen: number, later?: string): Promise<'plays' | 'later' | 'gone'> {
 		if (this.recent === undefined) return 'gone'
 		this.hooks.status({ tone: 'dim', text: 'asking the relay' })
 		// The window begins at the oldest keyframe within `since`, so enough
@@ -1184,7 +1343,7 @@ class Engine {
 		}
 		const start = Date.parse(r.headers.get('Shale-Recent-Start') ?? '')
 		const seconds = Number(r.headers.get('Shale-Recent-Seconds') ?? '0')
-		if (!later && start > wall + 1500) {
+		if (later === undefined && start > wall + 1500) {
 			// Known from the head: the minutes of video behind it are not read.
 			stop.abort()
 			return 'later'
@@ -1208,21 +1367,21 @@ class Engine {
 		this.stream = { recentEnd: start + seconds * 1000 }
 		this.setTime(Math.max(this.media(wall), this.media(start)))
 		void this.video.play().catch(() => {})
-		this.hooks.status(start > wall + 1500 ? { tone: 'warn', text: `nothing at ${clock(wall)}; from ${clock(start)}, what the relay holds` } : { tone: 'ok', text: `the relay's last ${Math.round(seconds)} s` })
+		this.hooks.status(start > wall + 1500 ? { tone: 'warn', text: `${later ?? `nothing at ${clock(wall)}`}; from ${clock(start)}, what the relay holds` } : { tone: 'ok', text: `the relay's last ${Math.round(seconds)} s` })
 
 		return 'plays'
 	}
 
 	/** pump fetches the next chunk of the lamina while less than `ahead` is buffered. */
 	private async pump(gen: number): Promise<void> {
-		if (this.pumping) return
-		this.pumping = true
+		if (this.pumping === gen) return
+		this.pumping = gen
 		try {
 			while (gen === this.gen && this.stream !== undefined && 'lamina' in this.stream && this.bufferedAhead() < ahead) {
 				const s = this.stream
 				if (s.next >= s.meta.dataEnd) {
 					// The lamina is done: the one that follows it, or the relay.
-					const follows = (): Lamina | undefined => this.laminae.find((l) => l.available && l.start >= s.lamina.end - 1000 && l.id !== s.lamina.id && l.start > s.lamina.start)
+					const follows = (): Lamina | undefined => this.laminae.find((l) => l.available && (l.start >= s.lamina.end - 1000 || s.lamina.cut) && l.id !== s.lamina.id && l.start > s.lamina.start)
 					let after = follows()
 					if (after === undefined && !this.knows(s.lamina.end + 1000)) {
 						// The axis ends here, and the recording may not.
@@ -1231,8 +1390,10 @@ class Engine {
 						after = follows()
 					}
 					if (after !== undefined && after.start - s.lamina.end < 1000) {
-						const meta = await metaOf(after)
+						const meta = await this.opened(after)
 						if (gen !== this.gen) return
+						// Cut short with nothing in it: the one after that.
+						if (meta === undefined) continue
 						const first = meta.keys[0]!
 						await this.append(meta.init.bytes, { offset: this.media(after.start) - first.time / meta.init.timescale, codecs: meta.init.codecs })
 						if (gen !== this.gen) return
@@ -1240,22 +1401,29 @@ class Engine {
 						continue
 					}
 					// What is buffered plays out before the page goes on: the end
-					// of this lamina is up to `ahead` seconds off.
-					if (this.bufferedAhead() > 1) return
+					// of this lamina is up to `ahead` seconds off, and the element
+					// may stand short of it for good.
+					const left = this.bufferedAhead()
+					if (left > SHORT || (left > 0.05 && this.video.currentTime !== this.still)) {
+						if (left <= SHORT) this.watch(this.video.currentTime)
+						return
+					}
 					this.stream = undefined
 					const g = ++this.gen
 					if (Date.now() - s.lamina.end < RECENT) {
 						// The rest is the relay's: the open lamina.
 						this.hooks.status({ tone: 'dim', text: 'the store ends here; asking the relay for the rest' })
-						if ((await this.playRecent(s.lamina.end, g, after === undefined)) === 'plays' || g !== this.gen) return
+						if ((await this.playRecent(s.lamina.end, g, after === undefined ? (s.lamina.cut ? `cut short at ${clock(s.lamina.end)}` : `nothing at ${clock(s.lamina.end)}`) : undefined)) === 'plays' || g !== this.gen) return
 					}
 					after ??= await this.nextAfter(s.lamina.end)
 					if (g !== this.gen) return
+					const cut = s.lamina.cut ? `cut short at ${clock(s.lamina.end)}` : undefined
+					const open = this.opens(s.lamina.end, after?.start ?? Infinity)
 					if (after !== undefined) {
 						// Not waited for: it pumps for itself, once this one has ended.
-						void this.playLamina(after, after.start, g, `nothing recorded until ${clock(after.start)}; from there`)
+						void this.playLamina(after, after.start, g, `${cut !== undefined ? `${cut}; ` : ''}${open ? 'the rest is still being stored, not yet available' : 'nothing recorded'} until ${clock(after.start)}; from there`)
 					} else {
-						this.hooks.status({ tone: 'warn', text: 'the recording ends here' })
+						this.hooks.status({ tone: 'warn', text: open ? `${cut !== undefined ? `${cut}; ` : ''}what follows is still being stored, not yet available` : cut !== undefined ? `the recording was ${cut}` : 'the recording ends here' })
 					}
 					return
 				}
@@ -1268,13 +1436,22 @@ class Engine {
 		} catch (err) {
 			if (gen === this.gen) this.hooks.status({ tone: 'bad', text: String(err).slice(0, 80) })
 		} finally {
-			this.pumping = false
+			if (this.pumping === gen) this.pumping = undefined
 		}
+	}
+
+	/** drop forgets what waits to be appended, and those who wait for it go on. */
+	private drop(): void {
+		const all = this.adding === undefined ? this.queue : [this.adding, ...this.queue]
+		this.queue = []
+		this.adding = undefined
+		for (const job of all) job.done()
 	}
 
 	/**
 	 * append queues bytes for the SourceBuffer; an init segment comes placed:
-	 * the timestamp offset to set first, and the codecs it holds.
+	 * the timestamp offset to set first, and the codecs it holds. It is done
+	 * once they are in what is buffered, which says how much is left to play.
 	 */
 	private append(bytes: Bytes, place?: Placed): Promise<void> {
 		return new Promise((done, fail) => {
@@ -1305,7 +1482,11 @@ class Engine {
 				if (sb === undefined) {
 					sb = this.ms.addSourceBuffer(type)
 					sb.mode = 'segments'
-					sb.addEventListener('updateend', () => this.next())
+					sb.addEventListener('updateend', () => {
+						this.adding?.done()
+						this.adding = undefined
+						this.next()
+					})
 					sb.addEventListener('error', () => this.hooks.status({ tone: 'bad', text: 'the browser refused the bytes' }))
 					this.sb = sb
 				} else {
@@ -1320,7 +1501,7 @@ class Engine {
 			}
 			if (sb === undefined) throw new Error('media before an init segment')
 			sb.appendBuffer(job.bytes)
-			job.done()
+			this.adding = job
 		} catch (err) {
 			job.fail(err)
 		}
@@ -1398,11 +1579,13 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, slot
 		progress(n)
 	}
 	const began = performance.now()
-	const found = laminae
+	const rowsIn = laminae
 		.map((l) => ({
 			id: hex(l.laminaId),
+			key: keyOf(l),
 			start: date(l.dateStarted)?.getTime() ?? 0,
 			end: date(l.dateEnded)?.getTime() ?? 0,
+			told: date(l.dateEnded)?.getTime() ?? 0,
 			size: Number(l.size),
 			url: l.url,
 			available: l.state === ReadState.AVAILABLE,
@@ -1411,8 +1594,8 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, slot
 		.filter((l) => l.available && l.size > 0 && l.start < b && (l.cut ? Math.max(l.end, l.start + slot) : l.end) > a)
 	// Every lamina's init segment first: a change refuses the range before its megabytes come.
 	// A few at a time: the node's read sessions are few and shared by all.
-	const read = await mapLimit(found, 4, async (l): Promise<{ l: Lamina; meta: Meta; whole?: Bytes } | undefined> => {
-		if (!l.cut) return { l, meta: await metaOf(l) }
+	const read = await mapLimit(rowsIn, 4, async (l): Promise<{ l: Lamina; meta: Meta; whole?: Bytes } | undefined> => {
+		if (!l.cut) return { l, meta: (await metaOf(l))! }
 		const whole = await range(l.url, 0, l.size - 1, undefined, onBytes)
 		cut += whole.length
 		const meta = truncated(whole)

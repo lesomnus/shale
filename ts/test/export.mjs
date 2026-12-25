@@ -16,7 +16,8 @@ const OUT = process.env.OUT ?? 'test/shots-export'
 mkdirSync(OUT, { recursive: true })
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { join, joins, split, truncated, admit, Apart, Changed } = await vite.ssrLoadModule('/src/export.ts')
+const { join, joins, split, admit, Apart, Changed } = await vite.ssrLoadModule('/src/export.ts')
+const { truncated } = await vite.ssrLoadModule('/src/truncated.ts')
 const { boxes } = await vite.ssrLoadModule('/src/fmp4.ts')
 
 /** record is 15 s of a picture and a tone as the producer writes them (§38.1). */

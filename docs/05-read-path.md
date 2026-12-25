@@ -155,9 +155,32 @@ cannot be rescheduled, whatever its `date_deleted` says.
 An **incomplete** lamina has no declared `date_ended`. The index carries an
 **estimated** one, `date_started + size ÷ expected rate` of its source
 ([§12.6](04-write-path.md#126-upload-profile-negotiation)), marked as an
-estimate, so time-range queries and the gap after it have a boundary. The
-media server finds the real end when it reads the lamina, and so does an
-export ([Incomplete recordings](mp4-export.md#incomplete-recordings)).
+estimate (`ended_estimated`), so time-range queries and the gap after it have
+a boundary. The estimate can be early or late, and late enough to run over the
+next lamina. `Timeline` lists an incomplete lamina as `AVAILABLE` with a URL
+like any other, whoever reads: a person, a Reader host or a delegation. It
+names every one that began before the range's end, however long ago, since none
+has a stored end; a reader leaves out those that are over before its range.
+
+A reader plays one up to its last whole fragment, a `moof` with all of its
+`mdat`, and takes the end of the last sample there for when it ended, not
+`date_ended`. That needs no reading of the whole file:
+
+- The last few hundred kilobytes hold a `moof` as a rule. From one, the
+  fragments follow by their sizes to the last that is whole.
+- For the keyframe of a moment, a megabyte about where the file's rate puts it
+  says by its fragments' decode times whether the moment is there, before or
+  after.
+
+The console's player does this ([§40.5](17-console.md#405-playback),
+`openCut` in `ts/src/truncated.ts`). An export reads the lamina through
+([Incomplete recordings](mp4-export.md#incomplete-recordings)). Both end at the
+same fragment. `shale serve reader` keeps a credential and reads no media, so
+the viewer beside it does this for itself.
+
+A lamina whose producer has just died is not in the answer until its node has
+finalized it, `abandon_timeout` after the last bytes. Until then its span is an
+`IN_PROGRESS` gap: not yet available, and not lost.
 
 Time-range queries return **gaps** with a reason:
 
