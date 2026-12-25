@@ -196,6 +196,7 @@ func (j *Jobs) Once(ctx context.Context) error {
 			j.d.metrics().Pruned.Add(ctx, 1, kindAttr("attempt"))
 		}
 	}
+	j.expireJoins(ctx, now)
 	j.gauges(ctx, now)
 
 	// Key rotation (§33.3): an ACTIVE key becomes the signing key once every
@@ -279,16 +280,16 @@ func (j *Jobs) Once(ctx context.Context) error {
 	// The gauges of §31: hosts pending adoption, laminae waiting to be
 	// unlinked, bytes per tenant.
 	m := j.d.metrics()
-	if n, err := j.d.Ent.Node.Query().Where(node.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Node.Query().Where(node.StateEQ(hostPending), node.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("node"))
 	}
-	if n, err := j.d.Ent.Producer.Query().Where(producer.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Producer.Query().Where(producer.StateEQ(hostPending), producer.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("producer"))
 	}
-	if n, err := j.d.Ent.Relay.Query().Where(relay.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Relay.Query().Where(relay.StateEQ(hostPending), relay.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("relay"))
 	}
-	if n, err := j.d.Ent.Satellite.Query().Where(satellite.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Satellite.Query().Where(satellite.StateEQ(hostPending), satellite.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("satellite"))
 	}
 	if n, err := j.d.Ent.Lamina.Query().Where(lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).Count(ctx); err == nil {

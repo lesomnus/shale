@@ -94,7 +94,8 @@ spec:
 ---
 # The sign-in listener for browsers, where the console reaches the cluster
 # API from outside (§40.4): the port beside the tenant API's (30402), which
-# is where the page guesses it. The gRPC port stays inside.
+# is where the page guesses it. The gRPC port stays inside, and hosts with
+# it: this listener takes no host's calls, Join included (§35.2).
 apiVersion: v1
 kind: Service
 metadata:

@@ -59,6 +59,10 @@ func (s Core) satelliteNames(ctx context.Context, id pdid.Id, alias string, ifs 
 }
 
 func (s coreSatellite) Join(ctx context.Context, req *api.SatelliteJoinRequest) (*api.SatelliteJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -66,7 +70,6 @@ func (s coreSatellite) Join(ctx context.Context, req *api.SatelliteJoinRequest) 
 	if err := validateSatelliteAddresses(req.GetInterfaces(), req.GetUploadAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "satellite", func() (*api.SatelliteJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -98,6 +101,11 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingSatellites())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomSatellite)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Satellite.Query().Where(satellite.AliasEQ(a), satellite.DateErasedIsNil()).Count(ctx)
@@ -166,7 +174,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.satelliteNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetUploadAddress()))
 			if err != nil {
 				return nil, err
@@ -247,6 +255,9 @@ func (s coreSatellite) Adopt(ctx context.Context, req *api.SatelliteAdoptRequest
 	if err != nil {
 		return nil, err
 	}
+	if err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
 
 	return s.adoptSatellite(ctx, s.Next(), v, strings.TrimSpace(req.GetAlias()))
 }
@@ -288,7 +299,9 @@ func (s coreSatellite) RenewCertificate(ctx context.Context, req *api.SatelliteR
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.satelliteNames(ctx, f.Actor, v.GetAlias(), v.GetInterfaces(), v.GetUploadAddress()))
 	if err != nil {
 		return nil, err

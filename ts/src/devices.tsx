@@ -10,17 +10,18 @@
 
 import { useState, type ReactNode } from 'react'
 
-import { useCall, useRow } from '@lesomnus/payday/react'
+import { useQuery, useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { Node as NodeEntity } from '../gen/entities.js'
 import { Pressure } from '../gen/shale/common_pb.js'
 import type { Node } from '../gen/shale/host_pb.js'
 import { DeviceHealth, SinkAttachment, type Device, type Sink } from '../gen/shale/storage_pb.js'
+import { NodeService } from '../gen/shale/host_svc_pb.js'
 import { DeviceService, SinkService } from '../gen/shale/storage_svc_pb.js'
 
 import { On } from './surface.js'
-import { Ago, Badge, Bar, Empty, Err, Loading, When, byId, bytes, confirmThen, sameId, usePolled, type Tone } from './ui.js'
+import { Ago, Badge, Bar, Empty, Err, Loading, Stale, When, byId, bytes, confirmThen, sameId, sentence, short, useCall, usePolled, type Tone } from './ui.js'
 
 export function Devices(): ReactNode {
 	return (
@@ -57,21 +58,24 @@ function health(h: DeviceHealth): { tone: Tone; text: string } {
 function NodeName(props: { id: Uint8Array | undefined }): ReactNode {
 	const n = useRow<Node>(NodeEntity.typeName, props.id)
 
-	return <>{n?.alias ?? n?.hostname ?? <span className="dim">?</span>}</>
+	return <>{n?.alias || n?.hostname || <span className="dim mono">{short(props.id) || 'no node'}</span>}</>
 }
 
 function Queue(): ReactNode {
 	const devices = usePolled(DeviceService.method.list, { filters: [], size: 500 })
 	const sinks = usePolled(SinkService.method.list, { filters: [], size: 500 })
+	// For the nodes' names, which a disk does not say.
+	const nodes = useQuery(NodeService.method.list, { filters: [], size: 500 })
 	if (devices.state === 'error') return <Err error={devices.error} />
 	if (sinks.state === 'error') return <Err error={sinks.error} />
-	if (devices.data === undefined || sinks.data === undefined) return <Loading />
+	if (devices.data === undefined || sinks.data === undefined || nodes.state === 'pending') return <Loading />
 
 	const queue = devices.data.items.filter((v) => v.health === DeviceHealth.QUARANTINED || v.health === DeviceHealth.SUSPECT)
 	const rest = devices.data.items.filter((v) => v.health !== DeviceHealth.QUARANTINED && v.health !== DeviceHealth.SUSPECT)
 
 	return (
 		<>
+			<Stale of={[devices, sinks]} />
 			<h2>Quarantine queue</h2>
 			{queue.length === 0 ? (
 				<Empty>Nothing is quarantined.</Empty>
@@ -113,6 +117,36 @@ function Queue(): ReactNode {
 	)
 }
 
+/** LOCATE is the label a disk whose bay is lit carries (`shale.io/locate`). */
+const LOCATE = 'shale.io/locate'
+
+/**
+ * Locate lights a disk's bay and puts the light out again. The disk's row says
+ * which was asked last; its node does it at its next heartbeat, where the
+ * enclosure has a light at all.
+ */
+function Locate(props: { device: Device }): ReactNode {
+	const v = props.device
+	const locate = useCall(DeviceService.method.locate)
+	const lit = v.labels[LOCATE] === 'on'
+
+	return (
+		<span className="locate">
+			<button
+				type="button"
+				aria-pressed={lit}
+				disabled={locate.state === 'pending'}
+				onClick={() => locate.call({ ref: byId(v.id), off: lit }).catch(() => {})}
+				title={lit ? "put the bay's light out" : "light the bay, at the node's next heartbeat"}
+			>
+				{locate.state === 'pending' ? '…' : lit ? 'stop locating' : 'locate'}
+			</button>
+			{lit && <Badge tone="info">bay lit</Badge>}
+			{locate.state === 'error' && <span className="bad"> {sentence(locate.error)}</span>}
+		</span>
+	)
+}
+
 function Quarantined(props: { device: Device }): ReactNode {
 	const v = props.device
 	const q = v.quarantine
@@ -120,10 +154,9 @@ function Quarantined(props: { device: Device }): ReactNode {
 	const release = useCall(DeviceService.method.release)
 	const retire = useCall(DeviceService.method.retire)
 	const dead = useCall(DeviceService.method.declareDead)
-	const locate = useCall(DeviceService.method.locate)
 	const [reason, setReason] = useState('')
 	const busy = release.state === 'pending' || retire.state === 'pending' || dead.state === 'pending'
-	const err = [release, retire, dead, locate].find((c) => c.state === 'error')
+	const err = [release, retire, dead].find((c) => c.state === 'error')
 
 	return (
 		<div className="card">
@@ -167,7 +200,7 @@ function Quarantined(props: { device: Device }): ReactNode {
 				<button type="button" disabled={busy || reason === ''} onClick={() => release.call({ ref: byId(v.id), reason }).catch(() => {})}>
 					release
 				</button>
-				<button type="button" disabled={busy || reason === ''} onClick={() => retire.call({ ref: byId(v.id), reason }).catch(() => {})}>
+				<button type="button" disabled={busy || reason === ''} onClick={() => confirmThen(`Retire this disk? It takes no more recordings and is only read from here on. It is not given back to recording by this page.`, () => retire.call({ ref: byId(v.id), reason }).catch(() => {}))}>
 					retire
 				</button>
 				<button
@@ -178,11 +211,9 @@ function Quarantined(props: { device: Device }): ReactNode {
 				>
 					declare dead
 				</button>
-				<button type="button" disabled={locate.state === 'pending'} onClick={() => locate.call({ ref: byId(v.id), off: false }).catch(() => {})}>
-					locate
-				</button>
+				<Locate device={v} />
 			</div>
-			{err !== undefined && <p className="bad">{String(err.error)}</p>}
+			{err !== undefined && <p className="bad">{sentence(err.error)}</p>}
 		</div>
 	)
 }
@@ -191,7 +222,6 @@ function DiskRow(props: { device: Device; sinks: Sink[] }): ReactNode {
 	const v = props.device
 	const h = health(v.health)
 	const r = v.report
-	const locate = useCall(DeviceService.method.locate)
 
 	return (
 		<tr>
@@ -228,9 +258,7 @@ function DiskRow(props: { device: Device; sinks: Sink[] }): ReactNode {
 				) : (
 					props.sinks.map((s) => <SinkLine key={key(s.id)} sink={s} />)
 				)}
-				<button type="button" disabled={locate.state === 'pending'} onClick={() => locate.call({ ref: byId(v.id), off: false }).catch(() => {})} title="light the bay LED">
-					locate
-				</button>
+				<Locate device={v} />
 			</td>
 		</tr>
 	)

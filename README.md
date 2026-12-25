@@ -98,8 +98,10 @@ teach the wrong numbers. Everything downstream is what a camera gets:
 registration, a negotiated ceiling, cutting on the phase, the upload, the
 relay.
 
-It joins and waits to be adopted, as every host does
-([§33.4](docs/10-security.md#334-joining-and-adoption)). Adopt it for the set
+It joins and waits to be adopted, as every host does outside development
+mode ([§33.4](docs/10-security.md#334-joining-and-adoption)); `--dev` adopts
+the node, the relay and the satellite by itself (`control.auto_adopt`, off
+everywhere else), a producer never. Adopt it for the set
 from the console's Hosts page, or here:
 
 ```sh

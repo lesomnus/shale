@@ -89,8 +89,9 @@ kubectl label node fileserver shale.io/storage=true
 the manifests ship, because their sink is a lab directory — a dataset that
 is not mounted is created as an empty directory on the OS disk, and the node
 registers *that* as a new, empty sink and starts filling the system's own
-filesystem. With `Directory` the pod refuses to start, which is the answer
-you want.
+filesystem, if there never was a sink at that path; if there was, the node
+refuses to start ([§28.4](09-operations.md#284-changing-the-disk-under-a-node)).
+With `Directory` the pod refuses to start, which is the answer you want.
 
 No `capacity:` is written here because the dataset's quota is one. A
 directory on a filesystem shared with anything else needs one
@@ -123,12 +124,22 @@ export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:3040
 shale login @acme/admin                   # asks for the password; keeps the session
 ```
 
-The node joins by itself and is adopted at once (`auto_adopt: true`; with it
-off, `shale node pending` then `shale node adopt`). What matters is the sink
-it reports. Nodes, sinks and devices are the cluster API's, which this
-deployment does not expose: `SHALE_CLIENT_CLUSTER_ADDR` names it, through the
-port-forward of [the README's "Using it"](../deploy/k8s/README.md#using-it),
-and one of the cluster's operators signs in to it with `shale login --cluster`:
+Nodes, relays and sinks are the cluster API's, which this deployment does not
+expose: `SHALE_CLIENT_CLUSTER_ADDR` names it, through the port-forward of
+[the README's "Adopting the hosts"](../deploy/k8s/README.md#adopting-the-hosts),
+and one of the cluster's operators signs in to it with `shale login --cluster`.
+
+The node joins by itself and waits to be adopted, for the key its log
+prints; so does the relay:
+
+```sh
+kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'
+shale node pending
+shale node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
+shale relay pending                       # and the relay, alike
+```
+
+What matters is the sink it reports:
 
 ```sh
 shale sink ls
@@ -267,8 +278,8 @@ given back.
 
 | | |
 |---|---|
-| `DirectoryOrCreate` on a real disk | a missing mount becomes an empty sink on the OS disk |
-| a sink path that is not there | the node refuses to start, deliberately: a node quietly up without one of its disks looks healthy while its laminae read as gaps |
+| `DirectoryOrCreate` on a real disk | a mount missing on the first start becomes an empty sink on the OS disk |
+| a sink path that had a sink and has none | the node refuses to start, deliberately: a node quietly up without one of its disks looks healthy while its laminae read as gaps |
 | a new sink in the ConfigMap, no rollout | sinks are read at startup; nothing registers until the pod restarts |
 | a filesystem without user xattrs | the sink is refused at startup (NFS carries them only from NFSv4.2) |
 | two datasets of one pool | two sinks on one device: no spread, and the node says so |

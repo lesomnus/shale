@@ -15,9 +15,8 @@
 
 import { timestampFromMs } from '@bufbuild/protobuf/wkt'
 import { Code, ConnectError } from '@connectrpc/connect'
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
-import { useCall, useQuery } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { LaminaService, ReadState, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
@@ -28,40 +27,67 @@ import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 import { Apart, admit, join, joins, split, type Part, type Piece } from './export.js'
 import { firstFragment, fragmentTime, indexSize, parseIndex, parseInit, type Bytes, type Init, type Key } from './fmp4.js'
 import { useLive, useWhep, type Status } from './live.js'
-import { PickSet, gapClass, unhex } from './segments.js'
+import { PickSet, gapClass, runs, unhex } from './segments.js'
 import { On, useSurfaces } from './surface.js'
-import { Badge, Err, Loading, byId, date, hex, sameId, usePolled } from './ui.js'
+import { readTimeline, useTimeline } from './timeline.js'
+import { Badge, Err, Loading, NoSuch, Stale, absent, byId, clock, date, hex, isId, sameId, useCall, usePolled } from './ui.js'
 
-export function Playback(props: { set: string | undefined; source: string | undefined }): ReactNode {
+export function Playback(props: { set: string | undefined; source: string | undefined; query: string }): ReactNode {
+	const ok = (props.set === undefined || isId(props.set)) && (props.source === undefined || isId(props.source))
+
 	return (
 		<>
 			<h1>Playback</h1>
 			<p className="lede">A camera at any moment: what is stored, what the relay still holds of the last minutes, and live at the end of it. A range of the axis downloads as one MP4.</p>
 			<On surface="tenant" note="Recordings are a tenant's: sign in to the tenant API.">
-				{props.set === undefined ? <PickSet to="playback" /> : <OfSet id={unhex(props.set)} source={props.source === undefined ? undefined : unhex(props.source)} />}
+				{props.set === undefined ? (
+					<PickSet to="playback" />
+				) : !ok ? (
+					<NoSuch what="camera">
+						<PickSet to="playback" />
+					</NoSuch>
+				) : (
+					<OfSet key={props.set} id={unhex(props.set)} source={props.source === undefined ? undefined : unhex(props.source)} query={props.query} />
+				)}
 			</On>
 		</>
 	)
 }
 
-function OfSet(props: { id: Uint8Array; source: Uint8Array | undefined }): ReactNode {
-	const set = useQuery(SetService.method.get, { ref: byId(props.id) })
-	const sources = useQuery(SourceService.method.list, { filters: [{ set: byId(props.id) }], size: 200 })
+function OfSet(props: { id: Uint8Array; source: Uint8Array | undefined; query: string }): ReactNode {
+	const set = usePolled(SetService.method.get, { ref: byId(props.id) }, 15_000)
+	const sources = usePolled(SourceService.method.list, { filters: [{ set: byId(props.id) }], size: 200 }, 15_000)
 	const live = useLive(props.id)
-	if (set.state === 'error') return <Err error={set.error} />
-	if (sources.state === 'error') return <Err error={sources.error} />
+	const elsewhere = (
+		<NoSuch what="set">
+			<PickSet to="playback" />
+		</NoSuch>
+	)
+	if (set.state === 'error' && set.data === undefined) return absent(set.error) ? elsewhere : <Err error={set.error} />
+	if (sources.state === 'error' && sources.data === undefined) return absent(sources.error) ? elsewhere : <Err error={sources.error} />
 	if (set.data === undefined || sources.data === undefined) return <Loading />
 	const cameras = [...sources.data.items].sort((a, b) => a.ordinal - b.ordinal)
-	const picked = cameras.find((v) => sameId(v.id, props.source)) ?? cameras[0]
-	if (picked === undefined) return <p className="empty">This set has no camera yet.</p>
-	const feed = live.sources?.find((v) => sameId(v.sourceId, picked.id))
+	if (cameras.length === 0) return <p className="empty">This set has no camera yet.</p>
+	const picked = props.source === undefined ? cameras[0] : cameras.find((v) => sameId(v.id, props.source))
+	const feed = live.sources?.find((v) => sameId(v.sourceId, picked?.id))
+	const at = `#/playback/${hex(props.id)}`
 
 	return (
 		<>
 			<h2>
 				{set.data.alias}
 				<span className="dim"> · </span>
-				<select value={hex(picked.id)} onChange={(e) => (location.hash = `#/playback/${hex(props.id)}/${e.target.value}`)} aria-label="camera">
+				<select
+					value={picked === undefined ? '' : hex(picked.id)}
+					onChange={(e) => {
+						// The same moment of the other camera: the query goes along,
+						// as the deck last wrote it into the address.
+						const q = location.hash.split('?', 2)[1]
+						location.hash = `${at}/${e.target.value}${q === undefined ? '' : `?${q}`}`
+					}}
+					aria-label="camera"
+				>
+					{picked === undefined && <option value="">pick a camera…</option>}
 					{cameras.map((v) => (
 						<option key={key(v.id)} value={hex(v.id)}>
 							{v.alias} #{v.ordinal}
@@ -69,34 +95,102 @@ function OfSet(props: { id: Uint8Array; source: Uint8Array | undefined }): React
 					))}
 				</select>
 			</h2>
-			<Deck key={hex(picked.id)} source={picked} live={feed} />
+			{picked === undefined ? <NoSuch what="camera of this set" /> : <Deck key={hex(picked.id)} at={`${at}/${hex(picked.id)}`} source={picked} live={feed} refresh={live.refresh} query={props.query} />}
 		</>
 	)
 }
 
-const MINUTE = 60_000
+const SECOND = 1000
+const MINUTE = 60 * SECOND
 const HOUR = 60 * MINUTE
-const SPANS: ReadonlyArray<{ ms: number; label: string }> = [
-	{ ms: 15 * MINUTE, label: '15 min' },
-	{ ms: HOUR, label: '1 h' },
-	{ ms: 6 * HOUR, label: '6 h' },
-	{ ms: 24 * HOUR, label: '24 h' },
+const DAY = 24 * HOUR
+const SPANS: ReadonlyArray<{ ms: number; label: string; word: string }> = [
+	{ ms: 5 * MINUTE, label: '5 min', word: '5m' },
+	{ ms: 15 * MINUTE, label: '15 min', word: '15m' },
+	{ ms: HOUR, label: '1 h', word: '1h' },
+	{ ms: 6 * HOUR, label: '6 h', word: '6h' },
+	{ ms: DAY, label: '24 h', word: '24h' },
 ]
+
+/**
+ * Place is where the deck stands, and what its address says: `at` the
+ * playhead, or `live`; `span` how much the axis shows; `to` where it ends,
+ * when that is not now. Moments are written in UTC, so an address opened in
+ * another time zone is the same moment.
+ */
+interface Place {
+	readonly at: number | 'live' | undefined
+	readonly span: number
+	/** The end of the axis; undefined for one that follows the clock. */
+	readonly to: number | undefined
+}
+
+export function placeOf(query: string, now: number): Place {
+	const q = new URLSearchParams(query)
+	const moment = (v: string | null): number | undefined => {
+		const t = v === null ? NaN : Date.parse(v)
+
+		return Number.isFinite(t) && t > 0 && t <= now + MINUTE ? t : undefined
+	}
+	const span = SPANS.find((s) => s.word === q.get('span'))?.ms ?? HOUR
+	const at = q.get('at') === 'live' ? 'live' : moment(q.get('at'))
+	let to = moment(q.get('to'))
+	// A moment alone, as somebody would write one: the axis around it.
+	if (typeof at === 'number' && (to ?? now) - span > at) to = Math.min(now, at + span / 2)
+	if (to !== undefined && to < now - span * NEAR) return { at, span, to }
+
+	return { at, span, to: undefined }
+}
+
+export function queryOf(p: Place): string {
+	const iso = (ms: number): string => new Date(ms).toISOString().replace(/\.\d+Z$/, 'Z')
+	const out = [`span=${SPANS.find((s) => s.ms === p.span)?.word ?? '1h'}`]
+	if (p.to !== undefined) out.unshift(`to=${iso(p.to)}`)
+	if (p.at !== undefined) out.unshift(`at=${p.at === 'live' ? 'live' : iso(p.at)}`)
+
+	return out.join('&')
+}
+
+/** An axis that ends this near now, as a share of what it shows, follows the clock. */
+const NEAR = 0.02
 
 type Mode = 'idle' | 'playback' | 'live'
 
+/** local is a moment as `<input type="datetime-local">` takes one: the browser's own clock. */
+function local(ms: number): string {
+	const d = new Date(ms)
+	const two = (n: number): string => String(n).padStart(2, '0')
+
+	return `${String(d.getFullYear()).padStart(4, '0')}-${two(d.getMonth() + 1)}-${two(d.getDate())}T${two(d.getHours())}:${two(d.getMinutes())}:${two(d.getSeconds())}`
+}
+
+/** zone is the browser's time zone as it is on a day, since a zone's offset moves with the year. */
+function zone(ms: number): string {
+	try {
+		return new Intl.DateTimeFormat(undefined, { timeZoneName: 'short' }).formatToParts(ms).find((p) => p.type === 'timeZoneName')?.value ?? ''
+	} catch {
+		return ''
+	}
+}
+
 /** Deck is the player of one camera: the axis, the video, the controls. */
-function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNode {
-	const sandbox = useSurfaces().mode.kind === 'sandbox'
-	const [span, setSpan] = useState(HOUR)
-	const [to, setTo] = useState(() => Date.now())
+function Deck(props: { source: Source; live: LiveSource | undefined; refresh: () => void; at: string; query: string }): ReactNode {
+	const surfaces = useSurfaces()
+	const sandbox = surfaces.mode.kind === 'sandbox'
+	const transport = surfaces.sessions.tenant?.session.transport
+	const [now, setNow] = useState(() => Date.now())
 	useEffect(() => {
-		const t = setInterval(() => setTo(Date.now()), 30_000)
+		const t = setInterval(() => setNow(Date.now()), 30_000)
 
 		return () => clearInterval(t)
 	}, [])
+	const first = useMemo(() => placeOf(props.query, Date.now()), [])
+	const [span, setSpan] = useState(first.span)
+	/** Where the axis ends; undefined follows the clock. */
+	const [end, setEnd] = useState(first.to)
+	const to = end ?? now
 	const from = to - span
-	const tl = usePolled(LaminaService.method.timeline, { source: byId(props.source.id), dateFrom: timestampFromMs(from), dateTo: timestampFromMs(to), size: 1000 }, 30_000)
+	const tl = useTimeline({ source: props.source.id }, from, to)
 	const video = useRef<HTMLVideoElement>(null)
 	const engine = useRef<Engine | null>(null)
 	const [mode, setMode] = useState<Mode>('idle')
@@ -105,22 +199,41 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 	const [paused, setPaused] = useState(true)
 	const [mark, setMark] = useState<{ a: number | undefined; b: number | undefined }>({ a: undefined, b: undefined })
 	const [exporting, setExporting] = useState<string | undefined>(undefined)
-	const [exported, setExported] = useState<string | undefined>(undefined)
+	const [exported, setExported] = useState<{ text: string; detail?: string } | undefined>(undefined)
 	const [refused, setRefused] = useState<string | undefined>(undefined)
 	// The files a range across a change of the encoder downloads as.
 	const [parts, setParts] = useState<Part[]>([])
 	const exportLink = useCall(LaminaService.method.export)
 	const strip = tl.data?.sources[0]
-	const laminae = strip?.laminae ?? []
+
+	/** Whether the deck went to the place its address came with. */
+	const started = useRef(false)
+
+	/** look reads a range of this camera's timeline, for a moment the axis does not hold. */
+	const look = useCallback(
+		async (a: number, b: number): Promise<TimelineLamina[]> => {
+			if (transport === undefined) return []
+
+			return (await readTimeline(transport, { source: props.source.id }, a, b)).sources[0]?.laminae ?? []
+		},
+		[transport, hex(props.source.id)],
+	)
 
 	// The engine follows the timeline and the relay as they change.
 	useEffect(() => {
-		engine.current?.setTimeline(laminae)
+		if (tl.data !== undefined) engine.current?.learn(strip?.laminae ?? [], tl.data.from, tl.data.to)
 	}, [tl.data])
 	useEffect(() => {
 		engine.current?.setRecent(props.live)
 	}, [props.live?.recentUrl, props.live?.viewToken])
-	useEffect(() => () => engine.current?.destroy(), [])
+	useEffect(
+		() => () => {
+			engine.current?.destroy()
+			engine.current = null
+			started.current = false
+		},
+		[],
+	)
 
 	// Live: WHEP on the same element, the engine gone; back to playback on
 	// the next pick.
@@ -131,30 +244,97 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 		setHead(undefined)
 	}, [mode, props.live?.whepUrl])
 	// After the recording's engine lets go of the element.
-	useWhep(video, props.live?.whepUrl, props.live?.viewToken, setStatus, mode === 'live' && props.live !== undefined)
+	useWhep(video, props.live?.whepUrl, props.live?.viewToken, setStatus, mode === 'live' && props.live !== undefined, { refresh: props.refresh })
 
+	/** Whether the axis goes along with the playhead: until somebody moves it away. */
+	const along = useRef(true)
 	const seek = (wall: number): void => {
 		const el = video.current
 		if (el === null || sandbox) return
-		if (mode === 'live') el.srcObject = null
+		wall = Math.min(wall, Date.now())
+		along.current = true
 		setMode('playback')
-		if (engine.current?.stopped === true) {
-			// The last one's source closed under it: a fresh one for this pick.
+		// Where the axis goes along to from now on, and not where it last was.
+		setHead(wall)
+		if (engine.current !== null && !engine.current.holds(wall)) {
+			// The last one's source closed under it, or its media time does not
+			// reach this far: a fresh one for this pick.
 			engine.current.destroy()
 			engine.current = null
 		}
 		if (engine.current === null) {
-			engine.current = new Engine(el, {
+			engine.current = new Engine(el, wall, {
 				status: setStatus,
 				head: setHead,
-				paused: setPaused,
 				live: () => setMode('live'),
+				look,
+				renew: props.refresh,
 			})
-			engine.current.setTimeline(laminae)
+			if (tl.data !== undefined) engine.current.learn(strip?.laminae ?? [], tl.data.from, tl.data.to)
 			engine.current.setRecent(props.live)
 		}
 		void engine.current.seek(wall)
 	}
+	const goLive = (): void => {
+		setMode('live')
+		setEnd(undefined)
+	}
+	/** show moves the axis to end at a moment, or to follow the clock when that is about now. */
+	const show = (at: number, s = span): void => {
+		const n = Date.now()
+		setNow(n)
+		setSpan(s)
+		setEnd(at >= n - s * NEAR ? undefined : Math.max(at, s))
+	}
+	const pan = (by: number): void => {
+		along.current = false
+		show(to + by * span)
+	}
+	const zoom = (s: number): void => {
+		// About the playhead where it is on the axis, else about its middle.
+		const about = head !== undefined && head >= from && head <= to ? head : end === undefined ? to : (from + to) / 2
+		show(about + ((to - about) / span) * s, s)
+	}
+	/** jump goes to a moment somebody typed: the axis around it, and it plays. */
+	const jump = (wall: number): void => {
+		show(wall + span / 2)
+		seek(wall)
+	}
+
+	// The axis goes along when the playhead runs off it.
+	useEffect(() => {
+		if (!along.current || head === undefined || mode !== 'playback') return
+		if (head > to || head < from) show(head + span * 0.75)
+	}, [head, from, to])
+
+	// The address says where the deck stands, so a reload, *back* from another
+	// page and a link sent to somebody come to the same place. It is replaced
+	// and not added to: *back* leaves the page, and does not walk its clicks.
+	const written = useRef(props.query)
+	const place: Place = { at: mode === 'live' ? 'live' : head === undefined ? undefined : Math.floor(head / (5 * SECOND)) * 5 * SECOND, span, to: end }
+	const query = queryOf(place)
+	useEffect(() => {
+		// Not before the place the address came with was gone to.
+		if (!started.current || query === written.current) return
+		written.current = query
+		history.replaceState(history.state, '', `${props.at}?${query}`)
+	}, [query, props.at])
+
+	// The place an address names: at first, and when it is changed by hand.
+	const go = (p: Place): void => {
+		setSpan(p.span)
+		setEnd(p.to)
+		if (p.at === 'live') setMode('live')
+		else if (p.at !== undefined) seek(p.at)
+	}
+	useEffect(() => {
+		if (started.current && props.query === written.current) return
+		written.current = props.query
+		started.current = true
+		go(placeOf(props.query, Date.now()))
+		// eslint-disable-next-line react-hooks/exhaustive-deps
+	}, [props.query])
+
 	const toggle = (): void => {
 		const el = video.current
 		if (el === null) return
@@ -169,7 +349,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 			await exportFile(a, b)
 		} catch (err) {
 			if (err instanceof Apart && err.parts.length > 0) setParts(err.parts)
-			else setRefused(`the export failed: ${(err instanceof Error ? err.message : String(err)).slice(0, 300)}`)
+			else setRefused(`the export failed: ${(err instanceof ConnectError ? err.rawMessage : err instanceof Error ? err.message : String(err)).slice(0, 300)}`)
 		} finally {
 			setExporting(undefined)
 		}
@@ -190,18 +370,21 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 			link.href = url
 			link.rel = 'noreferrer'
 			link.click()
-			setExported('downloading: see the browser\'s downloads')
+			setExported({ text: "downloading: see the browser's downloads" })
 			return
 		}
 		setExporting('fetching')
 		const began = performance.now()
+		// Read for the range itself: the marks may lie outside what the axis
+		// shows by now, and a token may have ended since it was drawn.
+		const laminae = await look(a, b)
 		const { bytes, timing } = await exportRange(laminae, a, b, (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
 		const name = `${props.source.alias}-${new Date(a).toISOString().replace(/[:.]/g, '-')}-${Math.round((b - a) / 1000)}s.mp4`
 		const joined = performance.now()
 		const blob = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
 		timing.assemble_ms += performance.now() - joined
 		timing.total_ms = performance.now() - began
-		setExported(describe(timing))
+		setExported({ text: `saved ${name}, ${(bytes.length / 1e6).toFixed(1)} MB`, detail: describe(timing) })
 		report(timing)
 		const link = document.createElement('a')
 		link.href = blob
@@ -215,48 +398,92 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 		// The playhead falls between milliseconds, which a Timestamp is not made of.
 		void doExport(Math.floor(Math.min(mark.a, mark.b)), Math.ceil(Math.max(mark.a, mark.b)))
 	}
-	const now = Date.now()
-	const at = head === undefined ? undefined : new Date(head)
+	const sync = (): void => setPaused(video.current?.paused ?? true)
+	const zoomed = SPANS.findIndex((s) => s.ms === span)
 
 	return (
 		<div className="deck">
 			<div className="player">
-				<video ref={video} playsInline muted controls onTimeUpdate={() => engine.current?.tick()} onSeeking={() => engine.current?.seeking()} />
+				<video
+					ref={video}
+					playsInline
+					muted
+					controls
+					onPlay={sync}
+					onPause={sync}
+					// A source taken away or put there pauses the element and says nothing else.
+					onEmptied={sync}
+					onLoadStart={sync}
+					onTimeUpdate={() => engine.current?.tick()}
+					onWaiting={() => engine.current?.waiting()}
+					onSeeking={() => engine.current?.seeking()}
+				/>
 				<div className="under">
 					<b>
 						{props.source.alias}
 						<span className="dim"> #{props.source.ordinal}</span>
 					</b>
 					<Badge tone={status.tone}>{status.text}</Badge>
-					<span className="mono">{at === undefined ? (mode === 'live' ? 'live' : '--:--:--') : at.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</span>
+					<span className="mono when">{head === undefined || mode === 'live' ? (mode === 'live' ? 'live' : '--:--:--') : clock(head)}</span>
 				</div>
 			</div>
 			<div className="controls">
-				<button onClick={() => seek((head ?? now) - 10_000)} disabled={sandbox} title="ten seconds back">
+				<button onClick={() => seek((head ?? Date.now()) - 10_000)} disabled={sandbox} title="ten seconds back">
 					⟲ 10 s
 				</button>
-				<button onClick={toggle} disabled={mode === 'idle'} title="play or pause">
+				<button onClick={toggle} disabled={mode === 'idle'} title={paused ? 'play' : 'pause'} aria-label={paused ? 'play' : 'pause'}>
 					{paused ? '▶' : '❚❚'}
 				</button>
-				<button onClick={() => seek((head ?? now) + 10_000)} disabled={sandbox || head === undefined} title="ten seconds on">
+				<button onClick={() => seek((head ?? Date.now()) + 10_000)} disabled={sandbox || head === undefined || mode === 'live'} title="ten seconds on">
 					10 s ⟳
 				</button>
-				<button onClick={() => seek(now - 10_000)} disabled={sandbox} title="what the relay still holds: the last ten seconds">
+				<button
+					onClick={() => {
+						show(Date.now())
+						seek(Date.now() - 10_000)
+					}}
+					disabled={sandbox}
+					title="what the relay still holds: the last ten seconds"
+				>
 					10 s ago
 				</button>
-				<button onClick={() => setMode('live')} disabled={props.live === undefined || mode === 'live'} className={mode === 'live' ? 'primary' : ''} title="live, through the relay">
+				<button onClick={goLive} disabled={sandbox || props.live === undefined || mode === 'live'} className={mode === 'live' ? 'primary' : ''} title="live, through the relay">
 					● Live
 				</button>
 				<span className="grow" />
-				<select value={span} onChange={(e) => setSpan(Number(e.target.value))} aria-label="span">
-					{SPANS.map((s) => (
-						<option key={s.ms} value={s.ms}>
-							{s.label}
-						</option>
-					))}
-				</select>
+				<GoTo at={head ?? to} go={jump} disabled={false} />
 			</div>
-			<Axis strip={strip} from={from} to={to} head={head} mark={mark} onPick={seek} />
+			<Axis strip={strip} read={tl.data} loading={tl.loading} from={from} to={to} head={mode === 'live' ? undefined : head} mark={mark} onPick={seek} />
+			<div className="controls axis-controls">
+				<button onClick={() => pan(-0.5)} title="show what came before">
+					◀ earlier
+				</button>
+				<button onClick={() => pan(0.5)} disabled={end === undefined} title="show what came after">
+					later ▶
+				</button>
+				<button onClick={() => {
+						along.current = false
+						show(Date.now())
+					}} disabled={end === undefined} title="show the time up to now">
+					now
+				</button>
+				<span className="grow" />
+				<span className="zoom">
+					<button onClick={() => zoom(SPANS[zoomed + 1]!.ms)} disabled={zoomed >= SPANS.length - 1} title="show more time" aria-label="zoom out">
+						−
+					</button>
+					<select value={span} onChange={(e) => zoom(Number(e.target.value))} aria-label="span">
+						{SPANS.map((s) => (
+							<option key={s.ms} value={s.ms}>
+								{s.label}
+							</option>
+						))}
+					</select>
+					<button onClick={() => zoom(SPANS[zoomed - 1]!.ms)} disabled={zoomed <= 0} title="show less time, closer" aria-label="zoom in">
+						+
+					</button>
+				</span>
+			</div>
 			<div className="controls">
 				<button onClick={() => setMark({ ...mark, a: head })} disabled={head === undefined} title="the export starts at the playhead">
 					mark start
@@ -265,24 +492,57 @@ function Deck(props: { source: Source; live: LiveSource | undefined }): ReactNod
 					mark end
 				</button>
 				<span className="mono dim">
-					{mark.a !== undefined ? new Date(mark.a).toLocaleTimeString() : '…'} – {mark.b !== undefined ? new Date(mark.b).toLocaleTimeString() : '…'}
+					{mark.a !== undefined ? clock(mark.a) : '…'} – {mark.b !== undefined ? clock(mark.b) : '…'}
 				</span>
 				<button className="primary" onClick={exportMarked} disabled={mark.a === undefined || mark.b === undefined || exporting !== undefined || sandbox}>
 					{exporting ?? 'download MP4'}
 				</button>
 			</div>
 			{parts.length > 0 && <Parts parts={parts} busy={exporting !== undefined} onPick={(p) => void doExport(p.from, p.to)} />}
-			{exported !== undefined && <p className="mono dim">{exported}</p>}
+			{exported !== undefined && (
+				<p className="dim exported" title={exported.detail}>
+					{exported.text}
+				</p>
+			)}
 			{refused !== undefined && <p className="bad">{refused}</p>}
-			{tl.state === 'error' && <Err error={tl.error} />}
+			{tl.data?.cut === true && <p className="warn">There are more segments here than the axis lists; zoom in to see them all.</p>}
+			{tl.data === undefined && tl.error !== undefined ? <Err error={tl.error} /> : <Stale of={[{ asOf: tl.asOf, failing: tl.error, data: tl.data }]} />}
 			{sandbox && <p className="dim">The sandbox has no bytes to play: the axis is real, the video is not.</p>}
 		</div>
 	)
 }
 
+/** GoTo is a day and a time to go to, on the browser's clock, with its zone beside it. */
+function GoTo(props: { at: number; go: (wall: number) => void; disabled: boolean }): ReactNode {
+	const [typed, setTyped] = useState<string | undefined>(undefined)
+	const value = typed ?? local(props.at)
+	// A time with no zone is read as the browser's own, its summer time included.
+	const wall = new Date(value).getTime()
+	const ok = Number.isFinite(wall) && wall > 0
+	const future = ok && wall > Date.now()
+
+	return (
+		<form
+			className="go-to"
+			onSubmit={(e) => {
+				e.preventDefault()
+				if (!ok || future) return
+				setTyped(undefined)
+				props.go(wall)
+			}}
+		>
+			<input type="datetime-local" step={1} value={value} max={local(Date.now())} onChange={(e) => setTyped(e.target.value)} aria-label="date and time" />
+			<span className="dim zone">{ok ? zone(wall) : ''}</span>
+			<button type="submit" disabled={!ok || future || props.disabled} title={future ? 'that is yet to come' : 'show and play that moment'}>
+				go
+			</button>
+		</form>
+	)
+}
+
 /** Parts offers a range across a change of the encoder as the files it does download as. */
 function Parts(props: { parts: Part[]; busy: boolean; onPick: (p: Part) => void }): ReactNode {
-	const time = (ms: number): string => new Date(ms).toLocaleTimeString()
+	const time = clock
 	const last = props.parts.length - 1
 	const label = (p: Part, i: number): string => {
 		if (last === 0) return `${time(p.from)} – ${time(p.to)}`
@@ -302,46 +562,120 @@ function Parts(props: { parts: Part[]; busy: boolean; onPick: (p: Part) => void 
 	)
 }
 
+/** STEPS are how far apart the axis writes a time; from an hour up they fall on the hours of the day here. */
+const STEPS = [MINUTE, 2 * MINUTE, 5 * MINUTE, 10 * MINUTE, 15 * MINUTE, 30 * MINUTE, HOUR, 2 * HOUR, 3 * HOUR, 6 * HOUR, 12 * HOUR, DAY]
+
+/**
+ * ticksOf is where the axis writes a time, at most `most` of them: on round
+ * times of the browser's own day, counted from its midnight -- which is not
+ * a multiple of anything since 1970 where the zone is not a whole hour, or
+ * where a day has twenty-three. The first of each day says its date.
+ */
+export function ticksOf(from: number, to: number, most: number): Array<{ at: number; day: boolean }> {
+	const step = STEPS.find((s) => (to - from) / s <= most) ?? DAY
+	const out: Array<{ at: number; day: boolean }> = []
+	const d = new Date(from)
+	let last = ''
+	for (let day = new Date(d.getFullYear(), d.getMonth(), d.getDate()); day.getTime() <= to; day = new Date(day.getFullYear(), day.getMonth(), day.getDate() + 1)) {
+		for (let m = 0; m < DAY / MINUTE; m += step / MINUTE) {
+			// By the clock and not by adding: an hour the clocks skip is not there.
+			const t = new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, m)
+			if (t.getHours() * 60 + t.getMinutes() !== m) continue
+			const at = t.getTime()
+			if (at < from || at > to) continue
+			const name = t.toDateString()
+			out.push({ at, day: name !== last })
+			last = name
+		}
+	}
+
+	return out
+}
+
+/** useWide says how wide an element is, for how much fits in it. */
+function useWide<T extends Element>(): [React.RefObject<T | null>, number] {
+	const ref = useRef<T>(null)
+	const [wide, setWide] = useState(960)
+	useEffect(() => {
+		const el = ref.current
+		if (el === null) return
+		const o = new ResizeObserver(() => setWide(el.clientWidth))
+		o.observe(el)
+
+		return () => o.disconnect()
+	}, [])
+
+	return [ref, wide]
+}
+
 /** Axis is the time axis: what is stored and what is missing, the playhead, the export marks. */
-function Axis(props: { strip: TimelineSource | undefined; from: number; to: number; head: number | undefined; mark: { a: number | undefined; b: number | undefined }; onPick: (wall: number) => void }): ReactNode {
+function Axis(props: {
+	strip: TimelineSource | undefined
+	/** What of the time was read: the rest is on its way, and is drawn as that. */
+	read: { from: number; to: number } | undefined
+	loading: boolean
+	from: number
+	to: number
+	head: number | undefined
+	mark: { a: number | undefined; b: number | undefined }
+	onPick: (wall: number) => void
+}): ReactNode {
 	const w = 1000
 	const h = 36
-	const span = props.to - props.from
-	const x = (ms: number): number => Math.max(0, Math.min(w, ((ms - props.from) / span) * w))
-	const rects: ReactNode[] = []
-	for (const g of props.strip?.gaps ?? []) {
-		const a = date(g.dateFrom)?.getTime()
-		const b = date(g.dateTo)?.getTime()
-		if (a === undefined || b === undefined) continue
-		rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={6} width={Math.max(1, x(b) - x(a))} height={h - 12} />)
-	}
-	for (const l of props.strip?.laminae ?? []) {
-		const a = date(l.dateStarted)?.getTime()
-		const b = date(l.dateEnded)?.getTime()
-		if (a === undefined || b === undefined) continue
-		rects.push(<rect key={`l${a}`} className={l.state === ReadState.AVAILABLE ? 'lamina' : 'unavailable'} x={x(a)} y={8} width={Math.max(1, x(b) - x(a) - 0.5)} height={h - 16} rx={1} />)
-	}
+	const { from, to } = props
+	const span = to - from
+	const [ref, wide] = useWide<HTMLDivElement>()
+	const x = (ms: number): number => Math.max(0, Math.min(w, ((ms - from) / span) * w))
+	// What the timeline says does not move with the playhead, which does many times a second.
+	const drawn = useMemo(() => {
+		const rects: ReactNode[] = []
+		for (const g of props.strip?.gaps ?? []) {
+			const a = date(g.dateFrom)?.getTime()
+			const b = date(g.dateTo)?.getTime()
+			if (a === undefined || b === undefined || b <= from || a >= to) continue
+			rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={6} width={Math.max(1, x(b) - x(a))} height={h - 12} />)
+		}
+		for (const r of runs(props.strip?.laminae ?? [], from, to, w)) {
+			rects.push(<rect key={`l${r.a}`} className={r.available ? 'lamina' : 'unavailable'} x={x(r.a)} y={8} width={Math.max(1, x(r.b) - x(r.a) - 0.5)} height={h - 16} rx={1} />)
+		}
+
+		return rects
+	}, [props.strip, from, to])
+	const unread: Array<[number, number]> = props.read === undefined ? [[from, to]] : [[from, Math.min(to, props.read.from)], [Math.max(from, props.read.to), to]]
 	const pick = (e: React.MouseEvent<SVGSVGElement>): void => {
 		const r = e.currentTarget.getBoundingClientRect()
-		const wall = props.from + ((e.clientX - r.left) / r.width) * span
+		const wall = from + ((e.clientX - r.left) / r.width) * span
 		props.onPick(Math.round(wall))
 	}
-	const fmt = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
+	const ticks = ticksOf(from, to, Math.max(2, Math.floor(wide / 110)))
+	const edge = (ms: number): string => new Date(ms).toLocaleDateString(undefined, { weekday: 'short', year: 'numeric', month: 'short', day: 'numeric' })
+	const time = (ms: number): string => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
 
 	return (
-		<div className="axis">
-			<svg className="strip" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" onClick={pick} role="slider" aria-label="time">
+		<div className="axis" ref={ref}>
+			<div className="days dim">
+				<span>{edge(from) === edge(to) ? edge(from) : `${edge(from)} – ${edge(to)}`}</span>
+				<span className="zone">
+					{time(from)} – {time(to)} {zone(to)}
+				</span>
+			</div>
+			<svg className="strip" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" onClick={pick} role="slider" aria-label="time" aria-valuetext={props.head === undefined ? 'no moment picked' : clock(props.head)}>
 				<rect className="axis-bg" x={0} y={6} width={w} height={h - 12} />
-				{rects}
+				{drawn}
+				{props.loading &&
+					unread.filter(([a, b]) => x(b) - x(a) > 3).map(([a, b]) => <rect key={a} className="unread" x={x(a)} y={6} width={x(b) - x(a)} height={h - 12} />)}
 				{props.mark.a !== undefined && props.mark.b !== undefined && (
 					<rect className="mark" x={x(Math.min(props.mark.a, props.mark.b))} y={2} width={Math.max(2, Math.abs(x(props.mark.a) - x(props.mark.b)))} height={h - 4} />
 				)}
-				{props.head !== undefined && <line className="head" x1={x(props.head)} x2={x(props.head)} y1={0} y2={h} />}
+				{props.head !== undefined && props.head >= from && props.head <= to && <line className="head" x1={x(props.head)} x2={x(props.head)} y1={0} y2={h} />}
 			</svg>
 			<div className="ticks">
-				<span>{fmt(props.from)}</span>
-				<span>{fmt(props.from + span / 2)}</span>
-				<span>{fmt(props.to)}</span>
+				{ticks.map((t) => (
+					<span key={t.at} style={{ left: `${(((t.at - from) / span) * 100).toFixed(2)}%` }} className={`${t.day ? 'day' : ''} ${((to - t.at) / span) * wide < 70 ? 'last' : ''}`}>
+						{time(t.at)}
+						{t.day && <small>{new Date(t.at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</small>}
+					</span>
+				))}
 			</div>
 		</div>
 	)
@@ -487,9 +821,26 @@ const chunk = 1 << 20
 interface Hooks {
 	status: (s: Status) => void
 	head: (wall: number | undefined) => void
-	paused: (v: boolean) => void
 	live: () => void
+	/** look reads the camera's timeline for a range the engine does not know. */
+	look: (from: number, to: number) => Promise<TimelineLamina[]>
+	/** renew asks for a fresh token when the relay refused the one there is. */
+	renew: () => void
 }
+
+/** Placed is where an init segment's media goes: the offset, its codecs, and whether the buffer is emptied for it. */
+interface Placed {
+	offset: number
+	codecs: string
+	fresh?: boolean
+}
+
+/** How far on the engine looks at once, past what the axis holds. */
+const LOOK = HOUR
+/** How far on it looks for the next recording, after a gap. */
+const NEXT = 24 * HOUR
+/** The relay's window is minutes long; nothing older than this is asked of it. */
+const RECENT = 20 * MINUTE
 
 /**
  * Engine drives one MediaSource: a moment becomes a lamina and a keyframe,
@@ -500,14 +851,17 @@ class Engine {
 	private readonly ms = new MediaSource()
 	private sb: SourceBuffer | undefined
 	private readonly url: string
-	/** base is the wall time of media time zero: a day before the engine was made. */
+	/** base is the wall time of media time zero: a day before the engine was made, or half of one before an older moment. */
 	private readonly base: number
+	private readonly ends: number = Date.now() + HOUR
 	private laminae: Lamina[] = []
+	/** known is what of the camera's time the laminae are all of. */
+	private known: { from: number; to: number } | undefined
 	private recent: { url: string; token: string } | undefined
 	private gen = 0
 	/** codecs is what the SourceBuffer was last made or changed for. */
 	private codecs = ''
-	private queue: Array<{ bytes: Bytes; place: { offset: number; codecs: string } | undefined; done: () => void; fail: (e: unknown) => void }> = []
+	private queue: Array<{ bytes: Bytes; place: Placed | undefined; done: () => void; fail: (e: unknown) => void }> = []
 	private stream: { lamina: Lamina; meta: Meta; next: number } | { recentEnd: number } | undefined
 	private pumping = false
 	private closed = false
@@ -515,12 +869,12 @@ class Engine {
 	private target: number | undefined
 	private loading = false
 
-	constructor(private readonly video: HTMLVideoElement, private readonly hooks: Hooks) {
-		this.base = Date.now() - 24 * HOUR
+	constructor(private readonly video: HTMLVideoElement, wall: number, private readonly hooks: Hooks) {
+		this.base = Math.min(Date.now() - 24 * HOUR, wall - 12 * HOUR)
 		this.url = URL.createObjectURL(this.ms)
 		this.ms.addEventListener('sourceopen', () => {
 			if (this.sb !== undefined) return
-			this.ms.duration = (Date.now() + HOUR - this.base) / 1000
+			this.ms.duration = (this.ends - this.base) / 1000
 			// The SourceBuffer waits for the first init segment: the tracks a
 			// capture writes differ (video alone, or AAC or Opus beside it),
 			// and a browser refuses a segment that lacks a promised one.
@@ -535,14 +889,15 @@ class Engine {
 			this.queue = []
 			this.hooks.status({ tone: 'bad', text: `the player stopped${video.error === null ? '' : `: ${video.error.message}`}`.slice(0, 120) })
 		})
-		video.srcObject = null
+		if (video.srcObject !== null) video.srcObject = null
 		video.src = this.url
-		video.addEventListener('play', () => this.hooks.paused(false))
-		video.addEventListener('pause', () => this.hooks.paused(true))
 	}
 
-	setTimeline(laminae: TimelineLamina[]): void {
-		this.laminae = laminae
+	/** learn is the camera's timeline of a range as just read: it replaces what was known of that range, and joins what is known beside it. */
+	learn(laminae: TimelineLamina[], from: number, to: number): void {
+		const k = this.known
+		const beside = k !== undefined && k.from <= to && from <= k.to
+		const fresh = laminae
 			.map((l) => ({
 				id: hex(l.laminaId),
 				start: date(l.dateStarted)?.getTime() ?? 0,
@@ -552,16 +907,45 @@ class Engine {
 				available: l.state === ReadState.AVAILABLE && !l.incomplete,
 			}))
 			.filter((l) => l.start > 0 && l.end > l.start && l.url !== '')
-			.sort((a, b) => a.start - b.start)
+		const ids = new Set(fresh.map((l) => l.id))
+		const kept = beside ? this.laminae.filter((l) => !ids.has(l.id) && (l.end <= from || l.start >= to)) : []
+		this.laminae = [...kept, ...fresh].sort((a, b) => a.start - b.start)
+		this.known = beside ? { from: Math.min(k.from, from), to: Math.max(k.to, to) } : { from, to }
+	}
+
+	/** knows says whether what is stored about a moment is known, as far as it can be: the last minute is still being written. */
+	private knows(wall: number): boolean {
+		return this.known !== undefined && this.known.from <= wall && (wall < this.known.to || this.known.to > Date.now() - MINUTE)
+	}
+
+	/** learnAt looks for what is stored about a moment, if it is not known. */
+	private async learnAt(wall: number): Promise<void> {
+		if (this.knows(wall)) return
+		const from = wall - MINUTE
+		const to = Math.min(Date.now(), wall + LOOK)
+		this.learn(await this.hooks.look(from, Math.max(to, from + MINUTE)), from, Math.max(to, from + MINUTE))
+	}
+
+	/** nextAfter is the next recording that begins after a moment, looked for up to a day on. */
+	private async nextAfter(wall: number): Promise<Lamina | undefined> {
+		const known = (): Lamina | undefined => this.laminae.find((l) => l.available && l.start > wall)
+		const next = known()
+		if (next !== undefined || this.known === undefined) return next
+		const from = Math.max(wall, this.known.to)
+		const to = Math.min(Date.now(), wall + NEXT)
+		if (to - from < MINUTE) return undefined
+		this.learn(await this.hooks.look(from, to), from, to)
+
+		return known()
 	}
 
 	setRecent(live: LiveSource | undefined): void {
 		this.recent = live === undefined || live.recentUrl === '' ? undefined : { url: live.recentUrl, token: live.viewToken }
 	}
 
-	/** stopped is when the engine plays nothing more: destroyed, or its source closed. */
-	get stopped(): boolean {
-		return this.closed
+	/** holds says whether the engine can play a moment: not once its source closed, nor before its media time begins or past its end. */
+	holds(wall: number): boolean {
+		return !this.closed && wall >= this.base && wall <= this.ends
 	}
 
 	destroy(): void {
@@ -601,20 +985,36 @@ class Engine {
 		if (this.sb !== undefined && this.sb.updating) this.sb.abort()
 		this.loading = true
 		try {
-			const lamina = this.laminae.find((l) => l.available && l.start <= wall && wall < l.end)
+			const covers = (): Lamina | undefined => this.laminae.find((l) => l.available && l.start <= wall && wall < l.end)
+			let lamina = covers()
+			if (lamina === undefined && !this.knows(wall)) {
+				// Off the axis, or on one that is still being read.
+				this.hooks.status({ tone: 'dim', text: `looking at ${clock(wall)}` })
+				try {
+					await this.learnAt(wall)
+				} catch (err) {
+					if (gen === this.gen) this.hooks.status({ tone: 'bad', text: `what is stored could not be read: ${String(err)}`.slice(0, 120) })
+					return
+				}
+				if (gen !== this.gen) return
+				lamina = covers()
+			}
 			if (lamina !== undefined) {
 				await this.playLamina(lamina, wall, gen)
 				return
 			}
-			if (this.recent !== undefined && wall > Date.now() - 20 * MINUTE && (await this.playRecent(wall, gen))) return
+			const recent = wall > Date.now() - RECENT
+			if (recent && (await this.playRecent(wall, gen)) === 'plays') return
 			if (gen !== this.gen) return
-			const next = this.laminae.find((l) => l.available && l.start > wall)
+			const next = await this.nextAfter(wall).catch(() => undefined)
+			if (gen !== this.gen) return
 			if (next !== undefined) {
-				this.hooks.status({ tone: 'warn', text: `nothing at ${new Date(wall).toLocaleTimeString()}; from the next recording` })
-				await this.playLamina(next, next.start, gen)
+				await this.playLamina(next, next.start, gen, `nothing at ${clock(wall)}; from the next recording`)
 				return
 			}
-			this.hooks.status({ tone: 'warn', text: 'nothing recorded at that moment' })
+			// Nothing stored after it: what the relay holds, from where that begins.
+			if (recent && (await this.playRecent(wall, gen, true)) === 'plays') return
+			if (gen === this.gen) this.hooks.status({ tone: 'warn', text: `nothing recorded at ${clock(wall)}, nor in the day after it` })
 		} finally {
 			if (gen === this.gen) this.loading = false
 		}
@@ -646,8 +1046,16 @@ class Engine {
 			this.hooks.live()
 			return
 		}
+		this.hop()
 		void this.pump(this.gen)
 		this.evict(t)
+	}
+
+	/** waiting is the element out of frames where it stands. */
+	waiting(): void {
+		if (this.closed) return
+		this.hop()
+		void this.pump(this.gen)
 	}
 
 	/** live is the SourceBuffer while it is still the source's: none once that closed. */
@@ -665,16 +1073,33 @@ class Engine {
 		return false
 	}
 
-	/** bufferedAhead is how many seconds are buffered past the playhead. */
+	/**
+	 * bufferedAhead is how many seconds are buffered past the playhead, over
+	 * the holes between them: a camera whose capture dropped frames leaves
+	 * some inside a lamina, and what lies past one is still to be played.
+	 * Only what follows is ever there, since a pick empties the buffer.
+	 */
 	private bufferedAhead(): number {
 		const sb = this.live()
 		if (sb === undefined) return 0
 		const t = this.video.currentTime
-		for (let i = 0; i < sb.buffered.length; i++) {
-			if (sb.buffered.start(i) - 0.3 <= t && t <= sb.buffered.end(i)) return sb.buffered.end(i) - t
-		}
+		let sum = 0
+		for (let i = 0; i < sb.buffered.length; i++) sum += Math.max(0, sb.buffered.end(i) - Math.max(t, sb.buffered.start(i)))
 
-		return 0
+		return sum
+	}
+
+	/** hop takes the playhead over a hole it has come to: the element waits there for bytes nobody has. */
+	hop(): void {
+		const sb = this.live()
+		if (sb === undefined || this.loading || this.video.paused || this.video.seeking) return
+		const t = this.video.currentTime
+		for (let i = 0; i < sb.buffered.length; i++) {
+			if (sb.buffered.end(i) - t > 0.15) {
+				if (sb.buffered.start(i) - t > 0.05) this.setTime(sb.buffered.start(i) + 0.001)
+				return
+			}
+		}
 	}
 
 	private evict(t: number): void {
@@ -684,7 +1109,7 @@ class Engine {
 		if (t - start > 180) sb.remove(start, t - 90)
 	}
 
-	private async playLamina(l: Lamina, wall: number, gen: number): Promise<void> {
+	private async playLamina(l: Lamina, wall: number, gen: number, note?: string): Promise<void> {
 		this.hooks.status({ tone: 'dim', text: 'reading the index' })
 		let meta: Meta
 		try {
@@ -703,41 +1128,70 @@ class Engine {
 		// The lamina's first key fragment came at date_started: that is where
 		// its decode time sits on the wall clock.
 		const offset = this.media(l.start) - first.time / meta.init.timescale
-		await this.append(meta.init.bytes, { offset, codecs: meta.init.codecs })
+		await this.append(meta.init.bytes, { offset, codecs: meta.init.codecs, fresh: true })
 		if (gen !== this.gen) return
 		this.stream = { lamina: l, meta, next: k.offset }
 		this.setTime(Math.max(this.media(wall), this.media(l.start) + (k.time - first.time) / meta.init.timescale))
 		void this.video.play().catch(() => {})
-		this.hooks.status({ tone: 'ok', text: 'playing the recording' })
+		this.hooks.status(note === undefined ? { tone: 'ok', text: 'playing the recording' } : { tone: 'warn', text: note })
 		await this.pump(gen)
 	}
 
-	private async playRecent(wall: number, gen: number): Promise<boolean> {
-		if (this.recent === undefined) return false
+	/**
+	 * playRecent plays a moment from the relay's window, if the window covers
+	 * it: one that begins later is another time than was asked for, and plays
+	 * only for `later`, which says so. `gone` is a relay with nothing to give.
+	 */
+	private async playRecent(wall: number, gen: number, later = false): Promise<'plays' | 'later' | 'gone'> {
+		if (this.recent === undefined) return 'gone'
 		this.hooks.status({ tone: 'dim', text: 'asking the relay' })
-		const since = Math.max(1, Math.ceil((Date.now() - wall) / 1000) + 2)
-		const r = await fetch(`${this.recent.url}?token=${encodeURIComponent(this.recent.token)}&since=${since}`)
-		if (gen !== this.gen) return true
-		if (r.status !== 200) return false
+		// The window begins at the oldest keyframe within `since`, so enough
+		// more is asked for that one before the moment is in it.
+		const since = Math.max(1, Math.ceil((Date.now() - wall) / 1000) + 12)
+		const stop = new AbortController()
+		let r: Response
+		try {
+			r = await fetch(`${this.recent.url}?token=${encodeURIComponent(this.recent.token)}&since=${since}`, { signal: stop.signal })
+		} catch {
+			return 'gone'
+		}
+		if (gen !== this.gen) {
+			stop.abort()
+			return 'plays'
+		}
+		if (r.status !== 200) {
+			if (r.status === 401 || r.status === 403) this.hooks.renew()
+			return 'gone'
+		}
 		const start = Date.parse(r.headers.get('Shale-Recent-Start') ?? '')
 		const seconds = Number(r.headers.get('Shale-Recent-Seconds') ?? '0')
-		const b = new Uint8Array(await r.arrayBuffer())
-		if (gen !== this.gen) return true
+		if (!later && start > wall + 1500) {
+			// Known from the head: the minutes of video behind it are not read.
+			stop.abort()
+			return 'later'
+		}
+		let b: Bytes
+		try {
+			b = new Uint8Array(await r.arrayBuffer())
+		} catch {
+			return gen === this.gen ? 'gone' : 'plays'
+		}
+		if (gen !== this.gen) return 'plays'
 		const init = parseInit(b)
 		const time = init === undefined ? undefined : fragmentTime(b, init.track, init.bytes.length)
 		if (init === undefined || time === undefined || !Number.isFinite(start)) {
 			this.hooks.status({ tone: 'bad', text: 'the relay answered something this cannot play' })
-			return true
+			return 'plays'
 		}
 		const offset = this.media(start) - time / init.timescale
-		await this.append(b, { offset, codecs: init.codecs })
-		if (gen !== this.gen) return true
+		await this.append(b, { offset, codecs: init.codecs, fresh: true })
+		if (gen !== this.gen) return 'plays'
 		this.stream = { recentEnd: start + seconds * 1000 }
 		this.setTime(Math.max(this.media(wall), this.media(start)))
 		void this.video.play().catch(() => {})
-		this.hooks.status({ tone: 'ok', text: `the relay's last ${Math.round(seconds)} s` })
+		this.hooks.status(start > wall + 1500 ? { tone: 'warn', text: `nothing at ${clock(wall)}; from ${clock(start)}, what the relay holds` } : { tone: 'ok', text: `the relay's last ${Math.round(seconds)} s` })
 
-		return true
+		return 'plays'
 	}
 
 	/** pump fetches the next chunk of the lamina while less than `ahead` is buffered. */
@@ -749,7 +1203,14 @@ class Engine {
 				const s = this.stream
 				if (s.next >= s.meta.dataEnd) {
 					// The lamina is done: the one that follows it, or the relay.
-					const after = this.laminae.find((l) => l.available && l.start >= s.lamina.end - 1000 && l.id !== s.lamina.id)
+					const follows = (): Lamina | undefined => this.laminae.find((l) => l.available && l.start >= s.lamina.end - 1000 && l.id !== s.lamina.id && l.start > s.lamina.start)
+					let after = follows()
+					if (after === undefined && !this.knows(s.lamina.end + 1000)) {
+						// The axis ends here, and the recording may not.
+						await this.learnAt(s.lamina.end + 1000)
+						if (gen !== this.gen) return
+						after = follows()
+					}
 					if (after !== undefined && after.start - s.lamina.end < 1000) {
 						const meta = await metaOf(after)
 						if (gen !== this.gen) return
@@ -759,15 +1220,21 @@ class Engine {
 						this.stream = { lamina: after, meta, next: first.offset }
 						continue
 					}
+					// What is buffered plays out before the page goes on: the end
+					// of this lamina is up to `ahead` seconds off.
+					if (this.bufferedAhead() > 1) return
 					this.stream = undefined
-					if (this.recent !== undefined && Date.now() - s.lamina.end < 20 * MINUTE) {
+					const g = ++this.gen
+					if (Date.now() - s.lamina.end < RECENT) {
 						// The rest is the relay's: the open lamina.
-						const g = ++this.gen
 						this.hooks.status({ tone: 'dim', text: 'the store ends here; asking the relay for the rest' })
-						if (!(await this.playRecent(s.lamina.end, g)) && g === this.gen) this.hooks.status({ tone: 'warn', text: 'the recording ends here' })
-					} else if (after !== undefined) {
-						this.hooks.status({ tone: 'warn', text: `a gap until ${new Date(after.start).toLocaleTimeString()}` })
-						void this.seek(after.start)
+						if ((await this.playRecent(s.lamina.end, g, after === undefined)) === 'plays' || g !== this.gen) return
+					}
+					after ??= await this.nextAfter(s.lamina.end)
+					if (g !== this.gen) return
+					if (after !== undefined) {
+						// Not waited for: it pumps for itself, once this one has ended.
+						void this.playLamina(after, after.start, g, `nothing recorded until ${clock(after.start)}; from there`)
 					} else {
 						this.hooks.status({ tone: 'warn', text: 'the recording ends here' })
 					}
@@ -790,7 +1257,7 @@ class Engine {
 	 * append queues bytes for the SourceBuffer; an init segment comes placed:
 	 * the timestamp offset to set first, and the codecs it holds.
 	 */
-	private append(bytes: Bytes, place?: { offset: number; codecs: string }): Promise<void> {
+	private append(bytes: Bytes, place?: Placed): Promise<void> {
 		return new Promise((done, fail) => {
 			this.queue.push({ bytes, place, done, fail })
 			this.next()
@@ -805,6 +1272,15 @@ class Engine {
 		const job = this.queue.shift()
 		if (job === undefined) return
 		try {
+			if (job.place?.fresh === true && sb !== undefined && sb.buffered.length > 0) {
+				// What was played before another moment was picked goes first:
+				// left there, it would count as what lies ahead of this one.
+				job.place = { ...job.place, fresh: false }
+				this.queue.unshift(job)
+				if (this.ms.readyState === 'open') sb.abort()
+				sb.remove(0, Infinity)
+				return
+			}
 			if (job.place !== undefined) {
 				const type = `video/mp4; codecs="${job.place.codecs}"`
 				if (sb === undefined) {

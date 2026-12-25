@@ -8,6 +8,9 @@ live view.
 npm install
 npm run gen               # ts/gen from ../proto, with protoc-gen-es from node_modules
 npm run check             # tsc
+npm test                  # the pages in headless Chromium over APIs the tests answer: test/console.mjs,
+                          #   test/navigate.mjs, test/export-parts.mjs, and test/sei.mjs (needs ffmpeg,
+                          #   ffprobe and `npx playwright install chromium`)
 npm run dev               # http://localhost:5173, against a server named by
                           #   VITE_TENANT_ADDR / VITE_CLUSTER_ADDR (http://localhost:7402 / :7403)
 npm run build             # ../web/console/dist, which the control plane embeds and
@@ -15,7 +18,7 @@ npm run build             # ../web/console/dist, which the control plane embeds 
 
 npm run sandbox:build     # the control plane compiled into the page (public/app.wasm)
 npm run dev               # then http://localhost:5173/?sandbox
-npm run test:sandbox      # headless Chromium through every page (needs `npx playwright install chromium`)
+npm run test:sandbox      # headless Chromium through every page, and a camera that records
 npm run build:sandbox     # dist/, the page with the sandbox in it, for a static host
 node test/export.mjs      # the export's joining of laminae, against recordings ffmpeg makes
                           #   (needs ffmpeg, ffprobe and Chromium as above)

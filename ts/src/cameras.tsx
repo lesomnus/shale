@@ -4,9 +4,10 @@
  * rate against the ceiling, a scene gone dark (§38.10), the suggestion a
  * starved source earns with the raise auto_raise applied or the limit that
  * held it (§38.5), and why cameras the producer's catalog names are not
- * recording yet. Above them, the camera jobs that stopped or keep failing,
- * with why (docs/camera-control-plane.md, "Failed executions"): a TLS key a job's pin does not name is shown beside
- * that pin (docs/camera-tls-identity.md). And the cameras seen at another
+ * recording yet. Above them, the camera jobs that stopped, keep failing or
+ * failed for good, with why (docs/camera-control-plane.md, "Failed
+ * executions"): a TLS key a job's pin does not name is shown beside that pin
+ * (docs/camera-tls-identity.md). And the cameras seen at another
  * address, with what checking their key there came to
  * (docs/camera-worker.md, "Transport candidates"). Each camera with a camera
  * device shows its own clock as the worker last read it, against the
@@ -41,9 +42,15 @@ import type { SourceReport } from '../gen/shale/common_pb.js'
 
 import { tenantOf } from './session.js'
 import { On, useSurfaces } from './surface.js'
-import { Ago, Badge, Bar, Empty, Err, HOSTS_DENIED, Loading, bps, byId, bytes, date, denied, hex, sameId, seconds, short, useNow, usePolled, type Tone } from './ui.js'
+import { Ago, Badge, Bar, Empty, Err, HOSTS_DENIED, Loading, Stale, bps, byId, bytes, date, denied, hex, sameId, seconds, short, useNow, usePolled, type Tone } from './ui.js'
 
 const DOWN_AFTER_MS = 90_000
+
+/**
+ * A camera at its ceiling is spending what it was given, which is what a
+ * ceiling is for; one past it by this much, or starved under it, is a warning.
+ */
+const OVER = 1.1
 
 /** A camera clock further off than this from the worker's is a warning. */
 const CLOCK_WARN_MS = 2_000
@@ -81,18 +88,47 @@ function StoppedJobs(): ReactNode {
 	const jobs = usePolled(CameraJobService.method.list, { filters: [{ tenant: { key: { case: 'alias' as const, value: tenant } } }], size: 500, reverse: true }, 15000)
 	if (jobs.state === 'error' || jobs.data === undefined) return null
 	const stopped = jobs.data.items.filter((j) => unfinished(j) && (j.stage === CameraJobStage.WAITING || j.retry !== undefined))
-	if (stopped.length === 0) return null
+	const failed = failedJobs(jobs.data.items, Date.now())
+	if (stopped.length + failed.length === 0) return null
 
 	return (
 		<section>
 			<h2>Camera jobs that stopped</h2>
 			<div className="cards">
-				{stopped.map((j) => (
+				{[...stopped, ...failed].map((j) => (
 					<StoppedJob key={key(j.id)} job={j} />
 				))}
 			</div>
 		</section>
 	)
+}
+
+/** How long a job that failed for good is news, and how many of them are listed. */
+const FAILED_FOR_MS = 7 * 24 * 3_600_000
+const FAILED_MOST = 12
+
+/**
+ * failedJobs are the jobs that failed for good lately, the newest of each
+ * camera, unless a later job of that camera took its place: that one's state is
+ * what is so now. `jobs` are newest first, as the list is read.
+ */
+export function failedJobs(jobs: readonly CameraJob[], now: number): CameraJob[] {
+	const seen = new globalThis.Set<string>()
+	const out: CameraJob[] = []
+	for (const j of jobs) {
+		const camera = hex(j.binding?.id) || hex(j.id)
+		if (seen.has(camera) || j.stage === CameraJobStage.CANCELED) continue
+		seen.add(camera)
+		const at = date(j.dateUpdated ?? j.dateCreated)?.getTime() ?? 0
+		if (j.stage === CameraJobStage.FAILED && now - at < FAILED_FOR_MS) out.push(j)
+	}
+
+	return out.slice(0, FAILED_MOST)
+}
+
+/** measured is a warning's value as people read one: a bit rate in Mbps, anything else as it came. */
+function measured(field: string, v: string): string {
+	return /bitrate/i.test(field) && /^\d+$/.test(v) ? bps(Number(v)) : v
 }
 
 /**
@@ -109,7 +145,8 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 	const progress = j.observed?.progress
 	const changed = progress?.changedTlsIdentity
 	const retry = j.retry
-	const why = retry?.code || j.observed?.code || 'waiting'
+	const failed = j.stage === CameraJobStage.FAILED
+	const why = (failed ? j.observed?.code || retry?.code : retry?.code || j.observed?.code) || (failed ? 'no reason given' : 'waiting')
 	// After its own firmware upgrade a job pins the key that upgrade accepted.
 	const pinned = progress?.firmware?.complete === true && progress.firmware.tlsIdentity !== undefined ? progress.firmware.tlsIdentity : j.inputs?.deviceTlsIdentity
 
@@ -117,7 +154,9 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 		<div className="card">
 			<div className="title">
 				<b>{binding?.sourceAlias || short(j.id)}</b>
-				<Badge tone={changed === undefined && retry?.parked !== true ? 'warn' : 'bad'}>{changed === undefined ? `${retry === undefined ? 'stopped' : retry.parked ? 'parked' : 'failing'}: ${why}` : 'TLS key changed'}</Badge>
+				<Badge tone={changed === undefined && retry?.parked !== true && !failed ? 'warn' : 'bad'}>
+					{changed === undefined ? `${failed ? 'failed' : retry === undefined ? 'stopped' : retry.parked ? 'parked' : 'failing'}: ${why}` : 'TLS key changed'}
+				</Badge>
 			</div>
 			<dl>
 				<dt>job</dt>
@@ -130,7 +169,7 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 					<>
 						<dt>failures</dt>
 						<dd>
-							{retry.failures} in a row, {retry.parked || retry.dateNext === undefined ? 'parked until resumed' : `next try from ${new Date(Number(retry.dateNext.seconds) * 1000).toLocaleTimeString()}`}
+							{retry.failures} in a row{failed ? '' : ', '}{failed ? '' : retry.parked || retry.dateNext === undefined ? 'parked until resumed' : `next try from ${new Date(Number(retry.dateNext.seconds) * 1000).toLocaleTimeString()}`}
 						</dd>
 					</>
 				)}
@@ -138,11 +177,17 @@ function StoppedJob(props: { job: CameraJob }): ReactNode {
 					<Fragment key={i}>
 						<dt>{w.field || w.code}</dt>
 						<dd title={w.reason}>
-							asked {w.requested}, {w.code === 'media_mismatch' || w.code === 'media_rate_reduced' ? 'measured' : 'applied'} {w.applied}
+							asked {measured(w.field, w.requested)}, {w.code === 'media_mismatch' || w.code === 'media_rate_reduced' ? 'measured' : 'applied'} {measured(w.field, w.applied)}
 						</dd>
 					</Fragment>
 				))}
-				{changed === undefined && (
+				{failed && (
+					<>
+						<dt>next</dt>
+						<dd className="dim">it is not tried again: enroll the camera again once what failed is settled</dd>
+					</>
+				)}
+				{changed === undefined && !failed && (
 					<>
 						<dt>to settle</dt>
 						<dd className="mono key dim">
@@ -329,15 +374,21 @@ function Sets(): ReactNode {
 	// and not the producers (§33.1): the page says so once, and shows no
 	// producer state rather than a producer that is not there.
 	const hidden = denied(producers.error)
+	// Not answered yet, or not answered at all: nothing is known of any
+	// producer, which is not that there is none.
+	const read = producers.data !== undefined && producers.asOf !== undefined
 
 	return (
 		<>
+			<Stale of={[sets, ...(hidden ? [] : [producers])]} />
 			{hidden && <p className="dim none-held">Whether each set's producer is up is not shown. {HOSTS_DENIED}</p>}
 			{sets.data.items.map((v) => (
 				<SetBlock
 					key={key(v.id)}
 					set={v}
 					producers={hidden ? null : (producers.data?.items.filter((p) => sameId(p.set?.id, v.id)) ?? [])}
+					asOf={read ? producers.asOf : undefined}
+					failing={producers.failing !== undefined || producers.state === 'error'}
 					devices={devices}
 				/>
 			))}
@@ -367,15 +418,21 @@ function useSourceDevices(filter: { tenant: { key: { case: 'alias'; value: strin
 	return out
 }
 
-/** SetBlock is a set and its cameras; `producers` is null where the person may not read them. */
-function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<string, SourceCamera> }): ReactNode {
+/**
+ * SetBlock is a set and its cameras; `producers` is null where the person may
+ * not read them, and `asOf` is when they were last read: whether a producer is
+ * up is worked out for that moment, since a list the server stopped answering
+ * grows old by itself and says nothing of the producer.
+ */
+function SetBlock(props: { set: Set; producers: Producer[] | null; asOf: number | undefined; failing: boolean; devices: Map<string, SourceCamera> }): ReactNode {
 	const v = props.set
 	const sources = usePolled(SourceService.method.list, { filters: [{ set: byId(v.id) }], size: 200 }, 10000)
 	const hidden = props.producers === null
 	const producer = props.producers?.find((p) => p.state === HostState.ADOPTED)
-	const now = useNow()
 	const seen = date(producer?.dateSeen)
-	const alive = producer !== undefined && seen !== undefined && now - seen.getTime() <= DOWN_AFTER_MS
+	const { asOf, failing } = props
+	const known = asOf !== undefined
+	const alive = producer !== undefined && seen !== undefined && known && asOf - seen.getTime() <= DOWN_AFTER_MS
 	const reports = new Map<string, SourceReport>()
 	for (const r of producer?.status?.sources ?? []) reports.set(hex(r.sourceId), r)
 	// Only what a producer still up says: a wait in an old heartbeat is not news.
@@ -389,11 +446,16 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 				{v.name !== '' && <span className="dim"> · {v.name}</span>}
 			</h2>
 			<div className="toolbar">
-				{hidden ? null : producer === undefined ? (
+				{hidden ? null : !known ? (
+					<Badge tone="dim">{failing ? 'producer not known' : 'reading the producer…'}</Badge>
+				) : producer === undefined ? (
 					<Badge tone="warn">no producer adopted</Badge>
 				) : (
 					<>
-						<Badge tone={alive ? 'ok' : 'bad'}>{alive ? 'producer up' : 'producer down'}</Badge>
+						<Badge tone={failing ? 'dim' : alive ? 'ok' : 'bad'}>
+							{alive ? 'producer up' : 'producer down'}
+							{failing && ', when last read'}
+						</Badge>
 						<span className="dim">
 							{producer.hostname} · seen <Ago at={producer.dateSeen} />
 							{producer.status?.load !== undefined && (
@@ -413,6 +475,7 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 					{v.autoRaise && ' · starved ceilings raised by themselves'}
 				</span>
 				<a href={`#/live/${hex(v.id)}`}>watch live</a>
+				<a href={`#/playback/${hex(v.id)}`}>playback</a>
 				<a href={`#/segments/${hex(v.id)}`}>segments</a>
 			</div>
 			{wait !== undefined && (
@@ -424,6 +487,7 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 					</span>
 				</p>
 			)}
+			{hidden || !failing ? <Stale of={[sources]} /> : null}
 			{sources.state === 'error' ? (
 				<Err error={sources.error} />
 			) : sources.data === undefined ? (
@@ -439,7 +503,8 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 								key={key(src.id)}
 								source={src}
 								report={reports.get(hex(src.id))}
-								producerUp={hidden ? null : alive}
+								producerUp={hidden ? null : known ? alive : undefined}
+								failing={failing}
 								wait={waiting.has(hex(src.id)) ? wait : undefined}
 								autoRaise={v.autoRaise}
 								device={props.devices.get(hex(src.id))?.device}
@@ -455,8 +520,10 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; devices: Map<
 function Camera(props: {
 	source: Source
 	report: SourceReport | undefined
-	/** Whether the producer is up; null where the person may not read it. */
-	producerUp: boolean | null
+	/** Whether the producer is up; null where the person may not read it, undefined while it was not read. */
+	producerUp: boolean | null | undefined
+	/** The producer's state is no longer read: what is shown is what it last was. */
+	failing: boolean
 	wait: AdmissionWait | undefined
 	autoRaise: boolean
 	device: CameraDevice | undefined
@@ -469,12 +536,14 @@ function Camera(props: {
 	const rate = Number(r?.measuredBitrate ?? 0n)
 	let state: { tone: Tone; text: string }
 	if (props.producerUp === null) state = { tone: 'dim', text: 'state not shown' }
+	else if (props.producerUp === undefined) state = { tone: 'dim', text: 'not known' }
 	else if (!props.producerUp) state = { tone: 'bad', text: 'producer down' }
 	else if (r === undefined && props.wait !== undefined) state = { tone: 'warn', text: `waiting: ${waitShort(props.wait.reason)}` }
 	else if (r === undefined) state = { tone: 'dim', text: 'not reported' }
 	else if (!r.inputUp) state = { tone: 'bad', text: 'input down' }
 	else if (r.dark) state = { tone: 'info', text: 'dark: not stored' }
 	else state = { tone: 'ok', text: 'recording' }
+	if (props.failing && state.tone !== 'dim') state = { tone: 'dim', text: `${state.text}, when last read` }
 	const video = s.contentType === '' || s.contentType.startsWith('video/')
 	const share = ceiling > 0 ? rate / ceiling : 0
 
@@ -482,7 +551,9 @@ function Camera(props: {
 		<div className="card">
 			<div className="title">
 				<b>
-					{s.alias}
+					<a href={`#/playback/${hex(s.set?.id)}/${hex(s.id)}`} title="play what it recorded">
+						{s.alias}
+					</a>
 					<span className="dim"> #{s.ordinal}</span>
 				</b>
 				<Badge tone={state.tone}>{state.text}</Badge>
@@ -495,9 +566,12 @@ function Camera(props: {
 					</>
 				)}
 				<dt>rate</dt>
-				<dd>
-					<Bar value={rate} of={ceiling} tone={share > 0.95 ? 'warn' : 'ok'} title={`${bps(rate)} of ${bps(ceiling)}`} /> {bps(rate)}
-					<span className="dim"> of {bps(ceiling)}</span>
+				<dd className="rate">
+					<Bar value={rate} of={ceiling} tone={starvation?.starved === true || share > OVER ? 'warn' : 'ok'} title={`${bps(rate)} of ${bps(ceiling)}`} />{' '}
+					<span>
+						{bps(rate)}
+						<span className="dim"> of {bps(ceiling)}</span>
+					</span>
 				</dd>
 				{video && (
 					<>
@@ -510,7 +584,7 @@ function Camera(props: {
 				)}
 				<dt>segment</dt>
 				<dd>
-					{s.profile === undefined ? '-' : `${seconds(Number(s.profile.durationSeconds))} · ${bytes((s.profile.maxBitrate * s.profile.durationSeconds) / 8n)} at most`}
+					{s.profile === undefined || s.profile.durationSeconds === 0n ? '-' : `${seconds(Number(s.profile.durationSeconds))} · ${bytes((s.profile.maxBitrate * s.profile.durationSeconds) / 8n)} at most`}
 				</dd>
 				{props.device !== undefined && (
 					<>

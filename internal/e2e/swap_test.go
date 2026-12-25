@@ -2,6 +2,8 @@ package e2e_test
 
 import (
 	"context"
+	"net/http"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -141,4 +143,69 @@ func TestSinkSwapped(t *testing.T) {
 
 		return false
 	}, 30*time.Second, 200*time.Millisecond, "the new disk took the write")
+}
+
+// TestSinkUnmounted is a disk that goes from under a running node (§22.2,
+// §28.3): the CP takes its sink for one that was pulled, nothing on it is lost,
+// and the sink is attached again when the disk is back.
+func TestSinkUnmounted(t *testing.T) {
+	c := start(t)
+	ctx := context.Background()
+	ops := c.dialCluster("@cluster/ops")
+	sinks := api.NewSinkServiceClient(ops)
+	path := filepath.Join(t.TempDir(), "mnt")
+	node, _ := c.startNodeAt("unmounted", filepath.Join(t.TempDir(), "state"), path)
+	id := node.Sinks()[0].Id.Bytes()
+	is := func(want api.SinkAttachment) func() bool {
+		return func() bool {
+			s, err := sinks.Get(ctx, api.SinkGetRequest_builder{Ref: api.SinkRef_builder{Id: id}.Build()}.Build())
+
+			return err == nil && s.GetAttachment() == want
+		}
+	}
+	require.Eventually(t, is(api.SinkAttachment_SINK_ATTACHMENT_ATTACHED), 30*time.Second, 200*time.Millisecond)
+
+	conn := c.dial("@acme/admin")
+	laminae := api.NewLaminaServiceClient(conn)
+	_, _, allocate := camera(t, ctx, conn, "unmounted", nil)
+	on := func(ago time.Duration) (*api.Allocation, *api.Candidate) {
+		al := allocate(ago)
+		for _, cd := range al.GetCandidates() {
+			if string(cd.GetSinkId()) == string(id) {
+				return al, cd
+			}
+		}
+		t.Fatal("the sink is not a candidate")
+
+		return nil, nil
+	}
+	al, cd := on(2 * time.Hour)
+	body := []byte("on the disk")
+	code, _ := putAt(t, al, cd, body, "?1")
+	require.Equal(t, http.StatusCreated, code)
+	state := func() api.LaminaState {
+		v, err := laminae.Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build()}.Build())
+		require.NoError(t, err)
+
+		return v.GetState()
+	}
+	require.Eventually(t, func() bool { return state() == api.LaminaState_LAMINA_STATE_COMMITTED }, 30*time.Second, 200*time.Millisecond)
+	later, held := on(time.Hour)
+
+	require.NoError(t, os.Rename(path, path+".disk"))
+	require.NoError(t, os.Mkdir(path, 0o755))
+	code, _ = putAt(t, later, held, body, "?1")
+	require.Equal(t, storage.StatusElsewhere, code)
+	require.Eventually(t, is(api.SinkAttachment_SINK_ATTACHMENT_PENDING_ADOPTION), 30*time.Second, 200*time.Millisecond)
+	vs, err := os.ReadDir(path)
+	require.NoError(t, err)
+	require.Empty(t, vs)
+	require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, state())
+
+	require.NoError(t, os.Remove(path))
+	require.NoError(t, os.Rename(path+".disk", path))
+	require.Eventually(t, is(api.SinkAttachment_SINK_ATTACHMENT_ATTACHED), 30*time.Second, 200*time.Millisecond, "back, and attached")
+	code, _ = putAt(t, later, held, body, "?1")
+	require.Equal(t, http.StatusCreated, code)
+	require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, state())
 }

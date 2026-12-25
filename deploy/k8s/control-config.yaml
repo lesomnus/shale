@@ -77,9 +77,11 @@ data:
         - 10.1.2.73
         - 10.1.2.74
         - 10.1.2.75
-      # Nodes of this cluster are adopted as they join; producers and
-      # readers still wait for an operator (§33.4).
-      auto_adopt: true
+      # Every host waits for an operator (§33.4; README, "Adopting the
+      # hosts"). `true` adopts nodes, relays and satellites as they join:
+      # anyone who reaches Join on the cluster API becomes a host of the
+      # cluster. For a closed network alone.
+      auto_adopt: false
     audit:
       # The trail's retention (§26.5). The state directory here is a
       # Secret, so there is no volume for an archive: this keeps ninety
