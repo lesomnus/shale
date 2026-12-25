@@ -243,7 +243,10 @@ A pushed tag `vX.Y.Z`, or `vX.Y.Z-rc.1` for a pre-release, is a release;
      `:latest` on it unless this is a pre-release or a higher version is out;
    - the GitHub release `v0.1.0`: `shale-linux-amd64`, `shale-linux-arm64`,
      `shale_0.1.0_amd64.deb`, `shale_0.1.0_arm64.deb`, `SHA256SUMS`, and
-     notes that name the image's digest and list what was merged.
+     notes that name the image's digest and list what was merged since the
+     version before. The first version, and its candidates, have none before
+     them: write what they are with `gh release edit v0.1.0 --notes-file`,
+     keeping the line with the digest.
 
    `shale version` says `0.1.0` in all of them. `edge` stays `main`'s.
 

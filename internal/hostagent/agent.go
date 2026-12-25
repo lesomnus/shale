@@ -229,20 +229,23 @@ func (a *Agent) tlsConfigPresent(present bool) (*tls.Config, error) {
 		return cfg, nil
 	}
 
-	// First contact: accept what is presented, check it against ca_hash
-	// when given, and pin it.
+	// First contact: accept the CA presented, check it against ca_hash when
+	// given, and pin it, if it issued the certificate the peer has just
+	// proved the key of. The CA's own certificate proves nothing: the CP
+	// shows it to whoever connects.
+	addr, _, err := a.endpoint()
+	if err != nil {
+		return nil, err
+	}
+	host, _, err := net.SplitHostPort(addr)
+	if err != nil {
+		return nil, err
+	}
 	cfg.InsecureSkipVerify = true
-	cfg.VerifyPeerCertificate = func(raw [][]byte, _ [][]*x509.Certificate) error {
-		if len(raw) == 0 {
+	cfg.VerifyConnection = func(cs tls.ConnectionState) error {
+		chain := cs.PeerCertificates
+		if len(chain) == 0 {
 			return errors.New("no certificate presented")
-		}
-		var chain []*x509.Certificate
-		for _, b := range raw {
-			c, err := x509.ParseCertificate(b)
-			if err != nil {
-				return err
-			}
-			chain = append(chain, c)
 		}
 		root := chain[len(chain)-1]
 		if !root.IsCA {
@@ -250,6 +253,16 @@ func (a *Agent) tlsConfigPresent(present bool) (*tls.Config, error) {
 		}
 		if a.CaHash != "" && !strings.EqualFold(pki.Fingerprint(root), a.CaHash) {
 			return fmt.Errorf("the control plane's CA is %s, not the expected %s", pki.Fingerprint(root), a.CaHash)
+		}
+		// As every later connection is verified against what is pinned here,
+		// name included: a node's certificate is from the same CA.
+		opts := x509.VerifyOptions{Roots: x509.NewCertPool(), Intermediates: x509.NewCertPool(), DNSName: host}
+		opts.Roots.AddCert(root)
+		for _, c := range chain[1:] {
+			opts.Intermediates.AddCert(c)
+		}
+		if _, err := chain[0].Verify(opts); err != nil {
+			return fmt.Errorf("the control plane's certificate does not verify against the CA it came with: %w", err)
 		}
 		if err := a.Store.SetBundle(pki.EncodeCerts(root)); err != nil {
 			return err
