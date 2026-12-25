@@ -449,15 +449,17 @@ func TestBudgetWhileUploading(t *testing.T) {
 // budget those two exceed does not cost it the upload under way.
 func TestBudgetSparesAnUploadThatKeepsUp(t *testing.T) {
 	const mb = 1 << 20
-	taking := make(chan struct{})
+	begun, taking := make(chan struct{}, 1), make(chan struct{})
 	p, s := uploading(t, 2*mb, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(io.Discard, r.Body)
+		begun <- struct{}{}
 		<-taking
 		w.Header().Set(storage.HdrUploadComplete, "?1")
 		w.WriteHeader(http.StatusCreated)
 	}))
 	p.conn.Store(noConn(t))
 	p.enqueue(s, segmentOfSize(2*mb))
+	<-begun // before that, a segment over the budget is dropped, not spared
 	next := NewSegment(time.Now(), bytes.Repeat([]byte{7}, mb))
 	p.enqueue(s, next)
 	p.enforceBudget()
