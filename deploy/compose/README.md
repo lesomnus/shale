@@ -23,6 +23,13 @@ docker compose logs init          # the CA, and the tenants roster serves
 docker compose logs shale         # the node joining and serving
 ```
 
+roster is dialed over TLS. One that serves plaintext, as the one of the
+[quick start](../../README.md#quick-start) does, takes
+`SHALE_ROSTER_INSECURE=true` as well, on a network that is yours alone, and
+an address the containers reach: `127.0.0.1` in a container is the container,
+so roster listens on an address of the host's and `SHALE_ROSTER_ADDR` names
+that one.
+
 The image is the latest release's, `ghcr.io/lesomnus/shale:latest`;
 `SHALE_IMAGE=ghcr.io/lesomnus/shale:X.Y.Z` stays on one version. Or build the
 image yourself at the repository root — `docker buildx bake
@@ -32,7 +39,13 @@ up -d`.
 
 Producers on the network dial `https://<host>:7400`; set `SHALE_ADVERTISE`
 to `<host>:7410` so the node hands out the host's address rather than the
-container's. The CA is `state/control/ca.crt` in the volume:
+container's. Live ([§39](../../docs/16-relay.md#39-relay)) takes
+`SHALE_LIVE_IP=<the host's IP address>`: producers dial the relay at 7430,
+viewers at 7431 and the media is UDP on 7500-7563, all published, and without
+it the relay hands out the container's address, which only this machine
+reaches. A browser plays live from a certificate it trusts, which the relay's
+own is not
+([§39.4](../../docs/16-relay.md#394-viewers)). The CA is `state/control/ca.crt` in the volume:
 
 ```sh
 docker compose cp shale:/var/lib/shale/control/ca.crt ./ca.crt
@@ -44,7 +57,7 @@ installed Shale, with the password roster has for them (§33.1):
 ```sh
 docker compose exec shale shale --config /etc/shale/shale.yaml \
     --addr https://127.0.0.1:7400 --cluster-addr https://127.0.0.1:7401 \
-    login --password @acme/admin
+    login @acme/admin                 # asks for the password
 docker compose exec shale shale --config /etc/shale/shale.yaml \
     --addr https://127.0.0.1:7400 set ls
 ```
