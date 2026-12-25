@@ -89,8 +89,9 @@ kubectl label node fileserver shale.io/storage=true
 the manifests ship, because their sink is a lab directory — a dataset that
 is not mounted is created as an empty directory on the OS disk, and the node
 registers *that* as a new, empty sink and starts filling the system's own
-filesystem. With `Directory` the pod refuses to start, which is the answer
-you want.
+filesystem, if there never was a sink at that path; if there was, the node
+refuses to start ([§28.4](09-operations.md#284-changing-the-disk-under-a-node)).
+With `Directory` the pod refuses to start, which is the answer you want.
 
 No `capacity:` is written here because the dataset's quota is one. A
 directory on a filesystem shared with anything else needs one
@@ -263,8 +264,8 @@ given back.
 
 | | |
 |---|---|
-| `DirectoryOrCreate` on a real disk | a missing mount becomes an empty sink on the OS disk |
-| a sink path that is not there | the node refuses to start, deliberately: a node quietly up without one of its disks looks healthy while its laminae read as gaps |
+| `DirectoryOrCreate` on a real disk | a mount missing on the first start becomes an empty sink on the OS disk |
+| a sink path that had a sink and has none | the node refuses to start, deliberately: a node quietly up without one of its disks looks healthy while its laminae read as gaps |
 | a new sink in the ConfigMap, no rollout | sinks are read at startup; nothing registers until the pod restarts |
 | a filesystem without user xattrs | the sink is refused at startup (NFS carries them only from NFSv4.2) |
 | two datasets of one pool | two sinks on one device: no spread, and the node says so |

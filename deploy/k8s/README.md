@@ -166,8 +166,11 @@ Three things are worth knowing before the first apply:
 - **`type: Directory`, not `DirectoryOrCreate`, for a real disk.** With
   `DirectoryOrCreate` a missing mount is created as an empty directory on the
   OS disk, and the node registers it as a new, empty sink and starts filling
-  the system's own filesystem. With `Directory` the pod refuses to start,
-  which is the answer you want. The manifests here ship
+  the system's own filesystem. That is so only where there never was a sink at
+  the path: the node remembers, in its state directory, and refuses to start
+  on a path that had one and has none
+  ([§28.4](../../docs/09-operations.md#284-changing-the-disk-under-a-node)).
+  With `Directory` the pod refuses to start, which is the answer you want. The manifests here ship
   `DirectoryOrCreate` because their sink is a lab directory. The mount point
   is itself a directory, and is still there when the disk did not mount:
   `chattr +i /mnt/hdd01` on it **before** the disk is mounted, and the node

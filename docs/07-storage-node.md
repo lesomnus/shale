@@ -118,6 +118,25 @@ filesystem's real free space. Other tenants can fill a shared filesystem, so
 the second one remains a hard floor. Below the critical watermark the node
 refuses new uploads on the sink by itself ([§21.1](06-retention-gc.md#211-watermarks)).
 
+**Which disk is at the path.** A mount point is a directory whether or not its
+disk is mounted, so a sink is what its label says
+([§23.1](#231-self-describing-laminae)), and never merely its path:
+
+- *At startup*, the node compares each path with the sink it had the last time
+  (`sinks.json` in the state directory). A path that had a sink and has none, or
+  another, stops the node from starting; one that never had any becomes a new
+  sink ([§28.4](09-operations.md#284-changing-the-disk-under-a-node)).
+- *While it runs*, the node holds the sink's directory open, which keeps the
+  filesystem from being unmounted (`umount` answers "target is busy"), and
+  before every request compares it with what is at the path. A disk unmounted
+  all the same (`umount -l`), or another mounted over it, takes the sink out
+  of service: uploads are answered `410`, reads `503`, nothing is written,
+  deleted, reported missing or reconciled there, and the heartbeat reports the
+  sink no more, but a warning that names it
+  ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)). It is back
+  in service at the first heartbeat that finds its own label, on its own
+  device, at the path.
+
 Sinks are always listed explicitly. An idea that is recorded but not
 planned: a node could find the unused disks of labeled machines and format
 them into sinks after an operator's claim, the way Rook does
@@ -172,7 +191,7 @@ What matters is not whether the OS "knows" the I/O is sequential, but:
 
 - large contiguous extents are allocated (`fallocate` the full size up front),
 - I/O from different laminae is not interleaved on a device (one Device Queue),
-- `fsync` is rare (once per lamina),
+- `fsync` is rare (at the end of each lamina),
 - the filesystem does not fragment.
 
 Rough time scales: kernel scheduling µs to tens of µs, HDD seek a few ms, one
@@ -187,9 +206,10 @@ An **Lamina** is the unit of storage and is immutable.
 Each lamina file carries its own metadata in an **inline extended attribute**
 (`user.shale`), so a sink alone is enough to rebuild its part of the index.
 
-- The xattr is set before the data is written, and it is persisted by the
-  **same** `fsync` that makes the data durable, in the same journal
-  transaction. It adds no extra seek.
+- The xattr is set before the data is written, and is made durable with it. It
+  says `complete` only after the data is durable, so a commit flushes twice,
+  the second time a journal write
+  ([§12.4](04-write-path.md#124-commit-semantics)).
 - The record is a versioned binary encoding of **at most 255 bytes**, about
   200 in practice. 255 is a hard limit: XFS keeps an attribute inline only
   while its value fits in one byte of length, whatever the inode size. The
@@ -356,7 +376,7 @@ At ~200 MB/s sequential write:
 | 128 MB | ~640 ms |
 | 500 MB | ~2.5 s |
 
-Against a per-lamina fixed cost of a few seeks (one `fsync` journal write plus
+Against a per-lamina fixed cost of a few seeks (the `fsync`s' journal writes plus
 moving between jobs, ~10–30 ms):
 
 ```text
@@ -366,7 +386,7 @@ up to 512 MB allowed by negotiation             → the upper bound
 ```
 
 **The lower bound (32 MB)** comes from the per-lamina fixed cost on HDDs:
-file creation, the `fsync` journal write, seeks between jobs, a DB row, and a
+file creation, the `fsync`s' journal writes, seeks between jobs, a DB row, and a
 commit event. It holds whatever the upload mode. It applies to the ceiling
 `max_bitrate × duration`, so a quiet VBR camera writes smaller laminae, and it
 yields to the epoch rule below for very low ceilings
