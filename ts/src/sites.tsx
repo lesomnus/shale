@@ -28,7 +28,6 @@
 import { useEffect, useState, type ReactNode } from 'react'
 
 import { Code, ConnectError } from '@connectrpc/connect'
-import { useCall } from '@lesomnus/payday/react'
 
 import { ReaderService } from '../gen/shale/host_svc_pb.js'
 import type { SiteMember } from '../gen/shale/member_pb.js'
@@ -41,7 +40,7 @@ import { SiteService } from '../gen/shale/site_svc_pb.js'
 
 import { tenantOf } from './session.js'
 import { On, useSurfaces } from './surface.js'
-import { Empty, Loading, byId, confirmThen, hex, short } from './ui.js'
+import { Empty, Loading, byId, confirmThen, hex, short, useCall } from './ui.js'
 
 export function Sites(): ReactNode {
 	return (
@@ -145,7 +144,7 @@ function Page(): ReactNode {
 	const reloadSets = (): void => {
 		sets.call({ size: 500 }).catch(() => {})
 	}
-	const of = (site: Site): Set[] => (sets.data?.items ?? []).filter((v) => hex(v.site?.id) === hex(site.id))
+	const of = (site: Site): Set[] | undefined => sets.data?.items.filter((v) => hex(v.site?.id) === hex(site.id))
 	const loose = (sets.data?.items ?? []).filter((v) => v.site === undefined || v.site.id.length === 0)
 
 	if (sites.data === undefined) {
@@ -157,6 +156,8 @@ function Page(): ReactNode {
 	return (
 		<>
 			{may.why !== null && <p className="warn none-held">{may.why}</p>}
+			{sites.state === 'error' && <p className="banner">The sites could not be read again, so these may be out of date: {said(sites.error)}</p>}
+			{sets.state === 'error' && <p className="banner">The sets could not be read{sets.data === undefined ? '' : ' again, so these may be out of date'}: {said(sets.error)}</p>}
 			{loose.length > 0 && (
 				<section className="loose">
 					<h2>Sets in no site</h2>
@@ -222,14 +223,24 @@ function Making(props: { made: (v: Site) => void }): ReactNode {
 	const make = (): void => {
 		add
 			.call({ tenant: { key: { case: 'alias', value: tenant } }, alias: alias.trim(), name: name.trim(), visibility: kind })
-			.then(props.made)
+			.then((v) => {
+				setAlias('')
+				setName('')
+				props.made(v)
+			})
 			.catch(() => {})
 	}
 
 	return (
 		<section>
 			<h2>Make a site</h2>
-			<div className="card make">
+			<form
+				className="card make"
+				onSubmit={(e) => {
+					e.preventDefault()
+					if (alias.trim() !== '' && add.state !== 'pending') make()
+				}}
+			>
 				<label>
 					alias <input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder="hall" />
 				</label>
@@ -245,17 +256,17 @@ function Making(props: { made: (v: Site) => void }): ReactNode {
 					))}
 				</fieldset>
 				<div className="toolbar">
-					<button type="button" className="primary" disabled={alias.trim() === '' || add.state === 'pending'} onClick={make}>
+					<button type="submit" className="primary" disabled={alias.trim() === '' || add.state === 'pending'}>
 						make
 					</button>
 				</div>
 				{add.state === 'error' && <p className="bad">{said(add.error)}</p>}
-			</div>
+			</form>
 		</section>
 	)
 }
 
-function Row(props: { site: Site; sets: Set[]; sites: Site[]; may: May; changed: () => void; moved: () => void }): ReactNode {
+function Row(props: { site: Site; sets: Set[] | undefined; sites: Site[]; may: May; changed: () => void; moved: () => void }): ReactNode {
 	const { site, may } = props
 	const patch = useCall(SiteService.method.patch)
 	const kind = kindOf(site.visibility)
@@ -279,9 +290,11 @@ function Row(props: { site: Site; sets: Set[]; sites: Site[]; may: May; changed:
 			<td>
 				<details>
 					<summary>
-						{props.sets.length} {props.sets.length === 1 ? 'set' : 'sets'}
+						{props.sets === undefined ? 'sets' : `${props.sets.length} ${props.sets.length === 1 ? 'set' : 'sets'}`}
 					</summary>
-					{props.sets.length === 0 ? (
+					{props.sets === undefined ? (
+						<Loading />
+					) : props.sets.length === 0 ? (
 						<p className="dim">No set is in it.</p>
 					) : (
 						<ul className="sets">
@@ -386,12 +399,18 @@ function Members(props: { site: Site; may: May }): ReactNode {
 				</ul>
 			)}
 			{may.members && (
-				<div className="toolbar">
-					<input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder={`@${tenant}/alias`} />
-					<button type="button" disabled={typed === '' || add.state === 'pending'} onClick={join}>
+				<form
+					className="toolbar"
+					onSubmit={(e) => {
+						e.preventDefault()
+						if (typed !== '' && add.state !== 'pending') join()
+					}}
+				>
+					<input value={alias} onChange={(e) => setAlias(e.target.value)} placeholder={`@${tenant}/alias`} aria-label="add a member" />
+					<button type="submit" disabled={typed === '' || add.state === 'pending'}>
 						add
 					</button>
-				</div>
+				</form>
 			)}
 			{note !== null && <p className="dim">{note}</p>}
 		</details>

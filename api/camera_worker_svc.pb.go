@@ -3375,12 +3375,13 @@ func (b0 CameraWorkerJoinResponse_builder) Build() *CameraWorkerJoinResponse {
 }
 
 type CameraWorkerAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *CameraWorkerRef       `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,2,opt,name=alias"`
-	xxx_hidden_Site  *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *CameraWorkerRef       `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_Site           *SiteRef               `protobuf:"bytes,3,opt,name=site"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,4,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *CameraWorkerAdoptRequest) Reset() {
@@ -3429,6 +3430,13 @@ func (x *CameraWorkerAdoptRequest) GetSite() *SiteRef {
 	return nil
 }
 
+func (x *CameraWorkerAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *CameraWorkerAdoptRequest) SetRef(v *CameraWorkerRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -3439,6 +3447,10 @@ func (x *CameraWorkerAdoptRequest) SetAlias(v string) {
 
 func (x *CameraWorkerAdoptRequest) SetSite(v *SiteRef) {
 	x.xxx_hidden_Site = v
+}
+
+func (x *CameraWorkerAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *CameraWorkerAdoptRequest) HasRef() bool {
@@ -3469,6 +3481,11 @@ type CameraWorkerAdoptRequest_builder struct {
 	Ref   *CameraWorkerRef
 	Alias string
 	Site  *SiteRef
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 CameraWorkerAdoptRequest_builder) Build() *CameraWorkerAdoptRequest {
@@ -3478,6 +3495,7 @@ func (b0 CameraWorkerAdoptRequest_builder) Build() *CameraWorkerAdoptRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Alias = b.Alias
 	x.xxx_hidden_Site = b.Site
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -4642,11 +4660,12 @@ const file_shale_camera_worker_svc_g_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x0f.shale.HostJoinR\x04host\x12\x1d\n" +
 	"\x06tenant\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\"E\n" +
 	"\x18CameraWorkerJoinResponse\x12)\n" +
-	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"\x85\x01\n" +
+	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"\xb5\x01\n" +
 	"\x18CameraWorkerAdoptRequest\x12(\n" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.CameraWorkerRefR\x03ref\x12\x1b\n" +
 	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12\"\n" +
-	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\">\n" +
+	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12.\n" +
+	"\x0fkey_fingerprint\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\">\n" +
 	"#CameraWorkerRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"s\n" +
 	"$CameraWorkerRenewCertificateResponse\x12'\n" +

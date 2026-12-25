@@ -359,7 +359,7 @@ func (r *connector) Connect(ctx context.Context) (pdcmd.Conn, func(), error) {
 		return nil, nil, err
 	}
 
-	return conn, func() { conn.Close() }, nil
+	return adoptConn{conn, os.Stderr}, func() { conn.Close() }, nil
 }
 
 // dial opens a connection as the CLI: plaintext with the plain header when

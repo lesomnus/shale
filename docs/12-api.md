@@ -102,6 +102,12 @@ through the cluster API, a producer or a reader through the tenant API
 ([§33.4](10-security.md#334-joining-and-adoption)). `Join` is the one call on
 each surface that is made without a credential.
 
+Each surface has a second listener, for browsers (`server.http`,
+`cluster.http`), which a deployment may open to wherever its people are.
+What a host's agent alone calls -- `Join`, `Heartbeat`, `RenewCertificate`
+and the rest of its own work -- is refused there with `PERMISSION_DENIED`,
+in every protocol the listener speaks: a host dials the API's own listener.
+
 ### 35.3 Entities
 
 | Entity | Tenancy | Domain | Generated verbs | Surface |
@@ -504,8 +510,9 @@ HEAD   /laminae/{lamina_key}   upload offset and completeness, or lamina metadat
 | `204 Upload-Offset` | request accepted; every byte below the offset is written to the device |
 | `200` | the upload was already complete; `Shale-Incomplete: ?1` if the node finalized it from an abandoned live upload ([§15](04-write-path.md#15-partial-laminae)) |
 | `409 Upload-Offset` | the request's offset does not match the node's; resume from the offset given |
+| `410` | this sink cannot store the upload, and a retry would not change that: no room, a device error, its disk gone. Store it elsewhere ([§13](04-write-path.md#immediate-reallocation)) |
 | `413` | the upload would exceed the token's `max_length`; the node finalizes what it has ([§12.5](04-write-path.md#125-idempotent-uploads)) |
-| `503 Retry-After` | the sink or the caller is at its upload limit |
+| `503 Retry-After` | the sink or the caller is at its upload limit, the sink takes no writes now, or the upload was interrupted; on a `GET` or `HEAD`, the file cannot be read now, which is not `404`: the node does not know it to be gone |
 
 - Served over HTTP/1.1, HTTP/2, and **HTTP/3 (QUIC)**, with the same paths,
   headers, and semantics. HTTP/3 helps producers on lossy or wireless links:
@@ -605,7 +612,8 @@ chains to the cluster CA and names the Control Plane
 
 ```proto
 service NodeControl {
-  // Unlink these laminae now. Answers per key: deleted | absent.
+  // Unlink these laminae now. Answers per key: deleted | absent | failed,
+  // which is also a key with a writer, or a sink whose disk is not there.
   rpc Delete(NodeDeleteRequest) returns (NodeDeleteResponse);
   // Rewrite date_expired and date_deleted in these laminae' xattrs (§20.3).
   rpc SetDates(NodeSetDatesRequest) returns (NodeSetDatesResponse);

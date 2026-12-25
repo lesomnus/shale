@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
 	"path/filepath"
 	"testing"
 	"time"
@@ -144,6 +145,14 @@ func TestNodeStopFinishesRequests(t *testing.T) {
 	}()
 	_, err = pw.Write(data[:512<<10])
 	require.NoError(t, err)
+	// In hand is what the node has begun, and the write above says only that the
+	// client took the bytes. A request the node has not read when it is told to
+	// stop is dropped with its connection, as one that comes later is refused.
+	require.Eventually(t, func() bool {
+		_, err := os.Stat(filepath.Join(node.Sinks()[0].Path, cand.GetLaminaKey()))
+
+		return err == nil
+	}, 10*time.Second, 5*time.Millisecond, "the node has the upload in hand")
 
 	stopped := make(chan struct{})
 	go func() { stop(); close(stopped) }()

@@ -2,9 +2,12 @@ package core
 
 import (
 	"context"
+	"maps"
 	"math"
+	"slices"
 	"sort"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
@@ -15,6 +18,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent"
+	"github.com/lesomnus/shale/internal/ent/device"
 	"github.com/lesomnus/shale/internal/ent/lamina"
 	"github.com/lesomnus/shale/internal/ent/sink"
 )
@@ -51,6 +55,64 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 		return nil, status.Error(codes.PermissionDenied, "this sink is not attached to the node")
 	}
 	sid := mustId(sk.GetId())
+
+	// Which tenants are over their share only orders the candidates, so it is
+	// read before anything is held.
+	over := s.overShare(ctx)
+
+	// The decision is made in the transaction that writes it, on laminae it
+	// holds: somebody who reschedules one of them meanwhile (§20.3) either
+	// was first, and the dates they set are the ones decided on, or waits
+	// and is told the lamina is being deleted. A hold that was answered is
+	// never overridden. On SQLite the same follows from the transaction
+	// being the only one from its BEGIN; on either, a row read before the
+	// transaction would not do.
+	var approved int64
+	var decisions []*api.GcDecision
+	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		vs, n, err := s.decideGc(ctx, own, sid, req, over)
+		decisions, approved = vs, n
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	s.d.metrics().GcApprovedBytes.Add(ctx, approved, pairAttr("sink", mustId(req.GetRef().GetId()).String(), "reason", req.GetReason().String()))
+
+	return api.SinkProposeGcResponse_builder{Decisions: decisions, ApprovedBytes: approved}.Build(), nil
+}
+
+// laminaeAt holds the laminae whose files are at the keys on a sink, by key.
+func (s Core) laminaeAt(ctx context.Context, sid pdid.Id, keys []string) (map[string]*ent.Lamina, error) {
+	var ids []uuid.UUID
+	for page := range slices.Chunk(keys, lockPage) {
+		vs, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyIn(page...)).Ids(ctx)
+		if err != nil {
+			return nil, err
+		}
+		ids = append(ids, vs...)
+	}
+	rows, err := s.lockLaminae(ctx, ids...)
+	if err != nil {
+		return nil, err
+	}
+	out := make(map[string]*ent.Lamina, len(rows))
+	for _, o := range rows {
+		// One whose file is another by now has left a duplicate's here.
+		if o.SinkId == sid.Uuid() {
+			out[o.LaminaKey] = o
+		}
+	}
+
+	return out, nil
+}
+
+// decideGc decides on a round's candidates and marks the approved DELETING,
+// in the transaction ctx is in; what it answers is the decisions and the
+// bytes approved.
+func (s Core) decideGc(ctx context.Context, own api.Server, sid pdid.Id, req *api.SinkProposeGcRequest, over map[pdid.Id]bool) ([]*api.GcDecision, int64, error) {
 	now := s.d.now()
 	sweep := req.GetReason() == api.GcReason_GC_REASON_SWEEP
 
@@ -62,13 +124,21 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 		ok     bool
 		dates  bool
 	}
+	keys := make([]string, 0, len(req.GetCandidates()))
+	for _, c := range req.GetCandidates() {
+		keys = append(keys, c.GetLaminaKey())
+	}
+	rows, err := s.laminaeAt(ctx, sid, keys)
+	if err != nil {
+		return nil, 0, err
+	}
+	if s.d.gcHeld != nil {
+		s.d.gcHeld(ctx)
+	}
 	var cands []*cand
 	for _, c := range req.GetCandidates() {
 		cc := &cand{c: c}
-		obj, err := s.ent(ctx).Lamina.Query().Where(lamina.SinkIdEQ(sid.Uuid()), lamina.LaminaKeyEQ(c.GetLaminaKey())).First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return nil, err
-		}
+		obj := rows[c.GetLaminaKey()]
 		if obj == nil {
 			// A duplicate's file or an orphan: approvable when the xattr date
 			// it was proposed on has passed (§21.3).
@@ -118,7 +188,6 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 	}
 
 	// Fair share: tenants over their share first (§21.4).
-	over := s.overShare(ctx)
 	sort.SliceStable(cands, func(i, j int) bool {
 		oi, oj := over[cands[i].tenant], over[cands[j].tenant]
 		if oi != oj {
@@ -131,52 +200,44 @@ func (s coreSink) ProposeGc(ctx context.Context, req *api.SinkProposeGcRequest) 
 	target := req.GetBytesNeeded()
 	var approved int64
 	var decisions []*api.GcDecision
-	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-		for _, c := range cands {
-			d := api.GcDecision_builder{LaminaKey: c.c.GetLaminaKey()}
-			if c.obj != nil && c.dates {
-				d.DateExpired = timestamppb.New(c.obj.DateExpired)
-				if c.obj.DateDeleted != nil {
-					d.DateDeleted = timestamppb.New(*c.obj.DateDeleted)
-				}
+	counted := map[uuid.UUID]int64{}
+	for _, c := range cands {
+		d := api.GcDecision_builder{LaminaKey: c.c.GetLaminaKey()}
+		if c.obj != nil && c.dates {
+			d.DateExpired = timestamppb.New(c.obj.DateExpired)
+			if c.obj.DateDeleted != nil {
+				d.DateDeleted = timestamppb.New(*c.obj.DateDeleted)
 			}
-			if c.ok && (sweep || target <= 0 || approved < target) {
-				d.Approved = true
-				approved += c.c.GetSize()
-				if c.obj != nil && c.obj.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
-					if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-						Ref:              api.LaminaRef_builder{Id: c.obj.Id[:]}.Build(),
-						State:            z.Ptr(api.LaminaState_LAMINA_STATE_DELETING),
-						DateUpdatedForce: z.Ptr(true),
-					}.Build()); err != nil {
-						return err
-					}
-					// A LOST lamina's bytes were taken from its tenant when it
-					// was lost (§21.4). The node proposes its file, so the file
-					// is there after all: it counts again from here, as every
-					// DELETING lamina's does, until its deletion is confirmed,
-					// its file is confirmed absent or its device is declared
-					// dead -- each of which takes a DELETING lamina's bytes
-					// away, once. Without this they were taken a second time.
-					if c.obj.State == int32(api.LaminaState_LAMINA_STATE_LOST) {
-						if err := s.storedBytes(ctx, own, pdid.Id(c.obj.TenantId), c.obj.Size); err != nil {
-							return err
-						}
-					}
-				}
-			}
-			decisions = append(decisions, d.Build())
 		}
-
-		return nil
-	})
-	if err != nil {
-		return nil, err
+		if c.ok && (sweep || target <= 0 || approved < target) {
+			d.Approved = true
+			approved += c.c.GetSize()
+			if c.obj != nil && c.obj.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
+				if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+					Ref:              api.LaminaRef_builder{Id: c.obj.Id[:]}.Build(),
+					State:            z.Ptr(api.LaminaState_LAMINA_STATE_DELETING),
+					DateUpdatedForce: z.Ptr(true),
+				}.Build()); err != nil {
+					return nil, 0, err
+				}
+				// A LOST lamina's bytes were taken from its tenant when it
+				// was lost (§21.4). The node proposes its file, so the file
+				// is there after all: it counts again from here, as every
+				// DELETING lamina's does, until its deletion is confirmed,
+				// its file is confirmed absent or its device is declared
+				// dead -- each of which takes a DELETING lamina's bytes
+				// away, once. Without this they were taken a second time.
+				if c.obj.State == int32(api.LaminaState_LAMINA_STATE_LOST) {
+					counted[c.obj.TenantId] += c.obj.Size
+				}
+				// The same key proposed twice in one round is one lamina.
+				c.obj.State = int32(api.LaminaState_LAMINA_STATE_DELETING)
+			}
+		}
+		decisions = append(decisions, d.Build())
 	}
 
-	s.d.metrics().GcApprovedBytes.Add(ctx, approved, pairAttr("sink", mustId(req.GetRef().GetId()).String(), "reason", req.GetReason().String()))
-
-	return api.SinkProposeGcResponse_builder{Decisions: decisions, ApprovedBytes: approved}.Build(), nil
+	return decisions, approved, s.storedBytes(ctx, counted)
 }
 
 // overShare says which tenants hold more than their share of the cluster
@@ -278,18 +339,11 @@ func (s coreSink) Reconcile(ctx context.Context, req *api.SinkReconcileRequest) 
 		if sk.GetAttachment() != api.SinkAttachment_SINK_ATTACHMENT_ATTACHED {
 			continue
 		}
-		labels := map[string]string{}
-		for k, v := range sk.GetLabels() {
-			labels[k] = v
-		}
+		how := "now"
 		if req.GetFull() {
-			labels[LabelReconcile] = "full"
-		} else {
-			labels[LabelReconcile] = "now"
+			how = "full"
 		}
-		if _, err := s.SinkServiceServer.Patch(ctx, api.SinkPatchRequest_builder{
-			Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateReconciledNull: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
-		}.Build()); err != nil {
+		if _, err := s.ask(ctx, sk, LabelReconcile, how, func(p *api.SinkPatchRequest_builder) { p.DateReconciledNull = z.Ptr(true) }); err != nil {
 			return nil, err
 		}
 		n++
@@ -308,15 +362,34 @@ func (s coreSink) Gc(ctx context.Context, req *api.SinkGcRequest) (*api.Sink, er
 	if err != nil {
 		return nil, err
 	}
-	labels := map[string]string{}
-	for k, v := range sk.GetLabels() {
-		labels[k] = v
-	}
-	labels[LabelGc] = "run"
 
-	return s.SinkServiceServer.Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateUpdatedForce: z.Ptr(true),
-	}.Build())
+	return s.ask(ctx, sk, LabelGc, "run", nil)
+}
+
+// ask puts a one-shot request on a sink's row, beside whatever others are on
+// it by now.
+func (s coreSink) ask(ctx context.Context, sk *api.Sink, key, value string, also func(p *api.SinkPatchRequest_builder)) (*api.Sink, error) {
+	var out *api.Sink
+	err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		held, err := s.lockSink(ctx, mustId(sk.GetId()).Uuid())
+		if err != nil {
+			return err
+		}
+		labels := cleared(held.Labels, key)
+		labels[key] = value
+		p := api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateUpdatedForce: z.Ptr(true)}
+		if also != nil {
+			also(&p)
+		}
+		out, err = nx.Sink().Patch(ctx, p.Build())
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (s coreSink) Retire(ctx context.Context, req *api.SinkRetireRequest) (*api.Sink, error) {
@@ -367,13 +440,18 @@ func (s coreDevice) setHealth(ctx context.Context, ref *api.DeviceRef, h api.Dev
 	}
 	now := s.d.now()
 	id := mustId(d.GetId())
-	// A release by an operator starts from a clean score; the rest keep
-	// theirs, so a retired device still shows why.
-	score := d.GetFailureScore()
-	if h == api.DeviceHealth_DEVICE_HEALTH_HEALTHY {
-		score = 0
-	}
 	if err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		held, err := s.lockDevice(ctx, device.IdEQ(id.Uuid()))
+		if err != nil {
+			return err
+		}
+		// A release by an operator starts from a clean score; the rest keep
+		// theirs, so a retired device still shows why.
+		score := held.FailureScore
+		if h == api.DeviceHealth_DEVICE_HEALTH_HEALTHY {
+			score = 0
+		}
+
 		return s.setDeviceHealth(ctx, nx, id, h, reason, operator, score, now)
 	}); err != nil {
 		return nil, err
@@ -403,28 +481,41 @@ func (s coreDevice) DeclareDead(ctx context.Context, req *api.DeviceDeclareDeadR
 	}
 	now := s.d.now()
 	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-		sinks, err := s.ent(ctx).Sink.Query().Where(sink.DeviceIdEQ(mustId(d.GetId()).Uuid())).All(ctx)
+		sinks, err := s.ent(ctx).Sink.Query().Where(sink.DeviceIdEQ(mustId(d.GetId()).Uuid())).Order(ent.Asc(sink.FieldId)).All(ctx)
 		if err != nil {
 			return err
 		}
+		dead := map[uuid.UUID]bool{}
 		for _, sk := range sinks {
-			objs, err := s.ent(ctx).Lamina.Query().
-				Where(lamina.SinkIdEQ(sk.Id), lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_COMMITTED), int32(api.LaminaState_LAMINA_STATE_DELETING))).
-				All(ctx)
-			if err != nil {
+			dead[sk.Id] = true
+		}
+		ids, err := s.ent(ctx).Lamina.Query().
+			Where(lamina.SinkIdIn(slices.Collect(maps.Keys(dead))...), lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_COMMITTED), int32(api.LaminaState_LAMINA_STATE_DELETING))).
+			Ids(ctx)
+		if err != nil {
+			return err
+		}
+		// Held, and looked at again: a deletion confirmed or a file replaced
+		// meanwhile is not lost with the device, nor its bytes taken away a
+		// second time.
+		objs, err := s.lockLaminae(ctx, ids...)
+		if err != nil {
+			return err
+		}
+		freed := map[uuid.UUID]int64{}
+		for _, o := range objs {
+			if !dead[o.SinkId] || o.State != int32(api.LaminaState_LAMINA_STATE_COMMITTED) && o.State != int32(api.LaminaState_LAMINA_STATE_DELETING) {
+				continue
+			}
+			if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+				Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), State: z.Ptr(api.LaminaState_LAMINA_STATE_LOST),
+				DateFinished: timestamppb.New(now), DateUpdatedForce: z.Ptr(true),
+			}.Build()); err != nil {
 				return err
 			}
-			for _, o := range objs {
-				if _, err := own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-					Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), State: z.Ptr(api.LaminaState_LAMINA_STATE_LOST),
-					DateFinished: timestamppb.New(now), DateUpdatedForce: z.Ptr(true),
-				}.Build()); err != nil {
-					return err
-				}
-				if err := s.storedBytes(ctx, own, pdid.Id(o.TenantId), -o.Size); err != nil {
-					return err
-				}
-			}
+			freed[o.TenantId] -= o.Size
+		}
+		for _, sk := range sinks {
 			if _, err := own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
 				Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), Attachment: z.Ptr(api.SinkAttachment_SINK_ATTACHMENT_RETIRED),
 				AcceptWrites: z.Ptr(false), DateUpdatedForce: z.Ptr(true),
@@ -433,7 +524,7 @@ func (s coreDevice) DeclareDead(ctx context.Context, req *api.DeviceDeclareDeadR
 			}
 		}
 
-		return nil
+		return s.storedBytes(ctx, freed)
 	})
 	if err != nil {
 		return nil, err

@@ -20,7 +20,8 @@ import (
 //     resources) and 57 (operator intervention: the server shutting down),
 //     as pgx's *pgconn.PgError carries them; and an error pgx says
 //     happened before anything was sent (pgconn.SafeToRetry);
-//   - SQLite's busy and locked, as the driver's error carries them;
+//   - SQLite's busy, locked and interrupted, as the driver's error carries
+//     them;
 //   - a connection database/sql says is gone (driver.ErrBadConn,
 //     sql.ErrConnDone);
 //   - a context that ended, as the context's own error or as the status

@@ -444,6 +444,15 @@ The leader compares the state with what every live node was told every
 node's heartbeats come from, with the port the node reports, and checks the
 node's certificate by the ID it names rather than by that address.
 
+Each node is told by a worker of its own, one at a time to a node and up to
+32 nodes at once, and the comparison goes on beside them: a `Gc` or a
+`Reconcile` that takes long holds up the directives of its own node and of no
+other. A worker is ended when its node stops heartbeating or the process stops
+leading, and the node is told everything again on the next success. `Delete`
+goes out in pages of 500 laminae and 500 duplicates per sink, each pass from
+where the last one stopped, so files a node fails to delete do not keep the
+rest from being asked for.
+
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
 `date_since`, and say which of the `deleting` keys are already absent. The CP runs
@@ -455,6 +464,10 @@ margin:
 - when a node's heartbeats resume after it was down,
 - every `reconcile_interval` (default 24 hours), for every sink,
 - with `since = 0` for a full index rebuild ([§29](09-operations.md#29-metadata-index)).
+
+A node whose startup scan has not seen the whole sink, or whose disk is not
+there, answers `UNAVAILABLE`, and the sink is not reconciled until it is asked
+again.
 
 Commits whose events were lost become known this way instead of staying
 orphans, and laminae stuck in `DELETING` because a node died between the
@@ -674,7 +687,7 @@ satellite:
 ```sh
 systemctl enable --now shale@satellite
 shale satellite pending                  # waiting for adoption
-shale satellite adopt @<alias>           # or control.auto_adopt
+shale satellite adopt @<alias>
 shale satellite patch @<alias> '{"labels":{"site":"lobby"},"date_updated":"..."}'
 shale site patch @acme/lobby '{"satellite_selector":{"site":"lobby"},"date_updated":"..."}'
 ```

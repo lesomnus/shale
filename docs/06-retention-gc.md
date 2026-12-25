@@ -142,13 +142,18 @@ normal operating point, not an alarm.
 ```text
 NORMAL     free ≥ low_watermark          nothing to do
 RECLAIM    free < low_watermark          GC until free ≥ target_free
-CRITICAL   free < critical_watermark     GC could not free enough
+CRITICAL   free < critical_watermark,    GC could not free enough
+           until free ≥ low_watermark
            (no approvable candidates)    → the node refuses new uploads on the sink
                                            (503, then ENOSPC-class reallocation, §13);
                                            the CP excludes the sink from placement
 ```
 
 Example: `critical = 3%`, `low = 5%`, `target_free = 8%`. Tune from operation.
+
+The state follows from the free space alone, whoever made it: a sink that was
+CRITICAL takes uploads again as soon as it is over the low watermark. Between
+the two watermarks it stays what it was, so it does not go back and forth.
 
 Sinks in RECLAIM **stay eligible** for placement. Only CRITICAL sinks are
 excluded. Placement also avoids sinks that are *forecast* to run out
@@ -186,12 +191,22 @@ and size from its xattr.
           file forgotten
 ```
 
+A file is unlinked, and its dates rewritten, with its key held as a writer
+holds it. A key with a writer is waited for briefly and then left for the next
+round, or for the CP to ask again: a file unlinked under its writer would be
+committed all the same, and be nowhere.
+
 Deletions travel through the same outbox as commits
 ([§34.9](11-deployment.md#349-events-and-directives)), so a node crash
 between the unlink and the event loses nothing for long: reconciliation asks
 the node which `DELETING` keys are gone and confirms them. A lamina never
 stays `DELETING` indefinitely, and a tenant's stored bytes ([§21.4](#214-tenant-fair-share))
 are decremented when the deletion is confirmed.
+
+The CP decides on the laminae's rows while it holds them, and a reschedule
+holds them too. So a hold ([§20.3](#203-rescheduling)) placed during a round
+either came first and is what the round decides on, or waits for the round and
+is refused because the lamina is `DELETING`: one that was answered is kept.
 
 A candidate is only ever matched by **location**, `(sink_id, lamina_key)`.
 A duplicate's file on another sink never marks the live lamina `DELETING`.

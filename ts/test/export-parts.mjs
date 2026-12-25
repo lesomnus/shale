@@ -116,8 +116,8 @@ for (const by of ['the Control Plane', 'the page']) {
 	await page.click('button:has-text("download MP4")')
 	await offered.first().waitFor({ timeout: 30_000 })
 	const labels = await offered.allTextContents()
-	const at = await page.evaluate((ms) => new Date(ms).toLocaleTimeString(), change)
-	check(`${by}: offers up to the change and from it`, labels.join('|') === `up to ${at}|from ${at}`, labels.join('|'))
+	const at = await page.evaluate((ms) => new Date(ms).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' }), change)
+	check(`${by}: offers up to the change and from it`, labels.length === 2 && labels[0].startsWith('up to ') && labels[1].startsWith('from ') && labels.every((v) => v.endsWith(at)), labels.join('|'))
 	check(`${by}: the page stays`, page.url().startsWith(`${base}/#/playback/`))
 	await page.screenshot({ path: `${OUT}/export-parts.png`, fullPage: true })
 	for (const [i, size] of ['320,180', '640,360'].entries()) {

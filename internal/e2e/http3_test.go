@@ -106,10 +106,17 @@ func startTLS(t *testing.T) *tlsCluster {
 	return &tlsCluster{t: t, cp: s, tenant: tl.Addr().String(), cluster: cl.Addr().String(), pool: pool}
 }
 
-// dial is an API as somebody, over TLS, with the plain header.
+func (c *tlsCluster) clientTLS() *tls.Config {
+	return &tls.Config{RootCAs: c.pool, MinVersion: tls.VersionTLS12}
+}
+
+// dial is an API as somebody, over TLS, with the plain header; nobody when
+// `as` is empty.
 func (c *tlsCluster) dial(addr, as string) *grpc.ClientConn {
-	opts := []grpc.DialOption{grpc.WithTransportCredentials(credentials.NewTLS(&tls.Config{RootCAs: c.pool, MinVersion: tls.VersionTLS12}))}
-	opts = append(opts, auth.Inject(auth.PlainProvider(as))...)
+	opts := []grpc.DialOption{grpc.WithTransportCredentials(credentials.NewTLS(c.clientTLS()))}
+	if as != "" {
+		opts = append(opts, auth.Inject(auth.PlainProvider(as))...)
+	}
 	conn, err := grpc.NewClient(addr, opts...)
 	require.NoError(c.t, err)
 	c.t.Cleanup(func() { conn.Close() })

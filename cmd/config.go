@@ -152,10 +152,23 @@ type ControlConfig struct {
 	// CA's (§33.5).
 	CertFile string `yaml:"cert_file"`
 	KeyFile  string `yaml:"key_file"`
-	// AutoAdopt adopts every joining node, relay and satellite at once.
-	// `shale serve all` sets it for the hosts in its own process; a lab may
-	// set it for everything.
+	// AutoAdopt adopts every node, relay and satellite nobody knew as it
+	// joins: anyone who reaches Join becomes a host of the cluster. It is
+	// for a closed network and for development mode, which sets it for the
+	// hosts in its own process. A known host with a new key is Readopt's.
 	AutoAdopt bool `yaml:"auto_adopt"`
+	// JoinLimit is a rate limit on Join per source address (§33.4), which
+	// anybody may call; default 5 a second, 100 at once. A negative rate is
+	// no limit.
+	JoinLimit config.LimitConfig `yaml:"join_limit"`
+	// JoinPendingMax is how many hosts of one kind may wait for adoption at
+	// once, default 1000, and JoinPendingPerAddress how many of them may
+	// have joined from one source address, default 100.
+	JoinPendingMax        int `yaml:"join_pending_max"`
+	JoinPendingPerAddress int `yaml:"join_pending_per_address"`
+	// JoinPendingTTL is how long a host that waits for adoption and no
+	// longer asks for it is kept; default 24 h.
+	JoinPendingTTL time.Duration `yaml:"join_pending_ttl"`
 	// ActorLimit is a rate limit per actor on both APIs, beside the
 	// per-tenant one of `server.limit` (§35.1): a misbehaving host is
 	// refused with RESOURCE_EXHAUSTED before its tenant is.

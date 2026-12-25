@@ -27,9 +27,11 @@ import (
 	"github.com/protobuf-orm/ent/dialect"
 	entsql "github.com/protobuf-orm/ent/dialect/sql"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/health"
 	healthpb "google.golang.org/grpc/health/grpc_health_v1"
+	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/auth/authoidc"
@@ -360,6 +362,14 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		AllocationTTL:      c.Control.AllocationTTL,
 		CaRolloverBefore:   c.Control.CaRolloverBefore,
 		CaSettle:           c.Control.CaSettle,
+
+		JoinLimits: core.JoinLimits{
+			Rate:       c.Control.JoinLimit.Rate,
+			Burst:      c.Control.JoinLimit.Burst,
+			Pending:    c.Control.JoinPendingMax,
+			PerAddress: c.Control.JoinPendingPerAddress,
+			TTL:        c.Control.JoinPendingTTL,
+		},
 	}
 	// The same recoverable CP KEK protects signing keys and camera credentials
 	// through independent domain-separated keys. Resolve it lazily: init may
@@ -821,6 +831,9 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 			api.SatelliteService_Heartbeat_FullMethodName,
 		),
 	).
+		// Ahead of who is calling: a Join is nobody's.
+		WithUnary(noHostUnary).
+		WithStream(noHostStream).
 		WithUnary(quietHeartbeats).
 		WithUnary(auth.InterceptorUnary(pd.App, s.Auth[surface], Resolver(s), public(surface))).
 		WithStream(auth.InterceptorStream(pd.App, s.Auth[surface], Resolver(s), public(surface))).
@@ -866,6 +879,46 @@ func (s *Server) Grpc(ctx context.Context, surface Surface, opts ...grpc.ServerO
 	healthpb.RegisterHealthServer(g, health.NewServer())
 
 	return g, nil
+}
+
+// browserKey marks the context of a call that came in on a surface's HTTP
+// listener, the one `allow_web` opens to pages, and not on its API's own.
+type browserKey struct{}
+
+// fromBrowsers marks every request of a surface's HTTP listener. The web
+// layer hands a call to the same gRPC server with the request's context, so
+// the interceptors see it whichever protocol the call was made in.
+func fromBrowsers(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h.ServeHTTP(w, r.WithContext(context.WithValue(r.Context(), browserKey{}, true)))
+	})
+}
+
+// noHost refuses a host's own calls on a browser's listener (§35.2): a host
+// dials the API's, and a deployment opens this one to wherever its people
+// are, which is no place to answer Join from.
+func noHost(ctx context.Context, method string) error {
+	if ctx.Value(browserKey{}) != nil && core.HostOnly(method) {
+		return status.Errorf(codes.PermissionDenied, "%s: a host's call, not served on the listener browsers use; dial the API's own address", method)
+	}
+
+	return nil
+}
+
+func noHostUnary(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
+	if err := noHost(ctx, info.FullMethod); err != nil {
+		return nil, err
+	}
+
+	return handler(ctx, req)
+}
+
+func noHostStream(srv any, ss grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	if err := noHost(ss.Context(), info.FullMethod); err != nil {
+		return err
+	}
+
+	return handler(srv, ss)
 }
 
 // public is what a surface serves without a credential it knows: every
@@ -1002,6 +1055,12 @@ func (s *Server) listenHttp(ctx context.Context, surface Surface, g *grpc.Server
 	if err != nil {
 		return nil, err
 	}
+	// Nil is development mode's plaintext and nothing else: people sign in
+	// here, so without a certificate the listener does not open.
+	tlsCfg, err := s.tlsConfig()
+	if err != nil {
+		return nil, fmt.Errorf("the %s HTTP listener: %w", surfaceName(surface), err)
+	}
 	// Bound before the routes are made: in development a listener's origin
 	// is its own address, and a page's sign-in is made for its origin.
 	l, err := net.Listen("tcp", sc.Http.Addr)
@@ -1043,14 +1102,21 @@ func (s *Server) listenHttp(ctx context.Context, surface Surface, g *grpc.Server
 		h.Handle("/", console.Handler())
 	}
 
-	srv := &http.Server{Handler: h}
-	if cfg, err := s.tlsConfig(); err == nil && cfg != nil {
-		srv.TLSConfig = cfg
+	srv := newHttpServer(h)
+	if tlsCfg != nil {
+		srv.TLSConfig = tlsCfg
 	}
 
 	log.From(ctx).InfoContext(ctx, "http", slog.String("addr", l.Addr().String()))
 
 	return []serve.Http{{Server: srv, On: []net.Listener{l}}}, nil
+}
+
+// newHttpServer is a surface's HTTP listener's server. The header timeout is
+// the other HTTP listeners' (a node's data plane, a relay, a satellite): a
+// connection that sends its headers a byte at a time is not held for good.
+func newHttpServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: fromBrowsers(h), ReadHeaderTimeout: 30 * time.Second}
 }
 
 // HttpAddr is where a surface's HTTP listener is bound, or "" when it is

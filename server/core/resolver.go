@@ -271,6 +271,26 @@ func certCovers(chain []byte, names []string) bool {
 	return true
 }
 
+// certCoversAddresses says whether a host's certificate carries every
+// address of the interfaces it reports. A node that came back with a new
+// key is adopted under the addresses its row had, since what an unadopted
+// join says does not move the row (§33.4); its first heartbeat after says
+// where it is now. One that does not parse is not asked about.
+func certCoversAddresses(chain []byte, ifs []*api.HostInterface) bool {
+	certs, err := pki.ParseCerts(chain)
+	if err != nil || len(certs) == 0 {
+		return true
+	}
+	_, ips := NamesFor(NodeAddresses{Interfaces: ifs}, nil)
+	for _, ip := range ips {
+		if !slices.ContainsFunc(certs[0].IPAddresses, ip.Equal) {
+			return false
+		}
+	}
+
+	return true
+}
+
 // hostIPs answers the addresses of this host's interfaces, read at most
 // once a minute; tests replace it.
 var hostIPs = func() []net.IP {

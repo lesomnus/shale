@@ -155,9 +155,9 @@ func (j *Jobs) Once(ctx context.Context) error {
 		if open > 0 {
 			continue
 		}
-		if err := j.eraseLamina(ctx, o.Id); err != nil {
+		if gone, err := j.eraseLamina(ctx, o); err != nil {
 			j.log().Warn("remove lamina", "err", err.Error())
-		} else {
+		} else if gone {
 			j.d.metrics().Pruned.Add(ctx, 1, kindAttr("lamina_unused"))
 		}
 	}
@@ -174,9 +174,9 @@ func (j *Jobs) Once(ctx context.Context) error {
 		if o.DateDeleted != nil && o.DateDeleted.Add(DefaultRowRetention).After(now) {
 			continue
 		}
-		if err := j.eraseLamina(ctx, o.Id); err != nil {
+		if gone, err := j.eraseLamina(ctx, o); err != nil {
 			j.log().Warn("prune lamina", "err", err.Error())
-		} else {
+		} else if gone {
 			j.d.metrics().Pruned.Add(ctx, 1, kindAttr("lamina"))
 		}
 	}
@@ -196,6 +196,7 @@ func (j *Jobs) Once(ctx context.Context) error {
 			j.d.metrics().Pruned.Add(ctx, 1, kindAttr("attempt"))
 		}
 	}
+	j.expireJoins(ctx, now)
 	j.gauges(ctx, now)
 
 	// Key rotation (§33.3): an ACTIVE key becomes the signing key once every
@@ -279,16 +280,16 @@ func (j *Jobs) Once(ctx context.Context) error {
 	// The gauges of §31: hosts pending adoption, laminae waiting to be
 	// unlinked, bytes per tenant.
 	m := j.d.metrics()
-	if n, err := j.d.Ent.Node.Query().Where(node.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Node.Query().Where(node.StateEQ(hostPending), node.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("node"))
 	}
-	if n, err := j.d.Ent.Producer.Query().Where(producer.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Producer.Query().Where(producer.StateEQ(hostPending), producer.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("producer"))
 	}
-	if n, err := j.d.Ent.Relay.Query().Where(relay.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Relay.Query().Where(relay.StateEQ(hostPending), relay.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("relay"))
 	}
-	if n, err := j.d.Ent.Satellite.Query().Where(satellite.StateEQ(int32(api.HostState_HOST_STATE_PENDING))).Count(ctx); err == nil {
+	if n, err := j.d.Ent.Satellite.Query().Where(satellite.StateEQ(hostPending), satellite.DateErasedIsNil()).Count(ctx); err == nil {
 		m.PendingHosts.Record(ctx, int64(n), kindAttr("satellite"))
 	}
 	if n, err := j.d.Ent.Lamina.Query().Where(lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).Count(ctx); err == nil {
@@ -302,7 +303,7 @@ func (j *Jobs) Once(ctx context.Context) error {
 
 	// Devices return from SUSPECT, and from quarantine after the cool-down,
 	// on decay alone (§27).
-	if err := (Core{d: j.d}).healthSweep(ctx, own, now); err != nil {
+	if err := (Core{d: j.d}).healthSweep(ctx, now); err != nil {
 		j.log().Warn("health sweep", "err", err.Error())
 	}
 
@@ -336,20 +337,44 @@ func (j *Jobs) Once(ctx context.Context) error {
 	return nil
 }
 
-// eraseLamina removes a lamina row with its attempts, which reference it.
-func (j *Jobs) eraseLamina(ctx context.Context, id [16]byte) error {
-	ats, err := j.d.Ent.Attempt.Query().Where(attempt.LaminaIdEQ(id)).All(ctx)
-	if err != nil {
-		return err
+// eraseLamina removes a lamina row with its attempts, which reference it,
+// and says whether it did. The row is held and looked at again first: a
+// node's stored event may have landed since it was read, and a lamina that
+// was stored after all, or allocated again, is left to the next round.
+func (j *Jobs) eraseLamina(ctx context.Context, o *ent.Lamina) (bool, error) {
+	if j.d.eraseRead != nil {
+		j.d.eraseRead(ctx)
 	}
-	for _, a := range ats {
-		if _, err := j.d.Own.Attempt().Erase(ctx, api.AttemptRef_builder{Id: a.Id[:]}.Build()); err != nil {
+	s := Core{d: j.d}
+	gone := false
+	err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		held, err := s.lockLamina(ctx, o.Id)
+		if err != nil || held == nil || held.State != o.State || !held.DateUpdated.Equal(o.DateUpdated) {
 			return err
 		}
-	}
-	_, err = j.d.Own.Lamina().Erase(ctx, api.LaminaRef_builder{Id: id[:]}.Build())
+		ats, err := s.ent(ctx).Attempt.Query().Where(attempt.LaminaIdEQ(o.Id)).All(ctx)
+		if err != nil {
+			return err
+		}
+		for _, a := range ats {
+			if a.State == int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED) && held.State == int32(api.LaminaState_LAMINA_STATE_PENDING) {
+				return nil
+			}
+		}
+		for _, a := range ats {
+			if _, err := own.Attempt().Erase(ctx, api.AttemptRef_builder{Id: a.Id[:]}.Build()); err != nil {
+				return err
+			}
+		}
+		if _, err := own.Lamina().Erase(ctx, api.LaminaRef_builder{Id: o.Id[:]}.Build()); err != nil {
+			return err
+		}
+		gone = true
 
-	return err
+		return nil
+	})
+
+	return gone && err == nil, err
 }
 
 // promote makes a key the signing key and demotes the rest.

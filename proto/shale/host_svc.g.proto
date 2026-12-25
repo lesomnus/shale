@@ -549,6 +549,11 @@ message JoinAnswer {
 message NodeAdoptRequest {
   NodeRef ref = 1;
   string alias = 2 [features.field_presence = IMPLICIT];
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 3 [features.field_presence = IMPLICIT];
 }
 
 message NodeRenewCertificateRequest {
@@ -867,6 +872,11 @@ message RelayJoinResponse {
 message RelayAdoptRequest {
   RelayRef ref = 1;
   string alias = 2 [features.field_presence = IMPLICIT];
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 3 [features.field_presence = IMPLICIT];
 }
 
 message RelayRenewCertificateRequest {
@@ -1164,6 +1174,11 @@ message SatelliteJoinResponse {
 message SatelliteAdoptRequest {
   SatelliteRef ref = 1;
   string alias = 2 [features.field_presence = IMPLICIT];
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 3 [features.field_presence = IMPLICIT];
 }
 
 message SatelliteRenewCertificateRequest {
@@ -1511,6 +1526,11 @@ message ProducerAdoptRequest {
   SetRef set = 2;
   // The alias to give it; keep its existing alias when empty.
   string alias = 3 [features.field_presence = IMPLICIT];
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 4 [features.field_presence = IMPLICIT];
 }
 
 message ProducerRenewCertificateRequest {
@@ -1813,6 +1833,11 @@ message ReaderAdoptRequest {
   // None means the whole tenant.
   repeated SiteRef sites = 2;
   string alias = 3 [features.field_presence = IMPLICIT];
+  // The fingerprint of the key the operator saw waiting (HostJoin's
+  // key_fingerprint): the host is adopted for that key, and refused with
+  // FAILED_PRECONDITION when another has asked in its place since. Empty
+  // adopts whichever key asks now.
+  string key_fingerprint = 4 [features.field_presence = IMPLICIT];
 }
 
 message ReaderRenewCertificateRequest {

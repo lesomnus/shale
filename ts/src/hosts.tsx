@@ -48,6 +48,11 @@ export function Hosts(): ReactNode {
 	)
 }
 
+/** waiting is a host an operator is to adopt: pending, or a known one back with a new key nobody adopted yet. */
+function waiting(v: { state: HostState; join?: HostJoin | undefined }): boolean {
+	return v.state === HostState.PENDING || (v.join !== undefined && v.join.rejoin && v.join.certificate.length === 0)
+}
+
 function hardwareKind(k: HardwareIdKind): string {
 	switch (k) {
 		case HardwareIdKind.DMI:
@@ -132,8 +137,9 @@ function ClusterHosts(): ReactNode {
 	if (satellites.state === 'error') return <Err error={satellites.error} />
 	if (nodes.data === undefined || relays.data === undefined || satellites.data === undefined) return <Loading />
 
-	const pendingNodes = nodes.data.items.filter((v) => v.state === HostState.PENDING)
-	const pendingRelays = relays.data.items.filter((v) => v.state === HostState.PENDING)
+	const pendingNodes = nodes.data.items.filter(waiting)
+	const pendingRelays = relays.data.items.filter(waiting)
+	const pendingSatellites = satellites.data.items.filter(waiting)
 	const adoptedNodes = nodes.data.items.filter((v) => v.state === HostState.ADOPTED)
 	const adoptedRelays = relays.data.items.filter((v) => v.state === HostState.ADOPTED)
 	const adoptedSatellites = satellites.data.items.filter((v) => v.state === HostState.ADOPTED)
@@ -142,8 +148,8 @@ function ClusterHosts(): ReactNode {
 	return (
 		<>
 			<h2>Waiting for the operator</h2>
-			{pendingNodes.length + pendingRelays.length === 0 ? (
-				<Empty>No node or relay is waiting.</Empty>
+			{pendingNodes.length + pendingRelays.length + pendingSatellites.length === 0 ? (
+				<Empty>No node, relay or satellite is waiting.</Empty>
 			) : (
 				<div className="wrap">
 					<table>
@@ -162,6 +168,9 @@ function ClusterHosts(): ReactNode {
 							))}
 							{pendingRelays.map((v) => (
 								<PendingRelay key={key(v.id)} relay={v} />
+							))}
+							{pendingSatellites.map((v) => (
+								<PendingSatellite key={key(v.id)} satellite={v} />
 							))}
 						</tbody>
 					</table>
@@ -356,7 +365,7 @@ function PendingNode(props: { node: Node }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id) }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
 				>
 					adopt
 				</button>
@@ -393,7 +402,44 @@ function PendingRelay(props: { relay: Relay }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id) }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
+				>
+					adopt
+				</button>
+				{adopt.state === 'error' && <div className="bad">{String(adopt.error)}</div>}
+			</td>
+		</tr>
+	)
+}
+
+function PendingSatellite(props: { satellite: Satellite }): ReactNode {
+	const adopt = useCall(SatelliteService.method.adopt)
+	const v = props.satellite
+
+	return (
+		<tr>
+			<td>
+				<Badge tone="info">satellite</Badge>
+				{v.join?.rejoin && (
+					<>
+						{' '}
+						<Badge tone="warn">known host, new key</Badge>
+					</>
+				)}
+			</td>
+			<td>{v.hostname}</td>
+			<td>
+				<Identity join={v.join} hardwareId={v.hardwareId} />
+			</td>
+			<td>
+				<Ago at={v.join?.dateJoined ?? v.dateCreated} />
+			</td>
+			<td className="actions">
+				<button
+					type="button"
+					className="primary"
+					disabled={adopt.state === 'pending'}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '' }).catch(() => {})}
 				>
 					adopt
 				</button>
@@ -419,8 +465,8 @@ function TenantHosts(): ReactNode {
 	if (readers.state === 'error') return <Err error={readers.error} />
 	if (producers.data === undefined || readers.data === undefined) return <Loading />
 
-	const pendingP = producers.data.items.filter((v) => v.state === HostState.PENDING)
-	const pendingR = readers.data.items.filter((v) => v.state === HostState.PENDING)
+	const pendingP = producers.data.items.filter(waiting)
+	const pendingR = readers.data.items.filter(waiting)
 	const adoptedP = producers.data.items.filter((v) => v.state === HostState.ADOPTED)
 	const adoptedR = readers.data.items.filter((v) => v.state === HostState.ADOPTED)
 
@@ -581,7 +627,8 @@ function PendingProducer(props: { producer: Producer; sets: Set[] }): ReactNode 
 	const adopt = useCall(ProducerService.method.adopt)
 	const [setId, setSetId] = useState<string>('')
 	const v = props.producer
-	const chosen = props.sets.find((s) => hex(s.id) === setId) ?? props.sets[0]
+	// A known producer back with a new key goes on with the set it records.
+	const chosen = props.sets.find((s) => hex(s.id) === (setId || hex(v.set?.id))) ?? props.sets[0]
 
 	return (
 		<tr>
@@ -616,7 +663,7 @@ function PendingProducer(props: { producer: Producer; sets: Set[] }): ReactNode 
 					disabled={adopt.state === 'pending' || chosen === undefined}
 					onClick={() => {
 						if (chosen === undefined) return
-						adopt.call({ ref: byId(v.id), set: byId(chosen.id) }).catch(() => {})
+						adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '', set: byId(chosen.id) }).catch(() => {})
 					}}
 				>
 					adopt
@@ -635,6 +682,12 @@ function PendingReader(props: { reader: Reader }): ReactNode {
 		<tr>
 			<td>
 				<Badge tone="info">reader</Badge>
+				{v.join?.rejoin && (
+					<>
+						{' '}
+						<Badge tone="warn">known host, new key</Badge>
+					</>
+				)}
 			</td>
 			<td>{v.hostname}</td>
 			<td>
@@ -648,7 +701,7 @@ function PendingReader(props: { reader: Reader }): ReactNode {
 					type="button"
 					className="primary"
 					disabled={adopt.state === 'pending'}
-					onClick={() => adopt.call({ ref: byId(v.id), sites: [] }).catch(() => {})}
+					onClick={() => adopt.call({ ref: byId(v.id), keyFingerprint: v.join?.keyFingerprint ?? '', sites: [] }).catch(() => {})}
 					title="the whole tenant; narrow it to sites with the CLI"
 				>
 					adopt
