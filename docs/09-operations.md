@@ -149,6 +149,8 @@ are independent, self-describing filesystems.
 joins with its hardware identity, an operator adopts it again, and it
 continues as the same `node_id` with the same sinks
 ([§33.4](10-security.md#334-joining-and-adoption)). Nothing else changes.
+Until then `shale node pending` lists it as `known host, new key`, with the
+fingerprint its log prints.
 
 **The machine cannot be repaired**: move the HDDs into another chassis.
 
@@ -380,29 +382,25 @@ longer knows is not learned; make them again. A lamina the restored database
 has and its sink has deleted since stays listed until something asks the node
 for it, which then reports it missing.
 
-**A host whose certificate was renewed after the backup is refused**, with
-`who is asking?` on every call: the restored row names the certificate before
-it, and a host is let in with the one its row names. A host renews two thirds
-of the way through 90 days ([§33.5](10-security.md#335-tls)), so a day-old
-backup has few of them and a two-month-old one has them all, and so has one
-of a host adopted since, whose row is not there at all. On such a host, stop
-it, take its certificate away and start it again; a node's is in
-`<state>/storage`, and the rest are named after their role:
+**A host whose certificate was renewed after the backup lets itself back in.**
+The restored row names the certificate before it, and a host is let in with
+the one its row names, so it is refused with `who is asking?`. A host renews
+two thirds of the way through 90 days ([§33.5](10-security.md#335-tls)), so a
+day-old backup has few of them and a two-month-old one has them all. After
+three refused heartbeats it joins again with the key it has, is handed the
+certificate the restored row names, and renews that one: nobody has to adopt
+it ([§33.4](10-security.md#334-joining-and-adoption)). Two kinds wait for an
+operator, and `shale node pending`, and the same of every kind, lists them:
 
-```sh
-sudo systemctl stop shale@storage
-sudo rm /var/lib/shale/storage/host.crt
-sudo systemctl start shale@storage
-```
+- one whose certificate in the row has run out by now, as `known host, new
+  key`. One `shale node adopt @<alias>` puts it under the row it had, its
+  sinks with it. A producer keeps its set the same way: `shale producer adopt
+  @<tenant>/<alias> '{"set":"@<tenant>/<set>"}'`;
+- one adopted since the backup, whose row is not there at all, as a new host.
 
-It joins with the key it has, is handed the certificate the restored row
-names, and renews that one: nobody has to adopt it. If that certificate has
-run out by now, remove `host.key` too. The host then comes back as a known
-host with a new key, its log says it waits for adoption, and one
-`shale node adopt @<alias>`, with the alias `shale node ls` has for it, puts
-it under the row it had, its sinks with it
-([§33.4](10-security.md#334-joining-and-adoption)). A producer keeps its set
-the same way: `shale producer adopt @<tenant>/<alias> '{"set":"@<tenant>/<set>"}'`.
+A host of a release that did not join again by itself does it when it is
+stopped, its certificate is taken away (`<state>/storage/host.crt` of a node,
+and the rest are named after their role) and it is started.
 
 ## 30. Integrity
 
@@ -623,7 +621,7 @@ stays, for other tokens to carry.
 
 ```bash
 # processes (§34.1)
-shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1)
+shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1); again: what a failed one left out
 shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session

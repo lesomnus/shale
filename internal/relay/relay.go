@@ -121,7 +121,9 @@ type Relay struct {
 	log   *slog.Logger
 	agent *hostagent.Agent
 	keys  *hostagent.KeyRing
-	id    pdid.Id
+	// id is the row, which joining again may change (admit).
+	idMu sync.RWMutex
+	id   pdid.Id
 
 	connMu sync.Mutex
 	conn   *grpc.ClientConn
@@ -170,7 +172,12 @@ func New(cfg Config) (*Relay, error) {
 }
 
 // Id is the relay's row, Nil until adopted.
-func (r *Relay) Id() pdid.Id { return r.id }
+func (r *Relay) Id() pdid.Id {
+	r.idMu.RLock()
+	defer r.idMu.RUnlock()
+
+	return r.id
+}
 
 // Verifier checks tokens against the current key set.
 func (r *Relay) Verifier() *token.Verifier { return r.keys.Verifier }
@@ -198,15 +205,14 @@ func (r *Relay) Run(ctx context.Context) error {
 	}
 	r.WhepAddr = wl.Addr().String()
 
-	if !r.agent.Ready(time.Now()) {
-		ans, err := r.agent.Join(ctx, r.joinCall)
-		if err != nil {
+	if r.agent.MustJoin() {
+		if err := r.admit(ctx); err != nil {
 			return err
 		}
-		r.keys.Apply(ans.Keys)
+	} else {
+		r.id = r.agent.Id()
+		r.log.Info("relay", "id", r.id.String())
 	}
-	r.id = r.agent.Id()
-	r.log.Info("relay", "id", r.id.String())
 
 	tlsCfg, whepTls, err := r.tlsConfigs()
 	if err != nil {
@@ -274,7 +280,11 @@ func (r *Relay) Run(ctx context.Context) error {
 
 	g.Go(func() error { return r.heartbeats(ctx) })
 	g.Go(func() error {
-		return r.keys.Poll(ctx, r.client, func(err error) { r.log.Warn("keys", "err", err.Error()) })
+		return r.keys.Poll(ctx, r.client, func(err error) {
+			if !r.agent.Joining() {
+				r.log.Warn("keys", "err", err.Error())
+			}
+		})
 	})
 
 	return g.Wait()
@@ -408,11 +418,41 @@ func (r *Relay) joinCall(ctx context.Context, conn *grpc.ClientConn, hj *api.Hos
 	return hostagent.Answer{JoinAnswer: resp.GetAnswer(), Keys: resp.GetKeys()}, nil
 }
 
+// admit joins until the relay holds a certificate the CP takes (§33.4),
+// and goes on as whoever that certificate names: the row it had, or a new
+// one once an operator erased that or the CP lost it. Meanwhile it
+// serves: tokens signed for the row it had are good until they end.
+func (r *Relay) admit(ctx context.Context) error {
+	ans, err := r.agent.Admit(ctx, r.joinCall)
+	if err != nil {
+		return err
+	}
+	r.keys.Apply(ans.Keys)
+	id := r.agent.Id()
+	r.idMu.Lock()
+	r.id = id
+	r.idMu.Unlock()
+	r.resetClient()
+	r.log.Info("relay", "id", id.String())
+
+	return nil
+}
+
 func (r *Relay) heartbeats(ctx context.Context) error {
 	t := time.NewTicker(r.cfg.HeartbeatInterval)
 	defer t.Stop()
 	for {
-		if err := r.heartbeat(ctx); err != nil {
+		if r.agent.MustJoin() {
+			if err := r.admit(ctx); err != nil {
+				if ctx.Err() != nil {
+					return nil
+				}
+				r.log.Warn("join", "err", err.Error())
+			}
+		}
+		err := r.heartbeat(ctx)
+		r.agent.Answered(err)
+		if err != nil {
 			r.log.Warn("heartbeat", "err", err.Error())
 			r.resetClient()
 		}
@@ -480,7 +520,7 @@ func (r *Relay) verify(tok string, ops ...api.TokenOp) (*api.TokenClaims, error)
 	if err != nil {
 		return nil, err
 	}
-	if err := token.Check(c, r.id.Bytes(), ops...); err != nil {
+	if err := token.Check(c, r.Id().Bytes(), ops...); err != nil {
 		return nil, err
 	}
 

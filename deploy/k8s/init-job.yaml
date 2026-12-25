@@ -3,7 +3,8 @@
 # into the `shale-control` Secret through the job's service account
 # (§34.5). Nobody is made: people and tenants are roster's, and init only
 # asks roster which tenants nominated Shale, which its log says. Running it
-# again does nothing while `shale-control` exists.
+# again while `shale-control` exists makes only a signing key the database
+# lacks.
 apiVersion: v1
 kind: ServiceAccount
 metadata:

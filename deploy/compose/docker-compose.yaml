@@ -10,7 +10,8 @@
 #   docker compose logs init          # the CA, and the tenants roster serves
 #   then adopt its node, relay and satellite (README, "Adopt its hosts")
 #
-# `shale init` runs once, on first start. The configuration is inline below
+# `shale init` runs on every start, makes what the deployment lacks, and does
+# nothing once it is whole. The configuration is inline below
 # (`configs:`), so nothing has to be copied next to this file.
 services:
   postgres:
