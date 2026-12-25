@@ -841,8 +841,10 @@ are by then, rescheduled or not ([§20.3](06-retention-gc.md#203-rescheduling)).
 
 **The producer restarts within the slot.** What it sent before is one
 lamina, incomplete, and what it records from then on is another, with a gap
-between them for the time it was down. The timeline lists both. An export
-takes complete laminae only, so it has the second. Until the node has
+between them for the time it was down. The timeline lists both, and an export
+has both in one file ([Incomplete recordings](mp4-export.md#incomplete-recordings)).
+The console's player does not play an incomplete lamina: it goes on from the
+next recording. Until the node has
 finalized the first, `abandon_timeout` after its last bytes, the timeline has
 only the second. Under live upload nothing that reached a sink is replaced;
 a buffered upload cut off by the restart is deleted, as below. A producer

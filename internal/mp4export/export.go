@@ -10,9 +10,10 @@
 // Placement is `join`'s: a recording that goes on from the one before it in
 // the same encoder session keeps the session's decode times; anything else is
 // placed by the wall clock, never before what came before it. A gap stays a
-// gap. The init segment is written first, so its durations come from the
-// plan's cut times rather than from the last sample: a player reads them as
-// the length, and the fragments' times are exact.
+// gap. A recording cut short with its producer is exported up to its last
+// whole fragment (truncated.go). The init segment is written first, so its
+// durations come from the plan's cut times rather than from the last sample:
+// a player reads them as the length, and the fragments' times are exact.
 package mp4export
 
 import (
@@ -62,7 +63,7 @@ const (
 	maxMoof  = MediaChunk
 )
 
-// Source is one complete, immutable lamina. Start is its `date_started`: the
+// Source is one immutable lamina. Start is its `date_started`: the
 // wall clock time of its first indexed keyframe. End, when known, is its
 // `date_ended`, which says how long the export is when the range runs to the
 // recording's end. Reader must remain open through WriteTo. Network ReaderAt
@@ -72,6 +73,9 @@ type Source struct {
 	Size   int64
 	Start  time.Time
 	End    time.Time
+	// Truncated is a recording cut short with its producer (§15): it has no
+	// index, may end inside a fragment, and End is an estimate, not used.
+	Truncated bool
 }
 
 var (
@@ -121,6 +125,9 @@ type recording struct {
 	timescale uint32 // the indexed track's
 	keys      []fmp4.KeyAt
 	dataEnd   int64
+	// seconds is, of a truncated recording, from its first keyframe to where
+	// its last whole fragment ends. One with no whole fragment has no keys.
+	seconds float64
 }
 
 func (p *Plan) Size() int64 { return p.size }
@@ -148,6 +155,11 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 	if err != nil {
 		return nil, err
 	}
+	for i := range ordered {
+		if s := &ordered[i]; s.Truncated {
+			s.End = s.Start.Add(time.Duration(recs[i].seconds * float64(time.Second)))
+		}
+	}
 	a, b := float64(start.UnixMilli()), float64(end.UnixMilli())
 	p := &Plan{sources: ordered}
 	var last float64 // ms: the wall clock time where the last piece ends
@@ -160,6 +172,9 @@ func Prepare(ctx context.Context, sources []Source, start, end time.Time) (*Plan
 			continue
 		}
 		m := recs[i]
+		if len(m.keys) == 0 {
+			continue
+		}
 		first := m.keys[0]
 		begun := float64(s.Start.UnixMilli())
 		if begun >= b {
@@ -289,7 +304,7 @@ func readAll(ctx context.Context, sources []Source) ([]recording, error) {
 		}
 	}
 	for i, err := range errs {
-		if out[i].init == nil {
+		if out[i].init == nil && (err != nil || !sources[i].Truncated || ctx.Err() != nil) {
 			if err == nil {
 				err = ctx.Err()
 			}
@@ -305,6 +320,9 @@ func readAll(ctx context.Context, sources []Source) ([]recording, error) {
 func read(ctx context.Context, s Source) (recording, error) {
 	if err := ctx.Err(); err != nil {
 		return recording{}, err
+	}
+	if s.Reader != nil && s.Truncated {
+		return readTruncated(ctx, s)
 	}
 	if s.Reader == nil || s.Size < 16 {
 		return recording{}, errors.New("recording too short")

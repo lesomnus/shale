@@ -251,7 +251,7 @@ func (s Core) ResolveExport(ctx context.Context, ticket string) (*ExportPlan, er
 		return nil, denied(api.LaminaService_Export_FullMethodName, "the source is not in the ticket's tenant")
 	}
 	load := func(ctx context.Context, a, b time.Time) ([]*api.TimelineLamina, error) {
-		return s.exportLaminae(trusted(ctx), source, a, b)
+		return s.exportLaminae(trusted(ctx), src, a, b)
 	}
 	rows, err := load(ctx, from, to)
 	if err != nil {
@@ -277,6 +277,14 @@ func (s Core) ResolveExport(ctx context.Context, ticket string) (*ExportPlan, er
 		if b.After(to) {
 			b = to
 		}
+		if !b.After(a) {
+			// An incomplete lamina that may outlast its estimated end. It is
+			// answered for any range after its start.
+			b = a.Add(time.Second)
+			if b.After(to) {
+				b = to
+			}
+		}
 		fresh, err := load(ctx, a, b)
 		if err != nil {
 			return nil, err
@@ -293,32 +301,48 @@ func (s Core) ResolveExport(ctx context.Context, ticket string) (*ExportPlan, er
 	return plan, nil
 }
 
-func (s Core) exportLaminae(ctx context.Context, source pdid.Id, from, to time.Time) ([]*api.TimelineLamina, error) {
+// exportLaminae are the laminae a range is exported from. The end of an
+// incomplete one is only an estimate, by its size: it may have gone on until
+// its slot's end, a keyframe late, so it is taken if that is in the range, and
+// the exporter reads where it did end.
+func (s Core) exportLaminae(ctx context.Context, source *api.Source, from, to time.Time) ([]*api.TimelineLamina, error) {
+	prof := source.GetProfile()
+	slot := time.Duration(prof.GetDurationSeconds())*time.Second + time.Duration(prof.GetKeyframeIntervalMs())*time.Millisecond
 	var rows []*api.TimelineLamina
 	scanned := 0
 	after := ""
 	for {
 		v, err := s.Next().Lamina().Timeline(ctx, api.LaminaTimelineRequest_builder{
-			Source: api.SourceRef_builder{Id: source.Bytes()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Size: 1000, After: after,
+			Source: api.SourceRef_builder{Id: source.GetId()}.Build(), DateFrom: timestamppb.New(from), DateTo: timestamppb.New(to), Size: 1000, After: after,
 		}.Build())
 		if err != nil {
 			return nil, err
 		}
 		for _, src := range v.GetSources() {
-			if string(src.GetSourceId()) != string(source.Bytes()) {
+			if string(src.GetSourceId()) != string(source.GetId()) {
 				return nil, status.Error(codes.Internal, "export timeline answered another source")
 			}
 			for _, row := range src.GetLaminae() {
-				// Timeline also returns incomplete recordings. A NULL stored
-				// end can select an old row whose estimated end precedes this
-				// window. Such rows are never export inputs: exclude them
-				// before validating the complete recordings' range.
-				// Count them anyway so filtering cannot bypass the work bound.
+				// Timeline selects every incomplete recording that began
+				// before the window's end, as its stored end is NULL. The old
+				// ones are no export inputs: exclude them before validating
+				// the range. Count them anyway so filtering cannot bypass the
+				// work bound.
 				scanned++
 				if scanned > ExportMaxLaminae {
 					return nil, status.Error(codes.ResourceExhausted, "export spans too many recording segments; use a shorter range")
 				}
-				if row.GetState() != api.ReadState_READ_STATE_AVAILABLE || row.GetIncomplete() || row.GetUrl() == "" {
+				if row.GetState() != api.ReadState_READ_STATE_AVAILABLE || row.GetUrl() == "" {
+					continue
+				}
+				if row.GetIncomplete() {
+					if row.GetSize() <= 0 || row.GetDateStarted() == nil || row.GetDateEnded() == nil {
+						continue
+					}
+					start := row.GetDateStarted().AsTime()
+					if start.Before(to) && (row.GetDateEnded().AsTime().After(from) || start.Add(slot).After(from)) {
+						rows = append(rows, row)
+					}
 					continue
 				}
 				if row.GetDateStarted() == nil || row.GetDateEnded() == nil || !row.GetDateStarted().AsTime().Before(to) || !row.GetDateEnded().AsTime().After(from) {

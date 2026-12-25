@@ -292,6 +292,10 @@ transmuxed, and the page holds no player library.
   that the settings changed and offers the parts, *up to* the change and
   *from* it, each a file of its own ([A change of the encoder within the
   range](mp4-export.md#a-change-of-the-encoder-within-the-range)).
+  An incomplete lamina, cut short with its producer, is in the file up to
+  its last whole fragment, as in the Control Plane's
+  ([Incomplete recordings](mp4-export.md#incomplete-recordings)); the page
+  reads all of it first, to find that.
   The media comes in one Range request per lamina, its whole span, which
   the node streams in its read chunks; playback instead asks a megabyte at
   a time ahead of the playhead.

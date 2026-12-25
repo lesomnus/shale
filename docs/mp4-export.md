@@ -119,6 +119,29 @@ keeps the session's own decode times; any other is placed by the wall clock,
 never before what came before it, so a gap stays a gap. A recording that begins
 at the range's end is not part of it.
 
+## Incomplete recordings
+
+A producer that dies in the middle of a segment leaves an incomplete lamina
+([§15](04-write-path.md#15-partial-laminae)): no index, perhaps a torn fragment
+at its end, and an end the timeline only estimates. It is exported like any
+other recording, up to its last whole fragment: a `moof` with all of its `mdat`.
+What comes after that is left out, so the file has no broken sample. Its cuts are
+at its keyframes, and the gap to the next recording and the file's length are by
+where its last sample ends, not by the estimate. With the same encoder on both
+sides, a range across a restart is one file.
+
+- The estimate can fall short, as a quiet scene takes fewer bytes than its rate
+  allows. So an incomplete lamina that began before the range is looked at if its
+  segment's duration, and a keyframe interval, reach into it. If it turns out to
+  have ended before, it is left out.
+- One with no whole fragment, or whose bytes are no fragmented MP4, holds nothing
+  to play and is left out, without failing the export. One that cannot be read
+  from its storage does fail it.
+- A range with nothing but such laminae answers 404, `no recording is available
+  for this export range`, as one without recordings does.
+- What a producer sent last is not a recording until its node has finalized it,
+  `abandon_timeout` after the last bytes; an export before that does not have it.
+
 ## A change of the encoder within the range
 
 One file has one init segment, the first recording's, so every recording of it
@@ -177,7 +200,9 @@ Planning reads, per recording, one 16 KiB range at its end (the `mfro` and an
 index of a few hundred keyframes) and its init segment: two small exact Storage
 requests, for up to eight recordings at once (`ScanParallel`). It also reads
 512 KiB where the first recording's part begins, for its first samples' times,
-which place the output's start. Nothing else is read before the first byte.
+which place the output's start. An incomplete recording has no index, so planning
+reads all of it, a megabyte at a time, and the export then reads it again; asking
+with `check=1` reads it once more. Nothing else is read before the first byte.
 
 Media then streams in reads of up to 4 MiB (`MediaChunk`) of each recording's
 selected range, one HTTP request each. Each Storage answer says how many reads
@@ -228,7 +253,8 @@ end in a few range reads (see Validation).
 
 `go test ./internal/mp4export ./internal/exporthttp` checks the layout, payload
 preservation, keyframe cuts, encoder restarts and session continuity, changes of
-the encoder, recording gaps, recordings without an index, what planning reads, bounded streaming over
+the encoder, recording gaps, recordings without an index, recordings cut short at
+and inside every fragment, what planning reads, bounded streaming over
 4 GiB, cancellation and incomplete HTTP responses. With `ffmpeg` and `ffprobe`
 in `PATH`, the export tests additionally compare every packet's hash, PTS and
 DTS with an independent demuxer, decode every output track, and cover B-frame
@@ -238,7 +264,9 @@ presentation offsets. The normal CI test job installs these tools.
 the real API stack, Storage upload and native HTTP downloads, including tenant,
 site, Reader and delegated recording permissions, and the placement of an
 encoder restart across two recordings, and the parts of a range across a change
-of the encoder.
+of the encoder. `TestRestartInASlotKeepsBothParts` kills a producer in the middle
+of a segment, starts it again, and exports both parts: one file that has every
+picture of either and decodes without an error.
 
 For browser seeking and ordinary attachment downloads, generate synthetic
 artifacts and run the portable browser check (Playwright Chromium installed):

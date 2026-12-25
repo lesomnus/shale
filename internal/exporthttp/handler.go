@@ -25,12 +25,14 @@ import (
 // Recording is immutable stored media admitted by the capability's resolver.
 // Refresh must only renew credentials for this same recording, not widen scope.
 // End, when known, is its date_ended; the file's length is read from it.
+// Truncated is an incomplete lamina, whose end only its bytes say.
 type Recording struct {
-	Start   time.Time
-	End     time.Time
-	Size    int64
-	URL     string
-	Refresh func(context.Context) (string, error)
+	Start     time.Time
+	End       time.Time
+	Size      int64
+	URL       string
+	Truncated bool
+	Refresh   func(context.Context) (string, error)
 }
 
 // Request is the authenticated, canonical source and recording window.
@@ -175,7 +177,7 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, "invalid storage endpoint for export", http.StatusBadGateway)
 			return
 		}
-		sources = append(sources, mp4export.Source{Reader: reader, Size: recording.Size, Start: recording.Start, End: recording.End})
+		sources = append(sources, mp4export.Source{Reader: reader, Size: recording.Size, Start: recording.Start, End: recording.End, Truncated: recording.Truncated})
 	}
 	plan, err := mp4export.Prepare(ctx, sources, request.From, request.To)
 	check := r.URL.Query().Get("check") == "1"
@@ -191,6 +193,12 @@ func (h *Handler) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if errors.As(err, &upstream) {
 			code = http.StatusBadGateway
 			message = "cannot read the stored recording"
+		}
+		if errors.Is(err, mp4export.ErrEmpty) {
+			// What was admitted held nothing of the range: an incomplete
+			// lamina's end is an estimate until it is read.
+			code = http.StatusNotFound
+			message = admissionErrorMessage(code)
 		}
 		if ctx.Err() != nil {
 			code = http.StatusRequestTimeout

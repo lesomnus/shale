@@ -16,7 +16,7 @@ const OUT = process.env.OUT ?? 'test/shots-export'
 mkdirSync(OUT, { recursive: true })
 
 const vite = await createServer({ server: { middlewareMode: true }, appType: 'custom', logLevel: 'error' })
-const { join, joins, split, admit, Apart, Changed } = await vite.ssrLoadModule('/src/export.ts')
+const { join, joins, split, truncated, admit, Apart, Changed } = await vite.ssrLoadModule('/src/export.ts')
 const { boxes } = await vite.ssrLoadModule('/src/fmp4.ts')
 
 /** record is 15 s of a picture and a tone as the producer writes them (§38.1). */
@@ -162,6 +162,29 @@ function write(name, pieces) {
 	check('middle: creation time is the first sample', p.created === '2026-10-05T01:00:05.000000Z', p.created)
 	// The first sample is the keyframe at 5 s, or the audio beside it.
 	check('middle: start is the first sample', near(p.start, T0 + 5000, 50), `${p.start - T0}`)
+}
+
+// A lamina cut short, wherever: its whole fragments and none of the torn one,
+// and when it ended. It says of its fragments what an index would.
+{
+	const says = (n) => truncated(a.b.slice(0, n))
+	const ends = [...a.frags.slice(1), boxes(a.b).findLast((x) => x.type === 'mdat').end]
+	check('cut: ends with its last whole fragment', ends.every((end, i) => says(end)?.dataEnd === end && [1, 7, 100].every((k) => says(end + k)?.dataEnd === end && says(end - k)?.dataEnd === (i === 0 ? undefined : ends[i - 1]))))
+	check('cut: none before the first whole fragment', says(a.frags[0]) === undefined && says(100) === undefined && truncated(new Uint8Array(1000)) === undefined)
+	const all = says(ends[9])
+	check('cut: every keyframe', all.keys.length === 10 && all.keys.every((k, i) => k.offset === a.frags[i] && near(k.time / 90_000, i, 0.05)), JSON.stringify(all.keys))
+	check('cut: as long as it is', near(all.seconds, 10, 0.05), `${all.seconds}`)
+	// Fragments of 200 ms, as the producer writes: most begin with no keyframe.
+	const file = path(OUT, 'short.mp4')
+	execFileSync('ffmpeg', ['-loglevel', 'error', '-y', '-i', path(OUT, 'a.mp4'), '-c', 'copy', '-movflags', '+frag_keyframe+empty_moov+default_base_moof', '-frag_duration', '200000', file])
+	const short = truncated(new Uint8Array(readFileSync(file)))
+	check('cut: only keyframes', short.keys.length === 15 && short.keys.every((k, i) => near(k.time / short.init.timescale, i, 0.05)), JSON.stringify(short.keys))
+
+	const cut = all.dataEnd
+	const middle = { init: all.init.bytes, fragments: a.b.slice(all.keys[0].offset, cut), zero: T0 + 20_000 }
+	const p = write('restarted.mp4', [piece(a, T0), middle, piece(a, T0 + 40_000)])
+	check('cut: one file, each part where it was recorded', rising(p.video) && p.video.length === 400 && near(p.video[150].dts, 20) && near(p.video[250].dts, 40), `${p.video.length}`)
+	execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-xerror', '-i', files['restarted.mp4'], '-f', 'null', '-'])
 }
 
 // Another picture size cannot share the init segment.

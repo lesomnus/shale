@@ -90,23 +90,23 @@ func (s *Server) exportHandler() (http.Handler, error) {
 				out.Source = fmt.Sprintf("%x", plan.Source.GetId())
 			}
 			for _, row := range plan.Laminae {
-				if row.GetState() != api.ReadState_READ_STATE_AVAILABLE || row.GetIncomplete() || row.GetUrl() == "" {
+				if row.GetState() != api.ReadState_READ_STATE_AVAILABLE || row.GetUrl() == "" {
 					continue
 				}
 				id := append([]byte(nil), row.GetLaminaId()...)
-				size := row.GetSize()
+				size, incomplete := row.GetSize(), row.GetIncomplete()
 				var ended time.Time
 				if row.HasDateEnded() {
 					ended = row.GetDateEnded().AsTime()
 				}
 				out.Recordings = append(out.Recordings, exporthttp.Recording{
-					Start: row.GetDateStarted().AsTime(), End: ended, Size: size, URL: row.GetUrl(),
+					Start: row.GetDateStarted().AsTime(), End: ended, Size: size, URL: row.GetUrl(), Truncated: incomplete,
 					Refresh: func(ctx context.Context) (string, error) {
 						fresh, err := plan.Refresh(ctx, id)
 						if err != nil {
 							return "", err
 						}
-						if fresh.GetSize() != size || fresh.GetState() != api.ReadState_READ_STATE_AVAILABLE || fresh.GetIncomplete() {
+						if fresh.GetSize() != size || fresh.GetState() != api.ReadState_READ_STATE_AVAILABLE || fresh.GetIncomplete() != incomplete {
 							return "", errors.New("the admitted recording is no longer available")
 						}
 						return fresh.GetUrl(), nil

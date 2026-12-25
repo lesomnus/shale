@@ -61,6 +61,7 @@ type exportFixture struct {
 	actor, tenant, id pdid.Id
 	visible           bool
 	loads             int
+	anyRange          bool // of the timeline, and not the row's alone
 	row               *api.TimelineLamina
 	timeline          func(*api.LaminaTimelineRequest) (*api.LaminaTimelineResponse, error)
 }
@@ -96,8 +97,10 @@ func newExportFixture(t *testing.T) *exportFixture {
 			require.Equal(t, f.actor, fr.Actor)
 			require.Equal(t, []pdid.Id{f.tenant}, fr.Scope.Ids())
 			require.Equal(t, f.id.Bytes(), req.GetSource().GetId())
-			require.Equal(t, f.row.GetDateStarted().AsTime(), req.GetDateFrom().AsTime())
-			require.Equal(t, f.row.GetDateEnded().AsTime(), req.GetDateTo().AsTime())
+			if !f.anyRange {
+				require.Equal(t, f.row.GetDateStarted().AsTime(), req.GetDateFrom().AsTime())
+				require.Equal(t, f.row.GetDateEnded().AsTime(), req.GetDateTo().AsTime())
+			}
 			require.Empty(t, callerOf(ctx), "the CP must not resolve storage using the browser's peer IP")
 			f.loads++
 			if f.timeline != nil {
@@ -117,13 +120,14 @@ func newExportFixture(t *testing.T) *exportFixture {
 }
 
 // A committed row with no final date_ended is returned by Timeline's
-// date_ended IS NULL query even when its estimated ending precedes the
-// selected range. Such a row cannot be exported and must not poison a
-// download that also contains a complete, available recording.
+// date_ended IS NULL query even when it ended long before the selected
+// range. Such a row is not exported and must not poison a download that also
+// contains a recording of the range.
 func incompleteExportRow(f *exportFixture) *api.TimelineLamina {
 	row := proto.CloneOf(f.row)
 	row.SetLaminaId(pdid.New(DomLamina).Bytes())
 	row.SetIncomplete(true)
+	row.SetSize(1 << 20)
 	row.SetEndedEstimated(true)
 	row.SetDateStarted(timestamppb.New(f.now.Add(-2 * time.Hour)))
 	row.SetDateEnded(timestamppb.New(f.now.Add(-2*time.Hour + time.Minute)))
@@ -138,7 +142,7 @@ func exportTimeline(f *exportFixture, rows []*api.TimelineLamina, next string) *
 	}.Build()
 }
 
-func TestExportSkipsIncompleteTimelineRows(t *testing.T) {
+func TestExportSkipsIncompleteTimelineRowsBeforeItsRange(t *testing.T) {
 	f := newExportFixture(t)
 	old := incompleteExportRow(f)
 	f.timeline = func(*api.LaminaTimelineRequest) (*api.LaminaTimelineResponse, error) {
@@ -152,6 +156,50 @@ func TestExportSkipsIncompleteTimelineRows(t *testing.T) {
 	fresh, err := plan.Refresh(context.Background(), f.row.GetLaminaId())
 	require.NoError(t, err, "the same incomplete Timeline rows must not prevent renewing an admitted recording")
 	require.Equal(t, f.row.GetLaminaId(), fresh.GetLaminaId())
+}
+
+// An incomplete lamina is a recording of the range like another, up to an end
+// that is only estimated: it is admitted if it may have gone on into the
+// range, for the exporter to read whether it did, and its URL is renewed.
+func TestExportAdmitsIncompleteRecordings(t *testing.T) {
+	for name, tc := range map[string]struct {
+		start, end time.Duration // from the range's start
+		size       int64
+		admitted   bool
+	}{
+		"within":                          {10 * time.Second, 20 * time.Second, 1, true},
+		"estimated past the range":        {10 * time.Second, time.Hour, 1, true},
+		"estimated to end before it":      {-30 * time.Second, -20 * time.Second, 1, true},
+		"its slot was over before it":     {-63 * time.Second, -20 * time.Second, 1, false},
+		"without a byte":                  {10 * time.Second, 20 * time.Second, 0, false},
+		"began after the range had ended": {2 * time.Minute, 3 * time.Minute, 1, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := newExportFixture(t)
+			f.source.SetProfile(api.SegmentProfile_builder{MaxBitrate: 1, DurationSeconds: 60, KeyframeIntervalMs: 2000}.Build())
+			from := f.row.GetDateStarted().AsTime()
+			row := incompleteExportRow(f)
+			row.SetSize(tc.size)
+			row.SetDateStarted(timestamppb.New(from.Add(tc.start)))
+			row.SetDateEnded(timestamppb.New(from.Add(tc.end)))
+			f.anyRange = true
+			f.timeline = func(req *api.LaminaTimelineRequest) (*api.LaminaTimelineResponse, error) {
+				require.True(t, req.GetDateTo().AsTime().After(req.GetDateFrom().AsTime()), "a range Timeline answers")
+				return exportTimeline(f, []*api.TimelineLamina{row}, ""), nil
+			}
+			ticket, _ := f.ticket(t, f.ctx)
+			plan, err := f.core.ResolveExport(context.Background(), ticket)
+			if !tc.admitted {
+				require.Equal(t, codes.NotFound, status.Code(err))
+				return
+			}
+			require.NoError(t, err)
+			require.Len(t, plan.Laminae, 1)
+			fresh, err := plan.Refresh(context.Background(), row.GetLaminaId())
+			require.NoError(t, err)
+			require.Equal(t, row.GetLaminaId(), fresh.GetLaminaId())
+		})
+	}
 }
 
 func TestExportWithoutUsableRecordingIsNotFound(t *testing.T) {
@@ -179,7 +227,7 @@ func TestExportWithoutUsableRecordingIsNotFound(t *testing.T) {
 			}
 			ticket, _ := f.ticket(t, f.ctx)
 			_, err := f.core.ResolveExport(context.Background(), ticket)
-			require.Equal(t, codes.NotFound, status.Code(err), "a range without complete available bytes has no export")
+			require.Equal(t, codes.NotFound, status.Code(err), "a range without available bytes has no export")
 		})
 	}
 }
