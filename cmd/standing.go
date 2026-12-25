@@ -110,8 +110,9 @@ func refusedByRoster(err error) bool {
 }
 
 // errStanding is a session whose person roster says is not in good
-// standing: no good, as a credential, so the caller is told to sign in.
-var errStanding = errors.New("this session's person is not in good standing at roster")
+// standing: no good, as a credential, so the caller is told to sign in. In
+// these words; which way it is not is the log's.
+var errStanding error = auth.Refusal("this session's person is not in good standing at roster")
 
 // check says whether a session may still be served: its person is there
 // at roster, not suspended or erased, and was not signed out everywhere

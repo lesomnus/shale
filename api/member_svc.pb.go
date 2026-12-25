@@ -986,13 +986,17 @@ func (b0 SiteMemberListResponse_builder) Build() *SiteMemberListResponse {
 	return m0
 }
 
+// SiteMemberFilter is one thing a list of SiteMembers is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type SiteMemberFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *SiteMemberRef         `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
 	xxx_hidden_Site   *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	xxx_hidden_Holder *HolderRef             `protobuf:"bytes,4,opt,name=holder"`
-	xxx_hidden_Reader *ReaderRef             `protobuf:"bytes,5,opt,name=reader"`
+	xxx_hidden_Holder *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
+	xxx_hidden_Reader *ReaderRef             `protobuf:"bytes,9,opt,name=reader"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1195,8 +1199,8 @@ const file_shale_member_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x14.shale.SiteMemberRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12(\n" +
-	"\x06holder\x18\x04 \x01(\v2\x10.shale.HolderRefR\x06holder\x12(\n" +
-	"\x06reader\x18\x05 \x01(\v2\x10.shale.ReaderRefR\x06reader2\x85\x02\n" +
+	"\x06holder\x18\b \x01(\v2\x10.shale.HolderRefR\x06holder\x12(\n" +
+	"\x06reader\x18\t \x01(\v2\x10.shale.ReaderRefR\x06reader2\x85\x02\n" +
 	"\x11SiteMemberService\x125\n" +
 	"\x03Add\x12\x1b.shale.SiteMemberAddRequest\x1a\x11.shale.SiteMember\x125\n" +
 	"\x03Get\x12\x1b.shale.SiteMemberGetRequest\x1a\x11.shale.SiteMember\x12=\n" +

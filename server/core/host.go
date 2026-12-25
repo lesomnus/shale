@@ -14,6 +14,7 @@ import (
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
+	"github.com/lesomnus/payday/pderr"
 	"github.com/lesomnus/payday/pdid"
 	"github.com/lesomnus/payday/slug"
 
@@ -250,11 +251,9 @@ func renewed(rec *api.HostJoin, csr []byte) error {
 // moved says that a patch was refused because a test it carried did not
 // hold: the row was written after it was read. The generated servers
 // answer FAILED_PRECONDITION for that and for refusals of other kinds, and
-// only their words tell this one apart (payday's docs/guide/errors.md).
+// their reason tells this one apart (payday's docs/guide/errors.md).
 func moved(err error) bool {
-	v, ok := status.FromError(err)
-
-	return ok && v.Code() == codes.FailedPrecondition && v.Message() == "a test in the patch did not hold"
+	return pderr.ReasonOf(err) == pderr.PatchTestFailed
 }
 
 // pollMoved is a join poll's write refused because the host's row moved

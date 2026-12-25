@@ -97,7 +97,8 @@ message Node {
   };
   option (payday.entity) = {
     domain: 12
-    global: {}
+    // An operator erases one (`shale node erase`); the gate policy closes the rest.
+    global: {writes: {}}
     // `ls -o table`: whether a host is adopted and when it was last heard,
     // which is what the list is read for.
     columns: [
@@ -190,7 +191,8 @@ message Relay {
   };
   option (payday.entity) = {
     domain: 24
-    global: {}
+    // An operator patches the labels and erases one; the gate policy closes the rest.
+    global: {writes: {}}
     // `ls -o table`: whether a host is adopted and when it was last heard,
     // which is what the list is read for.
     columns: [
@@ -294,7 +296,8 @@ message Satellite {
   };
   option (payday.entity) = {
     domain: 43
-    global: {}
+    // An operator patches the labels and erases one; the gate policy closes the rest.
+    global: {writes: {}}
     // `ls -o table`: whether a host is adopted and when it was last heard,
     // which is what the list is read for.
     columns: [
