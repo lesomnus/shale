@@ -771,26 +771,25 @@ func (n *Node) scan(ctx context.Context, s *Sink) {
 	}
 	n.log.Info("scan done", "sink", s.Id.String(), "complete", res.Complete, "open", len(res.Open), "damaged", len(res.Damaged), "took", time.Since(start).String())
 
-	// Damaged files are removed and reported (§12.3).
-	for _, key := range res.Damaged {
-		path, _ := s.FilePath(key)
-		rec, _ := ReadRecordPath(path)
-		os.Remove(path)
-		n.outbox.Push(api.Event_builder{Missing: api.LaminaMissing_builder{
-			SinkId: s.Id.Bytes(), LaminaKey: key, LaminaId: rec.GetLaminaId(), AttemptId: rec.GetAttemptId(),
-			Reason: api.MissingReason_MISSING_REASON_DAMAGED, DateObserved: timestamppb.Now(),
-		}.Build()}.Build())
-	}
-
 	// Open uploads follow the abandon rule from their own record (§12.2).
 	n.dp.adoptOpen(s, res.Open)
+	n.replay(s, s.Index.Snapshot())
+	// Last, since it may wait for a request that has the key.
+	n.dp.removeDamaged(ctx, s, res.Damaged)
+}
 
-	// Commits whose events a crash may have lost are replayed (§12.4).
+// replay queues the commits whose events a crash may have lost (§12.4). An
+// entry is in the index while its event is queued: a deletion takes it out
+// before queueing its own, so none is reported stored after it was deleted.
+func (n *Node) replay(s *Sink, entries []*Entry) {
 	cutoff := time.Now().Add(-n.cfg.EventReplayWindow)
-	for _, e := range s.Index.Snapshot() {
-		if e.Committed.After(cutoff) {
-			n.outbox.Push(api.Event_builder{Stored: storedEvent(s, e, e.Committed)}.Build())
+	for _, e := range entries {
+		if !e.Committed.After(cutoff) {
+			continue
 		}
+		s.Index.with(e.Key, func(e *Entry) {
+			n.outbox.Push(api.Event_builder{Stored: storedEvent(s, e, e.Committed)}.Build())
+		})
 	}
 }
 

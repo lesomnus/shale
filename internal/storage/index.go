@@ -2,6 +2,7 @@ package storage
 
 import (
 	"context"
+	"errors"
 	"io/fs"
 	"os"
 	"path/filepath"
@@ -9,6 +10,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/payday/pdid"
 
@@ -38,7 +41,18 @@ type Index struct {
 	bytes   int64
 	newest  time.Time
 	scanned bool
+
+	// pause, when a test sets it, is called where a request or the CP may
+	// change a file under Scan.
+	pause func(at scanStep, key string)
 }
+
+type scanStep int
+
+const (
+	scanBetweenReads scanStep = iota
+	scanBeforeAdd
+)
 
 // NewIndex makes an empty index.
 func NewIndex() *Index {
@@ -71,6 +85,43 @@ func (x *Index) Remove(key string) *Entry {
 	x.bytes -= e.Size
 
 	return e
+}
+
+// addNew puts an entry unless the key has one, which is newer than what the
+// scan read: a commit's, or one with dates set since.
+func (x *Index) addNew(e *Entry) bool {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if _, ok := x.byKey[e.Key]; ok {
+		return false
+	}
+	x.byKey[e.Key] = e
+	x.bytes += e.Size
+	if e.Committed.After(x.newest) {
+		x.newest = e.Committed
+	}
+
+	return true
+}
+
+// drop forgets the entry if it is still the key's.
+func (x *Index) drop(e *Entry) {
+	x.mu.Lock()
+	defer x.mu.Unlock()
+	if x.byKey[e.Key] == e {
+		delete(x.byKey, e.Key)
+		x.bytes -= e.Size
+	}
+}
+
+// with calls f with the key's entry, if it has one, which stays the key's
+// until f returns. f must not use the index.
+func (x *Index) with(key string, f func(e *Entry)) {
+	x.mu.RLock()
+	defer x.mu.RUnlock()
+	if e, ok := x.byKey[key]; ok {
+		f(e)
+	}
 }
 
 // Get answers an entry.
@@ -151,9 +202,11 @@ func EntryOf(key string, r *api.LaminaRecord, size int64, committed time.Time) *
 // ScanResult is what the startup scan found besides complete files.
 type ScanResult struct {
 	Complete int
-	Open     []OpenFile
-	Damaged  []string
-	Unknown  int
+	// Open and Damaged are what files looked like when the scan read them,
+	// for adoptOpen and removeDamaged to judge again.
+	Open    []OpenFile
+	Damaged []string
+	Unknown int
 }
 
 // OpenFile is an upload the scan found still open.
@@ -166,8 +219,18 @@ type OpenFile struct {
 
 // Scan walks the sink's laminae and rebuilds the index from their records
 // (§29): inodes only, never data. Complete files whose size disagrees with
-// the record are damaged; open files are handed back for the abandon rule
-// (§12.2).
+// the record are damaged (§12.3); open files are handed back for the abandon
+// rule (§12.2).
+//
+// The node serves meanwhile, so a file may be written, committed, abandoned,
+// deleted or given other dates between any two reads of it. The rule: what is
+// read here without the key's upload only ever suspects. Whoever removes a
+// file for it, or tracks one as open, enters the key's upload, takes its mu
+// and reads the file again under it: no request writes then, and none can make
+// the file anew. The index, which removes nothing, is not worth that lock: an entry is
+// added only where a commit has not put a newer one, and then checked against
+// the file, since whoever deletes a file or sets its dates changes the file
+// first and the index next.
 func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yield func() error) (ScanResult, error) {
 	var res ScanResult
 	root := filepath.Join(sink.Path, "laminae")
@@ -196,33 +259,11 @@ func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yiel
 			return nil
 		}
 		key := filepath.ToSlash(rel)
-		info, err := d.Info()
-		if err != nil {
-			return nil
-		}
-		r, err := ReadRecordPath(p)
-		if err != nil {
-			// Not ours, or unreadable: left alone (§23.1).
-			res.Unknown++
-			return nil
-		}
 		n++
 		if progress != nil && n%1000 == 0 {
 			progress(n)
 		}
-		switch r.GetState() {
-		case api.RecordState_RECORD_STATE_COMPLETE:
-			if r.GetSize() != info.Size() {
-				res.Damaged = append(res.Damaged, key)
-				return nil
-			}
-			x.Add(EntryOf(key, r, info.Size(), info.ModTime()))
-			res.Complete++
-		case api.RecordState_RECORD_STATE_OPEN:
-			res.Open = append(res.Open, OpenFile{Key: key, Record: r, Size: info.Size(), Modified: info.ModTime()})
-		default:
-			res.Unknown++
-		}
+		x.scanFile(p, key, &res)
 
 		return nil
 	})
@@ -236,4 +277,68 @@ func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yiel
 	}
 
 	return res, nil
+}
+
+// scanFile puts one file in the index, or among what the scan suspects.
+func (x *Index) scanFile(path, key string, res *ScanResult) {
+	for {
+		r, size, modified, err := x.readFile(path, key)
+		if errors.Is(err, os.ErrNotExist) {
+			return
+		}
+		if err != nil {
+			// Not ours, or unreadable: left alone (§23.1).
+			res.Unknown++
+			return
+		}
+		switch r.GetState() {
+		case api.RecordState_RECORD_STATE_COMPLETE:
+		case api.RecordState_RECORD_STATE_OPEN:
+			res.Open = append(res.Open, OpenFile{Key: key, Record: r, Size: size, Modified: modified})
+			return
+		default:
+			res.Unknown++
+			return
+		}
+		if r.GetSize() != size {
+			res.Damaged = append(res.Damaged, key)
+			return
+		}
+		x.paused(scanBeforeAdd, key)
+		e := EntryOf(key, r, size, modified)
+		if !x.addNew(e) {
+			res.Complete++
+			return
+		}
+		// A deletion or other dates since the read did not find the entry:
+		// it is taken back, and the file read again.
+		if now, err := ReadRecordPath(path); err == nil && proto.Equal(now, r) {
+			res.Complete++
+			return
+		}
+		x.drop(e)
+	}
+}
+
+// readFile reads a file's record and then its size. In this order a commit in
+// between, which writes the record last, is seen as an open file, and not as a
+// complete one of another size.
+func (x *Index) readFile(path, key string) (*api.LaminaRecord, int64, time.Time, error) {
+	r, err := ReadRecordPath(path)
+	if err != nil {
+		return nil, 0, time.Time{}, err
+	}
+	x.paused(scanBetweenReads, key)
+	st, err := os.Lstat(path)
+	if err != nil {
+		return nil, 0, time.Time{}, err
+	}
+
+	return r, st.Size(), st.ModTime(), nil
+}
+
+func (x *Index) paused(at scanStep, key string) {
+	if x.pause != nil {
+		x.pause(at, key)
+	}
 }
