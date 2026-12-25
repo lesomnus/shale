@@ -39,7 +39,7 @@ cluster:
     allow_web: true
     origins: ["https://cp.example.com:7402"]   # where the console is opened from
 control:
-  auto_adopt: false       # adopt each node once: shale node adopt <alias>, or from the console
+  auto_adopt: false       # adopt each node once: shale node adopt @<alias>, or from the console; true lets in whoever reaches Join
   names: ["cp.example.com"]
 storage:
   sinks:
@@ -165,5 +165,5 @@ producer:
 ```
 
 Run `shale init` on the first machine before its unit starts, then adopt
-each host after its first join: `shale node adopt <alias>`, `shale producer
-adopt <alias> '{"set":{"alias":"<set>"}}'`.
+each host after its first join: `shale node adopt @<alias>`, `shale producer
+adopt @<tenant>/<alias> '{"set":{"alias":"<set>"}}'`.

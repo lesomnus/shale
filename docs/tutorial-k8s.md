@@ -122,9 +122,18 @@ kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64
 shale --addr https://10.1.2.74:30400 --config /dev/null login --password @acme/admin
 ```
 
-The node joins by itself and is adopted at once (`auto_adopt: true`; with it
-off, `shale node pending` then `shale node adopt`). What matters is the sink
-it reports:
+The node joins by itself and waits to be adopted, for the key its log
+prints; so does the relay. Signed in to the cluster API as an operator ([the
+README's "Adopting the hosts"](../deploy/k8s/README.md#adopting-the-hosts)):
+
+```sh
+kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'
+shale node pending
+shale node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
+shale relay pending                       # and the relay, alike
+```
+
+What matters is the sink it reports:
 
 ```sh
 shale sink ls

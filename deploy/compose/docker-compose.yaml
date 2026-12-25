@@ -8,6 +8,7 @@
 #
 #   SHALE_ROSTER_ADDR=roster.example.com:443 docker compose up -d
 #   docker compose logs init          # the CA, and the tenants roster serves
+#   then adopt its node, relay and satellite (README, "Adopt its hosts")
 #
 # `shale init` runs once, on first start. The configuration is inline below
 # (`configs:`), so nothing has to be copied next to this file.
@@ -110,7 +111,10 @@ configs:
           allow_web: true
           origins: ["https://$${env:SHALE_CONSOLE_HOST:-localhost}:7402"]
       control:
-        auto_adopt: true
+        # The node, the relay and the satellite of this process wait for an
+        # operator, once (README, "Adopt its hosts"). `true` adopts every
+        # one that joins, whoever's it is: for a closed network alone.
+        auto_adopt: false
         names: ["shale", "$${env:SHALE_CONSOLE_HOST:-localhost}"]
       storage:
         addr: ":7410"
