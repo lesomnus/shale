@@ -26,7 +26,8 @@ import (
 // It lives in the CP's state directory or a Kubernetes Secret.
 type Kek []byte
 
-const kekFile = "kek"
+// KekFile is the KEK in the state directory.
+const KekFile = "kek"
 
 // LoadKek reads the KEK from `dir`, or from the `SHALE_CONTROL_KEK`
 // environment variable (base64) when set.
@@ -43,12 +44,12 @@ func LoadKek(dir string) (Kek, error) {
 		return Kek(b), nil
 	}
 
-	b, err := os.ReadFile(filepath.Join(dir, kekFile))
+	b, err := os.ReadFile(filepath.Join(dir, KekFile))
 	if err != nil {
 		return nil, err
 	}
 	if len(b) != 32 {
-		return nil, fmt.Errorf("%s: not 32 bytes", filepath.Join(dir, kekFile))
+		return nil, fmt.Errorf("%s: not 32 bytes", filepath.Join(dir, KekFile))
 	}
 
 	return Kek(b), nil
@@ -60,7 +61,7 @@ func NewKek(dir string) (Kek, error) {
 		return nil, err
 	}
 
-	p := filepath.Join(dir, kekFile)
+	p := filepath.Join(dir, KekFile)
 	if _, err := os.Stat(p); err == nil {
 		return nil, fmt.Errorf("%s: already exists", p)
 	}
@@ -187,6 +188,20 @@ func (k *Keys) fresh(ctx context.Context) error {
 	return k.Refresh(ctx)
 }
 
+// Ready says whether there is a key to sign with, reading the rows again.
+func (k *Keys) Ready(ctx context.Context) error {
+	if err := k.Refresh(ctx); err != nil {
+		return err
+	}
+	k.mu.RLock()
+	defer k.mu.RUnlock()
+	if k.signing == nil {
+		return token.NoSigningKey()
+	}
+
+	return nil
+}
+
 // Sign signs the claims with the current key.
 func (k *Keys) Sign(ctx context.Context, c *api.TokenClaims) (string, error) {
 	if err := k.fresh(ctx); err != nil {
@@ -197,7 +212,7 @@ func (k *Keys) Sign(ctx context.Context, c *api.TokenClaims) (string, error) {
 	s := k.signing
 	k.mu.RUnlock()
 	if s == nil {
-		return "", errors.New("keys: no signing key; run `shale init` or `shale signing-key rotate`")
+		return "", token.NoSigningKey()
 	}
 
 	return s.Sign(c)

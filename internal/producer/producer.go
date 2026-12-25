@@ -30,6 +30,7 @@ import (
 	"github.com/lesomnus/shale/internal/h3"
 	"github.com/lesomnus/shale/internal/hostagent"
 	"github.com/lesomnus/shale/internal/pki"
+	"github.com/lesomnus/shale/internal/token"
 	"github.com/lesomnus/shale/server/core"
 	catalog "github.com/lesomnus/shale/source"
 )
@@ -1689,6 +1690,9 @@ func (s *source) hand(al *api.Allocation, slot int64) {
 func permanent(err error) bool {
 	if errors.Is(err, errSlotStored) {
 		return true
+	}
+	if token.IsNoSigningKey(err) {
+		return false // The control plane's to mend, not the segment's.
 	}
 	switch status.Code(err) {
 	case codes.InvalidArgument, codes.FailedPrecondition, codes.PermissionDenied, codes.NotFound:

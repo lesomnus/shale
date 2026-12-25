@@ -198,8 +198,8 @@ func serveControlPlane(ctx context.Context, c *cmd.Config, surfaces []cmd.Surfac
 	} else if err := entschema.Check(ctx, s.Db, s.Dialect, entmigrate.Tables); err != nil {
 		return err
 	}
-	if s.Kek == nil || s.CA == nil {
-		return errNotInit
+	if err := initialized(ctx, s); err != nil {
+		return err
 	}
 	if err := s.Prepare(ctx); err != nil {
 		return err
@@ -257,8 +257,8 @@ func ServeAll(ctx context.Context, c *cmd.Config, ready func(Running)) error {
 	} else if err := entschema.Check(ctx, s.Db, s.Dialect, entmigrate.Tables); err != nil {
 		return err
 	}
-	if s.Kek == nil || s.CA == nil {
-		return errNotInit
+	if err := initialized(ctx, s); err != nil {
+		return err
 	}
 	if err := s.Prepare(ctx); err != nil {
 		return err
