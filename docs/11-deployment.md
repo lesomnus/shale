@@ -442,7 +442,10 @@ Each node is told by a worker of its own, one at a time to a node and up to
 32 nodes at once, and the comparison goes on beside them: a `Gc` or a
 `Reconcile` that takes long holds up the directives of its own node and of no
 other. A worker is ended when its node stops heartbeating or the process stops
-leading, and the node is told everything again on the next success.
+leading, and the node is told everything again on the next success. `Delete`
+goes out in pages of 500 laminae and 500 duplicates per sink, each pass from
+where the last one stopped, so files a node fails to delete do not keep the
+rest from being asked for.
 
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than

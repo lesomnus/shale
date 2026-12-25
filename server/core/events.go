@@ -570,7 +570,7 @@ func (s Core) applyDeleted(ctx context.Context, own api.Server, nodeId pdid.Id, 
 		// and no bytes move. A duplicate that never won was never counted,
 		// and one that had won was taken away when the file that replaced
 		// it was stored (§21.4).
-		return nil
+		return s.duplicateGone(ctx, own, ev.GetAttemptId())
 	}
 	if obj.State == int32(api.LaminaState_LAMINA_STATE_DELETED) {
 		return nil
@@ -611,6 +611,30 @@ func (s Core) lockAttempt(ctx context.Context, id uuid.UUID) (*ent.Attempt, erro
 	}
 
 	return at, err
+}
+
+// duplicateGoneReason is what a duplicate whose file is deleted says.
+const duplicateGoneReason = "duplicate; its file is deleted"
+
+// duplicateGone is a duplicate's file confirmed gone: the attempt is over,
+// so it is not among the files the leader still has to have deleted. Should
+// a file of it turn up after all, its stored event is a late one as any
+// (§14).
+func (s Core) duplicateGone(ctx context.Context, own api.Server, id []byte) error {
+	if len(id) == 0 {
+		return nil
+	}
+	at, err := s.lockAttempt(ctx, mustId(id).Uuid())
+	if err != nil || at == nil || at.State != int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) {
+		return err
+	}
+	st := api.AttemptState_ATTEMPT_STATE_ABANDONED
+	_, err = own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
+		Ref: api.AttemptRef_builder{Id: at.Id[:]}.Build(), State: &st, FailureReason: z.Ptr(duplicateGoneReason),
+		DateFinished: timestamppb.New(s.d.now()), DateUpdatedForce: z.Ptr(true),
+	}.Build())
+
+	return err
 }
 
 // applyMissing marks a lamina lost, or confirms a deletion in progress

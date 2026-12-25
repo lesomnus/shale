@@ -718,7 +718,8 @@ it can commit after A2 did.
   by `reconcile --full`.
 - A duplicate's file is left for GC, which reclaims it once its xattr dates
   say so ([§21.3](06-retention-gc.md#213-orphans)), or at once when the
-  lamina is deleted early ([§20.3](06-retention-gc.md#203-rescheduling)).
+  lamina is deleted early ([§20.3](06-retention-gc.md#203-rescheduling)). Once
+  the file is confirmed gone the attempt is `ABANDONED`.
 
 **Orphans** are files in a sink that the index does not know: a lost commit
 event, a duplicate nobody deleted, or data left over after an index loss.

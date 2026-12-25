@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc"
@@ -69,20 +70,30 @@ type Directives struct {
 	Leader func(ctx context.Context) bool
 	Log    *slog.Logger
 
-	mu      sync.Mutex
-	conns   map[pdid.Id]*nodeConn
-	alive   map[pdid.Id]bool
-	accept  map[pdid.Id]bool
-	sentAt  map[string]time.Time
-	locate  map[pdid.Id]string
-	backoff map[pdid.Id]time.Time
-	fails   map[pdid.Id]int
+	mu     sync.Mutex
+	conns  map[pdid.Id]*nodeConn
+	alive  map[pdid.Id]bool
+	accept map[pdid.Id]bool
+	// sentAt is when a file's Delete was last sent, by sink and key; kept
+	// for resendAfter.
+	sentAt map[pdid.Id]map[string]time.Time
+	// deleting is how far the walk over what a sink has to delete has come.
+	deleting map[pdid.Id]deleteWalk
+	locate   map[pdid.Id]string
+	backoff  map[pdid.Id]time.Time
+	fails    map[pdid.Id]int
 	// busy has the nodes a worker is telling, and what ends that worker.
 	busy  map[pdid.Id]context.CancelFunc
 	slots chan struct{}
 	wg    sync.WaitGroup
 	// Reconciled counts the reconciliations run, for tests.
 	Reconciled int
+}
+
+// deleteWalk is the last row the walk over a sink's deletions named, of the
+// laminae and of the duplicates; zero is the start.
+type deleteWalk struct {
+	lamina, duplicate uuid.UUID
 }
 
 type nodeConn struct {
@@ -95,7 +106,7 @@ func NewDirectives(d *Deps) *Directives {
 	return &Directives{
 		d: d, Every: DefaultDirectivesEvery,
 		conns: map[pdid.Id]*nodeConn{}, alive: map[pdid.Id]bool{}, accept: map[pdid.Id]bool{},
-		sentAt: map[string]time.Time{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
+		sentAt: map[pdid.Id]map[string]time.Time{}, deleting: map[pdid.Id]deleteWalk{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
 		busy: map[pdid.Id]context.CancelFunc{}, slots: make(chan struct{}, directiveWorkers),
 	}
 }
@@ -177,6 +188,7 @@ func (s *Directives) tick(ctx context.Context) (*sync.WaitGroup, error) {
 		return &told, nil
 	}
 	now := s.d.now()
+	s.forgetSent(now)
 	nodes, err := s.d.Ent.Node.Query().
 		Where(node.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED)), node.DateErasedIsNil()).
 		All(ctx)
@@ -284,6 +296,24 @@ func (s *Directives) tell(ctx context.Context, n *ent.Node, resume bool) {
 	s.drop(id)
 	s.d.metrics().DirectiveErrors.Add(ctx, 1)
 	s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
+}
+
+// forgetSent drops the Deletes sent resendAfter ago or earlier, which are
+// sent again if they are still owed, and would otherwise be kept for good:
+// a file's deletion is confirmed by an event, which does not come by here.
+func (s *Directives) forgetSent(now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, sent := range s.sentAt {
+		for key, at := range sent {
+			if now.Sub(at) >= resendAfter {
+				delete(sent, key)
+			}
+		}
+		if len(sent) == 0 {
+			delete(s.sentAt, id)
+		}
+	}
 }
 
 func (s *Directives) drop(id pdid.Id) {
@@ -436,9 +466,24 @@ func (s *Directives) node(ctx context.Context, n *ent.Node, resume bool, now tim
 // deletes sends Delete for every lamina DELETING on the sink and for the
 // duplicates of those laminae on it (§20.3, §21.2). An answer of absent
 // confirms the deletion; deleted waits for the node's event.
+//
+// Each pass names one page of the laminae and one of the duplicates, in the
+// order of their ids and from where the last pass stopped, and starts over
+// at the end: files a node cannot delete, or does not confirm, hold their
+// place in the page and not the ones after them.
 func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, nodeId pdid.Id, sk *ent.Sink, now time.Time, resume bool) error {
+	sid := pdid.Id(sk.Id)
+	s.mu.Lock()
+	if resume {
+		// Everything is owed again, from the start.
+		delete(s.sentAt, sid)
+		delete(s.deleting, sid)
+	}
+	walk := s.deleting[sid]
+	s.mu.Unlock()
 	objs, err := s.d.Ent.Lamina.Query().
-		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).
+		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING)), lamina.IdGT(walk.lamina)).
+		Order(ent.Asc(lamina.FieldId)).
 		Limit(deletePage).
 		All(ctx)
 	if err != nil {
@@ -451,14 +496,24 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 	// Duplicates of laminae being deleted, wherever the lamina's own file
 	// is: their files sit on this sink.
 	dups, err := s.d.Ent.Attempt.Query().
-		Where(attempt.SinkIdEQ(sk.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)),
+		Where(attempt.SinkIdEQ(sk.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)), attempt.IdGT(walk.duplicate),
 			attempt.HasLaminaWith(lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_DELETING), int32(api.LaminaState_LAMINA_STATE_DELETED)))).
 		WithLamina().
+		Order(ent.Asc(attempt.FieldId)).
 		Limit(deletePage).
 		All(ctx)
 	if err != nil {
 		return err
 	}
+	walk = deleteWalk{}
+	if len(objs) == deletePage {
+		walk.lamina = objs[len(objs)-1].Id
+	}
+	if len(dups) == deletePage {
+		walk.duplicate = dups[len(dups)-1].Id
+	}
+	// The attempts whose files the duplicates' keys are.
+	of := map[string][]byte{}
 	for _, a := range dups {
 		if a.Edges.Lamina == nil {
 			continue
@@ -466,18 +521,19 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		key := LaminaKey(a.Edges.Lamina.DateStarted, pdid.Id(a.LaminaId), pdid.Id(a.Id))
 		if _, ok := keys[key]; !ok {
 			keys[key] = nil
+			of[key] = a.Id[:]
 		}
 	}
 
 	var send []string
 	s.mu.Lock()
 	for key := range keys {
-		k := sk.Id.String() + "/" + key
-		if at, ok := s.sentAt[k]; ok && !resume && now.Sub(at) < resendAfter {
+		if at, ok := s.sentAt[sid][key]; ok && now.Sub(at) < resendAfter {
 			continue
 		}
 		send = append(send, key)
 	}
+	s.deleting[sid] = walk
 	s.mu.Unlock()
 	if len(send) == 0 {
 		return nil
@@ -490,8 +546,11 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		return fmt.Errorf("Delete on %s: %w", sk.Alias, err)
 	}
 	s.mu.Lock()
+	if s.sentAt[sid] == nil {
+		s.sentAt[sid] = map[string]time.Time{}
+	}
 	for _, key := range send {
-		s.sentAt[sk.Id.String()+"/"+key] = now
+		s.sentAt[sid][key] = now
 	}
 	s.mu.Unlock()
 
@@ -501,12 +560,18 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		case api.DeleteResult_DELETE_RESULT_ABSENT:
 			// Gone already: the event was lost, or never sent. Confirmed.
 			s.mu.Lock()
-			delete(s.sentAt, sk.Id.String()+"/"+r.GetKey())
+			delete(s.sentAt[sid], r.GetKey())
 			s.mu.Unlock()
+			core := Core{d: s.d}
 			if obj == nil {
+				// A duplicate's, which is asked for no more.
+				if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+					return core.duplicateGone(ctx, own, of[r.GetKey()])
+				}); err != nil {
+					s.log().Warn("confirm a duplicate's deletion", "key", r.GetKey(), "err", err.Error())
+				}
 				continue
 			}
-			core := Core{d: s.d}
 			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
 				return core.applyMissing(ctx, own, nodeId, api.LaminaMissing_builder{
 					SinkId: sk.Id[:], LaminaKey: r.GetKey(), Reason: api.MissingReason_MISSING_REASON_NOT_FOUND,

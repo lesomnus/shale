@@ -639,6 +639,70 @@ func TestAuditOneStuckNodeHoldsNoOther(t *testing.T) {
 	})
 }
 
+// More files to delete than one page holds, none of which the node can
+// delete: every one is asked for. Before, a page of 500 in no order was
+// asked for, and the same ones again. A duplicate found gone is over, and
+// asked for no more; before, it was asked for on every pass.
+func TestDeletesReachEveryFile(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		ctx := t.Context()
+		const n = deletePage + 20
+		require.NoError(t, f.core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+			db := f.core.ent(ctx)
+			for range n {
+				id, dup := pdid.New(DomLamina), pdid.New(DomAttempt)
+				if _, err := own.Lamina().Add(ctx, api.LaminaAddRequest_builder{
+					Id: id.Bytes(), Tenant: f.tenant, Set: api.SetRef_builder{Id: f.set.GetId()}.Build(), Source: api.SourceRef_builder{Id: f.src.GetId()}.Build(),
+					State: api.LaminaState_LAMINA_STATE_DELETING, DateStarted: timestamppb.New(f.now), LaminaKey: "won/" + id.String(), Sink: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(),
+				}.Build()); err != nil {
+					return err
+				}
+				if _, err := own.Attempt().Add(ctx, api.AttemptAddRequest_builder{
+					Id: dup.Bytes(), Tenant: f.tenant, Lamina: api.LaminaRef_builder{Id: id.Bytes()}.Build(),
+					Sink: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(), Node: api.NodeRef_builder{Id: f.node.Bytes()}.Build(),
+					State: api.AttemptState_ATTEMPT_STATE_DUPLICATE, DateExpired: timestamppb.New(f.now),
+				}.Build()); err != nil {
+					return err
+				}
+			}
+			_, err := db.Lamina.Query().Count(ctx)
+			return err
+		}))
+		sk, err := f.core.d.Ent.Sink.Get(ctx, f.sinkId.Uuid())
+		require.NoError(t, err)
+		f.core.d.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
+		node := &auditNode{}
+		_, client := node.serve(t)
+		s := NewDirectives(f.core.d)
+		pass := func() { require.NoError(t, s.deletes(ctx, client, f.node, sk, f.now, false)) }
+
+		pass()
+		require.Len(t, node.deleted, 2*deletePage)
+		pass()
+		require.Len(t, node.deleted, 2*n, "the files past the first page")
+		pass()
+		for k, times := range node.deleted {
+			require.Equal(t, 1, times, "%s is sent once in resendAfter", k)
+		}
+		s.forgetSent(f.now.Add(resendAfter))
+		require.Empty(t, s.sentAt)
+
+		node.absent = true
+		s = NewDirectives(f.core.d)
+		pass()
+		pass()
+		left, err := f.core.d.Ent.Attempt.Query().Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE))).Count(ctx)
+		require.NoError(t, err)
+		require.Zero(t, left)
+		left, err = f.core.d.Ent.Lamina.Query().Where(lamina.StateNEQ(int32(api.LaminaState_LAMINA_STATE_DELETED))).Count(ctx)
+		require.NoError(t, err)
+		require.Zero(t, left)
+		node.deleted = nil
+		pass()
+		require.Empty(t, node.deleted, "nothing is left to ask for")
+	})
+}
+
 // A lamina rescheduled while its node is told the dates before: the node is
 // owed the new ones still. Before, the row said they were synced.
 func TestDatesChangedWhileTold(t *testing.T) {
