@@ -120,12 +120,16 @@ Sign in from a machine that reaches a node:
 
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
-shale --addr https://10.1.2.74:30400 --config /dev/null login --password @acme/admin
+export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:30400
+shale login @acme/admin                   # asks for the password; keeps the session
 ```
 
 The node joins by itself and is adopted at once (`auto_adopt: true`; with it
 off, `shale node pending` then `shale node adopt`). What matters is the sink
-it reports:
+it reports. Nodes, sinks and devices are the cluster API's, which this
+deployment does not expose: `SHALE_CLIENT_CLUSTER_ADDR` names it, through the
+port-forward of [the README's "Using it"](../deploy/k8s/README.md#using-it),
+and one of the cluster's operators signs in to it with `shale login --cluster`:
 
 ```sh
 shale sink ls

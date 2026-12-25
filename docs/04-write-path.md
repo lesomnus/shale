@@ -747,7 +747,8 @@ it can commit after A2 did.
 - The index has a unique constraint on `lamina_id`. The first
   `LaminaStored` wins, and later ones for *other* attempts mark their attempt
   `DUPLICATE`. Redelivery of the same event is recognized by `attempt_id` and
-  changes nothing.
+  changes nothing, unless the lamina is `LOST` (below). The CP holds the
+  lamina's row while it decides, so of two nodes' events at once one is first.
 - Exception: a **complete** attempt always beats an **incomplete** one ([§15](#15-partial-laminae)).
   If an abandoned live upload was finalized first and the producer later
   stored the full segment elsewhere, the full one replaces it, and the
@@ -757,10 +758,14 @@ it can commit after A2 did.
   marked `ABANDONED` or `FAILED` moves it to `STORED` (or `DUPLICATE`), an
   lamina already `LOST` returns to `COMMITTED`, and a lamina whose row was
   removed is recreated from the event. The node's word about what is on its
-  device is final; the CP's timeouts are guesses.
+  device is final; the CP's timeouts are guesses. So a lamina made `LOST` by
+  a `LaminaMissing` that was wrong comes back too, when its file or a
+  duplicate of it is told of again: by the node's replay after a restart, or
+  by `reconcile --full`.
 - A duplicate's file is left for GC, which reclaims it once its xattr dates
   say so ([§21.3](06-retention-gc.md#213-orphans)), or at once when the
-  lamina is deleted early ([§20.3](06-retention-gc.md#203-rescheduling)).
+  lamina is deleted early ([§20.3](06-retention-gc.md#203-rescheduling)). Once
+  the file is confirmed gone the attempt is `ABANDONED`.
 
 **Orphans** are files in a sink that the index does not know: a lost commit
 event, a duplicate nobody deleted, or data left over after an index loss.

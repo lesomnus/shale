@@ -20,5 +20,6 @@ func driverRefused(err error) bool {
 		return true
 	}
 
-	return errors.Is(err, sqlite3.BUSY) || errors.Is(err, sqlite3.LOCKED)
+	// Interrupted is how a statement says its context ended while it ran.
+	return errors.Is(err, sqlite3.BUSY) || errors.Is(err, sqlite3.LOCKED) || errors.Is(err, sqlite3.INTERRUPT)
 }

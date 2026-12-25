@@ -250,8 +250,8 @@ and makes a new sink.
 The index is a **cache of truth that lives in the sinks**. Losing it is an
 availability problem, not data loss.
 
-- Run the DB with ordinary replication/backups. This is cheap and avoids
-  rebuilds, but it is not critical.
+- Run the DB with ordinary replication/backups, and keep the control state
+  with them ([§29.1](#291-backup-and-restore)).
 - **Rebuild** path: `shale index rebuild [<sink>]` makes the CP
   reconcile every sink from the beginning (`NodeControl.Reconcile` with
   `since = 0`, [§34.9](11-deployment.md#349-events-and-directives)): each
@@ -272,9 +272,9 @@ availability problem, not data loss.
   ([§20.3](06-retention-gc.md#203-rescheduling)), so rescheduled laminae come
   back with their rescheduled dates, except for changes made while their node
   was unreachable.
-- What exists only in the DB: the audit trail, people, sites, policies, and
-  the host rows with their certificate serials. After a DB loss every host
-  therefore has to be adopted again. Back the DB up.
+- What exists only in the DB: the audit trail, people, sites, policies,
+  camera credentials, and the host rows with their certificate serials. After
+  a DB loss every host therefore has to be adopted again. Back the DB up.
 
 Scale check: 10 PB at 64 MB ≈ 160 M laminae. At 267 MB/s per node, each node
 commits ~4 laminae/s. This is well within a single PostgreSQL instance, and
@@ -292,6 +292,108 @@ one retention period of laminae plus 30 days.
   could not be read has the scan start again, after a minute and then ever
   later, up to an hour, with a warning on the sink. A single file that could
   not be read is logged, counted when the device failed, and left alone.
+
+### 29.1 Backup and restore
+
+Two things, taken together:
+
+| What | Where | Without it |
+|---|---|---|
+| The database | `<state>/control/shale.db`, or PostgreSQL | the list above |
+| The control state: `kek`, `ca.crt`, `ca.key`, `cp.crt`, `cp.key` | `<state>/control`; on Kubernetes the `shale-control` Secret | the signing keys and every camera credential in the database are sealed under the KEK and lost with it ([camera credentials](camera-credentials.md)); a new CA is one no host trusts |
+
+The control state is written by `shale init` and does not change with use, so
+one copy is good until it is replaced. It is the deployment: whoever has it
+and the database can sign as the control plane, so keep the copy as you would
+keep the machine. A copy of the database is good only with the KEK it was
+written under.
+
+Not in a backup: laminae, of which there is one copy on purpose (§1), and a
+host's own state (`<state>/storage`, `<state>/producer`, ...), which a host
+that lost it gets again by joining. People are roster's
+([§33.1](10-security.md#331-trust-model)), whose database is backed up as
+roster says.
+
+**Back up**, with the control plane running. On SQLite, where `VACUUM INTO`
+writes one consistent file while others write (`cp` of a database in use does
+not); as the user the control plane runs as:
+
+```sh
+umask 077
+cd /var/lib/shale/control
+sqlite3 shale.db "VACUUM INTO '/backup/shale.db'"      # refuses a file that is there
+tar -czf /backup/control.tgz kek ca.crt ca.key cp.crt cp.key
+```
+
+On PostgreSQL, with the DSN of `db.dsn`:
+
+```sh
+umask 077
+pg_dump --format=custom --file=/backup/shale.dump "$SHALE_DB_DSN"
+tar -C /var/lib/shale/control -czf /backup/control.tgz kek ca.crt ca.key cp.crt cp.key
+kubectl -n shale get secret shale-control -o yaml > /backup/shale-control.yaml  # on Kubernetes, for the tar
+```
+
+**Restore**, in this order, with the same version of Shale or a later one,
+which migrates the database as an upgrade does:
+
+1. Stop every control plane process. Hosts stay up and retry.
+2. Put the control state back **before** anything starts, and do not run
+   `shale init`: it would make another KEK and another CA.
+3. Put the database back, into an empty one.
+4. Start the control plane, let the hosts back in (below), and have it read
+   the sinks again.
+
+```sh
+# 2, as the user the control plane runs as
+install -d -m 0700 /var/lib/shale/control
+tar -C /var/lib/shale/control -xzf /backup/control.tgz
+kubectl apply -f /backup/shale-control.yaml            # on Kubernetes, for the tar
+
+# 3, SQLite
+install -m 0600 /backup/shale.db /var/lib/shale/control/shale.db
+# 3, PostgreSQL: the server is there, and the database is made again
+psql "$POSTGRES_DSN" -c 'DROP DATABASE IF EXISTS shale' -c 'CREATE DATABASE shale OWNER shale'
+pg_restore --no-owner --exit-on-error --dbname="$SHALE_DB_DSN" /backup/shale.dump
+
+# 4, once the nodes are back
+shale index rebuild
+shale sink get <sink>
+```
+
+A lamina recorded since the backup is on its sink and not in the database.
+`shale index rebuild` has every node report what it holds, from the first
+file, and the rows come back; `shale sink reconcile <sink>` does it for one.
+The leader logs `reconciled ... full=true` with `learned`, how many it did
+not know, for each sink. What was only in the database comes back as of the
+backup: a set or a source made since is gone, and a lamina of one it no
+longer knows is not learned; make them again. A lamina the restored database
+has and its sink has deleted since stays listed until something asks the node
+for it, which then reports it missing.
+
+**A host whose certificate was renewed after the backup is refused**, with
+`who is asking?` on every call: the restored row names the certificate before
+it, and a host is let in with the one its row names. A host renews two thirds
+of the way through 90 days ([§33.5](10-security.md#335-tls)), so a day-old
+backup has few of them and a two-month-old one has them all, and so has one
+of a host adopted since, whose row is not there at all. On such a host, stop
+it, take its certificate away and start it again; a node's is in
+`<state>/storage`, and the rest are named after their role:
+
+```sh
+sudo systemctl stop shale@storage
+sudo rm /var/lib/shale/storage/host.crt
+sudo systemctl start shale@storage
+```
+
+It joins with the key it has, is handed the certificate the restored row
+names, and renews that one: nobody has to adopt it. If that certificate has
+run out by now, remove `host.key` too. The host then comes back as a known
+host with a new key, its log says it waits for adoption, and one
+`shale node adopt @<alias>`, with the alias `shale node ls` has for it, puts
+it under the row it had, its sinks with it
+([§33.4](10-security.md#334-joining-and-adoption)). A producer keeps its set
+the same way: `shale producer adopt @<tenant>/<alias> '{"set":"@<tenant>/<set>"}'`.
 
 ## 30. Integrity
 
@@ -426,6 +528,15 @@ Logs are structured (`slog`), and a presigned URL never reaches one whole:
 what is logged is the key, and where a URL is logged its `token` is
 replaced (`token.RedactURL`). Tracing rides on the same `otel:` block.
 
+With no `otel:` block they go to the terminal, or the journal, at INFO and
+above; `otel: {exporters: {pretty: {}}}` prints DEBUG as well. A caller told
+that "the server failed to answer this; it is on its log" is told so because
+the reason may name what is not theirs to know: the line on the log is `answered an
+error that carries no status`, with the method and `exception.message`, beside
+the line of the call and under the same trace. Who a heartbeat was served as
+is DEBUG, since every host sends one every few seconds; who any other call
+was served as is INFO.
+
 ## 32. CLI / Processes
 
 The binary is also the CLI. payday generates `get`, `ls`, `watch`, `add`,
@@ -508,7 +619,7 @@ shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
 shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session
 shale login --sso [--device|--no-browser]  # sign in through the issuer (§33.1); keeps the login, operators only
-shale logout                               # forgets the issuer's login
+shale logout                               # forgets the sessions kept here, and the issuer's login
 
 # Every entity has the generated verbs the schema declares: get|ls|watch|add|
 # patch|erase. Flags come before arguments. A custom verb takes a REF where
@@ -549,7 +660,7 @@ shale device quarantine|release|retire|declare-dead|locate <device>
 shale sink ls|pending|get|watch
 shale sink adopt <sink> '{"node":{"id":"<node>"}}'  # re-home a sink (§28.3)
 shale sink retire|reconcile|gc <sink>
-shale gc run <sink>
+shale gc run <sink>                      # one round now; waits for it and says what is free (§21)
 shale index rebuild [<sink>]
 
 # tenant work (tenant API)
@@ -561,10 +672,11 @@ shale site add|ls|get|patch|erase       # visibility: who sees it, its members, 
 shale site-member add|ls|erase           # which people and readers a site names
 shale holder add|ls|patch|erase          # people: `add` makes them at roster first (§33.1)
 shale lamina get|ls|watch
-shale lamina reschedule <lamina> --expired <t> --deleted <t> --reason <text>
-shale lamina reschedule --set <set>|--source <source> --from <t> --to <t> --expired <t> --reason <text>
+shale lamina reschedule --expired <t> --deleted <t> --reason <text> <lamina>
+shale lamina reschedule --set <set> --from <t> --to <t> --expired <t> --reason <text>
+shale lamina reschedule --source <source> --from <t> --to <t> --expired <t> --reason <text>
 shale lamina reschedule ... --delete-now --reason <text>   # both dates to now (§20.3)
-                                         # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h)
+                                         # <t>: RFC 3339, a date, `now`, or a duration from now (--from=-24h, --expired=+24h)
 shale lamina timeline '{"set":{"id":"<set>"},"dateFrom":"<t>","dateTo":"<t>","size":n,"after":"<cursor>"}'
 shale camera-worker pending|adopt|revoke  # and the rest of an edge's cameras (docs/camera-policy.md, "Enrolling a camera through an edge")
 shale camera-network configure [<network>]
@@ -574,7 +686,7 @@ shale camera-binding bind|set-collect
 shale camera-credential import|verify|revoke  # an account from a private file; no command prints one
 shale camera-preset publish|create
 shale camera-policy create|activate|enroll|approve-tls
-shale live [--for d] <set>               # a WebRTC viewer per source, for a look (§39.4)
+shale live [--for 10s] <set>             # a WebRTC viewer per source, for a look (§39.4)
 ```
 
 ### 32.1 Moving to another roster

@@ -55,7 +55,7 @@ targets:
       network_id: floor4
     provider: cameras
     config_path: /etc/shale/producer.yaml
-    restart: [systemctl, restart, shale-producer.service]
+    restart: [systemctl, restart, shale@producer.service]
     cp:
       url: https://shale.example:7400
       ca_file: /etc/shale/ca.pem

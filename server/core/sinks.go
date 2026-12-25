@@ -2,6 +2,8 @@ package core
 
 import (
 	"context"
+	"maps"
+	"slices"
 	"strings"
 
 	"github.com/lesomnus/z"
@@ -44,8 +46,11 @@ func (s Core) registerSinks(ctx context.Context, srv api.Server, nodeId pdid.Id,
 	}
 
 	deviceIds := map[string]pdid.Id{}
-	for hid, dr := range reports {
-		row, err := s.ent(ctx).Device.Query().Where(device.HardwareIdEQ(hid)).First(ctx)
+	// In one order, since each is held until the heartbeat's transaction ends
+	// and two nodes may see one enclosure.
+	for _, hid := range slices.Sorted(maps.Keys(reports)) {
+		dr := reports[hid]
+		row, err := s.lockDevice(ctx, device.HardwareIdEQ(hid))
 		if err != nil && !ent.IsNotFound(err) {
 			return nil, err
 		}

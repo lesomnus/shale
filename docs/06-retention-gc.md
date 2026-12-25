@@ -203,6 +203,11 @@ the node which `DELETING` keys are gone and confirms them. A lamina never
 stays `DELETING` indefinitely, and a tenant's stored bytes ([§21.4](#214-tenant-fair-share))
 are decremented when the deletion is confirmed.
 
+The CP decides on the laminae's rows while it holds them, and a reschedule
+holds them too. So a hold ([§20.3](#203-rescheduling)) placed during a round
+either came first and is what the round decides on, or waits for the round and
+is refused because the lamina is `DELETING`: one that was answered is kept.
+
 A candidate is only ever matched by **location**, `(sink_id, lamina_key)`.
 A duplicate's file on another sink never marks the live lamina `DELETING`.
 

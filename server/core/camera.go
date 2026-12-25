@@ -335,7 +335,12 @@ func cameraObservation(v *api.CameraJobObservation, verified bool) error {
 //  2. the camera network's: cameraLockNetwork;
 //  3. the camera assignment's: cameraLockAssignment;
 //  4. the camera device's: cameraLockDevice;
-//  5. the sources': lockSources, several at once in the order of their ids.
+//  5. the sources': lockSources, several at once in the order of their ids,
+//     or lockRate;
+//  6. the laminae's: lockLaminae, several at once in the order of their ids;
+//  7. the laminae's attempts', written while their lamina is held;
+//  8. the tenants', whose stored bytes are moved last: storedBytes, several
+//     in the order of their ids.
 //
 // A transaction leaves out what it does not need, and takes nothing of the
 // list after a row later in it. A row a transaction reads and then patches

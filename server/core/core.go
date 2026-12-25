@@ -171,8 +171,10 @@ type Deps struct {
 	// says to what the database keeps.
 	Now func() time.Time
 	Log *slog.Logger
-	// M are the instruments; made from a bare context when nil.
-	M *Metrics
+	// M are the instruments; made from a bare context when nil. Set before
+	// the first call and not after.
+	M           *Metrics
+	metricsOnce sync.Once
 	// PrepareCameraEnrollment injects central credential preparation into policy
 	// decisions. It writes durable references on the supplied transaction before
 	// job creation. Nil leaves observations waiting, with no activation job.
@@ -207,6 +209,18 @@ type Deps struct {
 	// event is applied in, before it is applied: an error it answers
 	// fails that transaction.
 	eventTried func(context.Context, *api.Event) error
+	// gcHeld, set by a test, runs inside ProposeGc's transaction once the
+	// candidates' laminae are held and before any is written.
+	gcHeld func(context.Context)
+	// rescheduleRead, set by a test, runs in Reschedule once a page of
+	// laminae is read and before the transaction that changes them.
+	rescheduleRead func(context.Context)
+	// datesTold, set by a test, runs in the directives once a node was told
+	// a page of dates and before the rows say so.
+	datesTold func(context.Context)
+	// eraseRead, set by a test, runs in the leader's jobs once a lamina to
+	// remove is read and before it is.
+	eraseRead func(context.Context)
 	// failureHeld, set by a test, runs inside ReportFailure's transaction
 	// once the first of the lamina's open attempts is written.
 	failureHeld func(context.Context)
