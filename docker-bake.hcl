@@ -65,6 +65,7 @@ EOT
 
   labels = {
     "org.opencontainers.image.source"   = "https://github.com/lesomnus/shale"
+    "org.opencontainers.image.licenses" = "Apache-2.0"
     "org.opencontainers.image.revision" = BUILD_HASH
     "org.opencontainers.image.version"  = VERSION
   }

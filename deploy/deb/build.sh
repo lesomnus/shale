@@ -61,6 +61,7 @@ install -m 0644 deploy/systemd/shale@.service "$PKG/lib/systemd/system/shale@.se
 install -m 0644 deploy/deb/shale.yaml.example "$PKG/etc/shale/shale.yaml.example"
 install -m 0644 deploy/deb/shale-edge.yaml.example "$PKG/etc/shale/shale-edge.yaml.example"
 install -m 0644 README.md "$PKG/usr/share/doc/shale/README.md"
+install -m 0644 LICENSE "$PKG/usr/share/doc/shale/LICENSE"
 install -m 0755 deploy/edge/camera_lan.py "$PKG/usr/share/shale/edge/camera_lan.py"
 # Every document, in the layout of the source, so that the relative links from
 # one to another work installed, and the manifests two of them are about.

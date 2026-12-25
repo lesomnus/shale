@@ -269,3 +269,7 @@ mistake is corrected by the next version: do not move a released tag, and do
 not make the release by hand first, which the run would take for one already
 out. The Debian package of `0.1.0-rc.1` has the version `0.1.0~rc.1`, so that
 `0.1.0` upgrades it.
+
+## License
+
+Apache License 2.0. See [LICENSE](LICENSE).
