@@ -724,9 +724,10 @@ a satellite is what endpoints are chosen from.
 
 Both are written with the heartbeat that finds them changed, and not again.
 Neither is a line on the trail, which keeps what people decide
-([§26.5](08-sizing.md#265-the-control-planes-database)). `shale <kind> ls -o
-table` shows `ADDRESS`, `-o wide` every address and the observed one, `get`
-the interfaces, and the console's *Hosts* page the same. A host built before
+([§26.5](08-sizing.md#265-the-control-planes-database)). `shale producer ls
+-o table`, and every other kind's, shows `ADDRESS`, `-o wide` every address
+and the observed one, `get` the interfaces, and the console's *Hosts* page
+the same. A host built before
 this reports nothing (a node, a relay and a satellite, no kinds): its
 address is `-`, *address not reported* in the console, and the observed one
 is there all the same. A newer host's report is ignored by an older CP.
