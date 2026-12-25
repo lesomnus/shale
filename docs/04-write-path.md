@@ -50,12 +50,28 @@ short CP outage. It adds no durable producer state:
   points to the same sink as one computed at upload time.
 - Allocation is **idempotent per segment**: asking again for the same
   `(source, expected date_started)` answers the same `lamina_id`, with a fresh
-  attempt only if the previous one has expired. A producer therefore never
-  creates two laminae for one segment, however often it restarts. A slot
+  attempt only if the previous one has expired. A producer that asks again
+  for a segment it was given a lamina for names that lamina
+  (`LaminaAllocateRequest.lamina`), and is answered it however late in the
+  slot the segment began. A slot
   usually holds one segment; when the camera stops and comes back within
   the slot ([§15](#15-partial-laminae)) the segment that follows begins
   after the stored one ended, and gets a lamina of its own in the same
   slot, so nothing the camera delivered is refused.
+- **A segment that begins later than the slot's lamina is another one.**
+  Asked with a start more than one keyframe interval and one encoder burst
+  (4 s by default) after that of the slot's `PENDING` lamina, and without
+  naming it, the CP makes a new lamina: that is a producer that restarted
+  mid-slot, and what it sent before is kept ([§15](#15-partial-laminae)).
+  For the same reason `SetService.Allocate` leaves out a slot that began
+  longer ago than that, unless its lamina is stored: a segment that begins
+  in it now asks for its own.
+- **An attempt keeps its key.** `lamina_key` ([§23.2](07-storage-node.md#232-paths))
+  is made with the attempt and stored in its row, and every later answer and
+  directive about the attempt uses that one. The lamina's `date_started`
+  moves to the segment's when the file is stored, so a key made of it again
+  could name another hour's directory. An attempt from before the column has
+  an empty one ([§32.11](09-operations.md#3211-upgrading-to-attempts-that-keep-their-key)).
 - **A truncated lamina is allocated again to who holds its segment.** A
   lamina a node finalized `incomplete` ([§15](#15-partial-laminae)) is
   `COMMITTED`, and still takes the whole segment: asked with that segment's
@@ -148,7 +164,9 @@ short CP outage. It adds no durable producer state:
   moves the attempt's expiry with the token's.
 - Renewal is before the TTL; after it there is a new attempt. The CP
   refuses to renew an attempt past its expiry or no longer `ALLOCATED`
-  (`FAILED_PRECONDITION`). The producer then neither tries the other
+  (`FAILED_PRECONDITION`). The same code can be about something passing, so
+  the producer goes on with the token it has, and asks again, until that
+  token runs out. If renewal is still refused then, the producer neither tries the other
   candidates, which were issued with the same TTL, nor reallocates: it asks
   for the slot again, which answers the same lamina with a new attempt
   ([§13](#13-retry-and-reallocation)). A segment whose bytes were already
@@ -495,18 +513,21 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
   asks the offset and resumes.
 
 - **A key that holds bytes the producer never sent** is an earlier
-  incarnation's upload of the same slot: the producer restarted mid-slot
-  and the CP answered the same lamina and attempts. The node cannot tell
+  incarnation's upload of the same slot: the producer restarted within
+  seconds of the slot's start and the CP answered the same lamina and
+  attempts. The node cannot tell
   whose bytes they are, so the producer does: a `409` whose offset is
   past both what it stated and what its earlier requests for the key sent
   (the node refuses a request it answers `409` whole, so only an earlier
   one, cut short after the node had its bytes, can have left the node
-  ahead of the offset stated), or a `HEAD` offset past what it sent, ends the
-  attempt with the reason "the node holds bytes of this key that are not
-  ours", the CP keeps that sink eligible, and `Reallocate` hands out a
-  fresh attempt with a fresh key. The old file is finalized or removed by
-  the abandon rule and ends as a duplicate.
-
+  ahead of the offset stated), a `HEAD` offset past what it sent, or a
+  `200` that the key is already complete to the first request for it, says
+  so. The producer leaves that lamina alone, reports no failure, and asks
+  for a lamina of its own, naming the other as `after`
+  ([§12.1](#121-flow)). The earlier file is finalized by the abandon rule
+  as an incomplete lamina of its own ([§15](#15-partial-laminae)). The same
+  holds for a handoff to a satellite that already has bytes of the key
+  ([§41.9](18-satellite.md#419-retain-accepted)).
 
 ### 12.6 Upload profile negotiation
 
@@ -810,13 +831,24 @@ segment is already on a sink. When such an upload has been idle for
 From then on `HEAD` and a resumed `PUT` answer with `Shale-Incomplete: ?1`
 ([§12.5](#125-idempotent-uploads)). A producer that comes back and sees it
 knows the node has closed the lamina without the tail. If it still holds the
-segment (`retain: committed`), it uploads the whole segment to the next
+segment (`retain: committed`) and had sent part of it there, it uploads the whole segment to the next
 candidate, and the complete copy replaces the incomplete one
 ([§14](#14-duplicates-and-orphans)). Until it is stored the incomplete one
 stays readable, and it stays for good if the producer gives the segment up.
 When no other sink is left, the one that has the truncated file takes the
 whole segment too, at a new key. The new file has the lamina's dates as they
 are by then, rescheduled or not ([§20.3](06-retention-gc.md#203-rescheduling)).
+
+**The producer restarts within the slot.** What it sent before is one
+lamina, incomplete, and what it records from then on is another, with a gap
+between them for the time it was down. The timeline lists both. An export
+takes complete laminae only, so it has the second. Until the node has
+finalized the first, `abandon_timeout` after its last bytes, the timeline has
+only the second. Under live upload nothing that reached a sink is replaced;
+a buffered upload cut off by the restart is deleted, as below. A producer
+from before this rule that is back within seconds of the slot's start still
+sends its new segment as the first one's lamina, which replaces the earlier
+seconds.
 
 The node does not parse media. Producers that use live upload must use a
 **streamable container**, fragmented MP4 ([§38.1](15-producer.md#381-inputs)),

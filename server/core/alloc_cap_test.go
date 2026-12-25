@@ -117,10 +117,14 @@ func newCapFixtureOn(t *testing.T, cfg config.DbConfig) *capFixture {
 	return f
 }
 
-// slots are the slots a member's look-ahead covers at the fixture's now.
+// slots are the slots a member's look-ahead covers at the fixture's now: the
+// one that has begun only while its first segment may still begin.
 func (f *capFixture) slots(src *api.Source) []time.Time {
 	var out []time.Time
 	for at := slotOf(f.now, f.set.GetId(), int(src.GetOrdinal()), len(f.srcs), capSegment); !at.After(f.now.Add(DefaultHorizon)); at = at.Add(capSegment) {
+		if f.now.After(at.Add(time.Duration(DefaultKeyframeMs)*time.Millisecond + EncoderBurst)) {
+			continue
+		}
 		out = append(out, at)
 	}
 

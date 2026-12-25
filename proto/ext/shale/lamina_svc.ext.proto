@@ -67,6 +67,11 @@ message LaminaAllocateRequest {
   // another lamina, whatever state the last one is in.
   LaminaRef after = 3;
   string capture_epoch = 4 [features.field_presence = IMPLICIT];
+  // The lamina this very segment was given before, when it is asked for
+  // again: the answer is that lamina while it takes the segment, however
+  // late in the slot the segment began (§12.1). Without it, a segment that
+  // begins later than the slot's PENDING lamina is another one.
+  LaminaRef lamina = 5;
 }
 
 message LaminaReallocateRequest {

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/shale/internal/fmp4"
+	"github.com/lesomnus/shale/internal/upload"
 )
 
 // Segment is one lamina in the making: bytes that grow while the capture
@@ -63,6 +64,9 @@ type Segment struct {
 	// passed says a satellite passed the segment through rather than took
 	// it under `retain: accepted` (§41.9): it goes on as under `committed`.
 	passed bool
+	// sent is how far requests of the segment went at each key they were
+	// sent to; its uploader's alone (§12.5).
+	sent upload.Sent
 }
 
 // Span is when the segment's data starts and, once closed, ends.

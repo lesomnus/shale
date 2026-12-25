@@ -23,6 +23,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/storage"
+	"github.com/lesomnus/shale/internal/upload"
 )
 
 // noLaminae is a CP that cannot be reached: an upload that needs it to
@@ -230,7 +231,10 @@ func TestUploadIncompleteIsNotStored(t *testing.T) {
 		t.Run(how, func(t *testing.T) {
 			node := httptest.NewServer(truncatedNode(how))
 			defer node.Close()
-			res := testUploader(time.Second).Upload(t.Context(), allocationAt(t, node.Listener.Addr().String(), "laminae/truncated"), segmentOfSize(1<<20))
+			seg := segmentOfSize(1 << 20)
+			// What the node has, the segment's upload sent before.
+			seg.sent = upload.Sent{"laminae/truncated": 4096}
+			res := testUploader(time.Second).Upload(t.Context(), allocationAt(t, node.Listener.Addr().String(), "laminae/truncated"), seg)
 			require.False(t, res.Stored, "the node holds 4096 bytes of %d and said the lamina is incomplete", 1<<20)
 			require.True(t, res.Incomplete)
 		})
@@ -267,6 +271,7 @@ func TestUploadIncompleteGoesToTheNextCandidate(t *testing.T) {
 	u := testUploader(time.Second)
 	u.Laminae = cp
 	seg := segmentOfSize(1 << 20)
+	seg.sent = upload.Sent{"laminae/truncated": 4096}
 	res := u.Upload(t.Context(), al, seg)
 	require.True(t, res.Stored, "%v", res.Err)
 	require.Equal(t, seg.Bytes(), whole.have, "from its start")
@@ -444,15 +449,17 @@ func TestBudgetWhileUploading(t *testing.T) {
 // budget those two exceed does not cost it the upload under way.
 func TestBudgetSparesAnUploadThatKeepsUp(t *testing.T) {
 	const mb = 1 << 20
-	taking := make(chan struct{})
+	begun, taking := make(chan struct{}, 1), make(chan struct{})
 	p, s := uploading(t, 2*mb, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		io.Copy(io.Discard, r.Body)
+		begun <- struct{}{}
 		<-taking
 		w.Header().Set(storage.HdrUploadComplete, "?1")
 		w.WriteHeader(http.StatusCreated)
 	}))
 	p.conn.Store(noConn(t))
 	p.enqueue(s, segmentOfSize(2*mb))
+	<-begun // before that, a segment over the budget is dropped, not spared
 	next := NewSegment(time.Now(), bytes.Repeat([]byte{7}, mb))
 	p.enqueue(s, next)
 	p.enforceBudget()

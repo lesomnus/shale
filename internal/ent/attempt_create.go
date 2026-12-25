@@ -94,6 +94,20 @@ func (_c *AttemptCreate) SetRank(v int32) *AttemptCreate {
 	return _c
 }
 
+// SetLaminaKey sets the "lamina_key" field.
+func (_c *AttemptCreate) SetLaminaKey(v string) *AttemptCreate {
+	_c.mutation.SetLaminaKey(v)
+	return _c
+}
+
+// SetNillableLaminaKey sets the "lamina_key" field if the given value is not nil.
+func (_c *AttemptCreate) SetNillableLaminaKey(v *string) *AttemptCreate {
+	if v != nil {
+		_c.SetLaminaKey(*v)
+	}
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *AttemptCreate) SetTenantId(v uuid.UUID) *AttemptCreate {
 	_c.mutation.SetTenantId(v)
@@ -170,6 +184,7 @@ func (_c *AttemptCreate) Mutation() *AttemptMutation {
 
 // Save creates the Attempt in the database.
 func (_c *AttemptCreate) Save(ctx context.Context) (*Attempt, error) {
+	_c.defaults()
 	return withHooks(ctx, _c.sqlSave, _c.mutation, _c.hooks)
 }
 
@@ -192,6 +207,16 @@ func (_c *AttemptCreate) Exec(ctx context.Context) error {
 func (_c *AttemptCreate) ExecX(ctx context.Context) {
 	if err := _c.Exec(ctx); err != nil {
 		panic(err)
+	}
+}
+
+// defaults sets the default values of the builder before save.
+func (_c *AttemptCreate) defaults() {
+	if _, ok := _c.mutation.LaminaKey(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entattempt.FieldLaminaKey); !ok {
+			v := entattempt.DefaultLaminaKey
+			_c.mutation.SetLaminaKey(v)
+		}
 	}
 }
 
@@ -314,6 +339,10 @@ func (_c *AttemptCreate) createSpec() (*Attempt, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.Rank(); ok {
 		_spec.SetField(entattempt.FieldRank, field.TypeInt32, value)
 		_node.Rank = value
+	}
+	if value, ok := _c.mutation.LaminaKey(); ok {
+		_spec.SetField(entattempt.FieldLaminaKey, field.TypeString, value)
+		_node.LaminaKey = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{
@@ -447,6 +476,7 @@ func (_c *AttemptCreateBulk) Save(ctx context.Context) ([]*Attempt, error) {
 	for i := range _c.builders {
 		func(i int, root context.Context) {
 			builder := _c.builders[i]
+			builder.defaults()
 			var mut Mutator = MutateFunc(func(ctx context.Context, m Mutation) (Value, error) {
 				mutation, ok := m.(*AttemptMutation)
 				if !ok {

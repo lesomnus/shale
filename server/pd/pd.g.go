@@ -44539,6 +44539,7 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource.Guard, r
 				{Number: 16, Name: entAttempt.FieldDateExpired, Type: 65, Nullable: false, Key: 0},
 				{Number: 17, Name: entAttempt.FieldDateFinished, Type: 65, Nullable: true, Key: 0},
 				{Number: 18, Name: entAttempt.FieldRank, Type: 5, Nullable: false, Key: 0},
+				{Number: 19, Name: entAttempt.FieldLaminaKey, Type: 9, Nullable: false, Key: 0},
 			}, v)
 			if err != nil {
 				return nil, err

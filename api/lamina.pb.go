@@ -784,6 +784,7 @@ type Attempt struct {
 	xxx_hidden_DateExpired   *timestamppb.Timestamp `protobuf:"bytes,16,opt,name=date_expired,json=dateExpired"`
 	xxx_hidden_DateFinished  *timestamppb.Timestamp `protobuf:"bytes,17,opt,name=date_finished,json=dateFinished"`
 	xxx_hidden_Rank          int32                  `protobuf:"varint,18,opt,name=rank"`
+	xxx_hidden_LaminaKey     string                 `protobuf:"bytes,19,opt,name=lamina_key,json=laminaKey"`
 	unknownFields            protoimpl.UnknownFields
 	sizeCache                protoimpl.SizeCache
 }
@@ -904,6 +905,13 @@ func (x *Attempt) GetRank() int32 {
 	return 0
 }
 
+func (x *Attempt) GetLaminaKey() string {
+	if x != nil {
+		return x.xxx_hidden_LaminaKey
+	}
+	return ""
+}
+
 func (x *Attempt) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -957,6 +965,10 @@ func (x *Attempt) SetDateFinished(v *timestamppb.Timestamp) {
 
 func (x *Attempt) SetRank(v int32) {
 	x.xxx_hidden_Rank = v
+}
+
+func (x *Attempt) SetLaminaKey(v string) {
+	x.xxx_hidden_LaminaKey = v
 }
 
 func (x *Attempt) HasTenant() bool {
@@ -1077,6 +1089,11 @@ type Attempt_builder struct {
 	DateFinished *timestamppb.Timestamp
 	// Position in the allocation's ranking, 0 first.
 	Rank int32
+	// Path of the attempt's file within its sink (§23.2), decided when the
+	// attempt is made and the same for as long as it lives, whatever becomes
+	// of the lamina's dates; a stored event writes what the node says. Empty
+	// for a row from before the column, whose key is worked out (§12.1).
+	LaminaKey string
 }
 
 func (b0 Attempt_builder) Build() *Attempt {
@@ -1096,6 +1113,7 @@ func (b0 Attempt_builder) Build() *Attempt {
 	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateFinished = b.DateFinished
 	x.xxx_hidden_Rank = b.Rank
+	x.xxx_hidden_LaminaKey = b.LaminaKey
 	return m0
 }
 
@@ -1167,7 +1185,7 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\x03set\x1a\b\n" +
 	"\x06source\x1a\x06\n" +
 	"\x04sink d(\xe8\a:\x00B\x02\n" +
-	"\x00\"\xe9\x06\n" +
+	"\x00\"\x91\a\n" +
 	"\aAttempt\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -1182,7 +1200,9 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\fdate_created\x18\x0f \x01(\v2\x1a.google.protobuf.TimestampB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\vdateCreated\x12F\n" +
 	"\fdate_expired\x18\x10 \x01(\v2\x1a.google.protobuf.TimestampB\a\xea\x82\x16\x03\x82\x01\x00R\vdateExpired\x12G\n" +
 	"\rdate_finished\x18\x11 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\fdateFinished\x12\x12\n" +
-	"\x04rank\x18\x12 \x01(\x05R\x04rank:\xdc\x01\xca\xfc\x15\x89\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
+	"\x04rank\x18\x12 \x01(\x05R\x04rank\x12&\n" +
+	"\n" +
+	"lamina_key\x18\x13 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\tlaminaKey:\xdc\x01\xca\xfc\x15\x89\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +

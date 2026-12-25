@@ -1377,6 +1377,23 @@ func (m *AttemptMutation) OldRank(ctx context.Context) (v int32, err error) {
 	return oldValue.Rank, nil
 }
 
+// OldLaminaKey returns the old "lamina_key" field's value of the Attempt entity.
+// If the Attempt object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *AttemptMutation) OldLaminaKey(ctx context.Context) (v string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldLaminaKey is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldLaminaKey requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldLaminaKey: %w", err)
+	}
+	return oldValue.LaminaKey, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Attempt entity.
 // If the Attempt object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -1481,6 +1498,8 @@ func (m *AttemptMutation) OldField(ctx context.Context, name string) (ent.Value,
 		return m.OldDateFinished(ctx)
 	case entattempt.FieldRank:
 		return m.OldRank(ctx)
+	case entattempt.FieldLaminaKey:
+		return m.OldLaminaKey(ctx)
 	case entattempt.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entattempt.FieldSiteId:

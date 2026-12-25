@@ -128,6 +128,31 @@ func TestLeaseRefusedOrUnreachable(t *testing.T) {
 	require.Equal(t, n, r.n(), "refused once is refused: not asked again")
 }
 
+// A refusal while the token lasts may pass (a row that moved under the
+// write, a source without its ticket just now): the token is used and asked
+// for again, and only one that outlasts it ends the lease.
+func TestLeaseRefusedInPassing(t *testing.T) {
+	for _, code := range []codes.Code{codes.FailedPrecondition, codes.NotFound} {
+		r := newRenewer(t, time.Hour)
+		due := r.sign(time.Now().Add(-25*time.Minute), 30*time.Minute)
+		r.err = status.Error(code, "a test in the patch did not hold")
+		l := leaseOf(r, due)
+		tok, err := l.Token(context.Background())
+		require.NoError(t, err)
+		require.Equal(t, due, tok, "good until it runs out")
+
+		r.err = nil
+		tok, err = l.Token(context.Background())
+		require.NoError(t, err)
+		require.NotEqual(t, due, tok, "renewed once the refusal passed")
+	}
+
+	r := newRenewer(t, time.Hour)
+	r.err = status.Error(codes.InvalidArgument, "not an attempt of this lamina")
+	_, err := leaseOf(r, r.sign(time.Now().Add(-25*time.Minute), 30*time.Minute)).Token(context.Background())
+	require.ErrorIs(t, err, ErrExpired)
+}
+
 // The keeper renews without a request asking, so an attempt whose one
 // request outlives the TTL is still allocated when it ends.
 func TestLeaseKeeps(t *testing.T) {

@@ -357,6 +357,11 @@ message LaminaAllocateRequest {
   // another lamina, whatever state the last one is in.
   LaminaRef after = 3;
   string capture_epoch = 4 [features.field_presence = IMPLICIT];
+  // The lamina this very segment was given before, when it is asked for
+  // again: the answer is that lamina while it takes the segment, however
+  // late in the slot the segment began (§12.1). Without it, a segment that
+  // begins later than the slot's PENDING lamina is another one.
+  LaminaRef lamina = 5;
 }
 
 message LaminaReallocateRequest {
@@ -509,6 +514,7 @@ message AttemptAddRequest {
   google.protobuf.Timestamp date_expired = 16;
   google.protobuf.Timestamp date_finished = 17;
   int32 rank = 18 [features.field_presence = IMPLICIT];
+  string lamina_key = 19;
 }
 
 message AttemptGetRequest {
@@ -530,6 +536,7 @@ message AttemptSelect {
   bool date_expired = 16;
   bool date_finished = 17;
   bool rank = 18;
+  bool lamina_key = 19;
 }
 
 message AttemptPatchRequest {
@@ -558,6 +565,7 @@ message AttemptPatchRequest {
   // outright: setting both this and date_finished clears.
   bool date_finished_null = 35;
   int32 rank = 36;
+  string lamina_key = 38;
 }
 
 message AttemptEraseResponse {

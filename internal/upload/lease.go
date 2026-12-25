@@ -18,9 +18,9 @@ import (
 // `allocation_ttl`. An attempt still in progress when two thirds of its
 // token's life have passed asks LaminaService.Renew for a fresh one, on
 // the same attempt and so the same key and target, and the requests that
-// follow carry it. One the CP refuses because the attempt is over (past its
-// TTL, or no longer ALLOCATED) is not renewed again: the upload gets a new
-// attempt instead.
+// follow carry it. One the CP still refuses when the token has run out, the
+// attempt being past its TTL or no longer ALLOCATED, is not renewed again:
+// the upload gets a new attempt instead.
 
 // renewFraction is how far through its token's life an attempt renews,
 // as a host renews its certificate (§33.5).
@@ -84,9 +84,10 @@ func (l *Lease) Token(ctx context.Context) (string, error) {
 	return l.tok, l.err
 }
 
-// renew asks the CP once; the lock is held. A refusal that will not change
-// ends the lease; anything else leaves the token as it is, to be asked for
-// again before the next request or by the keeper.
+// renew asks the CP once; the lock is held. A refusal ends the lease once
+// the token has run out; before that, and for anything else, it leaves the
+// token as it is, to be asked for again before the next request or by the
+// keeper.
 func (l *Lease) renew(ctx context.Context) {
 	rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
@@ -95,10 +96,21 @@ func (l *Lease) renew(ctx context.Context) {
 		Attempt: api.AttemptRef_builder{Id: l.attempt}.Build(),
 	}.Build())
 	if err != nil {
-		switch code := status.Code(err); {
-		case !token.IsNoSigningKey(err) && (code == codes.FailedPrecondition || code == codes.NotFound || code == codes.InvalidArgument):
+		code := status.Code(err)
+		// A CP with nothing to sign with says nothing of the attempt.
+		refused := (code == codes.FailedPrecondition || code == codes.NotFound) && !token.IsNoSigningKey(err)
+		switch {
+		case code == codes.InvalidArgument, refused && !l.now().Before(l.exp):
 			l.err = ErrExpired
 			l.log.Warn("attempt not renewed; it needs a new one", "key", l.key, "err", err.Error())
+		case refused:
+			// It may be about how the source or the producer stands with the
+			// CP just now, or a row that moved under the write, as it is for
+			// an allocation: the code does not say. The token is as good as
+			// it was, so it is asked for again until it runs out. Should the
+			// attempt be over after all, a node that takes the rest stores
+			// it, and its event counts (§14).
+			l.log.Warn("renew refused; asking again while the token lasts", "key", l.key, "expires", l.exp, "err", err.Error())
 		default:
 			// The CP is unreachable or busy: the token is good until it
 			// expires, and the node allows some skew past that (§33.2).

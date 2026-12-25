@@ -39,24 +39,24 @@ var (
 
 // handoff hands a segment to the satellite. ok false: the satellite did
 // not take it, or there is none, and the segment goes as under
-// `committed`, Passed set when the satellite passed it through; sent is
-// how far requests the satellite passed on may have reached the node at
-// the first candidate's key.
-func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment) (Result, upload.Sent, bool) {
+// `committed`, Passed set when the satellite passed it through. The segment
+// keeps how far requests the satellite passed on may have reached the node
+// at the first candidate's key.
+func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment) (Result, bool) {
 	res := Result{Allocation: al}
 	cands := al.GetCandidates()
 	if len(cands) == 0 || len(cands[0].GetEndpoints()) == 0 || seg.wasPassed() {
-		return res, nil, false
+		return res, false
 	}
 	if al.GetCaptureEpoch() != seg.CaptureEpoch {
-		return res, nil, false
+		return res, false
 	}
 	cand := cands[0]
 	if _, via := u.Satellite.route(cand.GetEndpoints()[0]); (!via || !u.Satellite.accepts()) && seg.Released() == 0 {
 		if !u.plain.Swap(true) {
 			u.Log.Info("retain: accepted takes a satellite that takes it; without one the segments go as under committed")
 		}
-		return res, nil, false
+		return res, false
 	}
 	u.plain.Store(false)
 	key := cand.GetLaminaKey()
@@ -75,7 +75,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 		PlacementRetries: int32(u.Cfg.PlacementRetries),
 	}.Build())
 	if err != nil {
-		return res, nil, false
+		return res, false
 	}
 
 	// The token is the first candidate's, renewed as an attempt's is: the
@@ -89,35 +89,42 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 	offset := seg.Released()
 	// sentMax is the furthest byte sent at the key: the satellite may have
 	// passed some of it on to the node before it failed.
-	var sentMax int64
-	sent := func() upload.Sent { return upload.Sent{key: sentMax} }
+	sentMax := seg.sent[key]
+	// foreign ends a segment at bytes of the lamina it never sent, which the
+	// satellite took from the producer before it restarted, or a node did
+	// (§12.5): the lamina is theirs.
+	foreign := func() (Result, bool) {
+		res.Foreign, res.Err = true, upload.ErrForeign
+
+		return res, true
+	}
 	// cut ends a segment whose start only the satellite has (§41.9): it
 	// delivers what it holds, if it is there to.
-	cut := func(err error) (Result, upload.Sent, bool) {
+	cut := func(err error) (Result, bool) {
 		u.Log.Warn("handed-off segment cut short at what the satellite holds", "key", al.GetLaminaKey(), "offset", seg.Released(), "err", err.Error())
 		res.Cut, res.Err = true, err
 
-		return res, nil, true
+		return res, true
 	}
 	lastProgress := time.Now()
 	for {
 		if ctx.Err() != nil {
 			res.Err = ctx.Err()
-			return res, nil, true
+			return res, true
 		}
 		tok, err := ls.Token(ctx)
 		if err != nil {
 			if seg.Released() > 0 {
 				return cut(err)
 			}
-			return res, sent(), false
+			return res, false
 		}
 		base, ok := u.Satellite.holder()
 		if !ok {
 			if seg.Released() > 0 {
 				return cut(errHolderGone)
 			}
-			return res, sent(), false
+			return res, false
 		}
 		edit := func(req *http.Request) {
 			req.Header.Set(upload.HdrRetain, upload.RetainAccepted)
@@ -126,12 +133,15 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 		}
 		r := u.engine.Put(ctx, base+"/"+key, true, tok, al, seg, offset, u.Cfg.AcceptPart, edit)
-		if offset+r.Sent > sentMax {
+		sentBefore := sentMax
+		// What a satellite or a node answers 409 it refused whole.
+		if offset+r.Sent > sentMax && !r.Whole() {
 			sentMax = offset + r.Sent
+			seg.sent[key] = sentMax
 		}
 		if ctx.Err() != nil {
 			res.Err = ctx.Err()
-			return res, nil, true
+			return res, true
 		}
 		accepted, holds := acceptedOf(r.Resp)
 		switch {
@@ -145,14 +155,21 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 			seg.pass()
 			res.Passed = true
+			if r.Status == http.StatusOK && offset == 0 && sentBefore == 0 {
+				return foreign()
+			}
 			if (r.Status == http.StatusCreated || r.Status == http.StatusOK) && r.Complete && !r.Incomplete {
 				res.Stored = true
-				return res, nil, true
+				return res, true
 			}
 
-			return res, sent(), false
+			return res, false
 		case r.Status == http.StatusAccepted && holds:
 			u.Satellite.succeeded()
+			if seg.Released() == 0 && accepted > sentBefore && !(seg.Closed() && accepted == seg.Len()) {
+				// Closed, and not by this request.
+				return foreign()
+			}
 			if !seg.Closed() || accepted != seg.Len() {
 				// Not what was sent: ask where it stands.
 				break
@@ -160,11 +177,14 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			seg.Release(accepted)
 			res.HandedOff = true
 
-			return res, nil, true
+			return res, true
 		case (r.Status == http.StatusNoContent || r.Status == http.StatusConflict) && holds:
 			u.Satellite.succeeded()
 			if accepted < seg.Released() {
 				return cut(errAcceptedLess)
+			}
+			if accepted > max(sentMax, offset) && seg.Released() == 0 {
+				return foreign()
 			}
 			if accepted > max(sentMax, offset) {
 				return cut(fmt.Errorf("the satellite holds %d bytes of a segment %d of which were sent", accepted, sentMax))
@@ -182,7 +202,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 				}
 				if !sleep(ctx, u.retryAfterOf(r.Resp)) {
 					res.Err = ctx.Err()
-					return res, nil, true
+					return res, true
 				}
 			}
 			continue
@@ -193,7 +213,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 				if seg.Released() > 0 {
 					return cut(errors.New("the satellite stayed full past resume_timeout"))
 				}
-				return res, sent(), false
+				return res, false
 			}
 			wait := u.engine.Cfg.RetryAfterCap
 			if r.Offset > 0 {
@@ -201,7 +221,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 			if !sleep(ctx, wait) {
 				res.Err = ctx.Err()
-				return res, nil, true
+				return res, true
 			}
 			continue
 		case r.Resp != nil && r.Err == nil && !upload.SatelliteFailure(true, r.Resp, nil):
@@ -210,7 +230,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			u.Satellite.succeeded()
 			if seg.Released() == 0 {
 				u.Log.Info("the satellite did not take the segment; as under committed", "key", al.GetLaminaKey(), "status", r.Status, "why", r.Resp.Header.Get(upload.HdrSatellite))
-				return res, sent(), false
+				return res, false
 			}
 			return cut(fmt.Errorf("the satellite refused: %d", r.Status))
 		default:
@@ -229,14 +249,17 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 			seg.Release(held)
 			res.HandedOff = true
-			return res, nil, true
+			return res, true
 		case herr == nil:
 			if held < seg.Released() {
 				return cut(errAcceptedLess)
 			}
 			if held == 0 {
 				// It holds nothing: nothing ties the segment to it.
-				return res, sent(), false
+				return res, false
+			}
+			if held > max(sentMax, offset) && seg.Released() == 0 {
+				return foreign()
 			}
 			if held > max(sentMax, offset) {
 				return cut(fmt.Errorf("the satellite holds %d bytes of a segment %d of which were sent", held, sentMax))
@@ -249,14 +272,14 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 		case seg.Released() == 0:
 			// Unreachable, and it holds nothing of ours: as under
 			// `committed`, wherever requests go now.
-			return res, sent(), false
+			return res, false
 		}
 		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
 			return cut(errHolderGone)
 		}
 		if !sleep(ctx, 2*time.Second) {
 			res.Err = ctx.Err()
-			return res, nil, true
+			return res, true
 		}
 	}
 }

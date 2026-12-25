@@ -6,6 +6,7 @@ import (
 	"github.com/lesomnus/shale/api"
 	entaccess "github.com/lesomnus/shale/internal/ent/access"
 	entaddresspolicy "github.com/lesomnus/shale/internal/ent/addresspolicy"
+	entattempt "github.com/lesomnus/shale/internal/ent/attempt"
 	entaudit "github.com/lesomnus/shale/internal/ent/audit"
 	entcamerabinding "github.com/lesomnus/shale/internal/ent/camerabinding"
 	entcameracredentialversion "github.com/lesomnus/shale/internal/ent/cameracredentialversion"
@@ -51,6 +52,12 @@ func init() {
 	// addresspolicyDescDnsSync is the schema descriptor for dns_sync field.
 	addresspolicyDescDnsSync := addresspolicyFields[13].Descriptor()
 	entaddresspolicy.ValueScanner.DnsSync = addresspolicyDescDnsSync.ValueScanner.(field.TypeValueScanner[*api.DnsSync])
+	attemptFields := schema.Attempt{}.Fields()
+	_ = attemptFields
+	// attemptDescLaminaKey is the schema descriptor for lamina_key field.
+	attemptDescLaminaKey := attemptFields[8].Descriptor()
+	// entattempt.DefaultLaminaKey holds the default value on creation for the lamina_key field.
+	entattempt.DefaultLaminaKey = attemptDescLaminaKey.Default.(string)
 	auditFields := schema.Audit{}.Fields()
 	_ = auditFields
 	// auditDescDomain is the schema descriptor for domain field.

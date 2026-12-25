@@ -130,5 +130,6 @@ func (e *Attempt) Proto() *api.Attempt {
 		x.SetDateFinished(timestamppb.New(*e.DateFinished))
 	}
 	x.SetRank(e.Rank)
+	x.SetLaminaKey(e.LaminaKey)
 	return x
 }

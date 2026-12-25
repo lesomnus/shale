@@ -1765,6 +1765,17 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			if _, ok := seg.GivenUp(); ok {
 				continue
 			}
+			if res.Foreign {
+				s.mu.Lock()
+				s.notOurs(al)
+				s.mu.Unlock()
+				backoff = nextBackoff(backoff)
+				p.log.Info("the slot's lamina holds what was recorded before a restart; the segment gets its own", "source", s.cfg.Alias, "key", al.GetLaminaKey(), "retry_in", backoff.String())
+				if !sleep(hctx, backoff) && ctx.Err() != nil {
+					return nil
+				}
+				continue
+			}
 			if m := al.GetMaxLength(); res.TooLong && m > 0 && seg.Len() > m {
 				// No node takes it whole, and trying on would hold the
 				// queue. What a node kept of a live one is an incomplete
@@ -1904,6 +1915,17 @@ func (s *source) another(al *api.Allocation) bool {
 	return ok && h.head != s.head
 }
 
+// notOurs gives back the head's lamina, which holds what this producer
+// recorded in the slot before it restarted: the head is allocated one of its
+// own, after it (§15). The lock is held.
+func (s *source) notOurs(al *api.Allocation) {
+	id := string(al.GetLaminaId())
+	h := s.taken[id]
+	h.head = s.head - 1
+	s.taken[id] = h
+	s.lastObj, s.headObj, s.headAlloc = al.GetLaminaId(), nil, nil
+}
+
 // hand gives the head an allocation's lamina. The lock is held.
 func (s *source) hand(al *api.Allocation, slot int64) {
 	s.taken[string(al.GetLaminaId())] = handed{head: s.head, slot: slot}
@@ -2022,7 +2044,7 @@ func (p *Producer) allocationFor(ctx context.Context, s *source, seg *Segment) (
 
 		return al, nil
 	}
-	last := s.lastObj
+	last, mine := s.lastObj, s.headObj
 	s.mu.Unlock()
 
 	actx, cancel := context.WithTimeout(ctx, 20*time.Second)
@@ -2034,6 +2056,10 @@ func (p *Producer) allocationFor(ctx context.Context, s *source, seg *Segment) (
 	}
 	if len(last) > 0 {
 		req.After = api.LaminaRef_builder{Id: last}.Build()
+	}
+	if len(mine) > 0 {
+		// Asked again: the same segment, which has a lamina (§12.1).
+		req.Lamina = api.LaminaRef_builder{Id: mine}.Build()
 	}
 	al, err := api.NewLaminaServiceClient(p.cp()).Allocate(actx, req.Build())
 	if err != nil {

@@ -24,8 +24,8 @@ import (
 // TestForeignBytes is a producer restarting in the middle of a slot
 // (§12.5, §15): the node holds part of an upload the earlier incarnation
 // sent for the same key. The new one must not continue that file with
-// its own bytes; it gives the attempt up and the lamina gets another,
-// which commits with the new segment whole.
+// its own bytes, nor put it away: its segment gets a lamina of its own,
+// after that one, and the timeline has both.
 func TestForeignBytes(t *testing.T) {
 	c := start(t)
 	ctx := context.Background()
@@ -72,14 +72,25 @@ func TestForeignBytes(t *testing.T) {
 	seg.Close(started.Add(time.Minute))
 	up := &producer.Uploader{Cfg: producer.UploadConfig{ResumeTimeout: 5 * time.Second, PlacementRetries: 2}, Laminae: laminae, Log: slog.Default(), Mode: api.UploadMode_UPLOAD_MODE_BUFFERED}
 	res := up.Upload(ctx, al, seg)
-	require.True(t, res.Stored, "stored somewhere: %v", res.Err)
-	require.Greater(t, res.Attempts, 1, "the first attempt was given up")
+	require.True(t, res.Foreign, "%+v", res)
+	require.False(t, res.Stored)
+	started = started.Add(time.Second)
+	own, err := laminae.Allocate(ctx, api.LaminaAllocateRequest_builder{
+		Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateStarted: timestamppb.New(started), After: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(),
+	}.Build())
+	require.NoError(t, err)
+	require.NotEqual(t, al.GetLaminaId(), own.GetLaminaId())
+	res = up.Upload(ctx, own, seg)
+	require.True(t, res.Stored, "%v", res.Err)
 
 	require.Eventually(t, func() bool {
-		o, err := laminae.Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build()}.Build())
+		o, err := laminae.Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: own.GetLaminaId()}.Build()}.Build())
 
 		return err == nil && o.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED && o.GetSize() == int64(len(body))
 	}, 10*time.Second, 200*time.Millisecond)
+	first, err := laminae.Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build()}.Build())
+	require.NoError(t, err)
+	require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, first.GetState(), "the first part's, until its node finalizes it")
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
 		Set: api.SetRef_builder{Id: set.GetId()}.Build(), DateFrom: timestamppb.New(started.Add(-time.Minute)), DateTo: timestamppb.New(started.Add(time.Hour)), Size: 10,
 	}.Build())

@@ -279,7 +279,9 @@ func TestAcceptedPassedIncompleteIsNotStored(t *testing.T) {
 	t.Cleanup(sat.srv.Close)
 	al := allocationAt(t, "127.0.0.1:1", "laminae/truncated")
 	al.SetCandidates(append(al.GetCandidates(), allocationAt(t, "127.0.0.1:1", "laminae/whole").GetCandidates()...))
-	res := accepting(t, sat, 1<<20).Upload(t.Context(), al, closedSegment("the whole segment"))
+	seg := closedSegment("the whole segment")
+	seg.sent = upload.Sent{"laminae/truncated": 3}
+	res := accepting(t, sat, 1<<20).Upload(t.Context(), al, seg)
 	require.True(t, res.Stored, "%v", res.Err)
 	require.True(t, res.Incomplete)
 	require.False(t, res.HandedOff)

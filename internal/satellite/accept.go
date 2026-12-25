@@ -539,8 +539,9 @@ func (p *Proxy) deliver(h *held) {
 	al := h.handoff.GetAllocation()
 	var backoff time.Duration
 	lastProgress, read := time.Now(), int64(0)
+	sent := upload.Sent{}
 	for {
-		res := eng.Upload(ctx, al, h)
+		res := eng.UploadSent(ctx, al, h, sent)
 		if res.Stored {
 			// Its entry stays for a while, so a producer that missed the 202
 			// is told the same, rather than have the segment taken anew.

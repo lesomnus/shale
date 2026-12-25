@@ -142,6 +142,7 @@ var (
 		{Name: "date_expired", Type: field.TypeTime, Nullable: true},
 		{Name: "date_finished", Type: field.TypeTime, Nullable: true},
 		{Name: "rank", Type: field.TypeInt32},
+		{Name: "lamina_key", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "site_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "lamina_id", Type: field.TypeUuid},
@@ -156,31 +157,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "attempt_tenant_tenant",
-				Columns:    []*schema.Column{AttemptColumns[8]},
+				Columns:    []*schema.Column{AttemptColumns[9]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "attempt_site_site",
-				Columns:    []*schema.Column{AttemptColumns[9]},
+				Columns:    []*schema.Column{AttemptColumns[10]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "attempt_lamina_lamina",
-				Columns:    []*schema.Column{AttemptColumns[10]},
+				Columns:    []*schema.Column{AttemptColumns[11]},
 				RefColumns: []*schema.Column{LaminaColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "attempt_sink_sink",
-				Columns:    []*schema.Column{AttemptColumns[11]},
+				Columns:    []*schema.Column{AttemptColumns[12]},
 				RefColumns: []*schema.Column{SinkColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "attempt_node_node",
-				Columns:    []*schema.Column{AttemptColumns[12]},
+				Columns:    []*schema.Column{AttemptColumns[13]},
 				RefColumns: []*schema.Column{NodeColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -189,12 +190,12 @@ var (
 			{
 				Name:    "attempt_page",
 				Unique:  false,
-				Columns: []*schema.Column{AttemptColumns[8], AttemptColumns[4], AttemptColumns[0]},
+				Columns: []*schema.Column{AttemptColumns[9], AttemptColumns[4], AttemptColumns[0]},
 			},
 			{
 				Name:    "attempt_lamina",
 				Unique:  false,
-				Columns: []*schema.Column{AttemptColumns[10], AttemptColumns[4]},
+				Columns: []*schema.Column{AttemptColumns[11], AttemptColumns[4]},
 			},
 			{
 				Name:    "attempt_open",
