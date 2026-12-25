@@ -7,21 +7,21 @@
  * @module
  */
 
-import { timestampFromMs } from '@bufbuild/protobuf/wkt'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 
-import { useQuery, useRow } from '@lesomnus/payday/react'
+import { useRow } from '@lesomnus/payday/react'
 import { key } from '@lesomnus/payday/store'
 
 import { Source as SourceEntity } from '../gen/entities.js'
 import { LaminaSkipReason, LaminaState, type Lamina } from '../gen/shale/lamina_pb.js'
-import { GapReason, LaminaService, ReadState, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
+import { GapReason, LaminaService, ReadState, type LaminaListResponse, type TimelineLamina, type TimelineSource } from '../gen/shale/lamina_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
-import { SetService } from '../gen/shale/set_svc_pb.js'
+import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
 import { tenantOf } from './session.js'
 import { On, useSurfaces } from './surface.js'
-import { Badge, Empty, Err, Loading, When, byId, bytes, date, hex, seconds, usePolled, type Tone } from './ui.js'
+import { useTimeline } from './timeline.js'
+import { Badge, Empty, Err, Loading, NoSuch, Stale, When, absent, byId, bytes, clock, date, hex, isId, seconds, short, usePolled, type Tone } from './ui.js'
 
 export function Segments(props: { set: string | undefined }): ReactNode {
 	return (
@@ -29,7 +29,15 @@ export function Segments(props: { set: string | undefined }): ReactNode {
 			<h1>Segments</h1>
 			<p className="lede">Every segment a producer cut, as its lamina: allocated, then committed by a node, or skipped, or lost.</p>
 			<On surface="tenant" note="Laminae belong to a tenant: sign in to the tenant API.">
-				{props.set === undefined ? <PickSet to="segments" /> : <OfSet id={unhex(props.set)} />}
+				{props.set === undefined ? (
+					<PickSet to="segments" />
+				) : !isId(props.set) ? (
+					<NoSuch what="set">
+						<PickSet to="segments" />
+					</NoSuch>
+				) : (
+					<OfSet key={props.set} id={unhex(props.set)} />
+				)}
 			</On>
 		</>
 	)
@@ -48,7 +56,7 @@ export function unhex(s: string): Uint8Array {
 export function PickSet(props: { to: string }): ReactNode {
 	const s = useSurfaces()
 	const tenant = tenantOf(s.sessions.tenant?.session.who ?? '')
-	const sets = useQuery(SetService.method.list, { filters: [{ tenant: { key: { case: 'alias', value: tenant } } }], size: 200 })
+	const sets = usePolled(SetService.method.list, { filters: [{ tenant: { key: { case: 'alias', value: tenant } } }], size: 200 }, 15_000)
 	if (sets.state === 'error') return <Err error={sets.error} />
 	if (sets.data === undefined) return <Loading />
 	if (sets.data.items.length === 0) return <Empty>No set yet.</Empty>
@@ -86,20 +94,53 @@ function state(v: Lamina): { tone: Tone; text: string } {
 function SourceName(props: { id: Uint8Array | undefined }): ReactNode {
 	const s = useRow<Source>(SourceEntity.typeName, props.id)
 
-	return <>{s?.alias ?? <span className="dim mono">{hex(props.id).slice(0, 8)}</span>}</>
+	return <>{s?.alias ?? <span className="dim mono">{short(props.id)}</span>}</>
 }
 
-function OfSet(props: { id: Uint8Array }): ReactNode {
-	const set = useQuery(SetService.method.get, { ref: byId(props.id) })
-	const laminae = usePolled(LaminaService.method.list, { filters: [{ set: byId(props.id) }], size: 80 })
-	if (set.state === 'error') return <Err error={set.error} />
-	if (laminae.state === 'error') return <Err error={laminae.error} />
-	if (set.data === undefined || laminae.data === undefined) return <Loading />
+/**
+ * SIZES are how many of the newest laminae are read: more on asking, up to
+ * what one answer holds. The newest are not segments yet: a producer has its
+ * laminae allocated minutes ahead (docs/04-write-path.md, "Pre-allocation"), and those are counted, not listed.
+ */
+const SIZES = [250, 500, 1000]
+/** FEW is how many started segments are too few to show for a set allocated far ahead. */
+const FEW = 50
 
-	const rows = [...laminae.data.items].sort((a, b) => (date(b.dateStarted)?.getTime() ?? 0) - (date(a.dateStarted)?.getTime() ?? 0))
+function OfSet(props: { id: Uint8Array }): ReactNode {
+	const [more, setMore] = useState(0)
+	const size = SIZES[more]!
+	const set = usePolled(SetService.method.get, { ref: byId(props.id) }, 15_000)
+	// For the cameras' names, which a lamina and a timeline do not say.
+	const names = usePolled(SourceService.method.list, { filters: [{ set: byId(props.id) }], size: 200 }, 15_000)
+	// The newest first: a set's laminae are listed from the first it ever recorded otherwise.
+	const laminae = usePolled(LaminaService.method.list, { filters: [{ set: byId(props.id) }], size, reverse: true }, more === 0 ? 5000 : 15_000)
+	// What is listed stays while a longer list is asked for.
+	const last = useRef<LaminaListResponse | undefined>(undefined)
+	if (laminae.data !== undefined) last.current = laminae.data
+	const list = laminae.data ?? last.current
+	const now = Date.now()
+	const started = list?.items.filter((v) => (date(v.dateStarted ?? v.dateCreated)?.getTime() ?? 0) <= now) ?? []
+	const few = laminae.data !== undefined && laminae.data.next !== '' && started.length < FEW && more < SIZES.length - 1
+	useEffect(() => {
+		if (few) setMore((v) => Math.min(v + 1, SIZES.length - 1))
+	}, [few, more])
+	if (set.state === 'error' && set.data === undefined) {
+		return absent(set.error) ? (
+			<NoSuch what="set">
+				<PickSet to="segments" />
+			</NoSuch>
+		) : (
+			<Err error={set.error} />
+		)
+	}
+	if (laminae.state === 'error' && list === undefined) return <Err error={laminae.error} />
+	if (set.data === undefined || list === undefined || names.state === 'pending') return <Loading />
+
+	const rows = [...started].sort((a, b) => (date(b.dateStarted)?.getTime() ?? 0) - (date(a.dateStarted)?.getTime() ?? 0))
 
 	return (
 		<>
+			<Stale of={[laminae]} />
 			<h2>
 				{set.data.alias} · the last hour
 			</h2>
@@ -150,13 +191,31 @@ function OfSet(props: { id: Uint8Array }): ReactNode {
 					</table>
 				</div>
 			)}
+			{list.items.length > started.length && (
+				<p className="dim ahead">
+					{(list.items.length - started.length).toLocaleString()}
+					{started.length === 0 && list.next !== '' ? ' or more' : ''} more are allocated for the minutes to come, and are listed as they begin.
+				</p>
+			)}
+			{list.next !== '' && (
+				<div className="toolbar older">
+					{more < SIZES.length - 1 ? (
+						<button type="button" disabled={laminae.data === undefined && laminae.state === 'pending'} onClick={() => setMore(more + 1)}>
+							{laminae.data === undefined && laminae.state === 'pending' ? 'reading…' : 'older'}
+						</button>
+					) : null}
+					<span className="dim">
+						the newest {rows.length.toLocaleString()} are listed; <a href={`#/playback/${hex(props.id)}`}>Playback</a> goes to any moment
+					</span>
+				</div>
+			)}
 		</>
 	)
 }
 
 const HOUR = 3_600_000
 
-/** Strips is the last hour of every source of a set, asked again each minute. */
+/** Strips is the last hour of every source of a set, its end read again each minute; the strip stays while it is. */
 function Strips(props: { set: Uint8Array }): ReactNode {
 	const [to, setTo] = useState(() => Date.now())
 	useEffect(() => {
@@ -165,17 +224,12 @@ function Strips(props: { set: Uint8Array }): ReactNode {
 		return () => clearInterval(t)
 	}, [])
 	const from = to - HOUR
-	const tl = useQuery(LaminaService.method.timeline, {
-		set: byId(props.set),
-		dateFrom: timestampFromMs(from),
-		dateTo: timestampFromMs(to),
-		size: 1000,
-	})
-	if (tl.state === 'error') return <Err error={tl.error} />
-	if (tl.data === undefined) return <Loading />
+	const tl = useTimeline({ set: props.set }, from, to)
+	if (tl.data === undefined) return tl.error !== undefined ? <Err error={tl.error} /> : <Loading />
 
 	return (
 		<>
+			<Stale of={[{ asOf: tl.asOf, failing: tl.error, data: tl.data }]} />
 			<div className="legend">
 				<span>
 					<i style={{ background: 'var(--ok)' }} /> stored
@@ -197,17 +251,17 @@ function Strips(props: { set: Uint8Array }): ReactNode {
 				</span>
 			</div>
 			<div className="wrap">
-				<table>
+				<table className="strips">
 					<tbody>
 						{[...tl.data.sources]
 							.sort((a, b) => a.ordinal - b.ordinal)
 							.map((s) => (
 								<tr key={key(s.sourceId)}>
-									<td style={{ width: 140 }}>
+									<td className="camera">
 										<SourceName id={s.sourceId} />
 									</td>
 									<td>
-										<Strip source={s} from={from} to={to} />
+										<Strip source={s} from={tl.data!.from} to={tl.data!.to} />
 									</td>
 								</tr>
 							))}
@@ -235,6 +289,37 @@ export function gapClass(r: GapReason): string {
 	}
 }
 
+/** Run is laminae side by side that are drawn as one, because each is too narrow to tell from the next. */
+export interface Run {
+	a: number
+	b: number
+	available: boolean
+	n: number
+	size: bigint
+	incomplete: boolean
+}
+
+/** runs is what of the laminae an axis `w` wide draws between two moments: a day of a camera is thousands of them. */
+export function runs(laminae: readonly TimelineLamina[], from: number, to: number, w: number): Run[] {
+	const px = (to - from) / w
+	const out: Run[] = []
+	for (const l of laminae) {
+		const a = date(l.dateStarted)?.getTime()
+		const b = date(l.dateEnded)?.getTime()
+		if (a === undefined || b === undefined || b <= from || a >= to) continue
+		const available = l.state === ReadState.AVAILABLE
+		const last = out[out.length - 1]
+		if (last !== undefined && b - a < 3 * px && last.available === available && a - last.b < px) {
+			last.b = Math.max(last.b, b)
+			last.n++
+			last.size += l.size
+			last.incomplete ||= l.incomplete
+		} else out.push({ a, b, available, n: 1, size: l.size, incomplete: l.incomplete })
+	}
+
+	return out
+}
+
 function Strip(props: { source: TimelineSource; from: number; to: number }): ReactNode {
 	const w = 1000
 	const span = props.to - props.from
@@ -246,21 +331,10 @@ function Strip(props: { source: TimelineSource; from: number; to: number }): Rea
 		if (a === undefined || b === undefined) continue
 		rects.push(<rect key={`g${a}`} className={gapClass(g.reason)} x={x(a)} y={0} width={Math.max(1, x(b) - x(a))} height={22} />)
 	}
-	for (const l of props.source.laminae) {
-		const a = date(l.dateStarted)?.getTime()
-		const b = date(l.dateEnded)?.getTime()
-		if (a === undefined || b === undefined) continue
+	for (const r of runs(props.source.laminae, props.from, props.to, w)) {
 		rects.push(
-			<rect
-				key={`l${a}`}
-				className={l.state === ReadState.AVAILABLE ? 'lamina' : 'unavailable'}
-				x={x(a)}
-				y={2}
-				width={Math.max(1, x(b) - x(a) - 0.5)}
-				height={18}
-				rx={1}
-			>
-				<title>{`${new Date(a).toLocaleTimeString()} – ${new Date(b).toLocaleTimeString()} · ${bytes(l.size)}${l.incomplete ? ' · incomplete' : ''}`}</title>
+			<rect key={`l${r.a}`} className={r.available ? 'lamina' : 'unavailable'} x={x(r.a)} y={2} width={Math.max(1, x(r.b) - x(r.a) - 0.5)} height={18} rx={1}>
+				<title>{`${clock(r.a)} – ${clock(r.b)} · ${r.n > 1 ? `${r.n} segments, ` : ''}${bytes(r.size)}${r.incomplete ? ' · incomplete' : ''}`}</title>
 			</rect>,
 		)
 	}

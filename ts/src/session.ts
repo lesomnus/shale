@@ -20,7 +20,7 @@
  * @module
  */
 
-import { Code, ConnectError, type Transport } from '@connectrpc/connect'
+import { Code, ConnectError, type Interceptor, type Transport } from '@connectrpc/connect'
 import { createConnectTransport } from '@connectrpc/connect-web'
 
 import { identityOf } from '@lesomnus/payday/store'
@@ -187,7 +187,33 @@ function withCredentials(input: RequestInfo | URL, init?: RequestInit): Promise<
  * JSON cannot read an `Any` that holds one (`gen/events.ts`).
  */
 export function transportFor(base: string): Transport {
-	return createConnectTransport({ baseUrl: base, fetch: withCredentials, jsonOptions: { registry: events } })
+	return createConnectTransport({ baseUrl: base, fetch: withCredentials, jsonOptions: { registry: events }, interceptors: [listening(base)] })
+}
+
+/** hearing is who is told that a listener answered a call as nobody's. */
+const hearing = new Set<(base: string) => void>()
+
+/**
+ * onUnauthenticated tells `cb` each time a listener answers a call of this
+ * page's that it does not know who made it, and answers what stops it. It is
+ * asked of the transport rather than of each call, so a poll whose error no
+ * page draws is heard too.
+ */
+export function onUnauthenticated(cb: (base: string) => void): () => void {
+	hearing.add(cb)
+
+	return () => hearing.delete(cb)
+}
+
+function listening(base: string): Interceptor {
+	return (next) => async (req) => {
+		try {
+			return await next(req)
+		} catch (err) {
+			if (unauthenticated(err)) for (const cb of [...hearing]) cb(base)
+			throw err
+		}
+	}
 }
 
 /**
@@ -298,9 +324,13 @@ export function patient(t: Transport): Transport {
 	}
 }
 
-/** unauthenticated says whether an error is the server not knowing who called. */
+/**
+ * unauthenticated says whether an error is the server not knowing who called:
+ * a session that ran out, or one that is somebody else's by now. A refusal of
+ * what the person may do (`PermissionDenied`) is not one.
+ */
 export function unauthenticated(err: unknown): boolean {
-	return err instanceof ConnectError && (err.code === Code.Unauthenticated || err.code === Code.PermissionDenied)
+	return err instanceof ConnectError && err.code === Code.Unauthenticated
 }
 
 /** The tenant alias of a `@tenant/alias` credential. */

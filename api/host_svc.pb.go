@@ -3523,11 +3523,12 @@ func (b0 JoinAnswer_builder) Build() *JoinAnswer {
 }
 
 type NodeAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *NodeRef               `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,2,opt,name=alias"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *NodeRef               `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,3,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *NodeAdoptRequest) Reset() {
@@ -3569,12 +3570,23 @@ func (x *NodeAdoptRequest) GetAlias() string {
 	return ""
 }
 
+func (x *NodeAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *NodeAdoptRequest) SetRef(v *NodeRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *NodeAdoptRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = v
+}
+
+func (x *NodeAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *NodeAdoptRequest) HasRef() bool {
@@ -3593,6 +3605,11 @@ type NodeAdoptRequest_builder struct {
 
 	Ref   *NodeRef
 	Alias string
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 NodeAdoptRequest_builder) Build() *NodeAdoptRequest {
@@ -3601,6 +3618,7 @@ func (b0 NodeAdoptRequest_builder) Build() *NodeAdoptRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -7537,11 +7555,12 @@ func (b0 RelayJoinResponse_builder) Build() *RelayJoinResponse {
 }
 
 type RelayAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *RelayRef              `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,2,opt,name=alias"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *RelayRef              `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,3,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *RelayAdoptRequest) Reset() {
@@ -7583,12 +7602,23 @@ func (x *RelayAdoptRequest) GetAlias() string {
 	return ""
 }
 
+func (x *RelayAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *RelayAdoptRequest) SetRef(v *RelayRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *RelayAdoptRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = v
+}
+
+func (x *RelayAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *RelayAdoptRequest) HasRef() bool {
@@ -7607,6 +7637,11 @@ type RelayAdoptRequest_builder struct {
 
 	Ref   *RelayRef
 	Alias string
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 RelayAdoptRequest_builder) Build() *RelayAdoptRequest {
@@ -7615,6 +7650,7 @@ func (b0 RelayAdoptRequest_builder) Build() *RelayAdoptRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -11439,11 +11475,12 @@ func (b0 SatelliteJoinResponse_builder) Build() *SatelliteJoinResponse {
 }
 
 type SatelliteAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *SatelliteRef          `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,2,opt,name=alias"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *SatelliteRef          `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,2,opt,name=alias"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,3,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *SatelliteAdoptRequest) Reset() {
@@ -11485,12 +11522,23 @@ func (x *SatelliteAdoptRequest) GetAlias() string {
 	return ""
 }
 
+func (x *SatelliteAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *SatelliteAdoptRequest) SetRef(v *SatelliteRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *SatelliteAdoptRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = v
+}
+
+func (x *SatelliteAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *SatelliteAdoptRequest) HasRef() bool {
@@ -11509,6 +11557,11 @@ type SatelliteAdoptRequest_builder struct {
 
 	Ref   *SatelliteRef
 	Alias string
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 SatelliteAdoptRequest_builder) Build() *SatelliteAdoptRequest {
@@ -11517,6 +11570,7 @@ func (b0 SatelliteAdoptRequest_builder) Build() *SatelliteAdoptRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -15850,12 +15904,13 @@ func (b0 ProducerJoinResponse_builder) Build() *ProducerJoinResponse {
 }
 
 type ProducerAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *ProducerRef           `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Set   *SetRef                `protobuf:"bytes,2,opt,name=set"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,3,opt,name=alias"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *ProducerRef           `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Set            *SetRef                `protobuf:"bytes,2,opt,name=set"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,3,opt,name=alias"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,4,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *ProducerAdoptRequest) Reset() {
@@ -15904,6 +15959,13 @@ func (x *ProducerAdoptRequest) GetAlias() string {
 	return ""
 }
 
+func (x *ProducerAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *ProducerAdoptRequest) SetRef(v *ProducerRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -15914,6 +15976,10 @@ func (x *ProducerAdoptRequest) SetSet(v *SetRef) {
 
 func (x *ProducerAdoptRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = v
+}
+
+func (x *ProducerAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *ProducerAdoptRequest) HasRef() bool {
@@ -15945,6 +16011,11 @@ type ProducerAdoptRequest_builder struct {
 	Set *SetRef
 	// The alias to give it; keep its existing alias when empty.
 	Alias string
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 ProducerAdoptRequest_builder) Build() *ProducerAdoptRequest {
@@ -15954,6 +16025,7 @@ func (b0 ProducerAdoptRequest_builder) Build() *ProducerAdoptRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Set = b.Set
 	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -19628,12 +19700,13 @@ func (b0 ReaderJoinResponse_builder) Build() *ReaderJoinResponse {
 }
 
 type ReaderAdoptRequest struct {
-	state            protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref   *ReaderRef             `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Sites *[]*SiteRef            `protobuf:"bytes,2,rep,name=sites"`
-	xxx_hidden_Alias string                 `protobuf:"bytes,3,opt,name=alias"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state                     protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref            *ReaderRef             `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Sites          *[]*SiteRef            `protobuf:"bytes,2,rep,name=sites"`
+	xxx_hidden_Alias          string                 `protobuf:"bytes,3,opt,name=alias"`
+	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,4,opt,name=key_fingerprint,json=keyFingerprint"`
+	unknownFields             protoimpl.UnknownFields
+	sizeCache                 protoimpl.SizeCache
 }
 
 func (x *ReaderAdoptRequest) Reset() {
@@ -19684,6 +19757,13 @@ func (x *ReaderAdoptRequest) GetAlias() string {
 	return ""
 }
 
+func (x *ReaderAdoptRequest) GetKeyFingerprint() string {
+	if x != nil {
+		return x.xxx_hidden_KeyFingerprint
+	}
+	return ""
+}
+
 func (x *ReaderAdoptRequest) SetRef(v *ReaderRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -19694,6 +19774,10 @@ func (x *ReaderAdoptRequest) SetSites(v []*SiteRef) {
 
 func (x *ReaderAdoptRequest) SetAlias(v string) {
 	x.xxx_hidden_Alias = v
+}
+
+func (x *ReaderAdoptRequest) SetKeyFingerprint(v string) {
+	x.xxx_hidden_KeyFingerprint = v
 }
 
 func (x *ReaderAdoptRequest) HasRef() bool {
@@ -19714,6 +19798,11 @@ type ReaderAdoptRequest_builder struct {
 	// None means the whole tenant.
 	Sites []*SiteRef
 	Alias string
+	// The fingerprint of the key the operator saw waiting (HostJoin's
+	// key_fingerprint): the host is adopted for that key, and refused with
+	// FAILED_PRECONDITION when another has asked in its place since. Empty
+	// adopts whichever key asks now.
+	KeyFingerprint string
 }
 
 func (b0 ReaderAdoptRequest_builder) Build() *ReaderAdoptRequest {
@@ -19723,6 +19812,7 @@ func (b0 ReaderAdoptRequest_builder) Build() *ReaderAdoptRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Sites = &b.Sites
 	x.xxx_hidden_Alias = b.Alias
+	x.xxx_hidden_KeyFingerprint = b.KeyFingerprint
 	return m0
 }
 
@@ -20159,10 +20249,11 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\vcertificate\x18\x04 \x01(\fB\x05\xaa\x01\x02\b\x02R\vcertificate\x12\"\n" +
 	"\tca_bundle\x18\x05 \x01(\fB\x05\xaa\x01\x02\b\x02R\bcaBundle\x12\x1f\n" +
 	"\amessage\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\amessage\x12\x1d\n" +
-	"\x06rejoin\x18\a \x01(\bB\x05\xaa\x01\x02\b\x02R\x06rejoin\"Q\n" +
+	"\x06rejoin\x18\a \x01(\bB\x05\xaa\x01\x02\b\x02R\x06rejoin\"\x81\x01\n" +
 	"\x10NodeAdoptRequest\x12 \n" +
 	"\x03ref\x18\x01 \x01(\v2\x0e.shale.NodeRefR\x03ref\x12\x1b\n" +
-	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\"6\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12.\n" +
+	"\x0fkey_fingerprint\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\"6\n" +
 	"\x1bNodeRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"k\n" +
 	"\x1cNodeRenewCertificateResponse\x12'\n" +
@@ -20345,10 +20436,11 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fwhep_address\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\vwhepAddress\"c\n" +
 	"\x11RelayJoinResponse\x12)\n" +
 	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\x12#\n" +
-	"\x04keys\x18\x02 \x03(\v2\x0f.shale.KeyEntryR\x04keys\"S\n" +
+	"\x04keys\x18\x02 \x03(\v2\x0f.shale.KeyEntryR\x04keys\"\x83\x01\n" +
 	"\x11RelayAdoptRequest\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.shale.RelayRefR\x03ref\x12\x1b\n" +
-	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\"7\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12.\n" +
+	"\x0fkey_fingerprint\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\"7\n" +
 	"\x1cRelayRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"l\n" +
 	"\x1dRelayRenewCertificateResponse\x12'\n" +
@@ -20523,10 +20615,11 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x0eupload_address\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\ruploadAddress\"g\n" +
 	"\x15SatelliteJoinResponse\x12)\n" +
 	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\x12#\n" +
-	"\x04keys\x18\x02 \x03(\v2\x0f.shale.KeyEntryR\x04keys\"[\n" +
+	"\x04keys\x18\x02 \x03(\v2\x0f.shale.KeyEntryR\x04keys\"\x8b\x01\n" +
 	"\x15SatelliteAdoptRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.SatelliteRefR\x03ref\x12\x1b\n" +
-	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\";\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12.\n" +
+	"\x0fkey_fingerprint\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\";\n" +
 	" SatelliteRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"p\n" +
 	"!SatelliteRenewCertificateResponse\x12'\n" +
@@ -20708,11 +20801,12 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x0f.shale.HostJoinR\x04host\x12\x1d\n" +
 	"\x06tenant\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\"A\n" +
 	"\x14ProducerJoinResponse\x12)\n" +
-	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"z\n" +
+	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"\xaa\x01\n" +
 	"\x14ProducerAdoptRequest\x12$\n" +
 	"\x03ref\x18\x01 \x01(\v2\x12.shale.ProducerRefR\x03ref\x12\x1f\n" +
 	"\x03set\x18\x02 \x01(\v2\r.shale.SetRefR\x03set\x12\x1b\n" +
-	"\x05alias\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\":\n" +
+	"\x05alias\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12.\n" +
+	"\x0fkey_fingerprint\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\":\n" +
 	"\x1fProducerRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"o\n" +
 	" ProducerRenewCertificateResponse\x12'\n" +
@@ -20865,11 +20959,12 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\x04host\x18\x01 \x01(\v2\x0f.shale.HostJoinR\x04host\x12\x1d\n" +
 	"\x06tenant\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\"?\n" +
 	"\x12ReaderJoinResponse\x12)\n" +
-	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"{\n" +
+	"\x06answer\x18\x01 \x01(\v2\x11.shale.JoinAnswerR\x06answer\"\xab\x01\n" +
 	"\x12ReaderAdoptRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.ReaderRefR\x03ref\x12$\n" +
 	"\x05sites\x18\x02 \x03(\v2\x0e.shale.SiteRefR\x05sites\x12\x1b\n" +
-	"\x05alias\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\"8\n" +
+	"\x05alias\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\x12.\n" +
+	"\x0fkey_fingerprint\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\x0ekeyFingerprint\"8\n" +
 	"\x1dReaderRenewCertificateRequest\x12\x17\n" +
 	"\x03csr\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\x03csr\"m\n" +
 	"\x1eReaderRenewCertificateResponse\x12'\n" +

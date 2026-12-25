@@ -37,7 +37,17 @@ Health is tracked where failures actually happen:
 ### Local exclusion
 
 On a device I/O error, the node stops accepting new writes to every sink on
-that device at once and reports it.
+that device at once and reports it. That lasts until the CP has answered a
+heartbeat that carried the error, since from then on the score decides
+(below), and five minutes at most, so that a CP that is away does not turn one
+bad sector into a disk that records nothing.
+
+What counts is an error of the device, on a read, a write or an `fsync`: `EIO`
+and what the block layer answers beside it, a filesystem that went read-only
+or fails its checks. Each is one I/O error, and one failed WRITE job as well
+when it was a write. No room is not one, nor is a node that has no descriptors
+left. The counts are of the node's run, and are the sum over the device's
+sinks.
 
 ### SMART
 
@@ -166,7 +176,10 @@ A sink its node stops reporting, the disk pulled or the directory gone, is
 pending adoption from that heartbeat on: placement skips it, and the CP
 stops handing out tokens for it, so producers are not sent to a node that
 answers "this node does not serve that sink". The node's next report of
-it, or an adoption by another node, attaches it again.
+it, or an adoption by another node, attaches it again. A sink that is out of
+service because its disk is not at its path
+([§22.2](07-storage-node.md#222-sinks-and-devices)) is not reported either, and
+the node's warnings (`shale node get`) name it and say why.
 
 This recovers data without violating "no migration", because no bytes are
 copied. The adoption step is what keeps a sink from being served by two nodes
@@ -209,7 +222,28 @@ not coming back. Doing 5 before 4 is allowed and answers the same way.
 A node refuses to start when a sink it is told to open is not there, so the
 configuration and the mounts are changed together. This is deliberate: a
 node that quietly came up without one of its disks would look healthy while
-its laminae read as gaps.
+its laminae read as gaps. What is at each configured path decides:
+
+| The path | The node |
+|---|---|
+| has the sink it had the last time | starts |
+| has no sink, or is not there, and never had one | makes a new sink there, and starts |
+| has no sink, or is not there, and had one | refuses to start: the disk is not mounted |
+| has another sink than it had, and that one is at no other configured path | refuses to start: the wrong disk is mounted |
+
+Two disks that changed places are both there, and the node starts. The error
+names the path, the sink that is missing, and what to do: mount the disk, or
+say that what is there is the path's sink from now on. That is for a new disk
+at the mount point of one that is gone, and it is said on the new disk, where
+it cannot be while that disk is not mounted:
+
+```sh
+touch /mnt/hdd01/.shale-sink-accept     # on the mounted disk; used once, and removed
+```
+
+What the node remembers is `sinks.json` in its state directory. A path taken
+out of the configuration is still remembered. Development mode (`--dev`) warns,
+and makes a new sink.
 
 ## 29. Metadata Index
 
@@ -250,6 +284,14 @@ Suggested indexes: `(sink_id, date_expired)` for GC approval,
 Rows of deleted and lost laminae are pruned
 ([§20.4](06-retention-gc.md#204-row-retention)), so the table holds about
 one retention period of laminae plus 30 days.
+
+- **The index counts as scanned when a scan has read every directory** of a sink
+  that was there throughout. Until then the node answers a reconciliation
+  `UNAVAILABLE`, since a file it has not seen is not one the sink does not
+  have, and the CP asks again; and it proposes nothing to GC. A directory that
+  could not be read has the scan start again, after a minute and then ever
+  later, up to an hour, with a warning on the sink. A single file that could
+  not be read is logged, counted when the device failed, and left alone.
 
 ### 29.1 Backup and restore
 
@@ -439,7 +481,7 @@ scrape endpoint. The names, by the process that measures them:
 | §31 line | Instrument |
 |---|---|
 | write, commit, allocation latency | `shale.cp.write_latency_ms`, `shale.cp.commit_latency_ms`, `shale.cp.allocation_latency_ms` |
-| uploads in flight, part buffer pool, 503 rate | `shale.node.uploads_in_flight`, `shale.node.part_buffer_used_bytes`, `shale.node.refused{reason}` |
+| uploads in flight, part buffer pool, 503 rate | `shale.node.uploads_in_flight`, `shale.node.part_buffer_used_bytes`, `shale.node.refused{reason}` (for good, `410`: `no_space`, `io_error`, `sink_gone`) |
 | data plane requests by HTTP version ([§35.6](12-api.md#356-storage-node-http-data-plane)) | `shale.node.requests{proto=h1,h2,h3}` |
 | resumes, idle timeouts, per-actor limit hits | `shale.node.upload_resumes`, `shale.node.uploads_abandoned{outcome,why}`, `shale.node.refused{reason=upload_limit,read_limit}` |
 | live lag | `shale.node.oldest_upload_age_ms{sink}` |
@@ -450,7 +492,7 @@ scrape endpoint. The names, by the process that measures them:
 | retry counts, lost laminae | `shale.producer.retries{kind=same_target,placement}`, `shale.cp.laminae_lost{by=producer,satellite}` (a node's missing file is counted without `by`) |
 | duplicates, orphans, recovered | `shale.cp.duplicates`, `shale.node.gc_approved{reason}`, `shale.cp.recovered{sink}` |
 | device queue depth and wait per class | `shale.node.device_queue_depth{device,class}`, `shale.node.device_wait_ms{class}` |
-| I/O errors, failure score, quarantines | `shale.cp.device_io_errors{device}`, `shale.cp.device_failure_score{device}`, `shale.cp.quarantines{kind}` |
+| I/O errors, failure score, quarantines | `shale.node.io_errors{sink,op=read,write}`, `shale.cp.device_io_errors{device}`, `shale.cp.device_failure_score{device}`, `shale.cp.quarantines{kind}` |
 | sink free, pressure | `shale.node.sink_free_bytes{sink}`, `shale.node.sink_pressure{sink}` |
 | GC proposed, approved, reclaimed; sweep | `shale.node.gc_proposed{reason}`, `shale.node.gc_approved{reason}`, `shale.node.gc_reclaimed_bytes`, `shale.cp.gc_approved_bytes{sink,reason}`; the sweep is `reason=sweep` |
 | forecast, time until the cluster runs out | `shale.cp.capacity_runway_s` |
@@ -587,7 +629,7 @@ shale logout                               # forgets the sessions kept here, and
 
 # hosts (§33.4)
 shale node ls|pending|get|erase|watch
-shale node adopt <node>
+shale node adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'  # the key its log prints; every host's adopt takes it (§33.4)
 shale node resolve <node> '{"from":"<ip>"}'                 # the endpoint that caller would get (§34.10)
 shale relay ls|pending|get|patch|erase|watch                 # patch: labels
 shale relay adopt <relay>
@@ -1192,7 +1234,33 @@ moment its **producer** is new, whatever its relay is.
   changes: live is read out of the upload, `fragment_duration` behind.
 - **Back out** by installing the producer before it; nothing stored differs.
 
-### 32.9 Upgrading to attempts that keep their key
+### 32.9 Upgrading to nodes that know their disks
+
+A Storage Node remembers which sink it had at each path, and does not start on
+a path whose disk is not there
+([§28.4](#284-changing-the-disk-under-a-node)). Sinks that exist need nothing:
+the first start reads their labels and writes them down (`sinks.json` in the
+state directory).
+
+On that first start the node has nothing written down yet. A node that ran
+before (it has a certificate) therefore refuses any configured path without a
+label, whether its disk is not mounted or it is a new one: mount the disk, or
+`touch <path>/.shale-sink-accept` for a new one. Adding a disk in the same
+restart as the upgrade is the only case that asks for it; before or after the
+upgrade it does not.
+
+A node that has already recorded onto the OS disk under a mount point has a
+sink there: its label is under the mount. With the disk mounted the node finds
+the disk's own, and remembers that one. To see whether there is one, unmount
+the disk with the node stopped and look for `.shale-sink` in the mount point.
+
+`umount` of a sink under a running node answers "target is busy" now; stop the
+node, or take the sink out of its configuration and restart it, first. A
+producer needs no upgrade for the `410` of
+[§13](04-write-path.md#immediate-reallocation). A node of the version before
+reads what this one writes.
+
+### 32.10 Upgrading to attempts that keep their key
 
 The control plane adds a column, `attempt.lamina_key`, at its first start
 ([§12.1](04-write-path.md#121-flow)). Rows from before have it empty, and

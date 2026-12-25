@@ -53,6 +53,14 @@ const (
 	DefaultNodeDownAfter     = 30 * time.Second
 	DefaultProducerDownAfter = 90 * time.Second
 	DefaultJoinPendingTTL    = 24 * time.Hour
+	// A host waiting for adoption asks every ten seconds, so fifty of them
+	// behind one address keep within the rate, and all of them asking at
+	// once after a restart within the burst.
+	DefaultJoinRate  = 5
+	DefaultJoinBurst = 100
+	// DefaultJoinPendingMax is of each kind of host.
+	DefaultJoinPendingMax        = 1000
+	DefaultJoinPendingPerAddress = 100
 	// DefaultRelayDownAfter is three of a relay's heartbeats, every 2 s
 	// (§39.2): a relay is down once the third in a row has not arrived, so
 	// a viewer has its picture back within E6's 10 s and one late or lost
