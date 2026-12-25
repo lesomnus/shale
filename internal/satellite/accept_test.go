@@ -29,6 +29,8 @@ type laminae struct {
 	mu       sync.Mutex
 	attempts []string
 	failures []string
+	// next, when set, is what Reallocate answers.
+	next *api.Allocation
 }
 
 func (l *laminae) ReportAttempt(_ context.Context, req *api.LaminaReportAttemptRequest, _ ...grpc.CallOption) (*api.Attempt, error) {
@@ -40,6 +42,12 @@ func (l *laminae) ReportAttempt(_ context.Context, req *api.LaminaReportAttemptR
 }
 
 func (l *laminae) Reallocate(context.Context, *api.LaminaReallocateRequest, ...grpc.CallOption) (*api.Allocation, error) {
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.next != nil {
+		return l.next, nil
+	}
+
 	return nil, errors.New("every eligible sink has been tried")
 }
 
@@ -369,4 +377,35 @@ func TestAcceptedGivenUp(t *testing.T) {
 	require.Equal(t, int64(1), r.proxy.givenUp.Load())
 	used, _, _ := r.proxy.retained.usage()
 	require.Zero(t, used)
+}
+
+// A node that closed the lamina itself, without the tail (§15), does not
+// have what the satellite accepted: the segment stays in the pool, and goes
+// whole to the candidate the CP gives next (§12.5, §41.9). Nothing is
+// reported against the node, or lost.
+func TestAcceptedIncompleteIsNotDelivered(t *testing.T) {
+	truncated, taking := newNode(t), newNode(t)
+	truncated.answer = func(w http.ResponseWriter) {
+		w.Header().Set("Upload-Offset", "3")
+		w.Header().Set("Upload-Complete", "?1")
+		w.Header().Set("Shale-Incomplete", "?1")
+		w.WriteHeader(http.StatusOK)
+	}
+	r := newRig(t, 64<<20, 64<<10, truncated, taking)
+	cp, _ := r.accepting(32 << 20)
+	p := r.producer(true)
+	lamina := pdid.New(9)
+	al := r.allocation(p, lamina, []*node{truncated}, nil)
+	cp.next = r.allocation(p, lamina, []*node{taking}, nil)
+	hd := api.Handoff_builder{Allocation: al, ResumeTimeoutMs: 5000, AbandonTimeoutMs: 30000}.Build()
+	body := bytes.Repeat([]byte("a"), 300_000)
+	resp := r.handoffPut(p, al, 0, body, true, int64(len(body)), hd)
+	require.Equal(t, http.StatusAccepted, resp.StatusCode)
+
+	require.Eventually(t, func() bool { return r.proxy.delivered.Load() == 1 }, 10*time.Second, 20*time.Millisecond)
+	require.Len(t, taking.requests(), 1)
+	require.Equal(t, body, taking.requests()[0].body)
+	attempts, failures := cp.reported()
+	require.Empty(t, attempts)
+	require.Empty(t, failures)
 }

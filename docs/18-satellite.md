@@ -329,6 +329,7 @@ failures are in [§41.9](#419-retain-accepted).
 | Satellite stops | graceful for two seconds, then it ends what is still open: a live upload lasts its segment, and a satellite that waited would not stop | as above |
 | Satellite full | `503 Retry-After`, `Shale-Satellite: busy` | the producer waits it out on the same candidate, as for a busy node; the CP assigns satellites with room first |
 | Node down behind a satellite | `502 Shale-Satellite: unreachable` | the node's failure: the producer resumes, then moves to the next candidate after `resume_timeout`, as without a satellite |
+| No answer through a satellite for `resume_timeout` | the producer ends the request | the satellite's or the node's: on `auto` the producer goes to the node directly; on `satellite` it moves to the next candidate |
 | CP down | no new assignments or routes; the satellite serves the producers it last heard of, at the routes it holds, an hour past their expiry | tokens bound it, as everywhere ([§12.1](04-write-path.md#121-flow)) |
 | A producer not yet in the satellite's list | the satellite asks the CP at once, then serves or refuses `403 unassigned` | the producer's failure is the satellite's: `auto` goes directly, `satellite` asks again |
 | Satellite erased | the CP stops assigning it and its certificate is refused at the cluster API | its producers are assigned another, or none, at their next heartbeat |
