@@ -140,3 +140,40 @@ func TestQueueWorkers(t *testing.T) {
 		t.Fatalf("one worker ran %d jobs at once", most)
 	}
 }
+
+// A job still queued when the queue closes is answered, not left waiting for
+// a worker that is gone: an unlink waits on no context of its own.
+func TestQueueCloseAnswersQueued(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	q := NewQueue(DefaultQuanta, DefaultCaps)
+	ran := make(chan struct{})
+	go func() { q.Run(ctx); close(ran) }()
+
+	gate, held := make(chan struct{}), make(chan struct{})
+	first := make(chan error, 1)
+	go func() {
+		first <- q.Submit(context.Background(), ClassWrite, 1, func() error { close(held); <-gate; return nil })
+	}()
+	<-held
+	queued := make(chan error, 1)
+	go func() {
+		queued <- q.Submit(context.Background(), ClassMaint, 1, func() error { t.Error("ran on a closed queue"); return nil })
+	}()
+	for q.Depth(ClassMaint) == 0 {
+		time.Sleep(time.Millisecond)
+	}
+	cancel()
+	select {
+	case err := <-queued:
+		if err == nil {
+			t.Fatal("a job that did not run was answered as done")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("the queued job was never answered")
+	}
+	close(gate)
+	if err := <-first; err != nil {
+		t.Fatalf("the job that was running: %v", err)
+	}
+	<-ran
+}

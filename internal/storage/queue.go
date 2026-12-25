@@ -42,6 +42,9 @@ func (c Class) String() string {
 // than queued (§24.1).
 var ErrBacklog = errors.New("the device queue is full")
 
+// errQueueClosed is a job the queue closed on before it ran.
+var errQueueClosed = errors.New("the device queue is closed")
+
 // Quanta are the bytes each class may take per round; a class with no
 // backlog gives its share to the others.
 type Quanta [classes]int64
@@ -115,7 +118,7 @@ func (q *Queue) Submit(ctx context.Context, class Class, cost int64, fn func() e
 	if q.closed {
 		q.mu.Unlock()
 
-		return errors.New("the device queue is closed")
+		return errQueueClosed
 	}
 	if len(q.queues[class]) >= q.caps[class] {
 		q.mu.Unlock()
@@ -156,7 +159,8 @@ func (q *Queue) Depth(class Class) int {
 
 // Run drives the workers: until the context is done, each takes the next
 // job by deficit round robin across the classes. It returns once every
-// worker has finished its job.
+// worker has finished its job; the jobs still queued then are answered an
+// error, since nobody runs them.
 func (q *Queue) Run(ctx context.Context) {
 	q.mu.Lock()
 	q.running = true
@@ -165,6 +169,12 @@ func (q *Queue) Run(ctx context.Context) {
 		<-ctx.Done()
 		q.mu.Lock()
 		q.closed = true
+		for c := range q.queues {
+			for _, j := range q.queues[c] {
+				j.done <- errQueueClosed
+			}
+			q.queues[c] = nil
+		}
 		q.mu.Unlock()
 		q.cond.Broadcast()
 	}()

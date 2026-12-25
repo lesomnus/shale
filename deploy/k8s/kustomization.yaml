@@ -23,6 +23,10 @@ resources:
   - storage-config.yaml
   - storage.yaml
   - relay.yaml
+# Storage Nodes with two whole disks instead of the lab's one directory
+# (README, "Two disks on a machine").
+# components:
+#   - two-disks
 images:
   - name: ghcr.io/lesomnus/shale
     newTag: dev
