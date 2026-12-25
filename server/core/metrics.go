@@ -59,7 +59,7 @@ func NewMetrics(ctx context.Context) *Metrics {
 		DirectiveErrors: o.Int64Counter("shale.cp.directive_errors", metric.WithDescription("rounds of directives a node did not take")),
 		Reconciled:      o.Int64Counter("shale.cp.reconciliations", metric.WithDescription("sinks reconciled")),
 		Deleting:        o.Int64Gauge("shale.cp.laminae_deleting", metric.WithDescription("laminae waiting for their node to unlink them")),
-		PendingHosts:    o.Int64Gauge("shale.cp.hosts_pending", metric.WithDescription("hosts waiting for adoption, by kind")),
+		PendingHosts:    o.Int64Gauge("shale.cp.hosts_pending", metric.WithDescription("hosts waiting for adoption, by kind: new ones, and known ones with a new key")),
 		StoredBytes:     o.Int64Gauge("shale.cp.stored_bytes", metric.WithDescription("bytes stored per tenant"), metric.WithUnit("By")),
 
 		AllocLatency:  o.Float64Histogram("shale.cp.allocation_latency_ms", metric.WithDescription("time to answer an allocation"), metric.WithUnit("ms")),
