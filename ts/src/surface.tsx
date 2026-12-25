@@ -5,7 +5,7 @@
  * @module
  */
 
-import { createContext, useContext, useEffect, useState, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react'
 
 import { Provider, type App } from '@lesomnus/payday/react'
 import { identityOf } from '@lesomnus/payday/store'
@@ -15,6 +15,7 @@ import type { Sandbox } from './sandbox.js'
 import {
 	addrs,
 	current,
+	onUnauthenticated,
 	plain,
 	signIn as signInReal,
 	signOut as signOutReal,
@@ -46,6 +47,8 @@ export interface Surfaces {
 	 * believing it went.
 	 */
 	readonly kept: Partial<Record<Surface, string>>
+	/** Who was signed in on a surface when its session ended by itself. */
+	readonly lapsed: Partial<Record<Surface, string>>
 	signIn(surface: Surface, tenant: string, alias: string, password: string): Promise<void>
 	signOut(surface: Surface): Promise<void>
 }
@@ -172,6 +175,42 @@ export async function restore(mode: Mode, surface: Surface): Promise<Opened | nu
 export function SurfacesProvider(props: { mode: Mode; initial: Partial<Record<Surface, Opened>>; children: ReactNode }): ReactNode {
 	const [sessions, setSessions] = useState(props.initial)
 	const [kept, setKept] = useState<Partial<Record<Surface, string>>>({})
+	const [lapsed, setLapsed] = useState<Partial<Record<Surface, string>>>({})
+	const latest = useRef(sessions)
+	latest.current = sessions
+
+	// A session that ran out is dropped, and its pages ask to sign in: what a
+	// page last read stays on the screen otherwise, and grows old there. The
+	// listener is asked first who the cookie names, since a call is refused
+	// the same way when a server is only confused for a moment. The store is
+	// closed and not forgotten: it is the same person's once they sign in
+	// again, and the writes it holds are theirs to send then (§40.1).
+	useEffect(() => {
+		const asking = new Set<Surface>()
+
+		return onUnauthenticated((base) => {
+			for (const surface of ['tenant', 'cluster'] as const) {
+				const v = latest.current[surface]
+				if (v === undefined || v.session.base !== base || asking.has(surface)) continue
+				asking.add(surface)
+				void current(base)
+					.then((w) => {
+						const same = w !== null && w !== undefined && (w.identity === undefined ? w.who === v.session.who : w.identity === v.session.identity)
+						if (same || latest.current[surface] !== v) return
+						void v.app.store.close().catch(() => {})
+						setLapsed((k) => ({ ...k, [surface]: v.session.who }))
+						setSessions((s) => {
+							const n = { ...s }
+							delete n[surface]
+
+							return n
+						})
+					})
+					// Not asked again at once by the other calls of the page.
+					.finally(() => setTimeout(() => asking.delete(surface), 2000))
+			}
+		})
+	}, [])
 	// For the browser's console and for tests: what is signed in, and a
 	// client over it (`shale.app(shale.sessions.tenant.session.transport)`).
 	;(window as unknown as { shale: unknown }).shale = { mode: props.mode.kind, sessions, app }
@@ -180,15 +219,18 @@ export function SurfacesProvider(props: { mode: Mode; initial: Partial<Record<Su
 		mode: props.mode,
 		sessions,
 		kept,
+		lapsed,
 		async signIn(surface, tenant, alias, password) {
 			const v = await openSession(props.mode, surface, tenant, alias, password)
 			remember(surface, v.session)
-			setKept((k) => {
+			const without = (k: Partial<Record<Surface, string>>): Partial<Record<Surface, string>> => {
 				const n = { ...k }
 				delete n[surface]
 
 				return n
-			})
+			}
+			setKept(without)
+			setLapsed(without)
 			setSessions((s) => ({ ...s, [surface]: v }))
 		},
 		async signOut(surface) {
@@ -269,6 +311,7 @@ export function SignIn(props: { surface: Surface; note?: string }): ReactNode {
 	const [busy, setBusy] = useState(false)
 	const [error, setError] = useState<string | null>(null)
 	const kept = s.kept[props.surface]
+	const lapsed = s.lapsed[props.surface]
 	const where = props.surface === 'cluster' ? 'the cluster API, as an operator' : 'the tenant API, as somebody in a tenant'
 
 	if (ways === undefined) {
@@ -284,6 +327,7 @@ export function SignIn(props: { surface: Surface; note?: string }): ReactNode {
 			<div className="sign-in">
 				<h1>sign in</h1>
 				<p className="hint">{props.note ?? `This page needs ${where}.`}</p>
+				{lapsed !== undefined && <p className="warn lapsed">The session of {lapsed} ended. Sign in again to go on from this page.</p>}
 				{kept !== undefined && <p className="bad">{kept}</p>}
 				{ways.sso ? (
 					<button type="button" className="primary" onClick={() => ssoSignIn(base, ways.login)}>
@@ -313,6 +357,7 @@ export function SignIn(props: { surface: Surface; note?: string }): ReactNode {
 				{props.note ?? `This page needs ${where}.`}
 				{sandbox ? ' The sandbox believes whoever you say you are.' : ''}
 			</p>
+			{lapsed !== undefined && <p className="warn lapsed">The session of {lapsed} ended. Sign in again to go on from this page.</p>}
 			{kept !== undefined && <p className="bad">{kept}</p>}
 			{ways.sso && (
 				<>

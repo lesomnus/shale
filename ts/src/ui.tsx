@@ -6,13 +6,24 @@
  * @module
  */
 
-import type { DescMessage, DescMethodUnary, MessageInitShape, MessageShape } from '@bufbuild/protobuf'
+import { create, type DescMessage, type DescMethodUnary, type Message, type MessageInitShape, type MessageShape } from '@bufbuild/protobuf'
 import { Code, ConnectError } from '@connectrpc/connect'
 import { timestampDate, type Timestamp } from '@bufbuild/protobuf/wkt'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 
 import type { Entry } from '@lesomnus/payday/query'
-import { useApp, useQuery } from '@lesomnus/payday/react'
+import { useApp, useCall as useCallOnce, useQuery, type Call } from '@lesomnus/payday/react'
+
+/** Polled is a list read again and again, and how current it is. */
+export type Polled<O extends Message> = Entry<O> & {
+	/** When the server last answered it: undefined until it has, as for a list drawn from what the browser kept. */
+	readonly asOf: number | undefined
+	/** What the last read failed with, until one succeeds. */
+	readonly failing: unknown
+}
+
+/** NO_ANSWER is how long a read may take before the list says it is not updated. */
+const NO_ANSWER = 15_000
 
 /**
  * usePolled is a list read again every `every` milliseconds. A row the list
@@ -21,21 +32,125 @@ import { useApp, useQuery } from '@lesomnus/payday/react'
  * that joined, a segment that was cut -- because a watch names rows rather
  * than a predicate (payday's `watch:`). Arrivals come from reading the list
  * again, which for a page of a few hundred rows is cheap.
+ *
+ * A read that fails leaves the last answer in place, with `failing` saying
+ * why and `asOf` when that answer was so ({@link Stale} draws both). What is
+ * worked out from a row's age is worked out at `asOf`, not now: a page the
+ * server stopped answering does not know that a host went down.
  */
-export function usePolled<I extends DescMessage, O extends DescMessage>(method: DescMethodUnary<I, O>, input: MessageInitShape<I>, every = 5000): Entry<MessageShape<O>> {
+export function usePolled<I extends DescMessage, O extends DescMessage>(method: DescMethodUnary<I, O>, input: MessageInitShape<I>, every = 5000): Polled<MessageShape<O>> {
 	const app = useApp()
 	const entry = useQuery(method, input)
-	const key = JSON.stringify(input, (_, v: unknown) => (v instanceof Uint8Array ? Array.from(v) : typeof v === 'bigint' ? String(v) : v))
+	const latest = useRef(entry)
+	latest.current = entry
+	const key = entry.key
+	const [read, setRead] = useState<{ key: string; asOf: number | undefined; failing: unknown }>({ key, asOf: undefined, failing: undefined })
 	useEffect(() => {
-		const t = setInterval(() => {
-			app.queries.call(method, input, { revalidate: true }).catch(() => {})
-		}, every)
+		let live = true
+		let began: number | undefined
+		const say = (v: { asOf?: number; failing: unknown }): void => {
+			if (live) setRead((w) => ({ key, asOf: v.asOf ?? (w.key === key ? w.asOf : undefined), failing: v.failing }))
+		}
+		const poll = async (): Promise<void> => {
+			if (began !== undefined) {
+				if (Date.now() - began > NO_ANSWER) say({ failing: new Error('the server does not answer') })
 
-		return () => clearInterval(t)
+				return
+			}
+			began = Date.now()
+			try {
+				const got = await app.queries.call(method, input, { revalidate: true })
+				say({ asOf: Date.now(), failing: undefined })
+				// The call reads the list again for the entities it named. An
+				// answer that names none, and one after a refusal, is asked for
+				// by name.
+				if (live && (latest.current.state === 'error' || (none(got) && !none(latest.current.data)))) app.queries.forget(method, create(method.input, input) as Message)
+			} catch (err) {
+				say({ failing: err })
+			} finally {
+				began = undefined
+			}
+		}
+		// Drawn from what the browser kept, or from the last visit of the page:
+		// how old that is, nobody says, so it is asked at once.
+		if (latest.current.state === 'ok') void poll()
+		const t = setInterval(() => void poll(), every)
+
+		return () => {
+			live = false
+			clearInterval(t)
+		}
 		// eslint-disable-next-line react-hooks/exhaustive-deps
 	}, [app, method, key, every])
+	const pending = useRef(entry.state === 'pending' ? key : '')
+	if (entry.state === 'pending') pending.current = key
+	useEffect(() => {
+		// The first answer of a list nothing was kept of.
+		if (entry.state === 'ok' && pending.current === key) setRead((w) => (w.key === key && w.asOf !== undefined ? w : { key, asOf: Date.now(), failing: undefined }))
+	}, [entry.state, key])
 
-	return entry
+	const mine = read.key === key ? read : { asOf: undefined, failing: undefined }
+	const data = entry.data
+	// A refusal is an answer: the person may not read it any more.
+	if (entry.state === 'error' && data !== undefined && !denied(entry.error)) {
+		return { key, state: 'ok', data, error: undefined, rev: entry.rev, asOf: mine.asOf, failing: mine.failing ?? entry.error }
+	}
+
+	return { key, state: entry.state, data, error: entry.error, rev: entry.rev, asOf: mine.asOf, failing: mine.failing }
+}
+
+/** none says whether a list answered with nothing in it. */
+function none(v: Message | undefined): boolean {
+	const items = (v as { items?: unknown[] } | undefined)?.items
+
+	return items !== undefined && items.length === 0
+}
+
+/**
+ * useCall is payday's, keeping the last answer while the next is asked for
+ * and when that fails. payday's empties `data` the moment a call is made, so a
+ * page that reads a list with one and reads it again after a change drew
+ * nothing meanwhile: the page collapsed, what was open closed, and a form
+ * half filled in was gone. `state` still says a call is on its way, and
+ * `error` what the last one failed with.
+ */
+export function useCall<I extends DescMessage, O extends DescMessage>(method: DescMethodUnary<I, O>): Call<I, O> {
+	const c = useCallOnce(method)
+	const last = useRef(c.data)
+	if (c.data !== undefined) last.current = c.data
+
+	return { call: c.call, state: c.state, data: last.current, error: c.error }
+}
+
+/**
+ * Stale says that lists on the page are no longer being updated, since when
+ * and why; nothing while they are.
+ */
+export function Stale(props: { of: ReadonlyArray<{ asOf: number | undefined; failing: unknown; data: unknown }> }): React.ReactNode {
+	const failing = props.of.filter((v) => v.failing !== undefined && v.data !== undefined)
+	if (failing.length === 0) return null
+	const since = failing.reduce<number | undefined>((a, v) => (v.asOf === undefined ? a : a === undefined ? v.asOf : Math.min(a, v.asOf)), undefined)
+
+	return (
+		<p className="banner" role="status">
+			Not updated since {since === undefined ? 'this page was opened' : clock(since)}: {sentence(failing[0]!.failing)}. What is shown is from then.
+		</p>
+	)
+}
+
+/** sentence is an error in the server's words, or the browser's. */
+export function sentence(err: unknown): string {
+	const s = err instanceof ConnectError ? err.rawMessage : err instanceof Error ? err.message : String(err)
+
+	return s.replace(/\.$/, '')
+}
+
+/** clock is a moment as a clock reads it, with the date when it is not today's. */
+export function clock(ms: number): string {
+	const d = new Date(ms)
+	const t = d.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' })
+
+	return d.toDateString() === new Date().toDateString() ? t : `${d.toLocaleDateString(undefined, { year: 'numeric', month: 'short', day: 'numeric' })} ${t}`
 }
 
 /** hex is an identifier as the CLI prints it: a UUID. */
@@ -196,7 +311,27 @@ export const HOSTS_DENIED =
 
 /** Err is an error the page could not do anything about. */
 export function Err(props: { error: unknown }): React.ReactNode {
-	return <p className="bad">{String(props.error)}</p>
+	return <p className="bad">{sentence(props.error)}</p>
+}
+
+/** isId says whether a word of the address is an identifier at all. */
+export function isId(s: string): boolean {
+	return /^[0-9a-f]{32}$/i.test(s.replace(/-/g, ''))
+}
+
+/** NoSuch is an address that names nothing here, with the way back. */
+export function NoSuch(props: { what: string; children?: React.ReactNode }): React.ReactNode {
+	return (
+		<>
+			<p className="warn no-such">There is no such {props.what} here, or you may not see it. The address may be cut short, or it was erased.</p>
+			{props.children}
+		</>
+	)
+}
+
+/** absent says whether an error is a row that is not there, or not for this person to see. */
+export function absent(err: unknown): boolean {
+	return err instanceof ConnectError && (err.code === Code.NotFound || err.code === Code.InvalidArgument)
 }
 
 /** Loading is a query not yet answered. */

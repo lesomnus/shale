@@ -23,7 +23,6 @@ import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 
 import { ConnectError } from '@connectrpc/connect'
 import { timestampFromDate } from '@bufbuild/protobuf/wkt'
-import { useCall } from '@lesomnus/payday/react'
 
 import { HolderKeyState, HolderService, type HolderKey, type HolderListKeysResponse } from '../gen/shale/payday/holder_svc_pb.js'
 import type { Reach } from '../gen/shale/reach_pb.js'
@@ -34,7 +33,7 @@ import type { Site } from '../gen/shale/site_pb.js'
 import { SiteService } from '../gen/shale/site_svc_pb.js'
 
 import { On } from './surface.js'
-import { Ago, Empty, Loading, When, byId, confirmThen, hex } from './ui.js'
+import { Ago, Empty, Loading, When, byId, confirmThen, hex, useCall } from './ui.js'
 
 export function Tokens(): ReactNode {
 	return (
@@ -103,6 +102,8 @@ function Page(): ReactNode {
 	return (
 		<>
 			{made !== null && <Made token={made} done={() => setMade(null)} />}
+			{v !== undefined && list.state === 'error' && <p className="banner">Your tokens could not be read again, so these may be out of date: {said(list.error)}</p>}
+			{reaches.data !== undefined && reaches.state === 'error' && <p className="banner">Your lists could not be read again, so these may be out of date: {said(reaches.error)}</p>}
 			<h2>Make a token</h2>
 			{v === undefined ? (
 				list.state === 'error' ? (
