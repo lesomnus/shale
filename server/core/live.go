@@ -25,6 +25,13 @@ import (
 // relayAssignment is the relay a producer sends to: the one it has while
 // that relay is alive, else the least loaded one whose labels match the
 // set's site (§39.2). Nil when no relay is available.
+//
+// A producer with a satellite is given one the satellite can reach too,
+// whose labels match its relay_selector (§41.2), so the satellite is
+// assigned first. A relay it has that does not match is left for one that
+// does, unless an operator put it there; while none does, it keeps the one
+// it has, or is given one by the site's rule alone, and its own stream
+// feeds it.
 func (s Core) relayAssignment(ctx context.Context, producerId pdid.Id, set *api.Set) (*api.RelayAssignment, error) {
 	now := s.d.now()
 	p, err := s.ent(ctx).Producer.Get(ctx, producerId.Uuid())
@@ -37,14 +44,32 @@ func (s Core) relayAssignment(ctx context.Context, producerId pdid.Id, set *api.
 			chosen = r
 		}
 	}
-	if chosen == nil {
-		chosen, err = s.pickRelay(ctx, set, now)
-		if err != nil || chosen == nil {
+	reachable, err := s.relaySelectorOf(ctx, p.SatelliteId)
+	if err != nil {
+		return nil, err
+	}
+	pick := chosen
+	if len(reachable) > 0 && (chosen == nil || !p.RelayPinned && !matches(chosen.Labels, reachable)) {
+		v, err := s.pickRelay(ctx, set, reachable, now)
+		if err != nil {
 			return nil, err
 		}
+		if v != nil {
+			pick = v
+		}
+	}
+	if pick == nil {
+		pick, err = s.pickRelay(ctx, set, nil, now)
+		if err != nil || pick == nil {
+			return nil, err
+		}
+	}
+	if chosen == nil || pick.Id != chosen.Id {
+		chosen = pick
 		if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 			Ref:              api.ProducerRef_builder{Id: producerId.Bytes()}.Build(),
 			Relay:            api.RelayRef_builder{Id: chosen.Id[:]}.Build(),
+			RelayPinned:      z.Ptr(false),
 			DateUpdatedForce: z.Ptr(true),
 		}.Build()); err != nil {
 			return nil, err
@@ -53,6 +78,9 @@ func (s Core) relayAssignment(ctx context.Context, producerId pdid.Id, set *api.
 			s.d.metrics().Reassignments.Add(ctx, 1)
 		}
 		s.d.log().Info("relay assigned", "producer", p.Alias, "relay", chosen.Alias)
+		if !matches(chosen.Labels, reachable) {
+			s.d.log().Warn("no relay the producer's satellite can reach: it is given one by its site alone, and feeds it itself", "producer", p.Alias, "relay", chosen.Alias, "relay_selector", reachable)
+		}
 	}
 
 	members, err := s.members(ctx, set.GetId())
@@ -172,9 +200,31 @@ func relayAlive(r *ent.Relay, now time.Time, downAfter time.Duration) bool {
 		r.DateSeen != nil && now.Sub(*r.DateSeen) <= downAfter
 }
 
+// relaySelectorOf is a satellite's relay_selector (§41.2): the labels of
+// the relays it can reach. Empty, which is any relay, for no satellite, one
+// that says nothing, and one that is erased.
+func (s Core) relaySelectorOf(ctx context.Context, satelliteId [16]byte) (map[string]string, error) {
+	if isZero(satelliteId) {
+		return nil, nil
+	}
+	v, err := s.ent(ctx).Satellite.Get(ctx, satelliteId)
+	if err != nil {
+		if ent.IsNotFound(err) {
+			return nil, nil
+		}
+		return nil, err
+	}
+	if v.DateErased != nil {
+		return nil, nil
+	}
+
+	return v.RelaySelector, nil
+}
+
 // pickRelay is the live relay with the least attached bitrate among those
-// whose labels match the set's site (§39.2).
-func (s Core) pickRelay(ctx context.Context, set *api.Set, now time.Time) (*ent.Relay, error) {
+// whose labels match the set's site, and `reachable`, the producer's
+// satellite's selector, when there is one (§39.2, §41.2).
+func (s Core) pickRelay(ctx context.Context, set *api.Set, reachable map[string]string, now time.Time) (*ent.Relay, error) {
 	relays, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED)), relay.DateErasedIsNil()).All(ctx)
 	if err != nil {
 		return nil, err
@@ -206,7 +256,7 @@ func (s Core) pickRelay(ctx context.Context, set *api.Set, now time.Time) (*ent.
 	var best *ent.Relay
 	for _, full := range []bool{false, true} {
 		for _, r := range relays {
-			if !relayAlive(r, now, s.d.relayDownAfter()) || !matches(r.Labels, selector) || r.IngestAddress == "" {
+			if !relayAlive(r, now, s.d.relayDownAfter()) || !matches(r.Labels, selector) || !matches(r.Labels, reachable) || r.IngestAddress == "" {
 				continue
 			}
 			if !full && rewindFull(r.Status) {

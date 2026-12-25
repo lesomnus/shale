@@ -310,6 +310,7 @@ satellite (§41)
 control plane
   hosts pending adoption, certificates due for renewal
   producers per relay, reassignments
+  producers whose satellite does not feed their relay (§41.8)
   directives pending per node, reconciliation lag per sink
   laminae in DELETING, rows pruned
   watch streams, broker reconnects
@@ -363,6 +364,7 @@ scrape endpoint. The names, by the process that measures them:
 | live's way to the screen: held in the relay (t4 − t3), and what timed viewers report, the network (t5 − t4), the browser (t6 − t5) and all of it (t6 − t1) ([§39.4](16-relay.md#394-viewers)) | `shale.relay.hold_ms{path=paced,catch_up}`, `shale.relay.viewer_network_ms`, `viewer_playout_ms`, `viewer_total_ms` |
 | hosts pending, certificates due | `shale.cp.hosts_pending{kind}`, `shale.cp.certs_due{kind}` |
 | producers per relay, reassignments | `shale.cp.producers_per_relay{relay}`, `shale.cp.relay_reassignments` |
+| producers that hand their satellite live it does not feed their relay, so that their uplink carries it twice ([§41.8](18-satellite.md#418-live-fan-out)) | `shale.cp.producers_unfed{reason=relay_unreachable,relay_unconnected}` |
 | directives pending, reconciliation lag | `shale.cp.laminae_dates_unsynced`, `shale.cp.reconcile_lag_s{sink}`, `shale.cp.directive_errors` |
 | the `dns` resolver's records: updates by what and how, and the age of the last whole read of the zone ([§34.10](11-deployment.md#3410-node-addresses)) | `shale.cp.dns_updates{op=create,replace,delete; result=ok,error,conflict}`, `shale.cp.dns_sync_lag_s` |
 | laminae in DELETING, rows pruned | `shale.cp.laminae_deleting`, `shale.cp.rows_pruned{kind}` |
@@ -469,6 +471,9 @@ shale node resolve <node> '{"from":"<ip>"}'                 # the endpoint that 
 shale relay ls|pending|get|patch|erase|watch                 # patch: labels
 shale relay adopt <relay>
 shale relay assign <relay> '{"producer":{"id":"<producer>"}}' # move a producer (§39.2)
+shale satellite ls|pending|get|patch|erase|watch             # patch: labels, relay_selector (§41.2)
+shale satellite adopt <satellite>
+shale satellite assign <satellite> '{"producer":{"id":"<producer>"}}' # move a producer (§41.2)
 shale producer ls|pending|get|erase|watch                    # tenant API
 shale producer adopt <producer> '{"set":{"id":"<set>"}}'
 shale producer scan|probe                                    # what this host can see (§38.4)

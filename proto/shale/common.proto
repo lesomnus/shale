@@ -499,6 +499,34 @@ message SatelliteStatus {
   int64 passed = 20;
   // Whether it takes `retain: accepted` at all (`satellite.accept`).
   bool accept = 21;
+  // The producers that hand it live it does not feed their relays, and why
+  // (§41.8). The satellite reports those whose relay it cannot connect to;
+  // the CP adds those whose relay its relay_selector does not match.
+  repeated Unfed unfed = 22;
+}
+
+// UnfedReason is why a satellite does not feed a producer's relay the live
+// the producer hands it (§41.8). The producer's own stream feeds the relay
+// meanwhile: live is not lost, and the producer's uplink carries it twice.
+enum UnfedReason {
+  UNFED_REASON_UNSPECIFIED = 0;
+  // The producer's relay does not carry the labels of the satellite's
+  // relay_selector: no live relay matches both it and the site's, or an
+  // operator moved the producer to this one.
+  UNFED_REASON_RELAY_UNREACHABLE = 1;
+  // The relay is one the selector allows, and the satellite's stream to it
+  // has not come up: the selector says more than the network does.
+  UNFED_REASON_RELAY_UNCONNECTED = 2;
+}
+
+// Unfed is one producer whose live a satellite does not feed (§41.8).
+message Unfed {
+  bytes producer_id = 1;
+  bytes relay_id = 2;
+  UnfedReason reason = 3;
+  // What the last attempt to connect failed with; RELAY_UNCONNECTED only.
+  string error = 4;
+  google.protobuf.Timestamp date_since = 5;
 }
 
 // RetainedShare is one producer's part of a satellite's retained pool

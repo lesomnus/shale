@@ -197,6 +197,8 @@ func (Satellite) Fields() []ent.Field {
 		field.String("upload_address"),
 		field.Json("status", &api.SatelliteStatus{}).ValueScanner(entpb.ValueScanner[*api.SatelliteStatus]{}).
 			Optional(),
+		field.Json("relay_selector", map[string]string{}).
+			Optional(),
 	}
 }
 
@@ -263,6 +265,12 @@ func (Producer) Fields() []ent.Field {
 		field.String("ca_hash").
 			Optional().
 			Default(""),
+		field.Int32("unfed").
+			Optional().
+			Default(0),
+		field.Bool("relay_pinned").
+			Optional().
+			Default(false),
 		field.Uuid("tenant_id").
 			Immutable(),
 		field.Uuid("site_id").

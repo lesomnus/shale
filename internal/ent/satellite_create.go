@@ -190,6 +190,12 @@ func (_c *SatelliteCreate) SetStatus(v *api.SatelliteStatus) *SatelliteCreate {
 	return _c
 }
 
+// SetRelaySelector sets the "relay_selector" field.
+func (_c *SatelliteCreate) SetRelaySelector(v map[string]string) *SatelliteCreate {
+	_c.mutation.SetRelaySelector(v)
+	return _c
+}
+
 // SetId sets the "id" field.
 func (_c *SatelliteCreate) SetId(v uuid.UUID) *SatelliteCreate {
 	_c.mutation.SetId(v)
@@ -424,6 +430,10 @@ func (_c *SatelliteCreate) createSpec() (*Satellite, *sqlgraph.CreateSpec, error
 		}
 		_spec.SetField(entsatellite.FieldStatus, field.TypeJson, vv)
 		_node.Status = value
+	}
+	if value, ok := _c.mutation.RelaySelector(); ok {
+		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, value)
+		_node.RelaySelector = value
 	}
 	return _node, _spec, nil
 }

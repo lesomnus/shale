@@ -427,15 +427,16 @@ func (s coreSet) Negotiate(ctx context.Context, req *api.SetNegotiateRequest) (*
 	}.Build()
 
 	if kindOf(f.Actor) == DomProducer {
-		if ra, err := s.relayAssignment(ctx, f.Actor, set); err == nil && ra != nil {
-			resp.SetRelay(ra)
-		}
-		// Only a producer that asks; one that stopped asking is let go by
-		// its next heartbeat (§41.2).
+		// The satellite first: the relay is one it can reach (§41.2). Only
+		// a producer that asks; one that stopped asking is let go by its
+		// next heartbeat.
 		if req.GetSatellite() {
 			if sa, err := s.satelliteAssignment(ctx, f.Actor, set, true); err == nil && sa != nil {
 				resp.SetSatellite(sa)
 			}
+		}
+		if ra, err := s.relayAssignment(ctx, f.Actor, set); err == nil && ra != nil {
+			resp.SetRelay(ra)
 		}
 	}
 

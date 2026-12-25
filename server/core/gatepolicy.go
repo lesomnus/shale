@@ -129,9 +129,9 @@ func closedToEveryone(m string) bool {
 		// `relay patch` is the operator's, for labels (§39.2).
 		return strings.HasSuffix(m, "/Add")
 	case strings.HasPrefix(m, "/shale.SatelliteService/"):
-		// `satellite patch` is the operator's, for labels (§41.2); the core
-		// layer refuses the rest of the row. A satellite row is made by its
-		// own Join.
+		// `satellite patch` is the operator's, for labels and the
+		// relay_selector (§41.2); the core layer refuses the rest of the
+		// row. A satellite row is made by its own Join.
 		return strings.HasSuffix(m, "/Add")
 	}
 

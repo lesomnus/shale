@@ -10597,6 +10597,40 @@ func (m *ProducerMutation) OldCaHash(ctx context.Context) (v string, err error) 
 	return oldValue.CaHash, nil
 }
 
+// OldUnfed returns the old "unfed" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldUnfed(ctx context.Context) (v int32, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldUnfed is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldUnfed requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldUnfed: %w", err)
+	}
+	return oldValue.Unfed, nil
+}
+
+// OldRelayPinned returns the old "relay_pinned" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldRelayPinned(ctx context.Context) (v bool, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRelayPinned is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRelayPinned requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelayPinned: %w", err)
+	}
+	return oldValue.RelayPinned, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Producer entity.
 // If the Producer object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -10725,6 +10759,10 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldLive(ctx)
 	case entproducer.FieldCaHash:
 		return m.OldCaHash(ctx)
+	case entproducer.FieldUnfed:
+		return m.OldUnfed(ctx)
+	case entproducer.FieldRelayPinned:
+		return m.OldRelayPinned(ctx)
 	case entproducer.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entproducer.FieldSiteId:
@@ -12637,6 +12675,23 @@ func (m *SatelliteMutation) OldStatus(ctx context.Context) (v *api.SatelliteStat
 	return oldValue.Status, nil
 }
 
+// OldRelaySelector returns the old "relay_selector" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldRelaySelector(ctx context.Context) (v map[string]string, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldRelaySelector is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldRelaySelector requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldRelaySelector: %w", err)
+	}
+	return oldValue.RelaySelector, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -12684,6 +12739,8 @@ func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldUploadAddress(ctx)
 	case entsatellite.FieldStatus:
 		return m.OldStatus(ctx)
+	case entsatellite.FieldRelaySelector:
+		return m.OldRelaySelector(ctx)
 	}
 	return nil, fmt.Errorf("unknown Satellite field %s", name)
 }

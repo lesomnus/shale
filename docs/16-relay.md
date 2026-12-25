@@ -45,7 +45,9 @@ Producer ──────────────► Relay ═══ WebRTC �
 
 The CP assigns every producer a relay and records it on the `Producer` row.
 The assignment is **sticky**: it changes only when the relay is down, when
-an operator moves the producer, or when a relay is erased.
+an operator moves the producer, or when a relay is erased; and, for a
+producer with a satellite, when its satellite cannot reach the relay and
+can reach another.
 
 - **Which relay.** A `Site` may carry a `relay_selector`, a set of labels
   (e.g. `region: seoul`). Relays carry `labels`. A producer gets a relay
@@ -53,6 +55,13 @@ an operator moves the producer, or when a relay is erased.
   none. Among the candidates the CP takes the one with the least attached
   bitrate (the sum of its producers' `max_bitrate_total`s), so load spreads
   without a scheduler.
+- **With a satellite** ([§41.2](18-satellite.md#412-assignment)), the relay
+  is also one the satellite says it can reach: its labels match the
+  satellite's `relay_selector` as well as the site's. When none does, the
+  site's rule alone decides, the producer feeds the relay itself, and its
+  row says so (`unfed`). A producer an operator moved (`shale relay
+  assign`) is left where it was put until that relay is down or its
+  satellite changes.
 - **How the producer learns it.** The `Negotiate` answer and every
   `ProducerService.Heartbeat` answer carry the current assignment: the
   relay's endpoints from the address resolver

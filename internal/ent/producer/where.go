@@ -136,6 +136,16 @@ func CaHash(v string) predicate.Producer {
 	return predicate.Producer(sql.FieldEQ(FieldCaHash, v))
 }
 
+// Unfed applies equality check predicate on the "unfed" field. It's identical to UnfedEQ.
+func Unfed(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldEQ(FieldUnfed, v))
+}
+
+// RelayPinned applies equality check predicate on the "relay_pinned" field. It's identical to RelayPinnedEQ.
+func RelayPinned(v bool) predicate.Producer {
+	return predicate.Producer(sql.FieldEQ(FieldRelayPinned, v))
+}
+
 // TenantId applies equality check predicate on the "tenant_id" field. It's identical to TenantIdEQ.
 func TenantId(v uuid.UUID) predicate.Producer {
 	return predicate.Producer(sql.FieldEQ(FieldTenantId, v))
@@ -1099,6 +1109,76 @@ func CaHashEqualFold(v string) predicate.Producer {
 // CaHashContainsFold applies the ContainsFold predicate on the "ca_hash" field.
 func CaHashContainsFold(v string) predicate.Producer {
 	return predicate.Producer(sql.FieldContainsFold(FieldCaHash, v))
+}
+
+// UnfedEQ applies the EQ predicate on the "unfed" field.
+func UnfedEQ(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldEQ(FieldUnfed, v))
+}
+
+// UnfedNEQ applies the NEQ predicate on the "unfed" field.
+func UnfedNEQ(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldNEQ(FieldUnfed, v))
+}
+
+// UnfedIn applies the In predicate on the "unfed" field.
+func UnfedIn(vs ...int32) predicate.Producer {
+	return predicate.Producer(sql.FieldIn(FieldUnfed, vs...))
+}
+
+// UnfedNotIn applies the NotIn predicate on the "unfed" field.
+func UnfedNotIn(vs ...int32) predicate.Producer {
+	return predicate.Producer(sql.FieldNotIn(FieldUnfed, vs...))
+}
+
+// UnfedGT applies the GT predicate on the "unfed" field.
+func UnfedGT(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldGT(FieldUnfed, v))
+}
+
+// UnfedGTE applies the GTE predicate on the "unfed" field.
+func UnfedGTE(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldGTE(FieldUnfed, v))
+}
+
+// UnfedLT applies the LT predicate on the "unfed" field.
+func UnfedLT(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldLT(FieldUnfed, v))
+}
+
+// UnfedLTE applies the LTE predicate on the "unfed" field.
+func UnfedLTE(v int32) predicate.Producer {
+	return predicate.Producer(sql.FieldLTE(FieldUnfed, v))
+}
+
+// UnfedIsNil applies the IsNil predicate on the "unfed" field.
+func UnfedIsNil() predicate.Producer {
+	return predicate.Producer(sql.FieldIsNull(FieldUnfed))
+}
+
+// UnfedNotNil applies the NotNil predicate on the "unfed" field.
+func UnfedNotNil() predicate.Producer {
+	return predicate.Producer(sql.FieldNotNull(FieldUnfed))
+}
+
+// RelayPinnedEQ applies the EQ predicate on the "relay_pinned" field.
+func RelayPinnedEQ(v bool) predicate.Producer {
+	return predicate.Producer(sql.FieldEQ(FieldRelayPinned, v))
+}
+
+// RelayPinnedNEQ applies the NEQ predicate on the "relay_pinned" field.
+func RelayPinnedNEQ(v bool) predicate.Producer {
+	return predicate.Producer(sql.FieldNEQ(FieldRelayPinned, v))
+}
+
+// RelayPinnedIsNil applies the IsNil predicate on the "relay_pinned" field.
+func RelayPinnedIsNil() predicate.Producer {
+	return predicate.Producer(sql.FieldIsNull(FieldRelayPinned))
+}
+
+// RelayPinnedNotNil applies the NotNil predicate on the "relay_pinned" field.
+func RelayPinnedNotNil() predicate.Producer {
+	return predicate.Producer(sql.FieldNotNull(FieldRelayPinned))
 }
 
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.

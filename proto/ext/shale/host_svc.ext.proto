@@ -62,7 +62,8 @@ service RelayService {
   rpc RenewCertificate(RelayRenewCertificateRequest) returns (RelayRenewCertificateResponse);
   // Attached producers, active sources, viewers, egress, load (§39.2).
   rpc Heartbeat(RelayHeartbeatRequest) returns (RelayHeartbeatResponse);
-  // An operator moves a producer to a relay; the assignment stays sticky.
+  // An operator moves a producer to a relay; the assignment stays sticky,
+  // its satellite's relay_selector notwithstanding (§39.2).
   rpc Assign(RelayAssignRequest) returns (Relay);
 }
 

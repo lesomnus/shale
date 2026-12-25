@@ -661,7 +661,8 @@ type RelayServiceClient interface {
 	RenewCertificate(ctx context.Context, in *RelayRenewCertificateRequest, opts ...grpc.CallOption) (*RelayRenewCertificateResponse, error)
 	// Attached producers, active sources, viewers, egress, load (§39.2).
 	Heartbeat(ctx context.Context, in *RelayHeartbeatRequest, opts ...grpc.CallOption) (*RelayHeartbeatResponse, error)
-	// An operator moves a producer to a relay; the assignment stays sticky.
+	// An operator moves a producer to a relay; the assignment stays sticky,
+	// its satellite's relay_selector notwithstanding (§39.2).
 	Assign(ctx context.Context, in *RelayAssignRequest, opts ...grpc.CallOption) (*Relay, error)
 }
 
@@ -831,7 +832,8 @@ type RelayServiceServer interface {
 	RenewCertificate(context.Context, *RelayRenewCertificateRequest) (*RelayRenewCertificateResponse, error)
 	// Attached producers, active sources, viewers, egress, load (§39.2).
 	Heartbeat(context.Context, *RelayHeartbeatRequest) (*RelayHeartbeatResponse, error)
-	// An operator moves a producer to a relay; the assignment stays sticky.
+	// An operator moves a producer to a relay; the assignment stays sticky,
+	// its satellite's relay_selector notwithstanding (§39.2).
 	Assign(context.Context, *RelayAssignRequest) (*Relay, error)
 	mustEmbedUnimplementedRelayServiceServer()
 }
