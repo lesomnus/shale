@@ -35,8 +35,7 @@ OUT=${OUT:-dist}
 PKG="$OUT/shale_${VERSION}_${ARCH}"
 rm -rf "$PKG"
 mkdir -p "$PKG/DEBIAN" "$PKG/usr/bin" "$PKG/lib/systemd/system" "$PKG/etc/shale" \
-  "$PKG/usr/share/shale/edge" "$PKG/usr/share/doc/shale/docs" \
-  "$PKG/usr/share/doc/shale/deploy/edge"
+  "$PKG/usr/share/shale/edge" "$PKG/usr/share/doc/shale"
 
 if [ -n "${SHALE_BIN:-}" ]; then
   install -m 0755 "$SHALE_BIN" "$PKG/usr/bin/shale"
@@ -61,14 +60,14 @@ fi
 install -m 0644 deploy/systemd/shale@.service "$PKG/lib/systemd/system/shale@.service"
 install -m 0644 deploy/deb/shale.yaml.example "$PKG/etc/shale/shale.yaml.example"
 install -m 0644 deploy/deb/shale-edge.yaml.example "$PKG/etc/shale/shale-edge.yaml.example"
-install -m 0644 deploy/systemd/README.md "$PKG/usr/share/doc/shale/README.systemd.md"
 install -m 0644 README.md "$PKG/usr/share/doc/shale/README.md"
 install -m 0755 deploy/edge/camera_lan.py "$PKG/usr/share/shale/edge/camera_lan.py"
-# Keep the source layout so the two guides' relative links also work installed.
-install -m 0644 deploy/edge/README.md "$PKG/usr/share/doc/shale/deploy/edge/README.md"
-for guide in managed-edge camera-policy camera-first-enrollment-trust camera-credentials camera-worker-drivers camera-tls-identity camera-provisioner camera-worker; do
-  install -m 0644 "docs/$guide.md" "$PKG/usr/share/doc/shale/docs/$guide.md"
+# Every document, in the layout of the source, so that the relative links from
+# one to another work installed.
+for guide in docs/*.md deploy/*/README.md; do
+  install -D -m 0644 "$guide" "$PKG/usr/share/doc/shale/$guide"
 done
+ln -s deploy/systemd/README.md "$PKG/usr/share/doc/shale/README.systemd.md"
 
 SIZE=$(du -sk "$PKG" | cut -f1)
 cat > "$PKG/DEBIAN/control" <<CONTROL
