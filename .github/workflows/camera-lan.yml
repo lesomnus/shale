@@ -5,9 +5,9 @@ name: camera-lan
 on:
   push:
     branches: [main]
-    paths: ['deploy/edge/**', 'deploy/deb/**', 'deploy/systemd/**', 'deploy/*/README.md', 'docs/*.md', 'README.md', '.github/workflows/camera-lan.yml']
+    paths: ['deploy/edge/**', 'deploy/deb/**', 'deploy/systemd/**', 'deploy/*/README.md', 'deploy/compose/**', 'deploy/k8s/**', 'docs/*.md', 'README.md', '.github/workflows/camera-lan.yml']
   pull_request:
-    paths: ['deploy/edge/**', 'deploy/deb/**', 'deploy/systemd/**', 'deploy/*/README.md', 'docs/*.md', 'README.md', '.github/workflows/camera-lan.yml']
+    paths: ['deploy/edge/**', 'deploy/deb/**', 'deploy/systemd/**', 'deploy/*/README.md', 'deploy/compose/**', 'deploy/k8s/**', 'docs/*.md', 'README.md', '.github/workflows/camera-lan.yml']
 
 jobs:
   package-content:

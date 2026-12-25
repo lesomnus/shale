@@ -63,8 +63,8 @@ install -m 0644 deploy/deb/shale-edge.yaml.example "$PKG/etc/shale/shale-edge.ya
 install -m 0644 README.md "$PKG/usr/share/doc/shale/README.md"
 install -m 0755 deploy/edge/camera_lan.py "$PKG/usr/share/shale/edge/camera_lan.py"
 # Every document, in the layout of the source, so that the relative links from
-# one to another work installed.
-for guide in docs/*.md deploy/*/README.md; do
+# one to another work installed, and the manifests two of them are about.
+for guide in docs/*.md deploy/*/README.md deploy/compose/*.yaml deploy/k8s/*.yaml deploy/k8s/two-disks/*.yaml; do
   install -D -m 0644 "$guide" "$PKG/usr/share/doc/shale/$guide"
 done
 ln -s deploy/systemd/README.md "$PKG/usr/share/doc/shale/README.systemd.md"
