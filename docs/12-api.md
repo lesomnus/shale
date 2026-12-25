@@ -102,6 +102,12 @@ through the cluster API, a producer or a reader through the tenant API
 ([§33.4](10-security.md#334-joining-and-adoption)). `Join` is the one call on
 each surface that is made without a credential.
 
+Each surface has a second listener, for browsers (`server.http`,
+`cluster.http`), which a deployment may open to wherever its people are.
+What a host's agent alone calls -- `Join`, `Heartbeat`, `RenewCertificate`
+and the rest of its own work -- is refused there with `PERMISSION_DENIED`,
+in every protocol the listener speaks: a host dials the API's own listener.
+
 ### 35.3 Entities
 
 | Entity | Tenancy | Domain | Generated verbs | Surface |

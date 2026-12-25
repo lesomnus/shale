@@ -20,7 +20,7 @@ cp /path/to/shale.key roster.key
 export SHALE_ROSTER_ADDR=roster.example.com:443
 docker compose up -d
 docker compose logs init          # the CA, and the tenants roster serves
-docker compose logs shale         # the node joining and serving
+docker compose logs shale         # its hosts joining, and waiting to be adopted
 ```
 
 roster is dialed over TLS. One that serves plaintext, as the one of the
@@ -29,6 +29,32 @@ roster is dialed over TLS. One that serves plaintext, as the one of the
 an address the containers reach: `127.0.0.1` in a container is the container,
 so roster listens on an address of the host's and `SHALE_ROSTER_ADDR` names
 that one.
+
+## Adopt its hosts
+
+The Storage Node, the relay and the satellite in the process join it as any
+host does, and wait, once, for an operator to adopt each for the key its log
+line prints (§33.4). Nothing records before the node is adopted. As a
+person of the `cluster` tenant, or of `auth.operators.tenant`:
+
+```sh
+docker compose logs shale | grep 'waiting for adoption'     # alias and key of each
+cluster() { docker compose exec shale shale --config /etc/shale/shale.yaml \
+    --cluster-addr https://127.0.0.1:7401 "$@"; }
+cluster login --cluster @cluster/admin          # asks for the password
+cluster node pending
+cluster node adopt @<alias> '{"key_fingerprint":"sha256:<as the log prints>"}'
+cluster relay adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'
+cluster satellite adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'
+```
+
+or on the console's *Hosts* page. Their state is in the volume, so this is
+done again only if the volume is lost. `auto_adopt: true` under `control:`
+skips it, and adopts whatever else joins too: anyone who reaches `Join` on the
+cluster API becomes a host of the cluster, which here listens on the
+container's loopback alone.
+
+## Using it
 
 The image is the latest release's, `ghcr.io/lesomnus/shale:latest`;
 `SHALE_IMAGE=ghcr.io/lesomnus/shale:X.Y.Z` stays on one version. Or build the

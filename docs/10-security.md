@@ -822,13 +822,31 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
 3. It calls `Join` with its role, hardware identity, hostname, and a CSR, and
    for a producer or reader the tenant it is meant for (`tenant`, implied in
    a single-organization cluster). A Storage Node adds its interfaces and its
-   sinks. `Join` needs no credential and is rate-limited per source address.
+   sinks. `Join` needs no credential, so it is bounded: five a second and a
+   hundred at once per source address (`control.join_limit`), and past that
+   `RESOURCE_EXHAUSTED`, which a host answers by asking again. An IPv6
+   address counts by its /64, and each CP process counts on its own.
 4. The CP records a **pending host**: a `Node`, `Producer`, or `Reader` row in
    state `pending`. If a row with the same hardware identity already exists,
    the request is attached to that row instead, shown as "known host, new
    key". The host repeats `Join` every 10 seconds until it is answered with a
-   certificate. A pending request nobody adopts expires after
-   `join_pending_ttl` (24 hours); the host keeps asking, so it reappears.
+   certificate. A pending host that stops asking is removed after
+   `control.join_pending_ttl` (24 hours); one that goes on asking keeps its
+   row, and one that comes back later joins as a new one. At most a thousand
+   hosts of each kind wait at once (`control.join_pending_max`), a hundred
+   of them from one source address (`control.join_pending_per_address`):
+   past either, a host nobody knew is refused with `RESOURCE_EXHAUSTED`
+   until an operator adopts or erases some. A host with a row already,
+   waiting or adopted, is answered whatever the count.
+   **The source address** is the connection's. Behind a proxy that passes
+   TLS through it is the proxy's, for every host alike, unless the active
+   `AddressPolicy` names the proxy in `trusted_proxies` and the proxy says
+   whom it carries with the PROXY protocol
+   ([§34.10](11-deployment.md#3410-node-addresses)); behind one that cannot,
+   and where one NAT address stands for more than a hundred new hosts, raise
+   the two per-address settings. No HTTP header is believed: a caller writes
+   those.
+
    A new Producer gets a random alias from the server's normal name generator,
    with collisions retried by the store. Its hostname remains inventory
    metadata: two machines with the same hostname get different aliases, and
@@ -849,6 +867,18 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    Producer adoption may include an explicit `alias`; when it is omitted,
    the producer keeps the alias the CP already assigned it.
 
+   `Join` takes a waiting host's place for whoever names its hardware
+   identity, between the look and the word as well, so an adoption may say
+   which key it is for (`key_fingerprint` of every host's `Adopt`), and one
+   that finds another key waiting is refused with `FAILED_PRECONDITION`.
+   The console sends the fingerprint it shows. The CLI's `adopt` shows
+   the host it finds and sends that one's; given the fingerprint the host's
+   own log printed, it adopts that key or nothing:
+
+   ```text
+   shale node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
+   ```
+
 6. The CP issues the **host certificate** from its built-in CA
    ([§33.5](#335-tls)) and the next `Join` answers with it, the CA bundle,
    and, for a node, its `node_id` and the key set. The host keeps it once it
@@ -865,10 +895,22 @@ either. If a certificate has already expired, for instance a chassis
 that sat in storage for a year, the host goes back to step 3 with the same
 hardware identity, appears as "known host, new key", and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
-unless the `adopt` names others. A cluster that trusts its
+unless the `adopt` names others. Until then the row stays the host's it was
+adopted for: its certificate goes on working, and its addresses are those it
+last reported. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default
 is `manual`, because a hardware identity is a claim the host makes, not one
-the CP can verify.
+the CP can verify. A camera worker is always adopted by an operator.
+
+**`auto_adopt` is for a closed network.** `control.auto_adopt: true` adopts
+every node, relay and satellite the CP does not know as it joins, with
+nobody asked: **anyone who reaches `Join` becomes a host of the cluster**,
+is given video to store and to relay, and the keys that go with the kind it
+says it is. It is for development mode, which turns it on for the hosts in
+its own process, and for a network where everything that reaches the APIs is
+yours already. It is off by default and in the manifests under `deploy/`.
+It admits hosts and no more: a known host with a new key waits for `readopt`
+whatever `auto_adopt` says.
 
 **Erasing a host** is soft (`shale node erase`, `shale producer erase`,
 `shale reader erase`). The CP resolves every mTLS peer to its row and compares

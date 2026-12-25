@@ -683,7 +683,7 @@ satellite:
 ```sh
 systemctl enable --now shale@satellite
 shale satellite pending                  # waiting for adoption
-shale satellite adopt @<alias>           # or control.auto_adopt
+shale satellite adopt @<alias>
 shale satellite patch @<alias> '{"labels":{"site":"lobby"},"date_updated":"..."}'
 shale site patch @acme/lobby '{"satellite_selector":{"site":"lobby"},"date_updated":"..."}'
 ```

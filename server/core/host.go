@@ -218,9 +218,33 @@ func (s Core) tenantFor(ctx context.Context, alias string) (*api.Tenant, error) 
 	return found, nil
 }
 
-// autoAdopt says whether this join is adopted at once.
+// autoAdopt says whether a host nobody knew is adopted at once. A known
+// host with a new key is not its question: that is readoptAuto's.
 func (s Core) autoAdopt(kind pdid.Domain, hj *api.HostJoin, from string) bool {
 	return s.d.AutoAdopt != nil && s.d.AutoAdopt(kind, hj, from)
+}
+
+// readoptAuto says whether a known host that presents a new key gets its
+// certificate at once (`readopt: auto`, §33.4). A hardware id is a claim
+// anybody can make, so whoever this trusts takes the host's identity over:
+// it is its own setting, manual by default, and `auto_adopt` does not
+// imply it.
+func (s Core) readoptAuto() bool { return s.d.Readopt == "auto" }
+
+// renewed puts the CSR of a renewal in a host's join record. The caller is
+// the host the certificate names, so the record is that key's from here on,
+// and a rejoin somebody else asked for in its name meanwhile is dropped:
+// what the row shows is of the key its certificate is for (§33.4).
+func renewed(rec *api.HostJoin, csr []byte) error {
+	key, err := csrKey(csr)
+	if err != nil {
+		return err
+	}
+	rec.SetCsr(csr)
+	rec.SetKeyFingerprint(key[:23]) // As HostKey.Fingerprint shows it.
+	rec.SetRejoin(false)
+
+	return nil
 }
 
 // moved says that a patch was refused because a test it carried did not
@@ -289,11 +313,14 @@ func (s Core) Producer() api.ProducerServiceServer {
 }
 
 func (s coreProducer) Join(ctx context.Context, req *api.ProducerJoinRequest) (*api.ProducerJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	t, err := s.tenantFor(ctx, req.GetTenant())
 	if err != nil {
@@ -328,6 +355,11 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 	answer := api.JoinAnswer_builder{State: api.HostState_HOST_STATE_PENDING, CaBundle: s.bundle(ctx)}
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingProducers())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomProducer)
 		// Leave alias generation and collision retries to the server's namer.
 		created, err := s.own(ctx).Producer().Add(ctx, api.ProducerAddRequest_builder{
@@ -378,7 +410,7 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || s.autoAdopt(DomProducer, hj, from) {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -469,6 +501,9 @@ func (s coreProducer) Adopt(ctx context.Context, req *api.ProducerAdoptRequest) 
 		return nil, failed("set %s already has a producer", set.GetAlias())
 	}
 
+	if err := adoptedFor(p.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
 	rec := p.GetJoin()
 	if rec == nil || len(rec.GetCsr()) == 0 {
 		return nil, failed("this producer has no pending join request")
@@ -538,7 +573,9 @@ func (s coreProducer) RenewCertificate(ctx context.Context, req *api.ProducerRen
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, pki.Names{})
 	if err != nil {
 		return nil, err
@@ -796,11 +833,14 @@ func (s Core) Reader() api.ReaderServiceServer {
 }
 
 func (s coreReader) Join(ctx context.Context, req *api.ReaderJoinRequest) (*api.ReaderJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	t, err := s.tenantFor(ctx, req.GetTenant())
 	if err != nil {
@@ -834,6 +874,11 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 	answer := api.JoinAnswer_builder{State: api.HostState_HOST_STATE_PENDING, CaBundle: s.bundle(ctx)}
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingReaders())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomReader)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Reader.Query().Where(reader.AliasEQ(a), reader.TenantIdEQ(tid.Uuid()), reader.DateErasedIsNil()).Count(ctx)
@@ -882,7 +927,7 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || s.autoAdopt(DomReader, hj, from) {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -924,6 +969,9 @@ func (s coreReader) Adopt(ctx context.Context, req *api.ReaderAdoptRequest) (*ap
 		Ref: req.GetRef(),
 	}.Build())
 	if err != nil {
+		return nil, err
+	}
+	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
 		return nil, err
 	}
 	rec := r.GetJoin()
@@ -1022,7 +1070,9 @@ func (s coreReader) RenewCertificate(ctx context.Context, req *api.ReaderRenewCe
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, pki.Names{})
 	if err != nil {
 		return nil, err
@@ -1109,6 +1159,10 @@ func (s Core) nodeNames(ctx context.Context, id pdid.Id, alias string, ifs []*ap
 }
 
 func (s coreNode) Join(ctx context.Context, req *api.NodeJoinRequest) (*api.NodeJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -1116,7 +1170,6 @@ func (s coreNode) Join(ctx context.Context, req *api.NodeJoinRequest) (*api.Node
 	if err := validateNodeAddresses(req.GetInterfaces(), req.GetControlAddress(), req.GetDataAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "node", func() (*api.NodeJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -1148,6 +1201,11 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingNodes())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomNode)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Node.Query().Where(node.AliasEQ(a), node.DateErasedIsNil()).Count(ctx)
@@ -1218,7 +1276,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.nodeNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetDataAddress()))
 			if err != nil {
 				return nil, err
@@ -1244,7 +1302,6 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 			if _, err := s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
 				Ref:         api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
-				Interfaces:  req.GetInterfaces(),
 				DateUpdated: js.version,
 			}.Build()); err != nil {
 				return nil, pollWrote(err, &answer)
@@ -1316,6 +1373,10 @@ func (s coreNode) Adopt(ctx context.Context, req *api.NodeAdoptRequest) (*api.No
 		return nil, err
 	}
 
+	if err := adoptedFor(n.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
+
 	var out *api.Node
 	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
 		v, err := s.adoptNode(ctx, nx, n, strings.TrimSpace(req.GetAlias()), nil, nil)
@@ -1349,7 +1410,9 @@ func (s coreNode) RenewCertificate(ctx context.Context, req *api.NodeRenewCertif
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.nodeNames(ctx, f.Actor, n.GetAlias(), n.GetInterfaces(), n.GetDataAddress()))
 	if err != nil {
 		return nil, err
@@ -1443,6 +1506,9 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	if exp := n.GetDateCertExpired(); exp != nil && now.After(renewAt(n.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
+	if !resp.RenewCertificate && firstSeen(n) && !certCoversAddresses(n.GetJoin().GetCertificate(), req.GetInterfaces()) {
+		resp.RenewCertificate = true
+	}
 	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: n.GetAlias()}, n.GetJoin().GetCertificate()) {
 		resp.RenewCertificate = true
 	}
@@ -1451,6 +1517,12 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	}
 
 	return resp.Build(), nil
+}
+
+// firstSeen says whether a node has not been heard since it was adopted:
+// adoption stamps both dates with the one time.
+func firstSeen(n *api.Node) bool {
+	return n.HasDateSeen() && n.HasDateAdopted() && !n.GetDateSeen().AsTime().After(n.GetDateAdopted().AsTime())
 }
 
 func (s coreNode) Resolve(ctx context.Context, req *api.NodeResolveRequest) (*api.NodeResolveResponse, error) {
@@ -1499,6 +1571,10 @@ func (s Core) relayNames(ctx context.Context, id pdid.Id, alias string, ifs []*a
 }
 
 func (s coreRelay) Join(ctx context.Context, req *api.RelayJoinRequest) (*api.RelayJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -1506,7 +1582,6 @@ func (s coreRelay) Join(ctx context.Context, req *api.RelayJoinRequest) (*api.Re
 	if err := validateRelayAddresses(req.GetInterfaces(), req.GetIngestAddress(), req.GetWhepAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "relay", func() (*api.RelayJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -1538,6 +1613,11 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingRelays())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomRelay)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Relay.Query().Where(relay.AliasEQ(a), relay.DateErasedIsNil()).Count(ctx)
@@ -1607,7 +1687,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
 		rec := s.joinRecord(hj, from, true)
-		if s.d.Readopt == "auto" || auto {
+		if s.readoptAuto() {
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.relayNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetIngestAddress(), req.GetWhepAddress()))
 			if err != nil {
 				return nil, err
@@ -1689,6 +1769,9 @@ func (s coreRelay) Adopt(ctx context.Context, req *api.RelayAdoptRequest) (*api.
 	if err != nil {
 		return nil, err
 	}
+	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
+		return nil, err
+	}
 
 	return s.adoptRelay(ctx, s.Next(), r, strings.TrimSpace(req.GetAlias()))
 }
@@ -1712,7 +1795,9 @@ func (s coreRelay) RenewCertificate(ctx context.Context, req *api.RelayRenewCert
 	if rec == nil {
 		rec = &api.HostJoin{}
 	}
-	rec.SetCsr(req.GetCsr())
+	if err := renewed(rec, req.GetCsr()); err != nil {
+		return nil, err
+	}
 	pem, serial, exp, err := s.issue(ctx, rec, f.Actor, s.relayNames(ctx, f.Actor, r.GetAlias(), r.GetInterfaces(), r.GetIngestAddress(), r.GetWhepAddress()))
 	if err != nil {
 		return nil, err

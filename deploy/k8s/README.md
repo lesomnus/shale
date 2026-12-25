@@ -75,10 +75,51 @@ tutorial](../../docs/tutorial-k8s.md).
   them, elected through an advisory lock, runs the jobs and the directives
   (§34.9); the LISTEN/NOTIFY broker carries watch events between them.
 
-- Each Storage Node joins through the cluster API's Service, is adopted at
-  once (`auto_adopt: true` in `control-config.yaml`; set it to `false` and
-  `shale node adopt` each one to keep the operator in the loop), and
-  reports its sinks. Its state lives in `/var/lib/shale-k8s` on the host.
+- Each Storage Node and the relay joins through the cluster API's Service
+  and waits for an operator to adopt it ([below](#adopting-the-hosts)); a
+  node then reports its sinks. Its state lives in `/var/lib/shale-k8s` on
+  the host, so it is adopted once. Neither's pod is ready until it is
+  adopted, and one storage node left waiting holds up a rolling upgrade of
+  the others.
+
+## Adopting the hosts
+
+A host joins with a key it made and prints its fingerprint; an operator
+adopts it for that key (§33.4). As a person of the `cluster` tenant, or of
+`auth.operators.tenant`, from where the cluster API is reached
+(`cli.yaml` has `client: { ca_file: ca.crt }`, the CA of the `shale-control`
+Secret):
+
+```sh
+kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
+kubectl -n shale port-forward svc/shale-cluster 7401:7401 7403:7403 &
+echo "127.0.0.1 shale-cluster.shale.svc" | sudo tee -a /etc/hosts
+cluster() { shale --config cli.yaml --cluster-addr https://shale-cluster.shale.svc:7401 "$@"; }
+cluster login --cluster @cluster/admin          # asks for the password
+
+kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'   # each node's key
+kubectl -n shale logs deploy/shale-relay | grep 'waiting for adoption'
+cluster node pending
+cluster node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
+cluster relay pending
+cluster relay adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
+```
+
+or on the console's *Hosts* page, signed in to the cluster half, which
+shows the same fingerprints. A node added later waits in the same way, and
+so does one that lost its state directory or whose certificate expired:
+"known host, new key", which goes on as the node it was.
+
+`control.auto_adopt: true` in `control-config.yaml` skips this for nodes,
+relays and satellites the cluster does not know yet: **anyone who reaches
+`Join` on the cluster API becomes a host of the cluster**, and is handed video to
+store and relay. It is for a network where everything that reaches port 7401
+is yours. A known host with a new key waits all the same.
+
+`Join` is limited per source address, and through a Service that address may
+be the cluster's own for every host alike (kind shows `10.244.0.1`), so they
+share one allowance: a hundred new hosts waiting, five joins a second.
+`control.join_pending_per_address` and `control.join_limit` raise it.
 
 ## roster
 

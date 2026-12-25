@@ -84,6 +84,31 @@ func Public(method string) bool {
 	return strings.HasPrefix(method, "/grpc.health.v1.Health/") || strings.HasPrefix(method, "/grpc.reflection.")
 }
 
+// hostOnly are the calls a host's agent alone makes: Join, which asks for
+// no credential, the certificate, and what the core layer takes from an
+// actor of that kind and from nobody else.
+var hostOnly = map[string]bool{
+	api.ProducerService_Join_FullMethodName: true, api.ProducerService_RenewCertificate_FullMethodName: true,
+	api.ProducerService_Heartbeat_FullMethodName: true, api.ProducerService_Relay_FullMethodName: true,
+	api.ReaderService_Join_FullMethodName: true, api.ReaderService_RenewCertificate_FullMethodName: true,
+	api.ReaderService_Heartbeat_FullMethodName:  true,
+	api.CameraWorkerService_Join_FullMethodName: true, api.CameraWorkerService_RenewCertificate_FullMethodName: true,
+	api.CameraWorkerService_Heartbeat_FullMethodName: true, api.CameraWorkerService_Poll_FullMethodName: true,
+	api.CameraWorkerService_CheckJob_FullMethodName: true, api.CameraWorkerService_ObserveJob_FullMethodName: true,
+	api.NodeService_Join_FullMethodName: true, api.NodeService_RenewCertificate_FullMethodName: true,
+	api.NodeService_Heartbeat_FullMethodName: true, api.NodeService_PushEvents_FullMethodName: true,
+	api.SinkService_ProposeGc_FullMethodName: true,
+	api.RelayService_Join_FullMethodName:     true, api.RelayService_RenewCertificate_FullMethodName: true,
+	api.RelayService_Heartbeat_FullMethodName: true,
+	api.SatelliteService_Join_FullMethodName:  true, api.SatelliteService_RenewCertificate_FullMethodName: true,
+	api.SatelliteService_Heartbeat_FullMethodName: true, api.SatelliteService_Route_FullMethodName: true,
+	api.SatelliteService_Accept_FullMethodName: true,
+}
+
+// HostOnly says whether a method is a host's agent's and nobody else's: the
+// listeners a browser uses do not serve it (§35.2).
+func HostOnly(method string) bool { return hostOnly[method] }
+
 func denied(method, why string) error {
 	return status.Errorf(codes.PermissionDenied, "%s: %s", method, why)
 }

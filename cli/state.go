@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/lesomnus/xli"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/pdcmd"
 	"github.com/lesomnus/payday/pdid"
@@ -38,6 +39,34 @@ func ts(t interface{ AsTime() time.Time }) time.Time {
 	return t.AsTime()
 }
 
+// waiting says whether a host waits for an operator: pending, or adopted
+// and back with a new key nobody adopted yet (§33.4). The certificate comes
+// with the adoption, so a request without one is still to be answered.
+func waiting(state api.HostState, j *api.HostJoin) bool {
+	return state == api.HostState_HOST_STATE_PENDING || (j.GetRejoin() && len(j.GetCertificate()) == 0)
+}
+
+// joinDetail is what an operator checks of a waiting host: its hostname,
+// where it asks from, and the fingerprint its own log prints.
+func joinDetail(hostname string, j *api.HostJoin) string {
+	out := fmt.Sprintf("%s %s key %s", hostname, j.GetSourceAddress(), j.GetKeyFingerprint())
+	if j.GetRejoin() {
+		out += " (known host, new key)"
+	}
+
+	return out
+}
+
+// joinedAt is since when a host waits: a known one that came back, since
+// it last asked, its row being as old as its first adoption.
+func joinedAt(created *timestamppb.Timestamp, j *api.HostJoin) time.Time {
+	if j.GetRejoin() {
+		return ts(j.GetDateJoined())
+	}
+
+	return ts(created)
+}
+
 var stateViews = []stateView{
 	{"node", "pending", "nodes waiting for adoption (§33.4)", true, func(ctx context.Context, conn pdcmd.Conn) ([]stateRow, error) {
 		var out []stateRow
@@ -48,8 +77,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {
@@ -66,8 +95,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {
@@ -84,8 +113,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {
@@ -102,8 +131,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {
@@ -120,8 +149,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {
@@ -138,8 +167,8 @@ var stateViews = []stateView{
 				return nil, err
 			}
 			for _, v := range vs.GetItems() {
-				if v.GetState() == api.HostState_HOST_STATE_PENDING {
-					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), v.GetHostname() + " " + v.GetJoin().GetSourceAddress(), ts(v.GetDateCreated())})
+				if waiting(v.GetState(), v.GetJoin()) {
+					out = append(out, stateRow{v.GetAlias(), idStr(v.GetId()), joinDetail(v.GetHostname(), v.GetJoin()), joinedAt(v.GetDateCreated(), v.GetJoin())})
 				}
 			}
 			if after = vs.GetNext(); after == "" {

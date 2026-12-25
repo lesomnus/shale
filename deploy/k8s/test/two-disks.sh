@@ -133,6 +133,10 @@ sed -i "s/newTag: dev/newTag: $tag/" "$work/k8s/kustomization.yaml"
 printf 'components:\n  - two-disks\n' >> "$work/k8s/kustomization.yaml"
 sed -i "s|addr: roster-data.roster.svc.cluster.local:8080|addr: $gw:50051|" "$work/k8s/control-config.yaml"
 grep -qF "addr: $gw:50051" "$work/k8s/control-config.yaml"
+# The nodes are adopted as they join: this network is closed, and adopting by
+# hand is the k8s workflow's `kind` job (README, "Adopting the hosts").
+sed -i 's/auto_adopt: false/auto_adopt: true/' "$work/k8s/control-config.yaml"
+grep -qF "auto_adopt: true" "$work/k8s/control-config.yaml"
 kubectl create namespace shale
 kubectl -n shale create secret generic shale-roster --from-file=key="$work/roster/shale.key"
 kubectl label node "$cluster-worker" "$cluster-worker2" shale.io/storage=true
