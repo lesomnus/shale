@@ -139,6 +139,39 @@ func TestReadErrorOfTheDeviceIsCounted(t *testing.T) {
 	require.Equal(t, []string{"stored"}, tn.events(key))
 }
 
+// An upload carried on is one of max_uploads, as a new one is (§12.2).
+func TestResumedUploadIsCounted(t *testing.T) {
+	tn := newTimedNode(t)
+	tn.n.dp.limits.MaxUploads = 1
+	s := tn.n.sinks[0]
+	first, second := "laminae/faults/first", "laminae/faults/second"
+	open := map[string]string{HdrUploadOffset: "0", HdrUploadComplete: "?0"}
+	tok := tn.sign(first, api.TokenOp_TOKEN_OP_PUT)
+	require.Equal(t, http.StatusNoContent, tn.do(http.MethodPut, "/"+first, tok, open, make([]byte, 4096)).Code)
+
+	reading, end := make(chan struct{}), make(chan struct{})
+	began := false
+	p := tn.open(second, tn.sign(second, api.TokenOp_TOKEN_OP_PUT), func([]byte) (int, error) {
+		if !began {
+			began = true
+			close(reading)
+		}
+		<-end
+
+		return 0, os.ErrClosed
+	})
+	wait(t, reading, "the other upload has the place")
+	w := tn.do(http.MethodPut, "/"+first, tok, at(4096), make([]byte, 100))
+	require.Equal(t, http.StatusServiceUnavailable, w.Code)
+	require.Equal(t, "10", w.Header().Get(HdrRetryAfter))
+	close(end)
+	wait(t, p.done, "the other upload ends")
+	require.Zero(t, s.uploads.Load())
+	w = tn.do(http.MethodPut, "/"+first, tok, at(4096), make([]byte, 100))
+	require.Equal(t, http.StatusCreated, w.Code, w.Body.String())
+	require.Zero(t, s.uploads.Load())
+}
+
 // CRITICAL is where the sink's free space is, and not what a round once found
 // (§21.1): it is over once there is room, whether GC made it or not.
 func TestCriticalSinkRecovers(t *testing.T) {

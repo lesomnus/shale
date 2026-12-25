@@ -558,6 +558,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 	// What is on disk already.
 	f, rec, err := u.reopen(path)
 	var cur int64
+	admitted := false
 	switch {
 	case err == nil:
 		if rec.GetState() == api.RecordState_RECORD_STATE_COMPLETE {
@@ -638,6 +639,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 		defer d.release(sink, actor)
+		admitted = true
 
 		if err := sink.mkdirs(filepath.Dir(path)); err != nil {
 			d.putFailed(w, sink, key, opWrite, -1, err)
@@ -688,6 +690,14 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		setBool(w.Header(), HdrUploadComplete, false)
 		http.Error(w, "offset mismatch", http.StatusConflict)
 		return
+	}
+	// An upload carried on takes a writer's place as a new one does (§12.2).
+	if !admitted {
+		if !d.admit(sink, actor) {
+			d.atLimit(w, sink, key, actor)
+			return
+		}
+		defer d.release(sink, actor)
 	}
 
 	// The running checksum (§30): a node that restarts, or dropped a tail,
