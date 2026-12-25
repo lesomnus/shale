@@ -230,25 +230,18 @@ func (n *Node) Run(ctx context.Context) error {
 		return err
 	}
 	n.m = newMetrics(ctx)
+	// The identity first: whether the node ran before says what a path with no
+	// sink on it is.
+	if err := n.agent.Init(); err != nil {
+		return err
+	}
 	defer func() {
 		for _, s := range n.sinks {
 			s.Close()
 		}
 	}()
-	for _, sc := range n.cfg.Sinks {
-		s, err := OpenSink(sc, n.cfg.Marks)
-		if err != nil {
-			return err
-		}
-		s.log = n.log
-		if _, dup := n.byId[s.Id]; dup {
-			s.Close()
-			return fmt.Errorf("sink %s is listed twice", s.Path)
-		}
-		n.sinks = append(n.sinks, s)
-		n.byId[s.Id] = s
-		n.log.Info("sink", "id", s.Id.String(), "path", s.Path, "device", s.DeviceId, "fs", s.Caps.GetFilesystem(),
-			"odirect", s.Caps.GetOdirect(), "fallocate", s.Caps.GetFallocate())
+	if err := n.openSinks(); err != nil {
+		return err
 	}
 	if len(n.sinks) == 0 {
 		return errors.New("no sinks configured")
@@ -285,9 +278,6 @@ func (n *Node) Run(ctx context.Context) error {
 	}
 
 	if err := agreeOnWorkers(n.sinks); err != nil {
-		return err
-	}
-	if err := n.agent.Init(); err != nil {
 		return err
 	}
 	n.keys.Load()
