@@ -538,7 +538,9 @@ func (p *Proxy) deliver(h *held) {
 	eng.Cfg.Defaults()
 	al := h.handoff.GetAllocation()
 	var backoff time.Duration
-	lastProgress, read := time.Now(), int64(0)
+	// Progress is a byte more sent at some node than before, whatever others
+	// were sent earlier.
+	lastProgress, moved := time.Now(), int64(0)
 	sent := upload.Sent{}
 	for {
 		res := eng.UploadSent(ctx, al, h, sent)
@@ -557,23 +559,26 @@ func (p *Proxy) deliver(h *held) {
 		if res.Allocation != nil {
 			al = res.Allocation
 		}
-		h.mu.Lock()
-		if h.read > read {
-			read, lastProgress = h.read, time.Now()
+		var total int64
+		for _, n := range sent {
+			total += n
 		}
-		h.mu.Unlock()
+		if total > moved {
+			moved, lastProgress = total, time.Now()
+		}
 		if errors.Is(res.Err, upload.ErrExpired) {
 			// The attempts outlived their TTL unrenewed. A producer would
 			// ask for its slot again; the satellite asks for the next
-			// candidate, and gives the segment up when there is none.
+			// candidate. Without one, the CP away say, the segment is kept as
+			// after any round that failed, and the next round asks again.
 			rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			next, err := p.Laminae.Reallocate(rctx, api.LaminaReallocateRequest_builder{Ref: api.LaminaRef_builder{Id: h.lamina.Bytes()}.Build()}.Build())
 			cancel()
 			if err != nil {
-				p.giveUp(ctx, eng, h, res.Err)
-				return
+				p.Log.Warn("reallocate", "key", h.key, "err", err.Error())
+			} else {
+				al = next
 			}
-			al = next
 		}
 		if time.Since(lastProgress) > abandon {
 			p.giveUp(ctx, eng, h, res.Err)

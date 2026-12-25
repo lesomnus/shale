@@ -619,7 +619,9 @@ HEAD /laminae/<key>   Shale-Retain: accepted
 - `ReportAttempt` before it moves on, and `Reallocate` when the candidates
   run out; `Renew` while a delivery outlives two thirds of a token;
 - rounds that fail are tried again after a backoff (1 s, doubling to
-  30 s), until `abandon_timeout` passes without a byte reaching any node.
+  30 s), until `abandon_timeout` passes without a byte more reaching any
+  node; a segment sent again to another node moves as it is sent, and a
+  `Reallocate` that fails is a round that failed.
   Then the segment is **given up** and reported LOST (`ReportFailure`), as
   a producer reports one it gives up ([§13](04-write-path.md#13-retry-and-reallocation)).
 - The satellite holds the whole segment until a node's `201`, never a part
