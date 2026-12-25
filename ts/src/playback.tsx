@@ -835,6 +835,14 @@ interface Placed {
 	fresh?: boolean
 }
 
+/**
+ * How short of the end of what is buffered an element may stop, in seconds:
+ * Chromium was seen to run out of data 80 to 270 ms early, the more the
+ * busier the machine.
+ */
+const SHORT = 0.5
+/** How long it stands there, in ms, before that is taken for the end and not for a slow decoder. */
+const STILL = 500
 /** How far on the engine looks at once, past what the axis holds. */
 const LOOK = HOUR
 /** How far on it looks for the next recording, after a gap. */
@@ -1051,11 +1059,20 @@ class Engine {
 		this.evict(t)
 	}
 
-	/** waiting is the element out of frames where it stands. */
+	/**
+	 * waiting is the element out of frames where it stands. It says so once,
+	 * and may stand short of the end of what is buffered: so it is looked at
+	 * again, and one that has not moved is taken to be at that end.
+	 */
 	waiting(): void {
 		if (this.closed) return
+		const t = this.video.currentTime
 		this.hop()
 		void this.pump(this.gen)
+		setTimeout(() => {
+			if (this.closed || this.video.currentTime !== t || this.video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return
+			this.hop(SHORT)
+		}, STILL)
 	}
 
 	/** live is the SourceBuffer while it is still the source's: none once that closed. */
@@ -1089,13 +1106,15 @@ class Engine {
 		return sum
 	}
 
-	/** hop takes the playhead over a hole it has come to: the element waits there for bytes nobody has. */
-	hop(): void {
+	/** hop takes the playhead over a hole it has come to, within `short` seconds: the element waits there for bytes nobody has. */
+	hop(short = 0.15): void {
 		const sb = this.live()
 		if (sb === undefined || this.loading || this.video.paused || this.video.seeking) return
 		const t = this.video.currentTime
 		for (let i = 0; i < sb.buffered.length; i++) {
-			if (sb.buffered.end(i) - t > 0.15) {
+			// Only the piece it stands in, and only for one that is there after it.
+			const past = sb.buffered.start(i) <= t && i + 1 < sb.buffered.length ? short : 0.15
+			if (sb.buffered.end(i) - t > past) {
 				if (sb.buffered.start(i) - t > 0.05) this.setTime(sb.buffered.start(i) + 0.001)
 				return
 			}

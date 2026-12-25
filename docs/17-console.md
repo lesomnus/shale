@@ -254,7 +254,10 @@ transmuxed, and the page holds no player library.
   another encoder session, whose decode times start again, lands where it
   belongs. A gap is shown as one and skipped to the next recording: a
   moment picked in one plays the next recording within a day, and the page
-  says *nothing at* that moment and that it plays from the next.
+  says *nothing at* that moment and that it plays from the next. A hole
+  inside a lamina, where the capture dropped frames, is played over: a
+  browser stops there, or up to a quarter of a second short of it, and the
+  page moves it on. An incomplete lamina is not played; an export has it.
 - **The last minutes.** Past the last committed lamina the page asks the
   relay's `recent_url` ([§39.4](16-relay.md#394-viewers)) for the window
   since the moment, which is the same shape with the init segment first,
@@ -322,13 +325,14 @@ two minutes back plays, ten seconds ago comes from the relay, live takes
 over, and a range downloads as an MP4 ffprobe reads whole.
 `test/export.mjs` joins recordings ffmpeg makes on the spot, with no
 deployment: an encoder restart, a gap, one session cut in two with a late
-`date_started`, a range from the middle, a changed frame rate and a changed
-picture size; ffprobe reads the decode times and Chromium plays the files
+`date_started`, a range from the middle, a lamina cut short, a changed
+frame rate and a changed picture size; ffprobe reads the decode times and Chromium plays the files
 through. `test/export-parts.mjs` drives the page itself over a change of the
 picture size, its APIs answered by the test: both sides are offered and
-download, by the Control Plane and by the page. `test/navigate.mjs` goes to
-moments: a gap, the relay's window, days ago, after a reload, from another
-page and in another time zone. `test/console.mjs` drives the other pages the
+download, by the Control Plane and by the page. It then exports a producer's
+restart, whose incomplete lamina is in the one file. `test/navigate.mjs` goes to
+moments: a gap, a hole of dropped frames, the relay's window, days ago,
+after a reload, from another page and in another time zone. `test/console.mjs` drives the other pages the
 same way, over answers that are slow, refused or missing, with a relay that
 restarts. `npm test` runs the last three and `test/sei.mjs`; they need no
 deployment, and CI runs them and the sandbox's.

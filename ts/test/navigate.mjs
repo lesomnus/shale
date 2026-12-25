@@ -140,6 +140,25 @@ await until('another camera opens at the same moment', async () => page.url().in
 await page.fill('.go-to input', await local(dropped + 7 * SECOND))
 await page.press('.go-to input', 'Enter')
 await until('a hole in a recording is played over', async () => near(await page.at(), dropped + 17.5 * SECOND, 2.5 * SECOND) && (await page.plays()) && (await page.status()) === 'playing the recording')
+// Chromium stops short of a hole, by more on a busy machine, and says so once.
+// Here what is buffered is said to end a little later, so that it always does.
+await page.evaluate(() => {
+	const real = Object.getOwnPropertyDescriptor(SourceBuffer.prototype, 'buffered')
+	window.unshort = () => Object.defineProperty(SourceBuffer.prototype, 'buffered', real)
+	Object.defineProperty(SourceBuffer.prototype, 'buffered', {
+		configurable: true,
+		get() {
+			const v = real.get.call(this)
+
+			return { length: v.length, start: (i) => v.start(i), end: (i) => v.end(i) + 0.15 }
+		},
+	})
+})
+await page.fill('.go-to input', await local(dropped + 7 * SECOND))
+await page.press('.go-to input', 'Enter')
+await until('and goes back before it', async () => near(await page.at(), dropped + 5 * SECOND, 5 * SECOND))
+await until('and again when the player stops short of it', async () => near(await page.at(), dropped + 17.5 * SECOND, 2.5 * SECOND) && (await page.plays()))
+await page.evaluate(() => window.unshort())
 await page.fill('.go-to input', await local(want))
 await page.press('.go-to input', 'Enter')
 await until('and the days before are gone back to', async () => near(await page.at(), want, 30 * SECOND) && (await page.plays()))
