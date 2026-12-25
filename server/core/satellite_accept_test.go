@@ -263,3 +263,30 @@ func TestSatelliteMayCallForItsProducers(t *testing.T) {
 		require.Error(t, p.May(context.Background(), gate.Call{Actor: sat, Action: m}), m)
 	}
 }
+
+// A lamina that is stored, or lost, while a satellite asks to be its holder
+// is no longer one to hold: the row keeps what it became, and the satellite
+// is told (#411).
+func TestAcceptDecidesOnTheLaminaItHolds(t *testing.T) {
+	run := func(t *testing.T, f *acceptFixture) {
+		for name, become := range map[string]func(id, at pdid.Id) error{
+			"stored": func(id, at pdid.Id) error { return store(f.core, f.node, f.sinkId, id, at) },
+			"given up": func(id, _ pdid.Id) error {
+				_, err := f.core.Lamina().ReportFailure(as(f.producer), api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: id.Bytes()}.Build(), Reason: "x"}.Build())
+				return err
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				id, at := f.lamina(time.Hour)
+				err := heldBeside(t, func(fn func(context.Context)) { f.core.d.acceptRead = fn }, func() error {
+					_, err := f.core.Satellite().Accept(as(f.ours), api.SatelliteAcceptRequest_builder{LaminaId: id.Bytes()}.Build())
+					return err
+				}, func() error { return become(id, at) })
+				require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
+				require.Empty(t, f.get(id).GetSatellite().GetId())
+			})
+		}
+	}
+	t.Run("SQLite", func(t *testing.T) { run(t, newAcceptFixture(t)) })
+	t.Run("PostgreSQL", func(t *testing.T) { run(t, newAcceptFixtureOn(t, pgConfig(t))) })
+}

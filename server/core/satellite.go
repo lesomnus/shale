@@ -900,18 +900,35 @@ func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptReque
 		}
 		return nil, err
 	}
-	if o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
-		return nil, failed("lamina is %s, not pending", api.LaminaState(o.State))
-	}
 	who, err := s.satelliteActsFor(ctx, f.Actor, o.SetId[:])
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.own(ctx).Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-		Ref:              api.LaminaRef_builder{Id: id.Bytes()}.Build(),
-		Satellite:        api.SatelliteRef_builder{Id: f.Actor.Bytes()}.Build(),
-		DateUpdatedForce: z.Ptr(true),
-	}.Build()); err != nil {
+	if s.d.acceptRead != nil {
+		s.d.acceptRead(ctx)
+	}
+	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		// What it is once it is held, which a node's stored event or another
+		// way out of PENDING may have changed since.
+		o, err := s.lockLamina(ctx, id.Uuid())
+		if err != nil {
+			return err
+		}
+		if o == nil {
+			return status.Error(codes.NotFound, "no such lamina")
+		}
+		if o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
+			return failed("lamina is %s, not pending", api.LaminaState(o.State))
+		}
+		_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+			Ref:              api.LaminaRef_builder{Id: id.Bytes()}.Build(),
+			Satellite:        api.SatelliteRef_builder{Id: f.Actor.Bytes()}.Build(),
+			DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
 

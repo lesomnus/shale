@@ -227,6 +227,9 @@ type Deps struct {
 	// failureHeld, set by a test, runs inside ReportFailure's transaction
 	// once the first of the lamina's open attempts is written.
 	failureHeld func(context.Context)
+	// acceptRead, set by a test, runs in Satellite.Accept once the lamina is
+	// read and before the transaction that writes it.
+	acceptRead func(context.Context)
 	// locateHeld, set by a test, runs inside Device.Locate once the device
 	// is read and before it is written.
 	locateHeld func(context.Context)
