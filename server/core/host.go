@@ -2,7 +2,9 @@ package core
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/x509"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"net"
@@ -12,6 +14,7 @@ import (
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/pderr"
@@ -64,6 +67,9 @@ func (s Core) decide(row *joinState, hj *api.HostJoin) decision {
 		return decPending
 	case row.join.GetKeyFingerprint() == hj.GetKeyFingerprint() && len(row.join.GetCertificate()) > 0:
 		return decIssued
+	case row.join.GetKeyFingerprint() != hj.GetKeyFingerprint() && certifiedKey(row.join.GetHeldCertificate()) == hj.GetKeyFingerprint():
+		// Somebody else asks in its name; the certificate is its key's.
+		return decIssued
 	default:
 		return decRejoin
 	}
@@ -115,6 +121,90 @@ func (s Core) joinRecord(hj *api.HostJoin, from string, rejoin bool) *api.HostJo
 		SourceAddress:  from,
 		Rejoin:         rejoin,
 	}.Build()
+}
+
+const (
+	// joinAsking is how long a request counts after its host last asked: one
+	// that waits asks every ten seconds.
+	joinAsking = time.Minute
+	// joinOthers is how many requests a row keeps beside the one in front.
+	joinOthers = 4
+)
+
+// ask is the request as the row keeps it, beside what the row's join record
+// already says (§33.4). Nobody who asks proved to be the host, so a request
+// with another key does not take the place of one that still asks: they wait
+// beside each other, the first in front, until an operator adopts one by its
+// key. front says that hj is the one in front, which is the one that says
+// where the host is. The certificate an adopted host goes on using meanwhile
+// is kept: a CA rollover waits for it (§33.5).
+func (s Core) ask(row *joinState, hj *api.HostJoin, from string, rejoin bool) (rec *api.HostJoin, front bool) {
+	mine := s.joinRecord(hj, from, rejoin)
+	had := row.join
+	if had == nil || len(had.GetCertificate()) > 0 {
+		// Nobody else waits: the record is the adopted key's.
+		mine.SetHeldCertificate(had.GetCertificate())
+		return mine, true
+	}
+
+	first := proto.Clone(had).(*api.HostJoin)
+	first.SetOthers(nil)
+	first.SetHeldCertificate(nil)
+	var all []*api.HostJoin
+	known := false
+	for _, v := range append([]*api.HostJoin{first}, had.GetOthers()...) {
+		switch {
+		case v.GetKeyFingerprint() == mine.GetKeyFingerprint():
+			all, known = append(all, mine), true
+		case s.d.now().Sub(v.GetDateJoined().AsTime()) < joinAsking:
+			all = append(all, v)
+		}
+	}
+	if !known && len(all) <= joinOthers {
+		all = append(all, mine)
+	}
+	if !known && len(all) > 1 {
+		s.d.log().Warn("join: another key asks for the hardware id of a host that waits for adoption", "host", row.id.String(), "hardware_id", mine.GetHardwareId(),
+			"key", mine.GetKeyFingerprint(), "from", from, "first", all[0].GetKeyFingerprint(), "first_from", all[0].GetSourceAddress())
+	}
+
+	front = all[0] == mine
+	rec = proto.Clone(all[0]).(*api.HostJoin)
+	rec.SetOthers(all[1:])
+	rec.SetHeldCertificate(had.GetHeldCertificate())
+
+	return rec, front
+}
+
+// certificateOf is the certificate an adopted host uses, whatever waits in
+// its row.
+func certificateOf(hj *api.HostJoin) []byte {
+	if c := hj.GetCertificate(); len(c) > 0 {
+		return c
+	}
+
+	return hj.GetHeldCertificate()
+}
+
+// certifiedKey is the fingerprint of the key a certificate is for, as
+// HostKey.Fingerprint shows it; empty for none.
+func certifiedKey(pem []byte) string {
+	leaf := leafOf(pem)
+	if leaf == nil {
+		return ""
+	}
+	h := sha256.Sum256(leaf.RawSubjectPublicKeyInfo)
+
+	return "sha256:" + hex.EncodeToString(h[:8])
+}
+
+// adopted puts the certificate issued for the request in it; what waited
+// beside the request is answered with it.
+func adopted(rec *api.HostJoin, pem []byte) {
+	rec.SetCertificate(pem)
+	rec.SetRejoin(false)
+	rec.SetHeldCertificate(nil)
+	rec.SetOthers(nil)
 }
 
 // issue signs the CSR a row holds and answers the PEM and the serial, from
@@ -244,6 +334,8 @@ func renewed(rec *api.HostJoin, csr []byte) error {
 	rec.SetCsr(csr)
 	rec.SetKeyFingerprint(key[:23]) // As HostKey.Fingerprint shows it.
 	rec.SetRejoin(false)
+	rec.SetHeldCertificate(nil)
+	rec.SetOthers(nil)
 
 	return nil
 }
@@ -393,29 +485,33 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, ifs []*api.Hos
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
 		answer.Rejoin = js.join.GetRejoin()
-		if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.ProducerPatchRequest_builder{
 			Ref:         api.ProducerRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
-			Interfaces:  changed(row.Interfaces, ifs),
-			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
-			Hostname:    z.Ptr(hj.GetHostname()),
-			Version:     z.Ptr(hj.GetVersion()),
+			Join:        rec,
 			DateUpdated: js.version,
-		}.Build()); err != nil {
+		}
+		if front {
+			patch.Interfaces = changed(row.Interfaces, ifs)
+			patch.Network = s.located(row.Network, said(ifs, row.Interfaces), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+			patch.Version = z.Ptr(hj.GetVersion())
+		}
+		if _, err := s.own(ctx).Producer().Patch(ctx, patch.Build()); err != nil {
 			return nil, pollWrote(err, &answer)
 		}
 	case decIssued:
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -436,11 +532,16 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, ifs []*api.Hos
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, front := s.ask(js, hj, from, true)
+			var hostname, version *string
+			if front {
+				hostname, version = z.Ptr(hj.GetHostname()), z.Ptr(hj.GetVersion())
+			}
 			if _, err := s.own(ctx).Producer().Patch(ctx, api.ProducerPatchRequest_builder{
 				Ref:         api.ProducerRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
-				Hostname:    z.Ptr(hj.GetHostname()),
-				Version:     z.Ptr(hj.GetVersion()),
+				Hostname:    hostname,
+				Version:     version,
 				DateUpdated: js.version,
 			}.Build()); err != nil {
 				return nil, pollWrote(err, &answer)
@@ -507,9 +608,11 @@ func (s coreProducer) Adopt(ctx context.Context, req *api.ProducerAdoptRequest) 
 		return nil, failed("set %s already has a producer", set.GetAlias())
 	}
 
-	if err := adoptedFor(p.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(p.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	p.SetJoin(asked)
 	rec := p.GetJoin()
 	if rec == nil || len(rec.GetCsr()) == 0 {
 		return nil, failed("this producer has no pending join request")
@@ -518,8 +621,7 @@ func (s coreProducer) Adopt(ctx context.Context, req *api.ProducerAdoptRequest) 
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 
 	patch := api.ProducerPatchRequest_builder{
 		Ref:             api.ProducerRef_builder{Id: p.GetId()}.Build(),
@@ -670,7 +772,7 @@ func (s coreProducer) Heartbeat(ctx context.Context, req *api.ProducerHeartbeatR
 	if exp := p.GetDateCertExpired(); exp != nil && now.After(renewAt(p.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if s.renewForCa(ctx, req.GetCaHash(), p.GetJoin().GetCertificate()) {
+	if s.renewForCa(ctx, req.GetCaHash(), certificateOf(p.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 
@@ -921,28 +1023,32 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, ifs []*api.HostI
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
-		if _, err := s.own(ctx).Reader().Patch(ctx, api.ReaderPatchRequest_builder{
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.ReaderPatchRequest_builder{
 			Ref:         api.ReaderRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
-			Interfaces:  changed(row.Interfaces, ifs),
-			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
-			Hostname:    z.Ptr(hj.GetHostname()),
+			Join:        rec,
 			DateUpdated: js.version,
-		}.Build()); err != nil {
+		}
+		if front {
+			patch.Interfaces = changed(row.Interfaces, ifs)
+			patch.Network = s.located(row.Network, said(ifs, row.Interfaces), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+		}
+		if _, err := s.own(ctx).Reader().Patch(ctx, patch.Build()); err != nil {
 			return nil, pollWrote(err, &answer)
 		}
 	case decIssued:
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, pki.Names{})
 			if err != nil {
 				return nil, err
@@ -961,6 +1067,7 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, ifs []*api.HostI
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, _ := s.ask(js, hj, from, true)
 			if _, err := s.own(ctx).Reader().Patch(ctx, api.ReaderPatchRequest_builder{
 				Ref:         api.ReaderRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
@@ -986,9 +1093,11 @@ func (s coreReader) Adopt(ctx context.Context, req *api.ReaderAdoptRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
-	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	r.SetJoin(asked)
 	rec := r.GetJoin()
 	if rec == nil || len(rec.GetCsr()) == 0 {
 		return nil, failed("this reader has no pending join request")
@@ -997,8 +1106,7 @@ func (s coreReader) Adopt(ctx context.Context, req *api.ReaderAdoptRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 
 	// Adopting a reader that is already adopted -- a known host with a new
 	// key, after its certificate expired or its state was lost (§33.4) --
@@ -1135,7 +1243,7 @@ func (s coreReader) Heartbeat(ctx context.Context, req *api.ReaderHeartbeatReque
 	if exp := r.GetDateCertExpired(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if s.renewForCa(ctx, req.GetCaHash(), r.GetJoin().GetCertificate()) {
+	if s.renewForCa(ctx, req.GetCaHash(), certificateOf(r.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 
@@ -1262,21 +1370,25 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
 		answer.Rejoin = js.join.GetRejoin()
-		v, err := s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
-			Ref:            api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:           s.joinRecord(hj, from, js.join.GetRejoin()),
-			Network:        s.located(row.Network, req.GetInterfaces(), ""),
-			Hostname:       z.Ptr(hj.GetHostname()),
-			Interfaces:     req.GetInterfaces(),
-			ControlAddress: z.Ptr(req.GetControlAddress()),
-			DataAddress:    z.Ptr(req.GetDataAddress()),
-			Version:        z.Ptr(hj.GetVersion()),
-			DateUpdated:    js.version,
-		}.Build())
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.NodePatchRequest_builder{
+			Ref:         api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
+			Join:        rec,
+			DateUpdated: js.version,
+		}
+		if front {
+			patch.Network = s.located(row.Network, req.GetInterfaces(), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+			patch.Interfaces = req.GetInterfaces()
+			patch.ControlAddress = z.Ptr(req.GetControlAddress())
+			patch.DataAddress = z.Ptr(req.GetDataAddress())
+			patch.Version = z.Ptr(hj.GetVersion())
+		}
+		v, err := s.own(ctx).Node().Patch(ctx, patch.Build())
 		if err != nil {
 			return nil, pollWrote(err, &answer)
 		}
-		if auto {
+		if auto && front {
 			v, err = s.adoptNode(ctx, s.own(ctx), v, "", req.GetSinks(), req.GetDevices())
 			if err != nil {
 				return nil, err
@@ -1289,14 +1401,14 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.nodeNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetDataAddress()))
 			if err != nil {
 				return nil, err
@@ -1319,6 +1431,7 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, _ := s.ask(js, hj, from, true)
 			if _, err := s.own(ctx).Node().Patch(ctx, api.NodePatchRequest_builder{
 				Ref:         api.NodeRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
@@ -1356,8 +1469,7 @@ func (s Core) adoptNode(ctx context.Context, srv api.Server, n *api.Node, alias 
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 
 	now := s.d.now()
 	v, err := srv.Node().Patch(ctx, api.NodePatchRequest_builder{
@@ -1393,9 +1505,11 @@ func (s coreNode) Adopt(ctx context.Context, req *api.NodeAdoptRequest) (*api.No
 		return nil, err
 	}
 
-	if err := adoptedFor(n.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(n.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	n.SetJoin(asked)
 
 	var out *api.Node
 	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
@@ -1527,13 +1641,13 @@ func (s coreNode) Heartbeat(ctx context.Context, req *api.NodeHeartbeatRequest) 
 	if exp := n.GetDateCertExpired(); exp != nil && now.After(renewAt(n.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && firstSeen(n) && !certCoversAddresses(n.GetJoin().GetCertificate(), req.GetInterfaces()) {
+	if !resp.RenewCertificate && firstSeen(n) && !certCoversAddresses(certificateOf(n.GetJoin()), req.GetInterfaces()) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: n.GetAlias()}, n.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: n.GetAlias()}, certificateOf(n.GetJoin())) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), n.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), certificateOf(n.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 
@@ -1676,21 +1790,25 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
-		v, err := s.own(ctx).Relay().Patch(ctx, api.RelayPatchRequest_builder{
-			Ref:           api.RelayRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:          s.joinRecord(hj, from, js.join.GetRejoin()),
-			Network:       s.located(row.Network, req.GetInterfaces(), ""),
-			Hostname:      z.Ptr(hj.GetHostname()),
-			Interfaces:    req.GetInterfaces(),
-			IngestAddress: z.Ptr(req.GetIngestAddress()),
-			WhepAddress:   z.Ptr(req.GetWhepAddress()),
-			Version:       z.Ptr(hj.GetVersion()),
-			DateUpdated:   js.version,
-		}.Build())
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.RelayPatchRequest_builder{
+			Ref:         api.RelayRef_builder{Id: js.id.Bytes()}.Build(),
+			Join:        rec,
+			DateUpdated: js.version,
+		}
+		if front {
+			patch.Network = s.located(row.Network, req.GetInterfaces(), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+			patch.Interfaces = req.GetInterfaces()
+			patch.IngestAddress = z.Ptr(req.GetIngestAddress())
+			patch.WhepAddress = z.Ptr(req.GetWhepAddress())
+			patch.Version = z.Ptr(hj.GetVersion())
+		}
+		v, err := s.own(ctx).Relay().Patch(ctx, patch.Build())
 		if err != nil {
 			return nil, pollWrote(err, &answer)
 		}
-		if auto {
+		if auto && front {
 			v, err = s.adoptRelay(ctx, s.own(ctx), v, "")
 			if err != nil {
 				return nil, err
@@ -1703,14 +1821,14 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.relayNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetIngestAddress(), req.GetWhepAddress()))
 			if err != nil {
 				return nil, err
@@ -1732,6 +1850,7 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, _ := s.ask(js, hj, from, true)
 			if _, err := s.own(ctx).Relay().Patch(ctx, api.RelayPatchRequest_builder{
 				Ref:         api.RelayRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
@@ -1767,8 +1886,7 @@ func (s Core) adoptRelay(ctx context.Context, srv api.Server, r *api.Relay, alia
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 	now := s.d.now()
 
 	return srv.Relay().Patch(ctx, api.RelayPatchRequest_builder{
@@ -1792,9 +1910,11 @@ func (s coreRelay) Adopt(ctx context.Context, req *api.RelayAdoptRequest) (*api.
 	if err != nil {
 		return nil, err
 	}
-	if err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(r.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	r.SetJoin(asked)
 
 	return s.adoptRelay(ctx, s.Next(), r, strings.TrimSpace(req.GetAlias()))
 }
@@ -1886,10 +2006,10 @@ func (s coreRelay) Heartbeat(ctx context.Context, req *api.RelayHeartbeatRequest
 	if exp := r.GetDateCertExpired(); exp != nil && now.After(renewAt(r.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: r.GetAlias()}, r.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: r.GetAlias()}, certificateOf(r.GetJoin())) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), r.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), certificateOf(r.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 

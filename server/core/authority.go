@@ -315,7 +315,20 @@ func (s Core) renewForCa(ctx context.Context, held string, chain []byte) bool {
 		return true
 	}
 
-	return set.Retiring != nil && pki.IssuedBy(leafOf(chain), set.Retiring)
+	return set.retiring(chain)
+}
+
+// retiring says whether a certificate may be from the CA a rollover is
+// replacing. One the row does not have may: a control plane before the row
+// kept it (HostJoin.held_certificate) dropped it for whoever asked in the
+// host's name, and the host's next renewal records it again.
+func (c *CaSet) retiring(chain []byte) bool {
+	if c.Retiring == nil {
+		return false
+	}
+	leaf := leafOf(chain)
+
+	return leaf == nil || pki.IssuedBy(leaf, c.Retiring)
 }
 
 func leafOf(chain []byte) *x509.Certificate {
@@ -349,35 +362,35 @@ func (s Core) liveHosts(ctx context.Context, now time.Time) ([]caHost, error) {
 		return nil, err
 	}
 	for _, v := range ns {
-		out = append(out, caHost{pdid.Id(v.Id), "node", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
+		out = append(out, caHost{pdid.Id(v.Id), "node", v.Alias, v.CaHash, certificateOf(v.Join), v.Version, v.DateSeen, v.DateCertExpired})
 	}
 	rs, err := s.ent(ctx).Relay.Query().Where(relay.StateEQ(adopted), relay.DateErasedIsNil(), relay.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range rs {
-		out = append(out, caHost{pdid.Id(v.Id), "relay", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
+		out = append(out, caHost{pdid.Id(v.Id), "relay", v.Alias, v.CaHash, certificateOf(v.Join), v.Version, v.DateSeen, v.DateCertExpired})
 	}
 	ss, err := s.ent(ctx).Satellite.Query().Where(satellite.StateEQ(adopted), satellite.DateErasedIsNil(), satellite.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ss {
-		out = append(out, caHost{pdid.Id(v.Id), "satellite", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
+		out = append(out, caHost{pdid.Id(v.Id), "satellite", v.Alias, v.CaHash, certificateOf(v.Join), v.Version, v.DateSeen, v.DateCertExpired})
 	}
 	ps, err := s.ent(ctx).Producer.Query().Where(producer.StateEQ(adopted), producer.DateErasedIsNil(), producer.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ps {
-		out = append(out, caHost{pdid.Id(v.Id), "producer", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
+		out = append(out, caHost{pdid.Id(v.Id), "producer", v.Alias, v.CaHash, certificateOf(v.Join), v.Version, v.DateSeen, v.DateCertExpired})
 	}
 	ds, err := s.ent(ctx).Reader.Query().Where(reader.StateEQ(adopted), reader.DateErasedIsNil(), reader.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
 		return nil, err
 	}
 	for _, v := range ds {
-		out = append(out, caHost{pdid.Id(v.Id), "reader", v.Alias, v.CaHash, v.Join.GetCertificate(), v.Version, v.DateSeen, v.DateCertExpired})
+		out = append(out, caHost{pdid.Id(v.Id), "reader", v.Alias, v.CaHash, certificateOf(v.Join), v.Version, v.DateSeen, v.DateCertExpired})
 	}
 	ws, err := s.ent(ctx).CameraWorker.Query().Where(cameraworker.StateEQ(adopted), cameraworker.DateErasedIsNil(), cameraworker.DateCertExpiredGT(now)).All(ctx)
 	if err != nil {
@@ -406,7 +419,7 @@ func (s Core) caWaiting(ctx context.Context, set *CaSet, now time.Time) (waiting
 		if set.Phase == api.CertificateAuthorityPhase_CERTIFICATE_AUTHORITY_PHASE_IDLE {
 			break
 		}
-		old := set.Retiring != nil && pki.IssuedBy(leafOf(h.chain), set.Retiring)
+		old := set.retiring(h.chain)
 		if h.hash == set.Hash && !old {
 			continue
 		}

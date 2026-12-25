@@ -65,7 +65,10 @@ short CP outage. It adds no durable producer state:
   mid-slot, and what it sent before is kept ([§15](#15-partial-laminae)).
   For the same reason `SetService.Allocate` leaves out a slot that began
   longer ago than that, unless its lamina is stored: a segment that begins
-  in it now asks for its own.
+  in it now asks for its own. A restart quicker than that is known by the
+  producer saying how long its process has run (`uptime_ms` of both calls):
+  a `PENDING` lamina made before the process began, for a slot that had begun
+  by then, is the last process's, and no segment of this one is given it.
 - **An attempt keeps its key.** `lamina_key` ([§23.2](07-storage-node.md#232-paths))
   is made with the attempt and stored in its row, and every later answer and
   directive about the attempt uses that one. The lamina's `date_started`
@@ -100,7 +103,10 @@ short CP outage. It adds no durable producer state:
   source holds is answered past it, and a lamina whose attempts all failed
   still gets fresh ones, so a segment being retried
   ([§16](#16-producer-backpressure)) is never held back by the allocations
-  ahead of it.
+  ahead of it. The attempts made before the producer's process began
+  (`uptime_ms`) are not counted: the segments they were for went with the
+  process before it, and a producer that kept crashing would use up the cap
+  with them and record nothing until they expired.
 - **Look-ahead never crowds out a segment that exists.** A slot still
   ahead counts every open attempt against the cap, so the look-ahead
   takes only what is left. A slot that has begun counts only the open
@@ -514,7 +520,8 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
 
 - **A key that holds bytes the producer never sent** is an earlier
   incarnation's upload of the same slot: the producer restarted within
-  seconds of the slot's start and the CP answered the same lamina and
+  seconds of the slot's start and the CP, which was not told how long the
+  producer has run ([§12.1](#121-flow)), answered the same lamina and
   attempts. The node cannot tell
   whose bytes they are, so the producer does: a `409` whose offset is
   past both what it stated and what its earlier requests for the key sent

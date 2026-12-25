@@ -10,6 +10,7 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -400,6 +401,16 @@ func TestRejoinContinuesPastWhatLiveSent(t *testing.T) {
 	require.True(t, bytes.Equal(frames[keys[1]].Payload, first.msg.GetData().GetPayload()), "nothing live had is sent twice")
 }
 
+// executable writes a script to run. No process is started while the file is
+// open for writing: a child of a test beside this one would have it open until
+// its own exec, and the script would not start meanwhile ("text file busy").
+func executable(t *testing.T, path, body string) {
+	t.Helper()
+	syscall.ForkLock.RLock()
+	defer syscall.ForkLock.RUnlock()
+	require.NoError(t, os.WriteFile(path, []byte(body), 0o755))
+}
+
 // script writes an ffmpeg that does what body says; in it, "$real" is the
 // one of this host, and $n how many starts came before.
 func script(t *testing.T, body string) string {
@@ -408,7 +419,7 @@ func script(t *testing.T, body string) string {
 	require.NoError(t, err)
 	dir := t.TempDir()
 	p := filepath.Join(dir, "ffmpeg")
-	require.NoError(t, os.WriteFile(p, []byte("#!/bin/sh\nreal='"+real+"'\nn=$(cat '"+dir+"/n' 2>/dev/null || echo 0)\necho $((n+1)) > '"+dir+"/n'\n"+body+"\n"), 0o755))
+	executable(t, p, "#!/bin/sh\nreal='"+real+"'\nn=$(cat '"+dir+"/n' 2>/dev/null || echo 0)\necho $((n+1)) > '"+dir+"/n'\n"+body+"\n")
 
 	return p
 }

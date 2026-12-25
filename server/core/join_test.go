@@ -140,36 +140,68 @@ func TestHostOnlyNamesEveryKindOfHost(t *testing.T) {
 	require.Equal(t, 6, kinds)
 }
 
-// An operator adopts the key they looked at: a request that took its place
-// between the look and the click is refused, for a host waiting the first
-// time and for one back with a new key, and the one looked at is adopted.
+// Requests with different keys for one hardware id wait beside each other
+// (§33.4), for a host waiting the first time and for one back with a new
+// key: the first stays in front while it asks, the row says the other too,
+// and an operator adopts the one whose key they checked, whichever it is.
+// Without a key there is nothing to choose by, and with one that does not
+// ask, nothing to adopt. Before, the last to ask was all there was.
 func TestAdoptIsOfTheKeySeen(t *testing.T) {
 	f := newCapFixture(t)
+	f.core.d.AutoAdopt = nil
 	for _, h := range joiners(t, f) {
 		t.Run(h.kind, func(t *testing.T) {
-			for _, again := range []bool{false, true} {
-				seen, err := pki.NewHostKey()
+			hostKey := func() *pki.HostKey {
+				key, err := pki.NewHostKey()
 				require.NoError(t, err)
-				waiting, err := h.join(seen)
-				require.NoError(t, err)
-				require.Equal(t, again, waiting.GetRejoin())
-				other, err := pki.NewHostKey()
-				require.NoError(t, err)
-				_, err = h.join(other)
-				require.NoError(t, err)
-
-				err = h.adoptKey(waiting.GetId(), seen.Fingerprint())
+				return key
+			}
+			refused := func(err error, keys ...*pki.HostKey) {
+				t.Helper()
 				require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
-				require.ErrorContains(t, err, other.Fingerprint())
-
-				still, err := h.join(seen)
+				for _, k := range keys {
+					require.ErrorContains(t, err, k.Fingerprint())
+				}
+			}
+			waits := func(key *pki.HostKey) *api.JoinAnswer {
+				t.Helper()
+				a, err := h.join(key)
 				require.NoError(t, err)
-				require.Equal(t, api.HostState_HOST_STATE_PENDING, still.GetState())
-				require.NoError(t, h.adoptKey(waiting.GetId(), seen.Fingerprint()))
-				got, err := h.join(seen)
+				require.Equal(t, api.HostState_HOST_STATE_PENDING, a.GetState())
+				return a
+			}
+			for again, adopts := range []int{0, 1} {
+				keys := []*pki.HostKey{hostKey(), hostKey()}
+				a := waits(keys[0])
+				require.Equal(t, again == 1, a.GetRejoin())
+				waits(keys[1])
+				waits(keys[0])
+				waits(keys[1])
+				refused(h.adoptKey(a.GetId(), ""), keys...)
+				refused(h.adoptKey(a.GetId(), hostKey().Fingerprint()), keys...)
+
+				require.NoError(t, h.adoptKey(a.GetId(), keys[adopts].Fingerprint()))
+				got, err := h.join(keys[adopts])
 				require.NoError(t, err)
 				require.Equal(t, api.HostState_HOST_STATE_ADOPTED, got.GetState())
+				require.Equal(t, keys[adopts].Fingerprint(), certifiedKey(got.GetCertificate()))
+
+				// The other one is another key for a known host now, and does
+				// not keep the host from its certificate.
+				require.True(t, waits(keys[1-adopts]).GetRejoin())
+				got, err = h.join(keys[adopts])
+				require.NoError(t, err)
+				require.Equal(t, api.HostState_HOST_STATE_ADOPTED, got.GetState())
+				// One that stopped asking is forgotten.
+				f.now = f.now.Add(joinAsking)
 			}
+			// However many ask, one that asked before them stays.
+			first := hostKey()
+			a := waits(first)
+			for range 10 {
+				waits(hostKey())
+			}
+			require.NoError(t, h.adoptKey(a.GetId(), first.Fingerprint()))
 		})
 	}
 }

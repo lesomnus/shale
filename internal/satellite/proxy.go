@@ -72,6 +72,11 @@ type Proxy struct {
 	retained *retained
 	// record has the CP record the satellite as a lamina's holder.
 	record func(ctx context.Context, lamina pdid.Id) error
+	// release takes that back (unsure).
+	release func(ctx context.Context, lamina pdid.Id) error
+	// unsure is the laminae the CP may have recorded without the satellite
+	// having been told, until it is told otherwise. heldMu is held.
+	unsure map[pdid.Id]bool
 	// ctx is the satellite's lifetime, which deliveries run in.
 	ctx context.Context
 

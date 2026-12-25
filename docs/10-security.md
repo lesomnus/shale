@@ -897,13 +897,18 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    Producer adoption may include an explicit `alias`; when it is omitted,
    the producer keeps the alias the CP already assigned it.
 
-   `Join` takes a waiting host's place for whoever names its hardware
-   identity, between the look and the word as well, so an adoption may say
-   which key it is for (`key_fingerprint` of every host's `Adopt`), and one
-   that finds another key waiting is refused with `FAILED_PRECONDITION`.
-   The console sends the fingerprint it shows. The CLI's `adopt` shows
-   the host it finds and sends that one's; given the fingerprint the host's
-   own log printed, it adopts that key or nothing:
+   Anybody who names a hardware identity can `Join` for it, so **requests
+   with different keys wait beside each other**: the first stays in front for
+   as long as it asks, and says where the host is, and the others are listed
+   with it (`join.others`, four at most, each until it has not asked for a
+   minute), by the console, `pending` and `adopt` alike. An adoption may say
+   which key it is for (`key_fingerprint` of every host's `Adopt`), and gets
+   that one whichever is in front. One that finds no such key waiting, or
+   names none where several wait, is refused with `FAILED_PRECONDITION` and
+   the keys there are. The console sends the fingerprint it shows in front. The CLI's
+   `adopt` shows the host it finds and sends that one's when it is alone;
+   given the fingerprint the host's own log printed, it adopts that key or
+   nothing:
 
    ```text
    shale node adopt @<alias> '{"key_fingerprint":"sha256:<as its log prints>"}'
@@ -929,8 +934,9 @@ key, appears as "known host, new key" in the pending list of its kind
 (`shale node pending`) and the console, and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
 unless the `adopt` names others. Until then the row stays the host's it was
-adopted for: its certificate goes on working, and its addresses are those it
-last reported. A cluster that trusts its
+adopted for: its certificate goes on working, is what a CA rollover waits for
+([§33.5](#335-tls)) and what its own `Join` is answered with, and its
+addresses are those it last reported. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default
 is `manual`, because a hardware identity is a claim the host makes, not one
 the CP can verify. A camera worker is always adopted by an operator.

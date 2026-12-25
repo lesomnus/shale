@@ -143,20 +143,24 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
 		answer.Rejoin = js.join.GetRejoin()
-		v, err := s.own(ctx).Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
-			Ref:           api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:          s.joinRecord(hj, from, js.join.GetRejoin()),
-			Network:       s.located(row.Network, req.GetInterfaces(), ""),
-			Hostname:      z.Ptr(hj.GetHostname()),
-			Interfaces:    req.GetInterfaces(),
-			UploadAddress: z.Ptr(req.GetUploadAddress()),
-			Version:       z.Ptr(hj.GetVersion()),
-			DateUpdated:   js.version,
-		}.Build())
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.SatellitePatchRequest_builder{
+			Ref:         api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
+			Join:        rec,
+			DateUpdated: js.version,
+		}
+		if front {
+			patch.Network = s.located(row.Network, req.GetInterfaces(), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+			patch.Interfaces = req.GetInterfaces()
+			patch.UploadAddress = z.Ptr(req.GetUploadAddress())
+			patch.Version = z.Ptr(hj.GetVersion())
+		}
+		v, err := s.own(ctx).Satellite().Patch(ctx, patch.Build())
 		if err != nil {
 			return nil, pollWrote(err, &answer)
 		}
-		if auto {
+		if auto && front {
 			v, err = s.adoptSatellite(ctx, s.own(ctx), v, "")
 			if err != nil {
 				return nil, err
@@ -169,14 +173,14 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.satelliteNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetUploadAddress()))
 			if err != nil {
 				return nil, err
@@ -197,6 +201,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, _ := s.ask(js, hj, from, true)
 			if _, err := s.own(ctx).Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
 				Ref:         api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
@@ -232,8 +237,7 @@ func (s Core) adoptSatellite(ctx context.Context, srv api.Server, v *api.Satelli
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 	now := s.d.now()
 
 	return srv.Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
@@ -257,9 +261,11 @@ func (s coreSatellite) Adopt(ctx context.Context, req *api.SatelliteAdoptRequest
 	if err != nil {
 		return nil, err
 	}
-	if err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	v.SetJoin(asked)
 
 	return s.adoptSatellite(ctx, s.Next(), v, strings.TrimSpace(req.GetAlias()))
 }
@@ -381,10 +387,10 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 	if exp := v.GetDateCertExpired(); exp != nil && now.After(renewAt(v.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: v.GetAlias()}, v.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: v.GetAlias()}, certificateOf(v.GetJoin())) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), v.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), certificateOf(v.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 
@@ -875,6 +881,10 @@ func (s Core) satelliteEndpoints(v *ent.Satellite, caller string, p *api.Address
 // `retain: accepted` (§41.9), which it asks before it tells the producer it
 // holds any: from then on a loss of them is the satellite's. Only for a
 // PENDING lamina of a producer assigned to it.
+//
+// With release it takes that back, for a satellite that was not answered and
+// so took nothing: a lamina it was the holder of in name only would be made
+// LOST as it restarts, while the producer uploads it.
 func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptRequest) (*api.SatelliteAcceptResponse, error) {
 	f, err := actor(ctx)
 	if err != nil {
@@ -894,22 +904,63 @@ func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptReque
 		}
 		return nil, err
 	}
-	if o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
-		return nil, failed("lamina is %s, not pending", api.LaminaState(o.State))
+	if req.GetRelease() {
+		return s.release(ctx, f.Actor, id)
 	}
 	who, err := s.satelliteActsFor(ctx, f.Actor, o.SetId[:])
 	if err != nil {
 		return nil, err
 	}
-	if _, err := s.own(ctx).Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-		Ref:              api.LaminaRef_builder{Id: id.Bytes()}.Build(),
-		Satellite:        api.SatelliteRef_builder{Id: f.Actor.Bytes()}.Build(),
-		DateUpdatedForce: z.Ptr(true),
-	}.Build()); err != nil {
+	if s.d.acceptRead != nil {
+		s.d.acceptRead(ctx)
+	}
+	err = s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		// What it is once it is held, which a node's stored event or another
+		// way out of PENDING may have changed since.
+		o, err := s.lockLamina(ctx, id.Uuid())
+		if err != nil {
+			return err
+		}
+		if o == nil {
+			return status.Error(codes.NotFound, "no such lamina")
+		}
+		if o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
+			return failed("lamina is %s, not pending", api.LaminaState(o.State))
+		}
+		_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+			Ref:              api.LaminaRef_builder{Id: id.Bytes()}.Build(),
+			Satellite:        api.SatelliteRef_builder{Id: f.Actor.Bytes()}.Build(),
+			DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
+	})
+	if err != nil {
 		return nil, err
 	}
 
 	return api.SatelliteAcceptResponse_builder{ProducerId: who.Bytes()}.Build(), nil
+}
+
+// release makes a satellite the holder of a lamina no more, if it is. That
+// is the satellite's own to say, whoever its producer is assigned to by now.
+func (s coreSatellite) release(ctx context.Context, sat, id pdid.Id) (*api.SatelliteAcceptResponse, error) {
+	err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		o, err := s.lockLamina(ctx, id.Uuid())
+		if err != nil || o == nil || o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) || o.SatelliteId != sat.Uuid() {
+			return err
+		}
+		_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+			Ref: api.LaminaRef_builder{Id: id.Bytes()}.Build(), SatelliteNull: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &api.SatelliteAcceptResponse{}, nil
 }
 
 // satelliteActsFor is the producer a satellite acts for on a lamina of a

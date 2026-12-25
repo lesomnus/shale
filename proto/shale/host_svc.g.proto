@@ -1260,6 +1260,9 @@ message SatelliteAssignRequest {
 
 message SatelliteAcceptRequest {
   bytes lamina_id = 1 [features.field_presence = IMPLICIT];
+  // The satellite holds nothing of the lamina and is not to be its holder:
+  // it asked to be, was not answered, and passed the segment through.
+  bool release = 2 [features.field_presence = IMPLICIT];
 }
 
 message SatelliteAcceptResponse {

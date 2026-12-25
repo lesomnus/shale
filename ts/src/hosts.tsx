@@ -80,6 +80,11 @@ function Identity(props: { join: HostJoin | undefined; hardwareId: string }): Re
 					key {j.keyFingerprint || '-'} · from {j.sourceAddress || '?'} · {j.version || ''}
 				</div>
 			)}
+			{j?.others.map((v) => (
+				<div className="bad" key={v.keyFingerprint} title="only the host's own log says which key is its own; the button adopts the one above, and the CLI's key_fingerprint any">
+					also asked for with key {v.keyFingerprint || '-'} · from {v.sourceAddress || '?'}
+				</div>
+			))}
 		</div>
 	)
 }

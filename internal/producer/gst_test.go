@@ -329,7 +329,7 @@ func TestCaptureGstDark(t *testing.T) {
 	dir := t.TempDir()
 	write := func(name, body string) string {
 		p := filepath.Join(dir, name)
-		require.NoError(t, os.WriteFile(p, []byte("#!/bin/sh\n"+body+"\n"), 0o755))
+		executable(t, p, "#!/bin/sh\n"+body+"\n")
 		return p
 	}
 	write("gst-inspect-1.0", "exit 0")

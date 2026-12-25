@@ -263,3 +263,56 @@ func TestSatelliteMayCallForItsProducers(t *testing.T) {
 		require.Error(t, p.May(context.Background(), gate.Call{Actor: sat, Action: m}), m)
 	}
 }
+
+// A lamina that is stored, or lost, while a satellite asks to be its holder
+// is no longer one to hold: the row keeps what it became, and the satellite
+// is told (#411).
+func TestAcceptDecidesOnTheLaminaItHolds(t *testing.T) {
+	run := func(t *testing.T, f *acceptFixture) {
+		for name, become := range map[string]func(id, at pdid.Id) error{
+			"stored": func(id, at pdid.Id) error { return store(f.core, f.node, f.sinkId, id, at) },
+			"given up": func(id, _ pdid.Id) error {
+				_, err := f.core.Lamina().ReportFailure(as(f.producer), api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: id.Bytes()}.Build(), Reason: "x"}.Build())
+				return err
+			},
+		} {
+			t.Run(name, func(t *testing.T) {
+				id, at := f.lamina(time.Hour)
+				err := heldBeside(t, func(fn func(context.Context)) { f.core.d.acceptRead = fn }, func() error {
+					_, err := f.core.Satellite().Accept(as(f.ours), api.SatelliteAcceptRequest_builder{LaminaId: id.Bytes()}.Build())
+					return err
+				}, func() error { return become(id, at) })
+				require.Equal(t, codes.FailedPrecondition, status.Code(err), "%v", err)
+				require.Empty(t, f.get(id).GetSatellite().GetId())
+			})
+		}
+	}
+	t.Run("SQLite", func(t *testing.T) { run(t, newAcceptFixture(t)) })
+	t.Run("PostgreSQL", func(t *testing.T) { run(t, newAcceptFixtureOn(t, pgConfig(t))) })
+}
+
+// A satellite that was not answered as it asked to be a lamina's holder took
+// nothing of it, and says so: restarted, it does not take the lamina with it
+// while its producer uploads it. Another satellite's it cannot release (#411).
+func TestReleasedLaminaOutlivesTheSatellite(t *testing.T) {
+	f := newAcceptFixture(t)
+	passed, at := f.lamina(time.Hour)
+	held, _ := f.lamina(time.Hour)
+	ask := func(sat, id pdid.Id, release bool) error {
+		_, err := f.core.Satellite().Accept(as(sat), api.SatelliteAcceptRequest_builder{LaminaId: id.Bytes(), Release: release}.Build())
+		return err
+	}
+	for _, id := range []pdid.Id{passed, held} {
+		require.NoError(t, ask(f.ours, id, false))
+		require.NoError(t, ask(f.other, id, true))
+		require.Equal(t, f.ours.Bytes(), f.get(id).GetSatellite().GetId())
+	}
+	require.NoError(t, ask(f.ours, passed, true))
+	require.NoError(t, ask(f.ours, passed, true), "said twice")
+	require.Empty(t, f.get(passed).GetSatellite().GetId())
+
+	f.core.satelliteRestarted(t.Context(), f.ours, api.SatelliteStatus_builder{Incarnation: "one"}.Build(), api.SatelliteStatus_builder{Incarnation: "two"}.Build())
+	require.Equal(t, api.LaminaState_LAMINA_STATE_LOST, f.get(held).GetState())
+	require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, f.get(passed).GetState())
+	require.Equal(t, api.AttemptState_ATTEMPT_STATE_ALLOCATED, f.attempt(at).GetState())
+}

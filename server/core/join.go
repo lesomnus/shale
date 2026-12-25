@@ -3,6 +3,7 @@ package core
 import (
 	"context"
 	"net/netip"
+	"strings"
 	"sync"
 	"time"
 
@@ -161,23 +162,31 @@ func (s Core) makeRoom(ctx context.Context, from string, w waitingHosts) (func()
 	return release, nil
 }
 
-// adoptedFor checks that the request an Adopt is about to answer is the one
-// the operator looked at (§33.4): Join takes a host's place in its row for
-// whoever names its hardware id, between the look and the word as well. The
-// key is read off the CSR the certificate will be for.
-func adoptedFor(hj *api.HostJoin, seen string) error {
-	if seen == "" || len(hj.GetCsr()) == 0 {
-		return nil // Nothing was said, or there is nothing to adopt, which is told next.
+// adoptedFor is the request an Adopt answers: the one with the key the
+// operator looked at (§33.4). Join puts a request in a host's row for whoever
+// names its hardware id, between the look and the word as well, so without a
+// key it is refused where more than one waits. The key is read off the CSR the
+// certificate will be for.
+func adoptedFor(hj *api.HostJoin, seen string) (*api.HostJoin, error) {
+	if len(hj.GetCsr()) == 0 || seen == "" && len(hj.GetOthers()) == 0 {
+		return hj, nil // Nothing was said, or there is nothing to adopt, which is told next.
 	}
-	key, err := csrKey(hj.GetCsr())
-	if err != nil {
-		return err
+	var keys []string
+	for _, v := range append([]*api.HostJoin{hj}, hj.GetOthers()...) {
+		key, err := csrKey(v.GetCsr())
+		if err != nil {
+			return nil, err
+		}
+		if key[:23] == seen { // As HostKey.Fingerprint shows it.
+			return v, nil
+		}
+		keys = append(keys, key[:23]+" from "+v.GetSourceAddress())
 	}
-	if key[:23] != seen { // As HostKey.Fingerprint shows it.
-		return failed("the host waiting now has key %s, not %s: look at it again before adopting it", key[:23], seen)
+	if seen == "" {
+		return nil, failed("%d keys ask for this host's hardware id: %s; name the one the host's own log prints (key_fingerprint)", len(keys), strings.Join(keys, ", "))
 	}
 
-	return nil
+	return nil, failed("the host waiting now has key %s, not %s: look at it again before adopting it", strings.Join(keys, ", "), seen)
 }
 
 const hostPending = int32(api.HostState_HOST_STATE_PENDING)

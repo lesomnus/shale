@@ -97,6 +97,25 @@ type allocCtx struct {
 	lamina pdid.Id
 	// ahead says the call is the look-ahead (SetService.Allocate).
 	ahead bool
+	// since is when the caller's process began, by the CP's clock; zero when
+	// it does not say (startedAt).
+	since time.Time
+}
+
+// startedAt is when a producer's process that has run for uptimeMs began, by
+// the CP's clock, and no earlier: the call's own time is counted in.
+func (a *allocCtx) startedAt(uptimeMs int64) {
+	if uptimeMs > 0 {
+		a.since = a.now.Add(-time.Duration(uptimeMs) * time.Millisecond)
+	}
+}
+
+// anothers says whether a PENDING lamina may hold what the process before the
+// caller's recorded: it was made before that began, for a segment that had
+// begun by then or was about to.
+func (a *allocCtx) anothers(o *ent.Lamina, slack time.Duration) bool {
+	return !a.since.IsZero() && o.State == int32(api.LaminaState_LAMINA_STATE_PENDING) &&
+		o.DateCreated.Before(a.since) && o.DateStarted.Before(a.since.Add(slack))
 }
 
 // replaceable says whether a lamina still takes a segment: PENDING, or
@@ -426,6 +445,10 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 		// segment is not to replace (§15).
 		return nil, nil
 	}
+	if a.ahead && existing != nil && a.anothers(existing, slack) {
+		// Likewise, however lately the slot began.
+		return nil, nil
+	}
 	named := false
 	if a.lamina != pdid.Nil {
 		o, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(a.lamina.Uuid()), lamina.SourceIdEQ(srcId.Uuid()), lamina.CaptureEpochEQ(captureEpoch)).WithSink().First(ctx)
@@ -448,6 +471,11 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 		// The slot's lamina is of a segment that began earlier than this
 		// one's first keyframe can explain: what a producer that restarted
 		// sent of it stays, and this one gets a lamina of its own (§15).
+		existing = nil
+	}
+	if !named && a.resend && existing != nil && a.anothers(existing, slack) {
+		// The same of a restart too soon for the starts to tell. The node that
+		// has those bytes may not be there to say so (§12.5).
 		existing = nil
 	}
 	if !named && existing != nil && existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && segmentAfter(existing, started, slack) {
@@ -722,6 +750,11 @@ func openAttemptCap(b Bounds, horizon, duration time.Duration) int {
 // again is left for the segments being recorded or waiting in a backlog,
 // and how many of those a source can leave open is still bounded.
 //
+// The attempts from before the caller's process began, when it says how long
+// it has run, are not counted: a process that ended left its segments with it,
+// and one that keeps crashing would otherwise use up the cap with a lamina a
+// time, and record nothing until those attempts expired.
+//
 // It only reads, so a refusal leaves the transaction as it was: the
 // look-ahead of SetService.Allocate stops there and keeps the rest.
 func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source, started time.Time, limit int, slack time.Duration) error {
@@ -731,10 +764,11 @@ func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source,
 		of = append(of, lamina.DateStartedLTE(a.now.Add(slack).UTC()))
 		limit *= 2
 	}
-	n, err := s.ent(ctx).Attempt.Query().
-		Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now),
-			attempt.HasLaminaWith(of...)).
-		Count(ctx)
+	open := []predicate.Attempt{attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now), attempt.HasLaminaWith(of...)}
+	if !a.since.IsZero() {
+		open = append(open, attempt.DateCreatedGTE(a.since.UTC()))
+	}
+	n, err := s.ent(ctx).Attempt.Query().Where(open...).Count(ctx)
 	if err != nil {
 		return err
 	}
@@ -790,6 +824,7 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 		return nil, err
 	}
 	a.ahead = true
+	a.startedAt(req.GetUptimeMs())
 	link := linkOf(set, a.bounds)
 	horizon := time.Duration(link.GetAllocationHorizonSeconds()) * time.Second
 	if h := time.Duration(req.GetHorizonSeconds()) * time.Second; h > 0 && h < horizon {

@@ -579,6 +579,9 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   it as the lamina's holder (`SatelliteService.Accept`, which the CP takes
   for a PENDING lamina of a producer assigned to it). The lamina's row keeps
   the satellite. A CP that cannot be asked means the segment passes through.
+  One that was asked and did not answer may have recorded it, so the
+  satellite takes nothing of that lamina and has the CP take it back
+  (`release`), asking until it is answered.
 - **`202` is a new outcome** beside stored, lost and cut: the segment is
   **handed off**. It leaves the producer's queue and its RAM, it is not the
   producer's to store or to report any more, and the producer counts it

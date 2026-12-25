@@ -181,6 +181,7 @@ func New(cfg Config) (*Satellite, error) {
 		s.proxy.retained = newRetained(cfg.RetainedBudget, cfg.RetainedPerProducer)
 	}
 	s.proxy.record = s.recordHolder
+	s.proxy.release = s.releaseHolder
 	s.proxy.assigned.refresh = s.heartbeat
 	s.proxy.routes = newRoutes(s.route, cfg.Dev)
 	s.wake = make(chan struct{}, 1)
@@ -644,6 +645,14 @@ func (s *Satellite) recordHolder(ctx context.Context, lamina pdid.Id) error {
 		}
 	}
 	_, err := api.NewSatelliteServiceClient(cpConn{s}).Accept(ctx, api.SatelliteAcceptRequest_builder{LaminaId: lamina.Bytes()}.Build())
+
+	return err
+}
+
+// releaseHolder has the CP not record the satellite as a lamina's holder any
+// more.
+func (s *Satellite) releaseHolder(ctx context.Context, lamina pdid.Id) error {
+	_, err := api.NewSatelliteServiceClient(cpConn{s}).Accept(ctx, api.SatelliteAcceptRequest_builder{LaminaId: lamina.Bytes(), Release: true}.Build())
 
 	return err
 }

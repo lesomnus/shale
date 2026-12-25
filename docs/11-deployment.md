@@ -89,6 +89,10 @@ window ending a few milliseconds later in that same second. A database
 written in text does not read under this format: recreate it, or rewrite
 its datetime columns as integers first.
 
+SQLite takes one writer at a time and does not queue the others, so the
+control plane has its own writes take turns, in the order they came: one that
+waits is not passed over by those that come after it.
+
 ### 34.3 State on disk
 
 Everything except lamina data lives on the OS disk. None of it is lamina

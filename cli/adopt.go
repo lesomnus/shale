@@ -22,7 +22,8 @@ import (
 // carries the fingerprint shown, so that a request that takes its place in
 // between is refused (§33.4). A request that names a fingerprint itself,
 // the one the host's own log or `pending` printed, is sent as it is, which
-// is the check that counts.
+// is the check that counts. Where several keys ask for the host's hardware id
+// none is chosen here, and the control plane refuses with what they are.
 type adoptConn struct {
 	grpc.ClientConnInterface
 	said io.Writer
@@ -84,6 +85,9 @@ func (c adoptConn) seen(ctx context.Context, method string, req protoreflect.Mes
 		return nil
 	}
 	fmt.Fprintf(c.said, "adopting %s, hardware %s\n", joinDetail(host.GetHostname(), host.GetJoin()), host.GetHardwareId())
+	if len(host.GetJoin().GetOthers()) > 0 {
+		return nil // Not for this to choose: refused, with the keys there are.
+	}
 	req.Set(key, protoreflect.ValueOfString(host.GetJoin().GetKeyFingerprint()))
 
 	return nil
