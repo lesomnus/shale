@@ -508,7 +508,10 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
   key already complete, with `Upload-Complete: ?1`. An upload the node
   had to cut short, its connection broken or the node stopping under it,
   answers `503` with `Upload-Offset` at what reached the device and
-  `Retry-After`, and the producer resumes from there. A success status
+  `Retry-After`, and the producer resumes from there. The time until the
+  node last took some of a request counts as progress, once until the node
+  says where it stands: a live request may run longer than `resume_timeout`,
+  and one that breaks after that is resumed as any other. A success status
   without completion is treated as if it had never arrived: the producer
   asks the offset and resumes.
 

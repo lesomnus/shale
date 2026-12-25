@@ -888,7 +888,7 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 		d.node.failed(sink, opWrite, ferr)
 		u.crcAt = -1
 		d.log.Info("refused: the device would not take the last part", "sink", sink.Id.String(), "key", key, "err", err.Error())
-		http.Error(w, err.Error(), http.StatusServiceUnavailable)
+		d.interrupted(w, written, err)
 		return
 	}
 	d.paused(stepWritten, key)
