@@ -80,7 +80,9 @@ func TestLiveLatency(t *testing.T) {
 	set, _, p := liveProducer(t, ctx, c, admin,
 		source(aliases[0], 200*time.Millisecond, false), source(aliases[1], time.Second, false),
 		source(aliases[2], 200*time.Millisecond, true), source(aliases[3], time.Second, true))
-	require.Equal(t, 4, cam.Sessions(), "one connection to the camera for each source, live or not")
+	// Live answers once the producer negotiated, which is when its captures
+	// start: they have yet to reach the camera.
+	require.Eventually(t, func() bool { return cam.Sessions() == len(aliases) }, 30*time.Second, 50*time.Millisecond, "every source's capture reaches the camera")
 
 	resp, err := api.NewSetServiceClient(admin).Live(ctx, api.SetLiveRequest_builder{Ref: api.SetRef_builder{Id: set.GetId()}.Build()}.Build())
 	require.NoError(t, err)
@@ -109,6 +111,7 @@ func TestLiveLatency(t *testing.T) {
 	for _, a := range aliases {
 		t.Logf("%-12s camera to WHEP viewer: median %s, p95 %s", a, median[a].Round(time.Millisecond), high[a].Round(time.Millisecond))
 	}
+	require.Equal(t, len(aliases), cam.Sessions(), "one connection to the camera for each source, watched or not")
 	require.Zero(t, p.Stats().LiveDropped)
 	require.Greater(t, median["one-1s"], 700*time.Millisecond, "a fragment of a second is what live waited for")
 	for _, a := range aliases[:2] {
