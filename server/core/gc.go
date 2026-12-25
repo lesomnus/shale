@@ -544,19 +544,34 @@ func (s coreDevice) Locate(ctx context.Context, req *api.DeviceLocateRequest) (*
 	if err != nil {
 		return nil, err
 	}
-	labels := d.GetLabels()
-	if labels == nil {
-		labels = map[string]string{}
-	}
+	how := "on"
 	if req.GetOff() {
-		labels[LabelLocate] = ""
-	} else {
-		labels[LabelLocate] = "on"
+		how = ""
 	}
 
-	return s.DeviceServiceServer.Patch(ctx, api.DevicePatchRequest_builder{
-		Ref:              api.DeviceRef_builder{Id: d.GetId()}.Build(),
-		Labels:           labels,
-		DateUpdatedForce: z.Ptr(true),
-	}.Build())
+	var out *api.Device
+	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		held, err := s.lockDevice(ctx, device.IdEQ(mustId(d.GetId()).Uuid()))
+		if err != nil {
+			return err
+		}
+		if s.d.locateHeld != nil {
+			s.d.locateHeld(ctx)
+		}
+		labels := maps.Clone(held.Labels)
+		if labels == nil {
+			labels = map[string]string{}
+		}
+		labels[LabelLocate] = how
+		out, err = nx.Device().Patch(ctx, api.DevicePatchRequest_builder{
+			Ref: api.DeviceRef_builder{Id: d.GetId()}.Build(), Labels: labels, DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
