@@ -2306,19 +2306,20 @@ func (b0 UploadReport_builder) Build() *UploadReport {
 // HostJoin is a join request as the CP keeps it on a pending host row: what
 // the host said about itself, and the CSR an adoption signs.
 type HostJoin struct {
-	state                     protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_HardwareId     string                 `protobuf:"bytes,1,opt,name=hardware_id,json=hardwareId"`
-	xxx_hidden_HardwareIdKind HardwareIdKind         `protobuf:"varint,2,opt,name=hardware_id_kind,json=hardwareIdKind,enum=shale.HardwareIdKind"`
-	xxx_hidden_Hostname       string                 `protobuf:"bytes,3,opt,name=hostname"`
-	xxx_hidden_Csr            []byte                 `protobuf:"bytes,4,opt,name=csr"`
-	xxx_hidden_KeyFingerprint string                 `protobuf:"bytes,5,opt,name=key_fingerprint,json=keyFingerprint"`
-	xxx_hidden_DateJoined     *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_joined,json=dateJoined"`
-	xxx_hidden_Version        string                 `protobuf:"bytes,7,opt,name=version"`
-	xxx_hidden_SourceAddress  string                 `protobuf:"bytes,8,opt,name=source_address,json=sourceAddress"`
-	xxx_hidden_Rejoin         bool                   `protobuf:"varint,9,opt,name=rejoin"`
-	xxx_hidden_Certificate    []byte                 `protobuf:"bytes,10,opt,name=certificate"`
-	unknownFields             protoimpl.UnknownFields
-	sizeCache                 protoimpl.SizeCache
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_HardwareId      string                 `protobuf:"bytes,1,opt,name=hardware_id,json=hardwareId"`
+	xxx_hidden_HardwareIdKind  HardwareIdKind         `protobuf:"varint,2,opt,name=hardware_id_kind,json=hardwareIdKind,enum=shale.HardwareIdKind"`
+	xxx_hidden_Hostname        string                 `protobuf:"bytes,3,opt,name=hostname"`
+	xxx_hidden_Csr             []byte                 `protobuf:"bytes,4,opt,name=csr"`
+	xxx_hidden_KeyFingerprint  string                 `protobuf:"bytes,5,opt,name=key_fingerprint,json=keyFingerprint"`
+	xxx_hidden_DateJoined      *timestamppb.Timestamp `protobuf:"bytes,6,opt,name=date_joined,json=dateJoined"`
+	xxx_hidden_Version         string                 `protobuf:"bytes,7,opt,name=version"`
+	xxx_hidden_SourceAddress   string                 `protobuf:"bytes,8,opt,name=source_address,json=sourceAddress"`
+	xxx_hidden_Rejoin          bool                   `protobuf:"varint,9,opt,name=rejoin"`
+	xxx_hidden_Certificate     []byte                 `protobuf:"bytes,10,opt,name=certificate"`
+	xxx_hidden_HeldCertificate []byte                 `protobuf:"bytes,11,opt,name=held_certificate,json=heldCertificate"`
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
 }
 
 func (x *HostJoin) Reset() {
@@ -2416,6 +2417,13 @@ func (x *HostJoin) GetCertificate() []byte {
 	return nil
 }
 
+func (x *HostJoin) GetHeldCertificate() []byte {
+	if x != nil {
+		return x.xxx_hidden_HeldCertificate
+	}
+	return nil
+}
+
 func (x *HostJoin) SetHardwareId(v string) {
 	x.xxx_hidden_HardwareId = v
 }
@@ -2462,6 +2470,13 @@ func (x *HostJoin) SetCertificate(v []byte) {
 	x.xxx_hidden_Certificate = v
 }
 
+func (x *HostJoin) SetHeldCertificate(v []byte) {
+	if v == nil {
+		v = []byte{}
+	}
+	x.xxx_hidden_HeldCertificate = v
+}
+
 func (x *HostJoin) HasDateJoined() bool {
 	if x == nil {
 		return false
@@ -2489,6 +2504,10 @@ type HostJoin_builder struct {
 	// PEM: the certificate issued for this CSR at adoption, handed back on the
 	// host's next Join.
 	Certificate []byte
+	// PEM: the certificate the adopted host this row is holds, while the
+	// request here, with another key, waits for an operator: what a CA rollover
+	// goes by until then (§33.5).
+	HeldCertificate []byte
 }
 
 func (b0 HostJoin_builder) Build() *HostJoin {
@@ -2505,6 +2524,7 @@ func (b0 HostJoin_builder) Build() *HostJoin {
 	x.xxx_hidden_SourceAddress = b.SourceAddress
 	x.xxx_hidden_Rejoin = b.Rejoin
 	x.xxx_hidden_Certificate = b.Certificate
+	x.xxx_hidden_HeldCertificate = b.HeldCertificate
 	return m0
 }
 
@@ -7318,7 +7338,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"handed_off\x18\t \x01(\x03R\thandedOff\x12(\n" +
 	"\x10handed_off_bytes\x18\n" +
 	" \x01(\x03R\x0ehandedOffBytes\x12\x16\n" +
-	"\x06passed\x18\v \x01(\x03R\x06passed\"\xfb\x02\n" +
+	"\x06passed\x18\v \x01(\x03R\x06passed\"\xa6\x03\n" +
 	"\bHostJoin\x12\x1f\n" +
 	"\vhardware_id\x18\x01 \x01(\tR\n" +
 	"hardwareId\x12?\n" +
@@ -7332,7 +7352,8 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x0esource_address\x18\b \x01(\tR\rsourceAddress\x12\x16\n" +
 	"\x06rejoin\x18\t \x01(\bR\x06rejoin\x12 \n" +
 	"\vcertificate\x18\n" +
-	" \x01(\fR\vcertificate\"\xa6\x01\n" +
+	" \x01(\fR\vcertificate\x12)\n" +
+	"\x10held_certificate\x18\v \x01(\fR\x0fheldCertificate\"\xa6\x01\n" +
 	"\rHostInterface\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\taddresses\x18\x02 \x03(\tR\taddresses\x12\x10\n" +

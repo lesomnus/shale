@@ -929,8 +929,9 @@ key, appears as "known host, new key" in the pending list of its kind
 (`shale node pending`) and the console, and one `adopt` puts it
 back under its old name, `node_id`, and sinks; a reader keeps its sites
 unless the `adopt` names others. Until then the row stays the host's it was
-adopted for: its certificate goes on working, and its addresses are those it
-last reported. A cluster that trusts its
+adopted for: its certificate goes on working, is what a CA rollover waits for
+([§33.5](#335-tls)) and what its own `Join` is answered with, and its
+addresses are those it last reported. A cluster that trusts its
 hardware identities can set `readopt: auto` and skip that click; the default
 is `manual`, because a hardware identity is a claim the host makes, not one
 the CP can verify. A camera worker is always adopted by an operator.

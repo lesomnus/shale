@@ -143,20 +143,24 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
 		answer.Rejoin = js.join.GetRejoin()
-		v, err := s.own(ctx).Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
-			Ref:           api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:          s.joinRecord(hj, from, js.join.GetRejoin()),
-			Network:       s.located(row.Network, req.GetInterfaces(), ""),
-			Hostname:      z.Ptr(hj.GetHostname()),
-			Interfaces:    req.GetInterfaces(),
-			UploadAddress: z.Ptr(req.GetUploadAddress()),
-			Version:       z.Ptr(hj.GetVersion()),
-			DateUpdated:   js.version,
-		}.Build())
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.SatellitePatchRequest_builder{
+			Ref:         api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
+			Join:        rec,
+			DateUpdated: js.version,
+		}
+		if front {
+			patch.Network = s.located(row.Network, req.GetInterfaces(), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+			patch.Interfaces = req.GetInterfaces()
+			patch.UploadAddress = z.Ptr(req.GetUploadAddress())
+			patch.Version = z.Ptr(hj.GetVersion())
+		}
+		v, err := s.own(ctx).Satellite().Patch(ctx, patch.Build())
 		if err != nil {
 			return nil, pollWrote(err, &answer)
 		}
-		if auto {
+		if auto && front {
 			v, err = s.adoptSatellite(ctx, s.own(ctx), v, "")
 			if err != nil {
 				return nil, err
@@ -169,14 +173,14 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		answer.State = api.HostState_HOST_STATE_ADOPTED
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
-		answer.Certificate = js.join.GetCertificate()
+		answer.Certificate = certificateOf(js.join)
 	case decRejoin:
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Rejoin = true
 		answer.Message = "known host, new key: waiting for adoption"
-		rec := s.joinRecord(hj, from, true)
 		if s.readoptAuto() {
+			rec := s.joinRecord(hj, from, true)
 			pem, serial, exp, err := s.issue(ctx, rec, js.id, s.satelliteNames(ctx, js.id, row.Alias, req.GetInterfaces(), req.GetUploadAddress()))
 			if err != nil {
 				return nil, err
@@ -197,6 +201,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 			answer.Certificate = pem
 			answer.Message = ""
 		} else {
+			rec, _ := s.ask(js, hj, from, true)
 			if _, err := s.own(ctx).Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
 				Ref:         api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
 				Join:        rec,
@@ -232,8 +237,7 @@ func (s Core) adoptSatellite(ctx context.Context, srv api.Server, v *api.Satelli
 	if err != nil {
 		return nil, err
 	}
-	rec.SetCertificate(pem)
-	rec.SetRejoin(false)
+	adopted(rec, pem)
 	now := s.d.now()
 
 	return srv.Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
@@ -257,9 +261,11 @@ func (s coreSatellite) Adopt(ctx context.Context, req *api.SatelliteAdoptRequest
 	if err != nil {
 		return nil, err
 	}
-	if err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint()); err != nil {
+	asked, err := adoptedFor(v.GetJoin(), req.GetKeyFingerprint())
+	if err != nil {
 		return nil, err
 	}
+	v.SetJoin(asked)
 
 	return s.adoptSatellite(ctx, s.Next(), v, strings.TrimSpace(req.GetAlias()))
 }
@@ -381,10 +387,10 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 	if exp := v.GetDateCertExpired(); exp != nil && now.After(renewAt(v.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: v.GetAlias()}, v.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.outdated(ctx, NodeAddresses{Id: f.Actor, Alias: v.GetAlias()}, certificateOf(v.GetJoin())) {
 		resp.RenewCertificate = true
 	}
-	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), v.GetJoin().GetCertificate()) {
+	if !resp.RenewCertificate && s.renewForCa(ctx, req.GetCaHash(), certificateOf(v.GetJoin())) {
 		resp.RenewCertificate = true
 	}
 

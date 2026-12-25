@@ -109,10 +109,11 @@ func (s coreCameraWorker) Adopt(ctx context.Context, r *api.CameraWorkerAdoptReq
 		if len(w.GetJoin().GetCsr()) == 0 {
 			return failed("this worker has no pending join request")
 		}
-		if err := adoptedFor(w.GetJoin(), r.GetKeyFingerprint()); err != nil {
+		asked, err := adoptedFor(w.GetJoin(), r.GetKeyFingerprint())
+		if err != nil {
 			return err
 		}
-		rec := proto.Clone(w.GetJoin()).(*api.HostJoin)
+		rec := proto.Clone(asked).(*api.HostJoin)
 		key, err := csrKey(rec.GetCsr())
 		if err != nil {
 			return err
@@ -121,8 +122,7 @@ func (s coreCameraWorker) Adopt(ctx context.Context, r *api.CameraWorkerAdoptReq
 		if err != nil {
 			return err
 		}
-		rec.SetCertificate(cert)
-		rec.SetRejoin(false)
+		adopted(rec, cert)
 		patch := api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: w.GetId()}.Build(), State: z.Ptr(api.HostState_HOST_STATE_ADOPTED), Join: rec, CertSerial: z.Ptr(serial), DateAdopted: timestamppb.New(s.d.now()), DateCertIssued: timestamppb.New(s.d.now()), DateCertExpired: timestamppb.New(exp), DateUpdated: w.GetDateUpdated(), ApprovedKeyFingerprint: z.Ptr(key), Certificate: cert}
 		if site != nil {
 			patch.Site = site
@@ -301,14 +301,18 @@ func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, ifs []*api
 		answer.Id = js.id.Bytes()
 		answer.Alias = row.Alias
 		answer.Message = "waiting for adoption"
-		if _, err := s.own(ctx).CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{
+		rec, front := s.ask(js, hj, from, js.join.GetRejoin())
+		patch := api.CameraWorkerPatchRequest_builder{
 			Ref:         api.CameraWorkerRef_builder{Id: js.id.Bytes()}.Build(),
-			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
-			Interfaces:  changed(row.Interfaces, ifs),
-			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
-			Hostname:    z.Ptr(hj.GetHostname()),
+			Join:        rec,
 			DateUpdated: js.version,
-		}.Build()); err != nil {
+		}
+		if front {
+			patch.Interfaces = changed(row.Interfaces, ifs)
+			patch.Network = s.located(row.Network, said(ifs, row.Interfaces), "")
+			patch.Hostname = z.Ptr(hj.GetHostname())
+		}
+		if _, err := s.own(ctx).CameraWorker().Patch(ctx, patch.Build()); err != nil {
 			return nil, pollWrote(err, &answer)
 		}
 	case decIssued:
@@ -320,7 +324,7 @@ func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, ifs []*api
 		// A public join cannot replace an approved key or broaden the adopted site.
 		// A new key always requires a separate operator adoption, even when other
 		// host kinds use an automatic readoption policy.
-		rec := s.joinRecord(hj, from, true)
+		rec, _ := s.ask(js, hj, from, true)
 		answer.Id, answer.Alias, answer.Rejoin = js.id.Bytes(), row.Alias, true
 		answer.Message = "known worker, new key: waiting for adoption"
 		if _, err := s.own(ctx).CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{
@@ -369,6 +373,7 @@ func (s coreCameraWorker) RenewCertificate(ctx context.Context, req *api.CameraW
 		rec.SetCsr(req.GetCsr())
 		rec.SetKeyFingerprint(key[:23])
 		rec.SetRejoin(false)
+		rec.SetHeldCertificate(nil)
 		cert, serial, expiry, err := s.issueWorker(ctx, rec, mustId(r.GetId()))
 		if err != nil {
 			return err

@@ -161,23 +161,23 @@ func (s Core) makeRoom(ctx context.Context, from string, w waitingHosts) (func()
 	return release, nil
 }
 
-// adoptedFor checks that the request an Adopt is about to answer is the one
-// the operator looked at (§33.4): Join takes a host's place in its row for
+// adoptedFor is the request an Adopt answers, checked to be the one the
+// operator looked at (§33.4): Join takes a host's place in its row for
 // whoever names its hardware id, between the look and the word as well. The
 // key is read off the CSR the certificate will be for.
-func adoptedFor(hj *api.HostJoin, seen string) error {
+func adoptedFor(hj *api.HostJoin, seen string) (*api.HostJoin, error) {
 	if seen == "" || len(hj.GetCsr()) == 0 {
-		return nil // Nothing was said, or there is nothing to adopt, which is told next.
+		return hj, nil // Nothing was said, or there is nothing to adopt, which is told next.
 	}
 	key, err := csrKey(hj.GetCsr())
 	if err != nil {
-		return err
+		return nil, err
 	}
 	if key[:23] != seen { // As HostKey.Fingerprint shows it.
-		return failed("the host waiting now has key %s, not %s: look at it again before adopting it", key[:23], seen)
+		return nil, failed("the host waiting now has key %s, not %s: look at it again before adopting it", key[:23], seen)
 	}
 
-	return nil
+	return hj, nil
 }
 
 const hostPending = int32(api.HostState_HOST_STATE_PENDING)

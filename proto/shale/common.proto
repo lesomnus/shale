@@ -258,6 +258,10 @@ message HostJoin {
   // PEM: the certificate issued for this CSR at adoption, handed back on the
   // host's next Join.
   bytes certificate = 10;
+  // PEM: the certificate the adopted host this row is holds, while the
+  // request here, with another key, waits for an operator: what a CA rollover
+  // goes by until then (§33.5).
+  bytes held_certificate = 11;
 }
 
 // HostInterfaceKind is what a host's interface is to somebody who wants to
