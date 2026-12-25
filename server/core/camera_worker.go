@@ -208,6 +208,10 @@ func (s coreCameraWorker) Revoke(ctx context.Context, r *api.CameraWorkerRevokeR
 }
 
 func (s coreCameraWorker) Join(ctx context.Context, req *api.CameraWorkerJoinRequest) (*api.CameraWorkerJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -218,7 +222,6 @@ func (s coreCameraWorker) Join(ctx context.Context, req *api.CameraWorkerJoinReq
 	}
 	hj = proto.Clone(hj).(*api.HostJoin)
 	hj.SetKeyFingerprint(key[:23]) // Same display fingerprint as HostKey.Fingerprint.
-	from, _ := peerAddr(ctx)
 
 	t, err := s.tenantFor(ctx, req.GetTenant())
 	if err != nil {
@@ -261,6 +264,11 @@ func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, key, from 
 	}
 	switch decision {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingCameraWorkers())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomCameraWorker)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).CameraWorker.Query().Where(cameraworker.AliasEQ(a), cameraworker.TenantIdEQ(tid.Uuid()), cameraworker.DateErasedIsNil()).Count(ctx)

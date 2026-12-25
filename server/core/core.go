@@ -110,6 +110,9 @@ type Deps struct {
 	// for every node, relay and satellite, which `shale serve all --dev`
 	// turns on for the hosts in its own process (§34.7).
 	AutoAdopt func(kind pdid.Domain, join *api.HostJoin, from string) bool
+	// JoinLimits bound Join, which anybody may call (§33.4).
+	JoinLimits JoinLimits
+	joins      joins
 	// ClusterTenant holds the cluster operators (§33.1).
 	ClusterTenant pdid.Id
 	// Readopt is "manual" or "auto" (§33.4).

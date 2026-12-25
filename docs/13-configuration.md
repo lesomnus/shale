@@ -127,8 +127,11 @@ deployment runs well on them, and changes them only for a reason.
 | Exports | `export.public_url` | `/exports/recording.mp4` | external endpoint URL, or path relative to the tenant HTTP origin | control | [MP4 downloads](mp4-export.md) |
 | Exports | `export.max_concurrent` / `export.per_actor` | 2 / 1 | active jobs per CP process, including planning; no wait queue | control | [MP4 downloads](mp4-export.md) |
 | Exports | `export.max_duration` | 30 min | planning and streaming execution deadline; ticket admission TTL is 5 min or less | control | [MP4 downloads](mp4-export.md) |
-| Hosts | `join_pending_ttl` | 24 h | — | cluster | [§33.4](10-security.md#334-joining-and-adoption) |
-| Hosts | `readopt` | `manual` | `manual`, `auto` | cluster | [§33.4](10-security.md#334-joining-and-adoption) |
+| Hosts | `control.join_limit` | rate 5, burst 100 | `rate`, `burst` of `Join` per source address, per CP process; a negative rate is no limit. The address is the connection's, so behind a proxy it is the proxy's unless `trusted_proxies` names it | control | [§33.4](10-security.md#334-joining-and-adoption) |
+| Hosts | `control.join_pending_max` / `control.join_pending_per_address` | 1000 / 100 | hosts of one kind waiting for adoption at once, and how many of them from one source address; past either a new host is refused | control | [§33.4](10-security.md#334-joining-and-adoption) |
+| Hosts | `control.join_pending_ttl` | 24 h | how long a host waiting for adoption is kept once it stops asking | control | [§33.4](10-security.md#334-joining-and-adoption) |
+| Hosts | `control.auto_adopt` | off; on in development mode | on: every node, relay and satellite the CP does not know is adopted as it joins, so **anyone who reaches `Join` becomes a host of the cluster**; for a closed network and development alone. Producers, readers and camera workers always wait, and a known host with a new key is `readopt`'s | control | [§33.4](10-security.md#334-joining-and-adoption) |
+| Hosts | `control.readopt` | `manual` | `manual`, `auto`: whether a known host with a new key waits for an operator. On `auto` whoever names a host's hardware id takes its identity over; a camera worker always waits | control | [§33.4](10-security.md#334-joining-and-adoption) |
 | Hosts | host certificate lifetime | 90 days, renewed at 60 | — | cluster | [§33.5](10-security.md#335-tls) |
 | Hosts | CP certificate lifetime | 1 year, renewed by the CP at two thirds, in memory, and when the CA that issues changes | — | cluster | [§33.5](10-security.md#335-tls) |
 | Hosts | CA lifetime | 10 years | — | cluster | [§33.5](10-security.md#335-tls) |

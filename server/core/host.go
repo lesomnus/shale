@@ -313,11 +313,14 @@ func (s Core) Producer() api.ProducerServiceServer {
 }
 
 func (s coreProducer) Join(ctx context.Context, req *api.ProducerJoinRequest) (*api.ProducerJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	t, err := s.tenantFor(ctx, req.GetTenant())
 	if err != nil {
@@ -352,6 +355,11 @@ func (s coreProducer) join(ctx context.Context, hj *api.HostJoin, from string, t
 	answer := api.JoinAnswer_builder{State: api.HostState_HOST_STATE_PENDING, CaBundle: s.bundle(ctx)}
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingProducers())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomProducer)
 		// Leave alias generation and collision retries to the server's namer.
 		created, err := s.own(ctx).Producer().Add(ctx, api.ProducerAddRequest_builder{
@@ -822,11 +830,14 @@ func (s Core) Reader() api.ReaderServiceServer {
 }
 
 func (s coreReader) Join(ctx context.Context, req *api.ReaderJoinRequest) (*api.ReaderJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	t, err := s.tenantFor(ctx, req.GetTenant())
 	if err != nil {
@@ -860,6 +871,11 @@ func (s coreReader) join(ctx context.Context, hj *api.HostJoin, from string, tid
 	answer := api.JoinAnswer_builder{State: api.HostState_HOST_STATE_PENDING, CaBundle: s.bundle(ctx)}
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingReaders())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomReader)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Reader.Query().Where(reader.AliasEQ(a), reader.TenantIdEQ(tid.Uuid()), reader.DateErasedIsNil()).Count(ctx)
@@ -1137,6 +1153,10 @@ func (s Core) nodeNames(ctx context.Context, id pdid.Id, alias string, ifs []*ap
 }
 
 func (s coreNode) Join(ctx context.Context, req *api.NodeJoinRequest) (*api.NodeJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -1144,7 +1164,6 @@ func (s coreNode) Join(ctx context.Context, req *api.NodeJoinRequest) (*api.Node
 	if err := validateNodeAddresses(req.GetInterfaces(), req.GetControlAddress(), req.GetDataAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "node", func() (*api.NodeJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -1176,6 +1195,11 @@ func (s coreNode) join(ctx context.Context, req *api.NodeJoinRequest, from strin
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingNodes())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomNode)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Node.Query().Where(node.AliasEQ(a), node.DateErasedIsNil()).Count(ctx)
@@ -1537,6 +1561,10 @@ func (s Core) relayNames(ctx context.Context, id pdid.Id, alias string, ifs []*a
 }
 
 func (s coreRelay) Join(ctx context.Context, req *api.RelayJoinRequest) (*api.RelayJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -1544,7 +1572,6 @@ func (s coreRelay) Join(ctx context.Context, req *api.RelayJoinRequest) (*api.Re
 	if err := validateRelayAddresses(req.GetInterfaces(), req.GetIngestAddress(), req.GetWhepAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "relay", func() (*api.RelayJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -1576,6 +1603,11 @@ func (s coreRelay) join(ctx context.Context, req *api.RelayJoinRequest, from str
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingRelays())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomRelay)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Relay.Query().Where(relay.AliasEQ(a), relay.DateErasedIsNil()).Count(ctx)

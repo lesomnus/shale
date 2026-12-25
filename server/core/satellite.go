@@ -59,6 +59,10 @@ func (s Core) satelliteNames(ctx context.Context, id pdid.Id, alias string, ifs 
 }
 
 func (s coreSatellite) Join(ctx context.Context, req *api.SatelliteJoinRequest) (*api.SatelliteJoinResponse, error) {
+	from, err := s.joinFrom(ctx)
+	if err != nil {
+		return nil, err
+	}
 	hj := req.GetHost()
 	if err := validateJoin(hj); err != nil {
 		return nil, err
@@ -66,7 +70,6 @@ func (s coreSatellite) Join(ctx context.Context, req *api.SatelliteJoinRequest) 
 	if err := validateSatelliteAddresses(req.GetInterfaces(), req.GetUploadAddress()); err != nil {
 		return nil, err
 	}
-	from, _ := peerAddr(ctx)
 
 	return polled(s.Core, "satellite", func() (*api.SatelliteJoinResponse, error) {
 		return s.join(ctx, req, from)
@@ -98,6 +101,11 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 
 	switch s.decide(js, hj) {
 	case decCreate:
+		added, err := s.makeRoom(ctx, from, s.waitingSatellites())
+		if err != nil {
+			return nil, err
+		}
+		defer added()
 		id := pdid.New(DomSatellite)
 		alias := aliasFor(hj.GetHostname(), func(a string) bool {
 			n, _ := s.ent(ctx).Satellite.Query().Where(satellite.AliasEQ(a), satellite.DateErasedIsNil()).Count(ctx)

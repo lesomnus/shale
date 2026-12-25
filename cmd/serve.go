@@ -358,6 +358,14 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		AllocationTTL:      c.Control.AllocationTTL,
 		CaRolloverBefore:   c.Control.CaRolloverBefore,
 		CaSettle:           c.Control.CaSettle,
+
+		JoinLimits: core.JoinLimits{
+			Rate:       c.Control.JoinLimit.Rate,
+			Burst:      c.Control.JoinLimit.Burst,
+			Pending:    c.Control.JoinPendingMax,
+			PerAddress: c.Control.JoinPendingPerAddress,
+			TTL:        c.Control.JoinPendingTTL,
+		},
 	}
 	// The same recoverable CP KEK protects signing keys and camera credentials
 	// through independent domain-separated keys. Resolve it lazily: init may

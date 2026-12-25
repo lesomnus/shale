@@ -820,13 +820,22 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
 3. It calls `Join` with its role, hardware identity, hostname, and a CSR, and
    for a producer or reader the tenant it is meant for (`tenant`, implied in
    a single-organization cluster). A Storage Node adds its interfaces and its
-   sinks. `Join` needs no credential and is rate-limited per source address.
+   sinks. `Join` needs no credential, so it is bounded: five a second and a
+   hundred at once per source address (`control.join_limit`), and past that
+   `RESOURCE_EXHAUSTED`, which a host answers by asking again. An IPv6
+   address counts by its /64, and each CP process counts on its own.
 4. The CP records a **pending host**: a `Node`, `Producer`, or `Reader` row in
    state `pending`. If a row with the same hardware identity already exists,
    the request is attached to that row instead, shown as "known host, new
    key". The host repeats `Join` every 10 seconds until it is answered with a
-   certificate. A pending request nobody adopts expires after
-   `join_pending_ttl` (24 hours); the host keeps asking, so it reappears.
+   certificate. A pending host that stops asking is removed after
+   `control.join_pending_ttl` (24 hours); one that goes on asking keeps its
+   row, and one that comes back later joins as a new one. At most a thousand
+   hosts of each kind wait at once (`control.join_pending_max`), a hundred
+   of them from one source address (`control.join_pending_per_address`):
+   past either, a host nobody knew is refused with `RESOURCE_EXHAUSTED`
+   until an operator adopts or erases some. A host with a row already,
+   waiting or adopted, is answered whatever the count.
    A new Producer gets a random alias from the server's normal name generator,
    with collisions retried by the store. Its hostname remains inventory
    metadata: two machines with the same hostname get different aliases, and
@@ -846,6 +855,15 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
 
    Producer adoption may include an explicit `alias`; when it is omitted,
    the producer keeps the alias the CP already assigned it.
+
+   **The source address** is the connection's. Behind a proxy that passes
+   TLS through it is the proxy's, for every host alike, unless the active
+   `AddressPolicy` names the proxy in `trusted_proxies` and the proxy says
+   whom it carries with the PROXY protocol
+   ([§34.10](11-deployment.md#3410-node-addresses)); behind one that cannot,
+   and where one NAT address stands for more than a hundred new hosts, raise
+   the two per-address settings. No HTTP header is believed: a caller writes
+   those.
 
 6. The CP issues the **host certificate** from its built-in CA
    ([§33.5](#335-tls)) and the next `Join` answers with it, the CA bundle,
