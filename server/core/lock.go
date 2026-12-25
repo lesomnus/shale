@@ -12,6 +12,7 @@ import (
 	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/ent/lamina"
 	entset "github.com/lesomnus/shale/internal/ent/set"
+	"github.com/lesomnus/shale/internal/ent/sink"
 	"github.com/lesomnus/shale/internal/ent/source"
 )
 
@@ -129,4 +130,14 @@ func (s Core) lockRate(ctx context.Context, id uuid.UUID) error {
 	_, err := q.Ids(ctx)
 
 	return err
+}
+
+// lockSink holds a sink's row and answers it as it is then, for a
+// transaction that writes back what it read of it: its labels, where an
+// operator's one-shot requests are.
+func (s Core) lockSink(ctx context.Context, id uuid.UUID) (*ent.Sink, error) {
+	q := s.ent(ctx).Sink.Query().Where(sink.IdEQ(id))
+	q.Modify(s.hold)
+
+	return q.Only(ctx)
 }

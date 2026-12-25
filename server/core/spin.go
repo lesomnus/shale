@@ -302,7 +302,7 @@ func (j *Jobs) Once(ctx context.Context) error {
 
 	// Devices return from SUSPECT, and from quarantine after the cool-down,
 	// on decay alone (§27).
-	if err := (Core{d: j.d}).healthSweep(ctx, own, now); err != nil {
+	if err := (Core{d: j.d}).healthSweep(ctx, now); err != nil {
 		j.log().Warn("health sweep", "err", err.Error())
 	}
 

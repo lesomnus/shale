@@ -337,6 +337,24 @@ func TestStoredBytesNotBelowZero(t *testing.T) {
 	})
 }
 
+// Producers that report a node at once all count in its score (§27).
+func TestConcurrentProducerReports(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		var wg sync.WaitGroup
+		for range 20 {
+			wg.Go(func() {
+				if err := f.core.producerReport(t.Context(), f.node, pdid.New(DomProducer), f.now); err != nil {
+					t.Error(err)
+				}
+			})
+		}
+		wg.Wait()
+		n, err := f.core.d.Ent.Node.Get(t.Context(), f.node.Uuid())
+		require.NoError(t, err)
+		require.InDelta(t, 20*ScoreProducerReport, n.FailureScore, 0.01)
+	})
+}
+
 // A lamina the jobs are about to remove as one nobody stored, and a node's
 // stored event landing first: it stays. Before, the row was removed.
 func TestEraseKeepsWhatLanded(t *testing.T) {
@@ -639,6 +657,58 @@ func TestAuditOneStuckNodeHoldsNoOther(t *testing.T) {
 	})
 }
 
+// The loop beside a node that is stuck: the next ticks tell the others what
+// changed since, the stuck node is asked once and not again, a node that is
+// down has its call ended, and the loop ends with nothing left running.
+func TestDirectivesGoOnBesideAStuckNode(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		stuck := make(chan struct{})
+		defer close(stuck)
+		servers := f.controls(t, stuck)
+		s := NewDirectives(f.core.d)
+		s.Every = 10 * time.Millisecond
+		ctx, cancel := context.WithCancel(t.Context())
+		defer cancel()
+		ended := make(chan error, 1)
+		go func() { ended <- s.Spin(ctx) }()
+
+		slow, other := servers[f.nodes[0]], servers[f.nodes[1]]
+		require.Eventually(t, func() bool { return slow.rounds() == 1 }, 10*time.Second, 5*time.Millisecond)
+		select {
+		case <-other.told:
+		case <-time.After(10 * time.Second):
+			t.Fatal("a healthy node was told nothing")
+		}
+		_, err := f.sink.Sink().Patch(t.Context(), api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: f.sinks[1].Bytes()}.Build(), Labels: map[string]string{LabelGc: "run"}, DateUpdatedForce: z.Ptr(true)}.Build())
+		require.NoError(t, err)
+		require.Eventually(t, func() bool { return other.rounds() == 1 }, 10*time.Second, 5*time.Millisecond, "a later tick reaches it")
+		time.Sleep(20 * s.Every)
+		require.Equal(t, 1, slow.rounds(), "one worker to a node")
+
+		// Unheard for long: the call it is in is ended.
+		_, err = f.sink.Node().Patch(t.Context(), api.NodePatchRequest_builder{Ref: api.NodeRef_builder{Id: f.nodes[0].Bytes()}.Build(), DateSeen: timestamppb.New(f.now.Add(-2 * f.core.d.nodeDownAfter())), DateUpdatedForce: z.Ptr(true)}.Build())
+		require.NoError(t, err)
+		busy := func(id pdid.Id) bool {
+			s.mu.Lock()
+			defer s.mu.Unlock()
+			_, ok := s.busy[id]
+			return ok
+		}
+		require.Eventually(t, func() bool { return !busy(f.nodes[0]) }, 10*time.Second, 5*time.Millisecond)
+		require.True(t, busy(f.nodes[1]))
+
+		cancel()
+		select {
+		case err := <-ended:
+			require.NoError(t, err)
+		case <-time.After(10 * time.Second):
+			t.Fatal("the loop did not end")
+		}
+		require.Empty(t, s.busy)
+		require.Empty(t, s.conns)
+	})
+}
+
 // More files to delete than one page holds, none of which the node can
 // delete: every one is asked for. Before, a page of 500 in no order was
 // asked for, and the same ones again. A duplicate found gone is over, and
@@ -750,4 +820,33 @@ func TestMetricsMadeOnce(t *testing.T) {
 	for _, m := range ms {
 		require.Same(t, ms[0], m)
 	}
+}
+
+// A request an operator makes of a sink while another is carried out stays
+// on its row. Before, the row's labels were written back as they were read
+// before the round, and the request was lost.
+func TestRequestMadeMeanwhileStays(t *testing.T) {
+	onAccept(t, func(t *testing.T, f *acceptFixture) {
+		ref := api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build()
+		_, err := f.sink.Sink().Patch(t.Context(), api.SinkPatchRequest_builder{Ref: ref, Attachment: z.Ptr(api.SinkAttachment_SINK_ATTACHMENT_ATTACHED), DateUpdatedForce: z.Ptr(true)}.Build())
+		require.NoError(t, err)
+		_, err = f.core.Sink().Reconcile(as(f.node), api.SinkReconcileRequest_builder{Ref: ref}.Build())
+		require.NoError(t, err)
+		sk, err := f.core.d.Ent.Sink.Get(t.Context(), f.sinkId.Uuid())
+		require.NoError(t, err)
+		_, err = f.core.Sink().Gc(as(f.node), api.SinkGcRequest_builder{Ref: ref}.Build())
+		require.NoError(t, err)
+		s := NewDirectives(f.core.d)
+		require.NoError(t, s.served(t.Context(), sk, LabelReconcile, nil))
+		got, err := f.core.d.Ent.Sink.Get(t.Context(), f.sinkId.Uuid())
+		require.NoError(t, err)
+		require.Equal(t, map[string]string{LabelReconcile: "", LabelGc: "run"}, got.Labels)
+
+		_, err = f.core.Sink().Reconcile(as(f.node), api.SinkReconcileRequest_builder{Ref: ref, Full: true}.Build())
+		require.NoError(t, err)
+		require.NoError(t, s.served(t.Context(), sk, LabelReconcile, nil), "the one asked for before")
+		got, err = f.core.d.Ent.Sink.Get(t.Context(), f.sinkId.Uuid())
+		require.NoError(t, err)
+		require.Equal(t, "full", got.Labels[LabelReconcile])
+	})
 }

@@ -18,6 +18,7 @@ import (
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent"
+	"github.com/lesomnus/shale/internal/ent/device"
 	"github.com/lesomnus/shale/internal/ent/lamina"
 	"github.com/lesomnus/shale/internal/ent/sink"
 )
@@ -338,18 +339,11 @@ func (s coreSink) Reconcile(ctx context.Context, req *api.SinkReconcileRequest) 
 		if sk.GetAttachment() != api.SinkAttachment_SINK_ATTACHMENT_ATTACHED {
 			continue
 		}
-		labels := map[string]string{}
-		for k, v := range sk.GetLabels() {
-			labels[k] = v
-		}
+		how := "now"
 		if req.GetFull() {
-			labels[LabelReconcile] = "full"
-		} else {
-			labels[LabelReconcile] = "now"
+			how = "full"
 		}
-		if _, err := s.SinkServiceServer.Patch(ctx, api.SinkPatchRequest_builder{
-			Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateReconciledNull: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
-		}.Build()); err != nil {
+		if _, err := s.ask(ctx, sk, LabelReconcile, how, func(p *api.SinkPatchRequest_builder) { p.DateReconciledNull = z.Ptr(true) }); err != nil {
 			return nil, err
 		}
 		n++
@@ -368,15 +362,34 @@ func (s coreSink) Gc(ctx context.Context, req *api.SinkGcRequest) (*api.Sink, er
 	if err != nil {
 		return nil, err
 	}
-	labels := map[string]string{}
-	for k, v := range sk.GetLabels() {
-		labels[k] = v
-	}
-	labels[LabelGc] = "run"
 
-	return s.SinkServiceServer.Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateUpdatedForce: z.Ptr(true),
-	}.Build())
+	return s.ask(ctx, sk, LabelGc, "run", nil)
+}
+
+// ask puts a one-shot request on a sink's row, beside whatever others are on
+// it by now.
+func (s coreSink) ask(ctx context.Context, sk *api.Sink, key, value string, also func(p *api.SinkPatchRequest_builder)) (*api.Sink, error) {
+	var out *api.Sink
+	err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		held, err := s.lockSink(ctx, mustId(sk.GetId()).Uuid())
+		if err != nil {
+			return err
+		}
+		labels := cleared(held.Labels, key)
+		labels[key] = value
+		p := api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: sk.GetId()}.Build(), Labels: labels, DateUpdatedForce: z.Ptr(true)}
+		if also != nil {
+			also(&p)
+		}
+		out, err = nx.Sink().Patch(ctx, p.Build())
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return out, nil
 }
 
 func (s coreSink) Retire(ctx context.Context, req *api.SinkRetireRequest) (*api.Sink, error) {
@@ -427,13 +440,18 @@ func (s coreDevice) setHealth(ctx context.Context, ref *api.DeviceRef, h api.Dev
 	}
 	now := s.d.now()
 	id := mustId(d.GetId())
-	// A release by an operator starts from a clean score; the rest keep
-	// theirs, so a retired device still shows why.
-	score := d.GetFailureScore()
-	if h == api.DeviceHealth_DEVICE_HEALTH_HEALTHY {
-		score = 0
-	}
 	if err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		held, err := s.lockDevice(ctx, device.IdEQ(id.Uuid()))
+		if err != nil {
+			return err
+		}
+		// A release by an operator starts from a clean score; the rest keep
+		// theirs, so a retired device still shows why.
+		score := held.FailureScore
+		if h == api.DeviceHealth_DEVICE_HEALTH_HEALTHY {
+			score = 0
+		}
+
 		return s.setDeviceHealth(ctx, nx, id, h, reason, operator, score, now)
 	}); err != nil {
 		return nil, err

@@ -652,11 +652,33 @@ func (s *Directives) gc(ctx context.Context, client api.NodeControlClient, sk *e
 		return fmt.Errorf("Gc on %s: %w", sk.Alias, err)
 	}
 	s.log().Info("gc round", "sink", sk.Alias, "proposed", resp.GetProposed(), "deleted", resp.GetDeleted(), "reclaimed", resp.GetReclaimedBytes())
-	_, err = s.d.Own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), Labels: cleared(sk.Labels, LabelGc), DateUpdatedForce: z.Ptr(true),
-	}.Build())
 
-	return err
+	return s.served(ctx, sk, LabelGc, nil)
+}
+
+// served takes a one-shot request off a sink's row once it is carried out,
+// with what `also` writes beside it. The labels are read again while the row
+// is held: carrying it out took a while, and a request made meanwhile, of
+// this or of another kind, stays.
+func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(p *api.SinkPatchRequest_builder)) error {
+	core := Core{d: s.d}
+
+	return core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		held, err := core.lockSink(ctx, sk.Id)
+		if err != nil {
+			return err
+		}
+		p := api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), DateUpdatedForce: z.Ptr(true)}
+		if held.Labels[key] == sk.Labels[key] {
+			p.Labels = cleared(held.Labels, key)
+		}
+		if also != nil {
+			also(&p)
+		}
+		_, err = own.Sink().Patch(ctx, p.Build())
+
+		return err
+	})
 }
 
 // cleared is the labels with one set to "", which is how a one-shot
@@ -751,9 +773,7 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		}
 	}
 
-	if _, err := s.d.Own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), DateReconciled: timestamppb.New(now), Labels: cleared(sk.Labels, LabelReconcile), DateUpdatedForce: z.Ptr(true),
-	}.Build()); err != nil {
+	if err := s.served(ctx, sk, LabelReconcile, func(p *api.SinkPatchRequest_builder) { p.DateReconciled = timestamppb.New(now) }); err != nil {
 		return err
 	}
 	s.mu.Lock()
