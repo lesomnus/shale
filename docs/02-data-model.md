@@ -255,6 +255,7 @@ write_attempts
   lamina_id
   sink_id
   node_id          (the node the sink was on when the attempt was allocated)
+  lamina_key       (the file's path in the sink, fixed when the attempt is made)
   state
   failure_reason
   date_created

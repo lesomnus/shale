@@ -262,6 +262,9 @@ Each sink carries a label file at its root (`.shale-sink`) with `sink_id`,
   hour, so its ~250,000 laminae spread over ~720 directories for 30 days of
   retention, a few hundred files each.
 - The attempt suffix means two attempts of one lamina never collide.
+- The path is made once, with the attempt, and kept in its row
+  ([§12.1](04-write-path.md#121-flow)); it does not follow the lamina's
+  dates.
 
 ### 23.3 Index metadata (Control Plane)
 

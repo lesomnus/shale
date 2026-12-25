@@ -205,9 +205,8 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	if err != nil {
 		return nil, err
 	}
-	a.resend = true
-
 	objId := mustId(obj.GetId())
+	a.resend, a.lamina = true, objId
 	tried, err := s.ent(ctx).Attempt.Query().Where(attempt.LaminaIdEQ(objId.Uuid())).All(ctx)
 	if err != nil {
 		return nil, err
@@ -298,6 +297,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
 			DateExpired: timestamppb.New(a.now.Add(ttl)),
 			Rank:        int32(len(tried)),
+			LaminaKey:   z.Ptr(LaminaKey(started, objId, at)),
 		}.Build())
 
 		return err
@@ -371,7 +371,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
-	a.resend = true
+	a.resend, a.lamina = true, mustId(obj.GetId())
 	if kindOf(f.Actor) == DomProducer {
 		if err := s.producerOwns(ctx, f.Actor, set); err != nil {
 			return nil, err

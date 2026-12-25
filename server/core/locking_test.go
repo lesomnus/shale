@@ -730,7 +730,7 @@ func TestDeletesReachEveryFile(t *testing.T) {
 				if _, err := own.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 					Id: dup.Bytes(), Tenant: f.tenant, Lamina: api.LaminaRef_builder{Id: id.Bytes()}.Build(),
 					Sink: api.SinkRef_builder{Id: f.sinkId.Bytes()}.Build(), Node: api.NodeRef_builder{Id: f.node.Bytes()}.Build(),
-					State: api.AttemptState_ATTEMPT_STATE_DUPLICATE, DateExpired: timestamppb.New(f.now),
+					State: api.AttemptState_ATTEMPT_STATE_DUPLICATE, DateExpired: timestamppb.New(f.now), LaminaKey: z.Ptr(LaminaKey(f.now, id, dup)),
 				}.Build()); err != nil {
 					return err
 				}

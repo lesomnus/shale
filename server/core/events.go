@@ -267,12 +267,13 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 			Node:        api.NodeRef_builder{Id: nodeId.Bytes()}.Build(),
 			State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
 			DateExpired: timestamppb.New(now),
+			LaminaKey:   z.Ptr(ev.GetLaminaKey()),
 		}.Build()); err != nil {
 			return err
 		}
 		at = &ent.Attempt{
 			Id: atId.Uuid(), TenantId: obj.TenantId, LaminaId: objId.Uuid(), SinkId: mustId(ev.GetSinkId()).Uuid(), NodeId: nodeId.Uuid(),
-			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpired: now,
+			State: int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED), DateExpired: now, LaminaKey: ev.GetLaminaKey(),
 		}
 	}
 
@@ -289,7 +290,15 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	stored := at.State == int32(api.AttemptState_ATTEMPT_STATE_STORED)
 	duplicate := at.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)
 	if (stored || duplicate) && !lost && !(duplicate && better) {
-		return nil
+		if at.LaminaKey == ev.GetLaminaKey() {
+			return nil
+		}
+		// Only where the file is: a row from before the column learns it.
+		_, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
+			Ref: api.AttemptRef_builder{Id: at.Id[:]}.Build(), LaminaKey: z.Ptr(ev.GetLaminaKey()), DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
 	}
 
 	// Who wins (§14): the first stored attempt, except that a complete one
@@ -317,9 +326,13 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 		for _, o := range old {
 			st := api.AttemptState_ATTEMPT_STATE_DUPLICATE
 			s.d.metrics().Duplicates.Add(ctx, 1)
-			if _, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
-				Ref: api.AttemptRef_builder{Id: o.Id[:]}.Build(), State: &st, DateUpdatedForce: z.Ptr(true),
-			}.Build()); err != nil {
+			patch := api.AttemptPatchRequest_builder{Ref: api.AttemptRef_builder{Id: o.Id[:]}.Build(), State: &st, DateUpdatedForce: z.Ptr(true)}
+			if o.LaminaKey == "" && pdid.Id(o.SinkId) == pdid.Id(obj.SinkId) {
+				// From before the column, and the lamina's row, which is
+				// about to name the other file, is what knows this one's.
+				patch.LaminaKey = z.Ptr(obj.LaminaKey)
+			}
+			if _, err := own.Attempt().Patch(ctx, patch.Build()); err != nil {
 				return err
 			}
 		}
@@ -338,6 +351,7 @@ func (s Core) applyStored(ctx context.Context, own api.Server, nodeId pdid.Id, e
 	if _, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
 		Ref:              api.AttemptRef_builder{Id: at.Id[:]}.Build(),
 		State:            &st,
+		LaminaKey:        z.Ptr(ev.GetLaminaKey()),
 		DateFinished:     timestamppb.New(now),
 		DateUpdatedForce: z.Ptr(true),
 	}.Build()); err != nil {

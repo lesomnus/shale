@@ -208,6 +208,11 @@ message Attempt {
   google.protobuf.Timestamp date_finished = 17 [(orm.field) = {nullable: true}];
   // Position in the allocation's ranking, 0 first.
   int32 rank = 18;
+  // Path of the attempt's file within its sink (§23.2), decided when the
+  // attempt is made and the same for as long as it lives, whatever becomes
+  // of the lamina's dates; a stored event writes what the node says. Empty
+  // for a row from before the column, whose key is worked out (§12.1).
+  string lamina_key = 19 [(orm.field) = {default: ""}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}

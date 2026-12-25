@@ -498,7 +498,7 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 	dups, err := s.d.Ent.Attempt.Query().
 		Where(attempt.SinkIdEQ(sk.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)), attempt.IdGT(walk.duplicate),
 			attempt.HasLaminaWith(lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_DELETING), int32(api.LaminaState_LAMINA_STATE_DELETED)))).
-		WithLamina().
+		WithLamina(func(q *ent.LaminaQuery) { q.WithSet() }).
 		Order(ent.Asc(attempt.FieldId)).
 		Limit(deletePage).
 		All(ctx)
@@ -512,16 +512,21 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 	if len(dups) == deletePage {
 		walk.duplicate = dups[len(dups)-1].Id
 	}
-	// The attempts whose files the duplicates' keys are.
-	of := map[string][]byte{}
+	// The attempts whose files the duplicates' keys are, and how many keys
+	// of each may still have a file. One from before the attempt's key was
+	// kept has several, and is gone once none of them has.
+	of := map[string]uuid.UUID{}
+	left := map[uuid.UUID]int{}
 	for _, a := range dups {
 		if a.Edges.Lamina == nil {
 			continue
 		}
-		key := LaminaKey(a.Edges.Lamina.DateStarted, pdid.Id(a.LaminaId), pdid.Id(a.Id))
-		if _, ok := keys[key]; !ok {
-			keys[key] = nil
-			of[key] = a.Id[:]
+		for _, key := range duplicateKeys(a, a.Edges.Lamina, longestSegment(a.Edges.Lamina.Edges.Set)) {
+			if _, ok := keys[key]; !ok {
+				keys[key] = nil
+				of[key] = a.Id
+				left[a.Id]++
+			}
 		}
 	}
 
@@ -565,8 +570,12 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 			core := Core{d: s.d}
 			if obj == nil {
 				// A duplicate's, which is asked for no more.
+				id := of[r.GetKey()]
+				if left[id]--; left[id] > 0 {
+					continue
+				}
 				if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-					return core.duplicateGone(ctx, own, of[r.GetKey()])
+					return core.duplicateGone(ctx, own, id[:])
 				}); err != nil {
 					s.log().Warn("confirm a duplicate's deletion", "key", r.GetKey(), "err", err.Error())
 				}
@@ -585,6 +594,18 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 	}
 
 	return nil
+}
+
+// longestSegment is a bound on how long a segment of a set lasts: a quarter
+// of its epoch (§12.6), and no less than an hour for one whose epoch was
+// longer once.
+func longestSegment(set *ent.Set) time.Duration {
+	d := time.Hour
+	if set != nil {
+		d = max(d, time.Duration(set.Placement.GetEpochSeconds())*time.Second/4)
+	}
+
+	return d
 }
 
 // dates rewrites the xattrs of laminae whose dates changed (§20.3).
@@ -751,7 +772,8 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 			// Known already, unless its lamina is LOST: then the file is there
 			// after all, and the record brings the lamina back (§14).
 			known, err := s.d.Ent.Attempt.Query().Where(attempt.IdEQ(mustId(rec.GetAttemptId()).Uuid())).WithLamina().First(ctx)
-			if err == nil && (known.Edges.Lamina == nil || known.Edges.Lamina.State != int32(api.LaminaState_LAMINA_STATE_LOST)) && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
+			// Or a duplicate from before its key was kept, which the record has.
+			if err == nil && !(known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE) && known.LaminaKey != rec.GetLaminaKey()) && (known.Edges.Lamina == nil || known.Edges.Lamina.State != int32(api.LaminaState_LAMINA_STATE_LOST)) && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
 				continue
 			}
 			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {

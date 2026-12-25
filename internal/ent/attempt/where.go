@@ -91,6 +91,11 @@ func Rank(v int32) predicate.Attempt {
 	return predicate.Attempt(sql.FieldEQ(FieldRank, v))
 }
 
+// LaminaKey applies equality check predicate on the "lamina_key" field. It's identical to LaminaKeyEQ.
+func LaminaKey(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldEQ(FieldLaminaKey, v))
+}
+
 // TenantId applies equality check predicate on the "tenant_id" field. It's identical to TenantIdEQ.
 func TenantId(v uuid.UUID) predicate.Attempt {
 	return predicate.Attempt(sql.FieldEQ(FieldTenantId, v))
@@ -449,6 +454,81 @@ func RankLT(v int32) predicate.Attempt {
 // RankLTE applies the LTE predicate on the "rank" field.
 func RankLTE(v int32) predicate.Attempt {
 	return predicate.Attempt(sql.FieldLTE(FieldRank, v))
+}
+
+// LaminaKeyEQ applies the EQ predicate on the "lamina_key" field.
+func LaminaKeyEQ(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldEQ(FieldLaminaKey, v))
+}
+
+// LaminaKeyNEQ applies the NEQ predicate on the "lamina_key" field.
+func LaminaKeyNEQ(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldNEQ(FieldLaminaKey, v))
+}
+
+// LaminaKeyIn applies the In predicate on the "lamina_key" field.
+func LaminaKeyIn(vs ...string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldIn(FieldLaminaKey, vs...))
+}
+
+// LaminaKeyNotIn applies the NotIn predicate on the "lamina_key" field.
+func LaminaKeyNotIn(vs ...string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldNotIn(FieldLaminaKey, vs...))
+}
+
+// LaminaKeyGT applies the GT predicate on the "lamina_key" field.
+func LaminaKeyGT(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldGT(FieldLaminaKey, v))
+}
+
+// LaminaKeyGTE applies the GTE predicate on the "lamina_key" field.
+func LaminaKeyGTE(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldGTE(FieldLaminaKey, v))
+}
+
+// LaminaKeyLT applies the LT predicate on the "lamina_key" field.
+func LaminaKeyLT(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldLT(FieldLaminaKey, v))
+}
+
+// LaminaKeyLTE applies the LTE predicate on the "lamina_key" field.
+func LaminaKeyLTE(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldLTE(FieldLaminaKey, v))
+}
+
+// LaminaKeyContains applies the Contains predicate on the "lamina_key" field.
+func LaminaKeyContains(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldContains(FieldLaminaKey, v))
+}
+
+// LaminaKeyHasPrefix applies the HasPrefix predicate on the "lamina_key" field.
+func LaminaKeyHasPrefix(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldHasPrefix(FieldLaminaKey, v))
+}
+
+// LaminaKeyHasSuffix applies the HasSuffix predicate on the "lamina_key" field.
+func LaminaKeyHasSuffix(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldHasSuffix(FieldLaminaKey, v))
+}
+
+// LaminaKeyIsNil applies the IsNil predicate on the "lamina_key" field.
+func LaminaKeyIsNil() predicate.Attempt {
+	return predicate.Attempt(sql.FieldIsNull(FieldLaminaKey))
+}
+
+// LaminaKeyNotNil applies the NotNil predicate on the "lamina_key" field.
+func LaminaKeyNotNil() predicate.Attempt {
+	return predicate.Attempt(sql.FieldNotNull(FieldLaminaKey))
+}
+
+// LaminaKeyEqualFold applies the EqualFold predicate on the "lamina_key" field.
+func LaminaKeyEqualFold(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldEqualFold(FieldLaminaKey, v))
+}
+
+// LaminaKeyContainsFold applies the ContainsFold predicate on the "lamina_key" field.
+func LaminaKeyContainsFold(v string) predicate.Attempt {
+	return predicate.Attempt(sql.FieldContainsFold(FieldLaminaKey, v))
 }
 
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.

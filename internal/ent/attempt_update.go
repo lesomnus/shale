@@ -139,6 +139,26 @@ func (_u *AttemptUpdate) AddRank(v int32) *AttemptUpdate {
 	return _u
 }
 
+// SetLaminaKey sets the "lamina_key" field.
+func (_u *AttemptUpdate) SetLaminaKey(v string) *AttemptUpdate {
+	_u.mutation.SetLaminaKey(v)
+	return _u
+}
+
+// SetNillableLaminaKey sets the "lamina_key" field if the given value is not nil.
+func (_u *AttemptUpdate) SetNillableLaminaKey(v *string) *AttemptUpdate {
+	if v != nil {
+		_u.SetLaminaKey(*v)
+	}
+	return _u
+}
+
+// ClearLaminaKey clears the value of the "lamina_key" field.
+func (_u *AttemptUpdate) ClearLaminaKey() *AttemptUpdate {
+	_u.mutation.ClearLaminaKey()
+	return _u
+}
+
 // Mutation returns the AttemptMutation object of the builder.
 func (_u *AttemptUpdate) Mutation() *AttemptMutation {
 	return _u.mutation
@@ -256,6 +276,15 @@ func (_u *AttemptUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if value, ok := _u.mutation.AddedRank(); ok {
 		_spec.AddField(entattempt.FieldRank, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.LaminaKey(); ok {
+		_spec.SetField(entattempt.FieldLaminaKey, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldLaminaKey); ok {
+		_spec.SetField(entattempt.FieldLaminaKey, field.TypeString, e)
+	}
+	if _u.mutation.LaminaKeyCleared() {
+		_spec.ClearField(entattempt.FieldLaminaKey, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -386,6 +415,26 @@ func (_u *AttemptUpdateOne) SetNillableRank(v *int32) *AttemptUpdateOne {
 // AddRank adds value to the "rank" field.
 func (_u *AttemptUpdateOne) AddRank(v int32) *AttemptUpdateOne {
 	_u.mutation.AddRank(v)
+	return _u
+}
+
+// SetLaminaKey sets the "lamina_key" field.
+func (_u *AttemptUpdateOne) SetLaminaKey(v string) *AttemptUpdateOne {
+	_u.mutation.SetLaminaKey(v)
+	return _u
+}
+
+// SetNillableLaminaKey sets the "lamina_key" field if the given value is not nil.
+func (_u *AttemptUpdateOne) SetNillableLaminaKey(v *string) *AttemptUpdateOne {
+	if v != nil {
+		_u.SetLaminaKey(*v)
+	}
+	return _u
+}
+
+// ClearLaminaKey clears the value of the "lamina_key" field.
+func (_u *AttemptUpdateOne) ClearLaminaKey() *AttemptUpdateOne {
+	_u.mutation.ClearLaminaKey()
 	return _u
 }
 
@@ -536,6 +585,15 @@ func (_u *AttemptUpdateOne) sqlSave(ctx context.Context) (_node *Attempt, err er
 	}
 	if value, ok := _u.mutation.AddedRank(); ok {
 		_spec.AddField(entattempt.FieldRank, field.TypeInt32, value)
+	}
+	if value, ok := _u.mutation.LaminaKey(); ok {
+		_spec.SetField(entattempt.FieldLaminaKey, field.TypeString, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entattempt.FieldLaminaKey); ok {
+		_spec.SetField(entattempt.FieldLaminaKey, field.TypeString, e)
+	}
+	if _u.mutation.LaminaKeyCleared() {
+		_spec.ClearField(entattempt.FieldLaminaKey, field.TypeString)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Attempt{config: _u.config}

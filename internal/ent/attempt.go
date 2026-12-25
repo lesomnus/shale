@@ -37,6 +37,8 @@ type Attempt struct {
 	DateFinished *time.Time `json:"date_finished,omitempty"`
 	// Rank holds the value of the "rank" field.
 	Rank int32 `json:"rank,omitempty"`
+	// LaminaKey holds the value of the "lamina_key" field.
+	LaminaKey string `json:"lamina_key,omitempty"`
 	// TenantId holds the value of the "tenant_id" field.
 	TenantId uuid.UUID `json:"tenant_id,omitempty"`
 	// SiteId holds the value of the "site_id" field.
@@ -132,7 +134,7 @@ func (*Attempt) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case entattempt.FieldState, entattempt.FieldRank:
 			values[i] = new(sql.NullInt64)
-		case entattempt.FieldFailureReason:
+		case entattempt.FieldFailureReason, entattempt.FieldLaminaKey:
 			values[i] = new(sql.NullString)
 		case entattempt.FieldDateUpdated, entattempt.FieldDateCreated, entattempt.FieldDateExpired, entattempt.FieldDateFinished:
 			values[i] = new(sql.NullTime)
@@ -203,6 +205,12 @@ func (_m *Attempt) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field rank", values[i])
 			} else if value.Valid {
 				_m.Rank = int32(value.Int64)
+			}
+		case entattempt.FieldLaminaKey:
+			if value, ok := values[i].(*sql.NullString); !ok {
+				return fmt.Errorf("unexpected type %T for field lamina_key", values[i])
+			} else if value.Valid {
+				_m.LaminaKey = value.String
 			}
 		case entattempt.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -317,6 +325,9 @@ func (_m *Attempt) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("rank=")
 	builder.WriteString(fmt.Sprintf("%v", _m.Rank))
+	builder.WriteString(", ")
+	builder.WriteString("lamina_key=")
+	builder.WriteString(_m.LaminaKey)
 	builder.WriteString(", ")
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantId))

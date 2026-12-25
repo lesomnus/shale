@@ -92,6 +92,9 @@ type allocCtx struct {
 	// start, and not about a slot ahead: it may be given attempts for a
 	// lamina a node closed without the segment's tail (replaceable).
 	resend bool
+	// lamina is the one the call is about, when it names it: the segment
+	// was given it before. Nil leaves it to the segment's start.
+	lamina pdid.Id
 }
 
 // replaceable says whether a lamina still takes a segment: PENDING, or
@@ -305,11 +308,46 @@ func (s Core) forecastOk(ctx context.Context, a *allocCtx, v *ent.Sink, place *a
 	return ok
 }
 
-// LaminaKey is the path of a lamina within its sink (§23.2).
+// LaminaKey is the path of a lamina within its sink (§23.2). It is made
+// once, with the attempt, whose row keeps it: the lamina's date_started moves
+// when its file is stored, so a key made again would name another file. Any
+// other use is through attemptKey.
 func LaminaKey(started time.Time, lamina, attempt pdid.Id) string {
 	t := started.UTC()
 
 	return fmt.Sprintf("laminae/%04d/%02d/%02d/%02d/%s.%s", t.Year(), int(t.Month()), t.Day(), t.Hour(), lamina, attempt)
+}
+
+// attemptKey is the key of an attempt of a lamina whose date_started has not
+// moved since the attempt was made, which is so of every open attempt: its
+// row's, or, for a row from before the column, what the old control plane
+// made of that date.
+func attemptKey(a *ent.Attempt, o *ent.Lamina) string {
+	if a.LaminaKey != "" {
+		return a.LaminaKey
+	}
+
+	return LaminaKey(o.DateStarted, pdid.Id(o.Id), pdid.Id(a.Id))
+}
+
+// duplicateKeys are the keys a duplicate's file may be at: the one its row
+// has, which a stored event wrote. A row from before the column has none,
+// and the date its key was made of, the slot's start or the segment's, is
+// gone: the commit moved the lamina's to the segment's. Then they are every
+// hour the slot can have begun in, `segment` being the longest a segment of
+// the set lasts. Each names the attempt, so none is another's file.
+func duplicateKeys(a *ent.Attempt, o *ent.Lamina, segment time.Duration) []string {
+	if a.LaminaKey != "" {
+		return []string{a.LaminaKey}
+	}
+	const slack = MaxKeyframeMs*int64(time.Millisecond) + int64(EncoderBurst)
+	var out []string
+	last := o.DateStarted.Add(time.Duration(slack)).UTC().Truncate(time.Hour)
+	for t := o.DateStarted.Add(-segment - time.Duration(slack)).UTC().Truncate(time.Hour); !t.After(last); t = t.Add(time.Hour) {
+		out = append(out, LaminaKey(t, pdid.Id(o.Id), pdid.Id(a.Id)))
+	}
+
+	return out
 }
 
 // allocateSlot is one allocation: idempotent per (source, segment). `after`
@@ -378,15 +416,25 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 			existing = o
 		}
 	}
+	named := false
+	if a.lamina != pdid.Nil {
+		o, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(a.lamina.Uuid()), lamina.SourceIdEQ(srcId.Uuid()), lamina.CaptureEpochEQ(captureEpoch)).WithSink().First(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return nil, err
+		}
+		if err == nil && (o.State == int32(api.LaminaState_LAMINA_STATE_PENDING) || o.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED)) {
+			existing, named = o, true
+		}
+	}
 	truncated := existing != nil && existing.State == int32(api.LaminaState_LAMINA_STATE_COMMITTED) && existing.Incomplete
-	if a.resend && truncated && started.After(existing.DateStarted.Add(time.Millisecond)) {
+	if !named && a.resend && truncated && started.After(existing.DateStarted.Add(time.Millisecond)) {
 		// Only the very segment a node has truncated takes its place, and
 		// its start is known to the millisecond. One that starts later is
 		// what a producer that restarted records next, and is not to put
 		// away the footage before it.
 		existing, truncated = nil, false
 	}
-	if existing != nil && existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && segmentAfter(existing, started, slack) {
+	if !named && existing != nil && existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && segmentAfter(existing, started, slack) {
 		// The slot's stored lamina ended before this segment began: the
 		// camera stopped and came back within the slot (§15), and the
 		// segment that follows gets a lamina of its own.
@@ -439,7 +487,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 			return nil, err
 		}
 		for _, v := range open {
-			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), expires: v.DateExpired})
+			attempts = append(attempts, cand{id: pdid.Id(v.Id), sink: pdid.Id(v.SinkId), node: pdid.Id(v.NodeId), key: attemptKey(v, existing), expires: v.DateExpired})
 		}
 	}
 
@@ -496,6 +544,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 
 		for i, target := range ranked {
 			at := pdid.New(DomAttempt)
+			k := LaminaKey(started, objId, at)
 			_, err := next.Attempt().Add(ctx, api.AttemptAddRequest_builder{
 				Id:          at.Bytes(),
 				Tenant:      tenantRef(tenant),
@@ -506,11 +555,12 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 				State:       api.AttemptState_ATTEMPT_STATE_ALLOCATED,
 				DateExpired: timestamppb.New(expires),
 				Rank:        int32(i),
+				LaminaKey:   z.Ptr(k),
 			}.Build())
 			if err != nil {
 				return nil, err
 			}
-			attempts = append(attempts, cand{id: at, sink: target.Id, node: target.Node, expires: expires})
+			attempts = append(attempts, cand{id: at, sink: target.Id, node: target.Node, key: k, expires: expires})
 		}
 	}
 
@@ -534,7 +584,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 	var key string
 	for _, at := range attempts {
 		atId, sinkId, nodeId := at.id, at.sink, at.node
-		k := LaminaKey(started, objId, atId)
+		k := at.key
 		if key == "" {
 			key = k
 		}
@@ -624,6 +674,7 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 // cand is one candidate as allocation signs it.
 type cand struct {
 	id, sink, node pdid.Id
+	key            string
 	expires        time.Time
 }
 

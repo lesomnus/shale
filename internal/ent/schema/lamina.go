@@ -148,6 +148,9 @@ func (Attempt) Fields() []ent.Field {
 			Nillable().
 			Optional(),
 		field.Int32("rank"),
+		field.String("lamina_key").
+			Optional().
+			Default(""),
 		field.Uuid("tenant_id").
 			Immutable(),
 		field.Uuid("site_id").

@@ -1191,3 +1191,33 @@ moment its **producer** is new, whatever its relay is.
 - **Through a satellite** ([§41.8](18-satellite.md#418-live-fan-out)) nothing
   changes: live is read out of the upload, `fragment_duration` behind.
 - **Back out** by installing the producer before it; nothing stored differs.
+
+### 32.9 Upgrading to attempts that keep their key
+
+The control plane adds a column, `attempt.lamina_key`, at its first start
+([§12.1](04-write-path.md#121-flow)). Rows from before have it empty, and
+nothing fills them in at the upgrade:
+
+- **An attempt in progress** gets the key it was given, worked out as before:
+  the date it is made of does not move until the file is stored.
+- **A stored lamina** has its key in its own row, as before.
+- **A duplicate** has lost the date its key was made of. A delete now asks
+  its node for each hour the key can name, two or three as a rule, and takes
+  the file for gone when none of them has it.
+- **A duplicate that a delete now missed before the upgrade** is marked
+  `ABANDONED`, and its file is still on its sink. After the upgrade, run
+  `shale index rebuild` once ([§29](#29-metadata-index)): each node names the
+  files it has, the row learns its key, and the file is deleted with its
+  lamina. The daily reconciliation looks only at recent files, so it does
+  not find these.
+  Do it within `row_retention` (30 days) of the delete: once the deleted
+  lamina's row is pruned
+  ([§20.4](06-retention-gc.md#204-row-retention)), the file found makes a new
+  row, which is on the timeline again until it is deleted again.
+
+Nodes, satellites and producers need no upgrade for this: the key on the wire
+is the one it was. A **producer** from this version on also keeps what it sent
+before a restart in the first seconds of a slot
+([§15](04-write-path.md#15-partial-laminae)); for a later restart the control
+plane alone is enough. Upgrade the control plane first. **Backing out** to the
+control plane before it leaves the column unused.

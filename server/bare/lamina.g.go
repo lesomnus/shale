@@ -1203,6 +1203,11 @@ func (st AttemptServiceServer) create(ctx context.Context, req *api.AttemptAddRe
 		q.SetDateFinished(written(req.GetDateFinished().AsTime()))
 	}
 	q.SetRank(req.GetRank())
+	if req.HasLaminaKey() {
+		q.SetLaminaKey(req.GetLaminaKey())
+	} else {
+		q.SetLaminaKey("")
+	}
 	return q, ds, nil
 }
 
@@ -1352,6 +1357,9 @@ func AttemptSelectedFields(m *api.AttemptSelect) []string {
 	}
 	if m.GetRank() {
 		vs = append(vs, entAttempt.FieldRank)
+	}
+	if m.GetLaminaKey() {
+		vs = append(vs, entAttempt.FieldLaminaKey)
 	}
 
 	return vs
@@ -1503,7 +1511,7 @@ func AttemptGetKey(ctx context.Context, db *ent.Client, ref *api.AttemptRef) (uu
 var attemptOrmEntity = ormpatch.MustEntityOf(api.File_shale_lamina_proto, "Attempt")
 
 var attemptPatchColumns = entpatch.Columns{
-	1: entAttempt.FieldId, 2: entAttempt.TenantColumn, 3: entAttempt.SiteColumn, 8: entAttempt.LaminaColumn, 9: entAttempt.SinkColumn, 10: entAttempt.NodeColumn, 11: entAttempt.FieldState, 12: entAttempt.FieldFailureReason, 13: entAttempt.FieldDateUpdated, 15: entAttempt.FieldDateCreated, 16: entAttempt.FieldDateExpired, 17: entAttempt.FieldDateFinished, 18: entAttempt.FieldRank}
+	1: entAttempt.FieldId, 2: entAttempt.TenantColumn, 3: entAttempt.SiteColumn, 8: entAttempt.LaminaColumn, 9: entAttempt.SinkColumn, 10: entAttempt.NodeColumn, 11: entAttempt.FieldState, 12: entAttempt.FieldFailureReason, 13: entAttempt.FieldDateUpdated, 15: entAttempt.FieldDateCreated, 16: entAttempt.FieldDateExpired, 17: entAttempt.FieldDateFinished, 18: entAttempt.FieldRank, 19: entAttempt.FieldLaminaKey}
 
 func (s AttemptServiceServer) key(ctx context.Context, db *ent.Client, ref *api.AttemptRef) (uuid.UUID, error) {
 	if ref.HasId() {

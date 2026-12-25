@@ -26,6 +26,8 @@ const (
 	FieldDateFinished = "date_finished"
 	// FieldRank holds the string denoting the rank field in the database.
 	FieldRank = "rank"
+	// FieldLaminaKey holds the string denoting the lamina_key field in the database.
+	FieldLaminaKey = "lamina_key"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// FieldSiteId holds the string denoting the site_id field in the database.
@@ -95,6 +97,7 @@ var Columns = []string{
 	FieldDateExpired,
 	FieldDateFinished,
 	FieldRank,
+	FieldLaminaKey,
 	FieldTenantId,
 	FieldSiteId,
 	FieldLaminaId,
@@ -111,6 +114,11 @@ func ValidColumn(column string) bool {
 	}
 	return false
 }
+
+var (
+	// DefaultLaminaKey holds the default value on creation for the "lamina_key" field.
+	DefaultLaminaKey string
+)
 
 // OrderOption defines the ordering options for the Attempt queries.
 type OrderOption func(*sql.Selector)
@@ -153,6 +161,11 @@ func ByDateFinished(opts ...sql.OrderTermOption) OrderOption {
 // ByRank orders the results by the rank field.
 func ByRank(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldRank, opts...).ToFunc()
+}
+
+// ByLaminaKey orders the results by the lamina_key field.
+func ByLaminaKey(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldLaminaKey, opts...).ToFunc()
 }
 
 // ByTenantId orders the results by the tenant_id field.

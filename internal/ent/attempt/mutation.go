@@ -26,6 +26,7 @@ type Mutation struct {
 	date_finished  *time.Time
 	rank           *int32
 	addrank        *int32
+	lamina_key     *string
 	clearedFields  map[string]struct{}
 	exprs          map[string]sql.Querier
 	tenant         *uuid.UUID
@@ -282,6 +283,42 @@ func (m *Mutation) ResetRank() {
 	m.rank = nil
 	m.addrank = nil
 	delete(m.exprs, FieldRank)
+}
+
+// SetLaminaKey sets the "lamina_key" field.
+func (m *Mutation) SetLaminaKey(s string) {
+	m.lamina_key = &s
+	delete(m.clearedFields, FieldLaminaKey)
+	delete(m.exprs, FieldLaminaKey)
+}
+
+// LaminaKey returns the value of the "lamina_key" field in the mutation.
+func (m *Mutation) LaminaKey() (r string, exists bool) {
+	v := m.lamina_key
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearLaminaKey clears the value of the "lamina_key" field.
+func (m *Mutation) ClearLaminaKey() {
+	m.lamina_key = nil
+	delete(m.exprs, FieldLaminaKey)
+	m.clearedFields[FieldLaminaKey] = struct{}{}
+}
+
+// LaminaKeyCleared returns if the "lamina_key" field was cleared in this mutation.
+func (m *Mutation) LaminaKeyCleared() bool {
+	_, ok := m.clearedFields[FieldLaminaKey]
+	return ok
+}
+
+// ResetLaminaKey resets all changes to the "lamina_key" field.
+func (m *Mutation) ResetLaminaKey() {
+	m.lamina_key = nil
+	delete(m.clearedFields, FieldLaminaKey)
+	delete(m.exprs, FieldLaminaKey)
 }
 
 // SetTenantId sets the "tenant_id" field.
@@ -562,7 +599,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 12)
+	fields := make([]string, 0, 13)
 	if m.state != nil || m.exprs[FieldState] != nil {
 		fields = append(fields, FieldState)
 	}
@@ -583,6 +620,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.rank != nil || m.exprs[FieldRank] != nil {
 		fields = append(fields, FieldRank)
+	}
+	if m.lamina_key != nil || m.exprs[FieldLaminaKey] != nil {
+		fields = append(fields, FieldLaminaKey)
 	}
 	if m.tenant != nil {
 		fields = append(fields, FieldTenantId)
@@ -627,6 +667,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.DateFinished()
 	case FieldRank:
 		return m.Rank()
+	case FieldLaminaKey:
+		return m.LaminaKey()
 	case FieldTenantId:
 		return m.TenantId()
 	case FieldSiteId:
@@ -726,6 +768,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRank(v)
 		return nil
+	case FieldLaminaKey:
+		v, ok := value.(string)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetLaminaKey(v)
+		return nil
 	case FieldTenantId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -812,6 +864,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetDateFinished()
 	case FieldRank:
 		m.ResetRank()
+	case FieldLaminaKey:
+		m.ResetLaminaKey()
 	case FieldTenantId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldSiteId:
@@ -860,6 +914,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldRank]; ok {
 		fields = append(fields, FieldRank)
+	}
+	if _, ok := m.exprs[FieldLaminaKey]; ok {
+		fields = append(fields, FieldLaminaKey)
 	}
 	return fields
 }
@@ -926,6 +983,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldDateFinished) {
 		fields = append(fields, FieldDateFinished)
 	}
+	if m.FieldCleared(FieldLaminaKey) {
+		fields = append(fields, FieldLaminaKey)
+	}
 	if m.FieldCleared(FieldSiteId) {
 		fields = append(fields, FieldSiteId)
 	}
@@ -951,6 +1011,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldDateFinished:
 		m.ClearDateFinished()
+		return nil
+	case FieldLaminaKey:
+		m.ClearLaminaKey()
 		return nil
 	case FieldSiteId:
 		m.ClearSiteId()
@@ -983,6 +1046,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldRank:
 		m.ResetRank()
+		return nil
+	case FieldLaminaKey:
+		m.ResetLaminaKey()
 		return nil
 	case FieldTenantId:
 		m.ResetTenantId()

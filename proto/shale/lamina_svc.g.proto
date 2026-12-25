@@ -498,6 +498,7 @@ message AttemptAddRequest {
   google.protobuf.Timestamp date_expired = 16;
   google.protobuf.Timestamp date_finished = 17;
   int32 rank = 18 [features.field_presence = IMPLICIT];
+  string lamina_key = 19;
 }
 
 message AttemptGetRequest {
@@ -519,6 +520,7 @@ message AttemptSelect {
   bool date_expired = 16;
   bool date_finished = 17;
   bool rank = 18;
+  bool lamina_key = 19;
 }
 
 message AttemptPatchRequest {
@@ -547,6 +549,7 @@ message AttemptPatchRequest {
   // outright: setting both this and date_finished clears.
   bool date_finished_null = 35;
   int32 rank = 36;
+  string lamina_key = 38;
 }
 
 message AttemptEraseResponse {
