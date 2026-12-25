@@ -79,16 +79,24 @@ func TestRestartInASlotKeepsBothParts(t *testing.T) {
 
 			stop := run(0)
 			adoptProducer(t, ctx, api.NewProducerServiceClient(admin), set)
-			require.Eventually(t, func() bool { return len(rows(api.LaminaState_LAMINA_STATE_PENDING)) > 0 }, 30*time.Second, 50*time.Millisecond)
-			time.Sleep(ran)
+			// The slot may turn meanwhile, as its phase is the source's id's:
+			// it is the segment under way that is to have run so long.
+			require.Eventually(t, func() bool {
+				under := rows(api.LaminaState_LAMINA_STATE_PENDING)
+
+				return len(under) > 0 && time.Since(under[len(under)-1].GetDateStarted().AsTime()) >= ran
+			}, 30*time.Second, 50*time.Millisecond)
 			stop()
 			run(1)
 
 			var kept []*api.Lamina
 			require.Eventually(t, func() bool {
 				kept = rows(api.LaminaState_LAMINA_STATE_COMMITTED)
+				for len(kept) > 0 && !kept[0].GetIncomplete() {
+					kept = kept[1:] // of a slot that turned before the restart
+				}
 
-				return len(kept) >= 2 && kept[0].GetIncomplete() && !kept[1].GetIncomplete()
+				return len(kept) >= 2 && !kept[1].GetIncomplete()
 			}, 90*time.Second, 500*time.Millisecond, "the part before the restart, and the one after")
 
 			tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{
