@@ -156,7 +156,8 @@ An **incomplete** lamina has no declared `date_ended`. The index carries an
 **estimated** one, `date_started + size ÷ expected rate` of its source
 ([§12.6](04-write-path.md#126-upload-profile-negotiation)), marked as an
 estimate, so time-range queries and the gap after it have a boundary. The
-media server finds the real end when it reads the lamina.
+media server finds the real end when it reads the lamina, and so does an
+export ([Incomplete recordings](mp4-export.md#incomplete-recordings)).
 
 Time-range queries return **gaps** with a reason:
 

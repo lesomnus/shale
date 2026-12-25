@@ -3,6 +3,7 @@ package e2e_test
 import (
 	"bytes"
 	"context"
+	"net/http"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -17,20 +18,22 @@ import (
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/cmd"
+	"github.com/lesomnus/shale/internal/fmp4"
 	"github.com/lesomnus/shale/internal/producer"
 )
 
 // TestRestartInASlotKeepsBothParts is a producer that dies in the middle of
 // a slot and is back within it (§12.5, §15): what it had sent is a lamina,
 // incomplete, and what it records next is another, both on the timeline and
-// readable. Back at once it is answered the same lamina and finds its earlier
+// readable, and an export of the time is one file of both. Back at once it is answered the same lamina and finds its earlier
 // bytes there; later, the CP tells the two apart by when they begin.
 func TestRestartInASlotKeepsBothParts(t *testing.T) {
 	sample, err := filepath.Abs(filepath.Join("..", "producer", "testdata", "av.mp4"))
 	require.NoError(t, err)
 	for name, ran := range map[string]time.Duration{"at once": 2 * time.Second, "later": 6 * time.Second} {
 		t.Run(name, func(t *testing.T) {
-			c := start(t)
+			c := start(t, func(c *cmd.Config) { c.Export.Enabled = true })
 			ctx := context.Background()
 			// The node finalizes what it holds seconds after its upload went
 			// silent, rather than minutes (§12.6).
@@ -107,15 +110,64 @@ func TestRestartInASlotKeepsBothParts(t *testing.T) {
 			for _, v := range tl.GetSources()[0].GetLaminae() {
 				seen[string(v.GetLaminaId())] = v
 			}
-			for _, o := range kept[:2] {
+			parts := make([][]byte, 2)
+			for i, o := range kept[:2] {
 				v := seen[string(o.GetId())]
 				require.NotNil(t, v, "on the timeline")
 				b := fetch(t, v.GetUrl())
 				require.Len(t, b, int(o.GetSize()))
 				require.True(t, bytes.Equal(b[4:8], []byte("ftyp")), "each part opens on its own")
+				parts[i] = b
 			}
+			exportedRestart(t, c, laminae, kept[:2], parts)
 		})
 	}
+}
+
+// exportedRestart exports the time of a producer's two parts and holds the
+// file to them: every picture of either that a player can decode, the first
+// at zero, the second where the producer was back, and none torn.
+func exportedRestart(t *testing.T, c *cluster, laminae api.LaminaServiceClient, kept []*api.Lamina, parts [][]byte) {
+	t.Helper()
+	video := func(b []byte) (n int, length float64) {
+		r := fmp4.NewReader(bytes.NewReader(b))
+		for {
+			u, err := r.Next()
+			if err != nil {
+				return n, length
+			}
+			if u.Frag == nil {
+				continue
+			}
+			if v := u.Frag.Video(r.Init()); v != nil {
+				n += len(v.Samples)
+				length = float64(v.Time+v.Duration()) / float64(r.Init().Video().Timescale)
+			}
+		}
+	}
+	before, lasted := video(parts[0])
+	after, _ := video(parts[1])
+	require.Positive(t, before)
+	require.Positive(t, after)
+
+	req := api.LaminaExportRequest_builder{Source: api.SourceRef_builder{Id: kept[0].GetSource().GetId()}.Build(), DateFrom: kept[0].GetDateStarted(), DateTo: kept[1].GetDateEnded()}.Build()
+	out, err := laminae.Export(t.Context(), req)
+	require.NoError(t, err)
+	base := exportHTTPBase(t, c, cmd.SurfaceTenant)
+	resp := exportHTTPGet(t, base+out.GetUrl()+"&check=1")
+	resp.Body.Close()
+	require.Equal(t, http.StatusNoContent, resp.StatusCode)
+	file := exportDownload(t, base, out)
+	if len(file.Media.Packets) == 0 {
+		return // no ffprobe here
+	}
+	stream, packets := videoExportPackets(t, file.Media)
+	require.Len(t, packets, before+after, "the pictures from before the restart, and those after it")
+	require.Equal(t, strconv.Itoa(before+after), stream.Frames, "every one decodes")
+	at := func(i int) float64 { return exportTime(t, packets[i].DTS) - exportTime(t, packets[0].DTS) }
+	away := kept[1].GetDateStarted().AsTime().Sub(kept[0].GetDateStarted().AsTime()).Seconds()
+	require.InDelta(t, max(away, lasted), at(before), 0.1, "the restart is where it was on the wall clock")
+	require.Less(t, at(before-1), at(before))
 }
 
 // restartedState is the state directory of the producer a test runs as a

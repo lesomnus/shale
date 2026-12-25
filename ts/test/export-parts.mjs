@@ -3,7 +3,8 @@
 // Storage Node answered here, over two recordings ffmpeg makes, of different
 // picture sizes. The page must stay, say why, and offer the two sides, and
 // each must download -- where the Control Plane exports, and where the page
-// joins the file itself.
+// joins the file itself. Then over a producer's restart, whose first part is
+// an incomplete lamina that ends inside a fragment: one file, with that part.
 //
 //   node test/export-parts.mjs
 //
@@ -35,6 +36,19 @@ const laminae = [
 	return { ...l, bytes: readFileSync(file) }
 })
 
+// A camera of one encoder whose producer died and came back: a lamina, 20 s of
+// one cut inside its next fragment, and the next. What the timeline says of
+// the incomplete one's end is a guess, here one that runs over the next.
+const same = laminae[0].bytes
+const fragments = []
+for (let at = 0; at + 8 <= same.length; at += same.readUInt32BE(at)) if (same.toString('latin1', at + 4, at + 8) === 'moof') fragments.push(at)
+const restarted = [
+	{ id: 3, name: 'whole.mp4', start: T0 - 40_000, bytes: same },
+	{ id: 4, name: 'cut.mp4', start: T0 + 90_000, bytes: same.subarray(0, fragments[21] - 100), incomplete: true, endedEstimated: true },
+	{ id: 5, name: 'after.mp4', start: T0 + 130_000, bytes: same },
+]
+let stored = laminae
+
 const id = (n) => Buffer.alloc(16, n).toString('base64')
 const iso = (ms) => new Date(ms).toISOString()
 const source = { id: id(9), alias: 'door', ordinal: 0, set: { id: id(8) } }
@@ -50,7 +64,7 @@ const answers = {
 	'/shale.SetService/Live': () => ({ sources: [] }),
 	'/shale.SourceService/List': () => ({ items: [source] }),
 	'/shale.LaminaService/Timeline': () => ({
-		sources: [{ sourceId: id(9), laminae: laminae.map((l) => ({ laminaId: id(l.id), dateStarted: iso(l.start), dateEnded: iso(l.start + 2 * MINUTE), size: `${l.bytes.length}`, url: `http://node.test/${l.name}`, state: 'READ_STATE_AVAILABLE' })) }],
+		sources: [{ sourceId: id(9), laminae: stored.map((l) => ({ laminaId: id(l.id), dateStarted: iso(l.start), dateEnded: iso(l.start + 2 * MINUTE), size: `${l.bytes.length}`, url: `http://node.test/${l.name}`, state: 'READ_STATE_AVAILABLE', incomplete: l.incomplete, endedEstimated: l.endedEstimated })) }],
 	}),
 	'/shale.LaminaService/Export': (body) => {
 		if (!exporting) return undefined
@@ -66,7 +80,7 @@ const browser = await chromium.launch()
 const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, acceptDownloads: true })
 page.on('pageerror', (e) => check('no page error', false, String(e)))
 await page.route('http://node.test/**', (route) => {
-	const l = laminae.find((x) => route.request().url().includes(x.name))
+	const l = stored.find((x) => route.request().url().includes(x.name))
 	const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'Range' }
 	if (l === undefined || route.request().method() !== 'GET') return route.fulfill({ status: 204, headers: cors })
 	const [, from, to] = route.request().headers().range.match(/^bytes=(\d+)-(\d+)$/)
@@ -133,6 +147,26 @@ for (const by of ['the Control Plane', 'the page']) {
 	}
 }
 check('the Control Plane was sent to no refusal', urls.filter((u) => !u.asks).every((u) => u.to <= change || u.from >= change) && urls.filter((u) => !u.asks).length === 2, JSON.stringify(urls.map((u) => u.asks)))
+
+{
+	exporting = false
+	stored = restarted
+	const [download] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), page.click('button:has-text("download MP4")')])
+	check('a restart: downloads as one file', (await download.failure()) === null && (await offered.count()) === 0)
+	const file = path(OUT, 'restart.mp4')
+	await download.saveAs(file)
+	const times = execFileSync('ffprobe', ['-v', 'error', '-select_streams', 'v', '-show_entries', 'packet=dts_time', '-of', 'csv=p=0', file]).toString().trim().split('\n').map(parseFloat)
+	const gaps = times.flatMap((t, i) => (i > 0 && t - times[i - 1] > 1 ? [{ i, step: t - times[i - 1] }] : []))
+	// The cut lamina's 21 fragments begin at 0 s; the last, torn, is not there.
+	check('a restart: the gaps are where nothing was recorded', gaps.length === 2 && Math.abs(gaps[0].step - 10.1) < 0.01 && Math.abs(gaps[1].step - 20.1) < 0.01, JSON.stringify(gaps))
+	check('a restart: with the pictures from before it', gaps.length === 2 && gaps[1].i - gaps[0].i === 200, JSON.stringify(gaps))
+	const said = execFileSync('ffmpeg', ['-nostdin', '-v', 'error', '-xerror', '-i', file, '-f', 'null', '-'], { stdio: ['ignore', 'pipe', 'pipe'] }).toString()
+	check('a restart: decodes cleanly', said === '', said)
+
+	stored = [restarted[1]]
+	const [alone] = await Promise.all([page.waitForEvent('download', { timeout: 30_000 }), page.click('button:has-text("download MP4")')])
+	check('a restart: the cut part alone downloads', (await alone.failure()) === null)
+}
 
 await browser.close()
 await vite.close()

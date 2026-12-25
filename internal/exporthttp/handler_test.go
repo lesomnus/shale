@@ -534,3 +534,41 @@ func TestLateStorageFailureAbortsDownload(t *testing.T) {
 	require.False(t, bytes.Contains(payload, []byte("private upstream failure")))
 	require.Greater(t, mediaReads.Load(), int32(1))
 }
+
+// An incomplete lamina, whose producer died inside a fragment, downloads up
+// to its last whole one, and checks as it downloads. A range it turns out not
+// to reach has no recording, as one without any.
+func TestTruncatedRecording(t *testing.T) {
+	b := fixture(t)
+	boxes, err := fmp4.Children(b)
+	require.NoError(t, err)
+	last := 0
+	for i, x := range boxes {
+		if x.Type == "moof" {
+			last = i
+		}
+	}
+	torn := b[:boxes[last+1].End-1]
+	storage := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		from, to := requestedRange(t, r, len(torn))
+		serveRange(w, torn, from, to)
+	}))
+	defer storage.Close()
+	from := epoch
+	h := &exporthttp.Handler{AllowHTTP: true, Resolve: func(context.Context, string) (*exporthttp.Request, error) {
+		return &exporthttp.Request{Source: "cam", Actor: "alice", From: from, To: epoch.Add(time.Hour), Recordings: []exporthttp.Recording{
+			{Start: epoch, End: epoch.Add(time.Hour), Size: int64(len(torn)), URL: storage.URL, Truncated: true},
+		}}, nil
+	}}
+	require.Equal(t, http.StatusNoContent, check(h, "ticket").Code)
+	w := request(h, http.MethodGet, "ticket")
+	require.Equal(t, http.StatusOK, w.Code)
+	require.Equal(t, strconv.Itoa(w.Body.Len()), w.Header().Get("Content-Length"))
+	require.True(t, bytes.HasSuffix(w.Body.Bytes(), b[boxes[last-1].Off:boxes[last-1].End]), "ends with the last whole fragment's media")
+
+	from = epoch.Add(time.Minute)
+	for _, w := range []*httptest.ResponseRecorder{check(h, "ticket"), request(h, http.MethodGet, "ticket")} {
+		require.Equal(t, http.StatusNotFound, w.Code)
+		require.Contains(t, w.Body.String(), "no recording is available")
+	}
+}

@@ -24,7 +24,7 @@ import type { LiveSource } from '../gen/shale/set_svc_pb.js'
 import type { Source } from '../gen/shale/set_pb.js'
 import { SetService, SourceService } from '../gen/shale/set_svc_pb.js'
 
-import { Apart, admit, join, joins, split, type Part, type Piece } from './export.js'
+import { Apart, admit, join, joins, split, truncated, type Part, type Piece } from './export.js'
 import { firstFragment, fragmentTime, indexSize, parseIndex, parseInit, type Bytes, type Init, type Key } from './fmp4.js'
 import { useLive, useWhep, type Status } from './live.js'
 import { PickSet, gapClass, runs, unhex } from './segments.js'
@@ -378,7 +378,7 @@ function Deck(props: { source: Source; live: LiveSource | undefined; refresh: ()
 		// Read for the range itself: the marks may lie outside what the axis
 		// shows by now, and a token may have ended since it was drawn.
 		const laminae = await look(a, b)
-		const { bytes, timing } = await exportRange(laminae, a, b, (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
+		const { bytes, timing } = await exportRange(laminae, a, b, slotOf(props.source), (n) => setExporting(`fetching, ${Math.round(n / 1e6)} MB`))
 		const name = `${props.source.alias}-${new Date(a).toISOString().replace(/[:.]/g, '-')}-${Math.round((b - a) / 1000)}s.mp4`
 		const joined = performance.now()
 		const blob = URL.createObjectURL(new Blob([bytes], { type: 'video/mp4' }))
@@ -835,6 +835,14 @@ interface Placed {
 	fresh?: boolean
 }
 
+/**
+ * How short of the end of what is buffered an element may stop, in seconds:
+ * Chromium was seen to run out of data 80 to 270 ms early, the more the
+ * busier the machine.
+ */
+const SHORT = 0.5
+/** How long it stands there, in ms, before that is taken for the end and not for a slow decoder. */
+const STILL = 500
 /** How far on the engine looks at once, past what the axis holds. */
 const LOOK = HOUR
 /** How far on it looks for the next recording, after a gap. */
@@ -1051,11 +1059,20 @@ class Engine {
 		this.evict(t)
 	}
 
-	/** waiting is the element out of frames where it stands. */
+	/**
+	 * waiting is the element out of frames where it stands. It says so once,
+	 * and may stand short of the end of what is buffered: so it is looked at
+	 * again, and one that has not moved is taken to be at that end.
+	 */
 	waiting(): void {
 		if (this.closed) return
+		const t = this.video.currentTime
 		this.hop()
 		void this.pump(this.gen)
+		setTimeout(() => {
+			if (this.closed || this.video.currentTime !== t || this.video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return
+			this.hop(SHORT)
+		}, STILL)
 	}
 
 	/** live is the SourceBuffer while it is still the source's: none once that closed. */
@@ -1089,13 +1106,15 @@ class Engine {
 		return sum
 	}
 
-	/** hop takes the playhead over a hole it has come to: the element waits there for bytes nobody has. */
-	hop(): void {
+	/** hop takes the playhead over a hole it has come to, within `short` seconds: the element waits there for bytes nobody has. */
+	hop(short = 0.15): void {
 		const sb = this.live()
 		if (sb === undefined || this.loading || this.video.paused || this.video.seeking) return
 		const t = this.video.currentTime
 		for (let i = 0; i < sb.buffered.length; i++) {
-			if (sb.buffered.end(i) - t > 0.15) {
+			// Only the piece it stands in, and only for one that is there after it.
+			const past = sb.buffered.start(i) <= t && i + 1 < sb.buffered.length ? short : 0.15
+			if (sb.buffered.end(i) - t > past) {
 				if (sb.buffered.start(i) - t > 0.05) this.setTime(sb.buffered.start(i) + 0.001)
 				return
 			}
@@ -1355,28 +1374,55 @@ function report(t: ExportTiming): void {
 }
 
 /**
- * exportRange is the fragments of a range, each lamina's placed where it
- * sits on the wall clock, behind one init segment (export.ts).
+ * slotOf is how long a lamina of a camera may be, in ms: a segment ends at
+ * the first keyframe after its duration.
  */
-async function exportRange(laminae: TimelineLamina[], a: number, b: number, progress: (bytes: number) => void): Promise<{ bytes: Bytes; timing: ExportTiming }> {
+function slotOf(source: Source): number {
+	return Number(source.profile?.durationSeconds ?? 0n) * 1000 + Number(source.profile?.keyframeIntervalMs ?? 0n)
+}
+
+/**
+ * exportRange is the fragments of a range, each lamina's placed where it
+ * sits on the wall clock, behind one init segment (export.ts). An incomplete
+ * lamina, cut short with its producer, has no index and only an estimate of
+ * its end, up to `slot` ms after its start: it is read whole first, and taken
+ * up to its last whole fragment.
+ */
+async function exportRange(laminae: TimelineLamina[], a: number, b: number, slot: number, progress: (bytes: number) => void): Promise<{ bytes: Bytes; timing: ExportTiming }> {
 	const pieces: Piece[] = []
 	let n = 0
-	const rows: Lamina[] = laminae
+	/** cut is what of them was read to plan, and is in no media request below. */
+	let cut = 0
+	const onBytes = (k: number): void => {
+		n += k
+		progress(n)
+	}
+	const began = performance.now()
+	const found = laminae
 		.map((l) => ({
 			id: hex(l.laminaId),
 			start: date(l.dateStarted)?.getTime() ?? 0,
 			end: date(l.dateEnded)?.getTime() ?? 0,
 			size: Number(l.size),
 			url: l.url,
-			available: l.state === ReadState.AVAILABLE && !l.incomplete,
+			available: l.state === ReadState.AVAILABLE,
+			cut: l.incomplete,
 		}))
-		.filter((l) => l.available && l.end > a && l.start < b)
-		.sort((x, y) => x.start - y.start)
-	if (rows.length === 0) throw new Error('nothing stored in that range')
+		.filter((l) => l.available && l.size > 0 && l.start < b && (l.cut ? Math.max(l.end, l.start + slot) : l.end) > a)
 	// Every lamina's init segment first: a change refuses the range before its megabytes come.
-	const began = performance.now()
 	// A few at a time: the node's read sessions are few and shared by all.
-	const metas = await mapLimit(rows, 4, metaOf)
+	const read = await mapLimit(found, 4, async (l): Promise<{ l: Lamina; meta: Meta; whole?: Bytes } | undefined> => {
+		if (!l.cut) return { l, meta: await metaOf(l) }
+		const whole = await range(l.url, 0, l.size - 1, undefined, onBytes)
+		cut += whole.length
+		const meta = truncated(whole)
+		// Without a whole fragment there is nothing of it to play.
+		return meta === undefined ? undefined : { l: { ...l, end: l.start + meta.seconds * 1000 }, meta, whole }
+	})
+	const kept = read.filter((x) => x !== undefined && x.l.end > a).sort((x, y) => x!.l.start - y!.l.start) as { l: Lamina; meta: Meta; whole?: Bytes }[]
+	if (kept.length === 0) throw new Error('nothing stored in that range')
+	const rows = kept.map((x) => x.l)
+	const metas = kept.map((x) => x.meta)
 	const inits = rows.map((l, i) => ({ init: metas[i]!.init.bytes, start: l.start, end: l.end }))
 	if (inits.some((l) => !joins(inits[0]!.init, l.init))) throw new Apart(split(inits, a, b))
 	const fetching = performance.now()
@@ -1396,11 +1442,8 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, prog
 		}
 		// One request for the lamina's whole range: the node streams it in its
 		// read chunks, and a request per megabyte only adds a round trip each.
-		const onBytes = (k: number): void => {
-			n += k
-			progress(n)
-		}
-		const fragments = to > from ? await range(l.url, from, to - 1, spent, onBytes) : new Uint8Array(0)
+		const whole = kept[j]!.whole
+		const fragments = to <= from ? new Uint8Array(0) : whole !== undefined ? whole.subarray(from, to) : await range(l.url, from, to - 1, spent, onBytes)
 		// The lamina's first key fragment came at date_started (as in play).
 		pieces.push({ init: meta.init.bytes, fragments, zero: l.start - (first.time / meta.init.timescale) * 1000 })
 	}
@@ -1410,7 +1453,7 @@ async function exportRange(laminae: TimelineLamina[], a: number, b: number, prog
 	const timing: ExportTiming = {
 		laminae: rows.length,
 		requests: spent.requests,
-		bytes: n,
+		bytes: n - cut,
 		total_ms: 0,
 		index_ms: fetching - began,
 		fetch_ms: fetched - fetching,
