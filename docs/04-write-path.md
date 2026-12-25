@@ -384,6 +384,9 @@ from partial ones after a crash. Shale gets both more cheaply:
   or an abandoned one once idle for `abandon_timeout` ([§15](#15-partial-laminae)). A `complete` file
   whose size disagrees with its xattr is damaged: the node deletes it and
   reports it (`LaminaMissing`, [§34.9](11-deployment.md#349-events-and-directives)).
+  The startup scan finds these while the node serves, and judges each again
+  with no writer on its key before it deletes it
+  ([§29](09-operations.md#29-metadata-index)).
 
 This saves a rename and a directory fsync (extra journal writes, i.e. seeks) on
 every lamina. A file cut off by a crash is simply a lost lamina, which the

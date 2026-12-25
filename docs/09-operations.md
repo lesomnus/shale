@@ -224,6 +224,16 @@ availability problem, not data loss.
   node walks the sink (directory walk + `getxattr`) and streams the records.
   Because the xattrs are inline in the inodes, the scan reads inodes only,
   never lamina data.
+- A node scans its sinks at every start, and serves meanwhile, so an upload,
+  a commit, an abandon, a deletion or new dates may come to a file between any
+  two reads of it. **What the scan reads only suspects.** A file is removed as
+  damaged ([§12.3](04-write-path.md#123-why-there-is-no-temp-file-and-no-rename)),
+  or taken for an open upload
+  ([§12.2](04-write-path.md#122-resumable-part-uploads)), only after it is read
+  again with its key held as a writer holds it: a file with a writer, or one
+  that is no longer what the scan read, is left alone. An entry the scan adds
+  to the index never replaces a commit's, and is checked against the file once
+  added.
 - The xattr carries the lamina's current dates as last told to the node
   ([§20.3](06-retention-gc.md#203-rescheduling)), so rescheduled laminae come
   back with their rescheduled dates, except for changes made while their node
