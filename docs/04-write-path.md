@@ -223,8 +223,9 @@ PUT  /laminae/<key>   Upload-Offset: o   Upload-Complete: ?1 | ?0
        → 201                       upload complete and durable (commit)
        → 204  Upload-Offset: cur   request accepted; bytes below cur are written
        → 409  Upload-Offset: cur   o does not match the node's offset
-       → 410                       this sink cannot store it: no room, a device
-                                   error, its disk gone; store it elsewhere (§13)
+       → 410                       this sink cannot store it: no room, no writes
+                                   taken now, a device error, its disk gone;
+                                   store it elsewhere (§13)
        → 413                       the upload would exceed max_length (§12.5)
 HEAD /laminae/<key>
        → Upload-Offset: cur, Upload-Complete: ?0 | ?1, [Upload-Length],
@@ -742,9 +743,11 @@ The node answers `410 Gone` where it knows a retry cannot help: no room on the
 filesystem, a device error, an upload whose `fsync` failed, a sink whose disk
 is not there ([§22.2](07-storage-node.md#222-sinks-and-devices)), a device it
 excluded itself ([§27](09-operations.md#27-node--device--sink-health-and-quarantine)).
-A producer takes any 4xx without an offset as final for the candidate and goes
-to the next at once. A sink that refuses because it is `CRITICAL`, or because
-the CP told it to, answers `503`, since that may pass.
+So it does for a new upload to a sink that takes no writes now, because it is
+`CRITICAL` ([§21.1](06-retention-gc.md#211-watermarks)) or because the CP told it so, as for a
+device in quarantine: that may pass, but not while a segment waits. A producer
+takes any 4xx without an offset as final for the candidate and goes to the next
+at once.
 
 ### Limits
 

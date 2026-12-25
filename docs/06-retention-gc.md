@@ -145,7 +145,7 @@ RECLAIM    free < low_watermark          GC until free ≥ target_free
 CRITICAL   free < critical_watermark,    GC could not free enough
            until free ≥ low_watermark
            (no approvable candidates)    → the node refuses new uploads on the sink
-                                           (503, then ENOSPC-class reallocation, §13);
+                                           (410: the next candidate, §13);
                                            the CP excludes the sink from placement
 ```
 

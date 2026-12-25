@@ -628,10 +628,9 @@ func (d *DataPlane) put(w http.ResponseWriter, r *http.Request, sink *Sink, key 
 			return
 		}
 		if !sink.AcceptsWrites() {
-			w.Header().Set(HdrRetryAfter, "30")
-			d.node.m.refused.Add(r.Context(), 1, reasonAttr("no_writes"))
-			d.log.Info("refused: the sink takes no writes now", "sink", sink.Id.String(), "key", key)
-			http.Error(w, "the sink takes no writes now", http.StatusServiceUnavailable)
+			// For as long as its free space is short, or the CP says so: longer
+			// than a segment should wait where it has other candidates (§13).
+			d.elsewhere(w, sink, key, "no_writes", errors.New("the sink takes no writes now"))
 			return
 		}
 		if !d.admit(sink, actor) {

@@ -133,9 +133,8 @@ func TestControlPlaneOutage(t *testing.T) {
 	rand.Read(big)
 	refused := false
 	for _, s := range held[1:] {
-		code, hdr := putAt(t, s.al, s.cand, big, "?1")
-		if code == http.StatusServiceUnavailable {
-			require.Equal(t, "30", hdr.Get(storage.HdrRetryAfter))
+		code, _ := putAt(t, s.al, s.cand, big, "?1")
+		if code == storage.StatusElsewhere {
 			refused = true
 			break
 		}

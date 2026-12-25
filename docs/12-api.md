@@ -514,9 +514,9 @@ HEAD   /laminae/{lamina_key}   upload offset and completeness, or lamina metadat
 | `204 Upload-Offset` | request accepted; every byte below the offset is written to the device |
 | `200` | the upload was already complete; `Shale-Incomplete: ?1` if the node finalized it from an abandoned live upload ([§15](04-write-path.md#15-partial-laminae)) |
 | `409 Upload-Offset` | the request's offset does not match the node's; resume from the offset given |
-| `410` | this sink cannot store the upload, and a retry would not change that: no room, a device error, its disk gone. Store it elsewhere ([§13](04-write-path.md#immediate-reallocation)) |
+| `410` | this sink cannot store the upload, and a retry would not change that, or not soon: no room, no writes taken now (a `CRITICAL` sink, or one the CP told so), a device error, its disk gone. Store it elsewhere ([§13](04-write-path.md#immediate-reallocation)) |
 | `413` | the upload would exceed the token's `max_length`; the node finalizes what it has ([§12.5](04-write-path.md#125-idempotent-uploads)) |
-| `503 Retry-After` | the sink or the caller is at its upload limit, the sink takes no writes now, or the upload was interrupted; on a `GET` or `HEAD`, the file cannot be read now, which is not `404`: the node does not know it to be gone |
+| `503 Retry-After` | the sink or the caller is at its upload limit, or the upload was interrupted; on a `GET` or `HEAD`, the file cannot be read now, which is not `404`: the node does not know it to be gone |
 
 - Served over HTTP/1.1, HTTP/2, and **HTTP/3 (QUIC)**, with the same paths,
   headers, and semantics. HTTP/3 helps producers on lossy or wireless links:

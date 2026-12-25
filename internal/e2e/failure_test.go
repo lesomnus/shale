@@ -19,8 +19,9 @@ import (
 )
 
 // TestSinkCriticalRefusesWrites is §12.1's first table and §21.1: a sink
-// with no room left refuses a new upload with 503 and a `Retry-After`,
-// whatever token the producer holds, and the CP stops offering it.
+// with no room left refuses a new upload with 410, which a producer takes to
+// its next candidate at once, whatever token it holds, and the CP stops
+// offering it.
 func TestSinkCriticalRefusesWrites(t *testing.T) {
 	// A sink that a few segments fill. Nothing here expires, so GC has
 	// nothing to reclaim and the sink stays where it lands (§21.2).
@@ -44,9 +45,8 @@ func TestSinkCriticalRefusesWrites(t *testing.T) {
 	rand.Read(body)
 	refusedAt := -1
 	for i, al := range held {
-		code, hdr := putAt(t, al, al.GetCandidates()[0], body, "?1")
-		if code == http.StatusServiceUnavailable {
-			require.Equal(t, "30", hdr.Get(storage.HdrRetryAfter), "a full sink says when to come back")
+		code, _ := putAt(t, al, al.GetCandidates()[0], body, "?1")
+		if code == storage.StatusElsewhere {
 			refusedAt = i
 			break
 		}

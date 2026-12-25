@@ -307,7 +307,7 @@ func TestPutLeavesNoEntryWithoutAnUpload(t *testing.T) {
 			require.Equal(t, http.StatusCreated, w.Code)
 		}},
 		"no upload to resume": {"4096", http.StatusConflict, nil},
-		"no writes": {"0", http.StatusServiceUnavailable, func(t *testing.T, tn timedNode, key, tok string) {
+		"no writes": {"0", StatusElsewhere, func(t *testing.T, tn timedNode, key, tok string) {
 			tn.n.sinks[0].SetAccept(false)
 		}},
 		"upload limit": {"0", http.StatusServiceUnavailable, func(t *testing.T, tn timedNode, key, tok string) {
