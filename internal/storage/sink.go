@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strconv"
@@ -93,6 +94,28 @@ type Sink struct {
 	critical atomic.Bool
 	dry      atomic.Bool
 
+	// ioErrors and failedWrites count the device's failures under this sink
+	// since the node started (§27). excluded is when one last happened on the
+	// sink's device, in Unix nanoseconds, while the CP has not answered a
+	// heartbeat that said so.
+	ioErrors     atomic.Int64
+	failedWrites atomic.Int64
+	excluded     atomic.Int64
+
+	// root is the sink's directory as it was opened, for as long as it is what
+	// is at Path; gone is why it no longer is, and then there is no root. The
+	// open directory keeps the filesystem from being unmounted, and its device
+	// number from being given to another.
+	rootMu   sync.RWMutex
+	root     *os.File
+	gone     string
+	declared string
+	log      *slog.Logger
+
+	// linked are the directories whose own names are durable (syncName).
+	linkedMu sync.Mutex
+	linked   map[string]bool
+
 	// reserved is what open uploads may still write, counted against a
 	// declared capacity.
 	mu       sync.Mutex
@@ -117,36 +140,58 @@ func OpenSink(c SinkConfig, marks Watermarks) (*Sink, error) {
 		return nil, err
 	}
 
-	s := &Sink{Path: path, Capacity: c.Capacity, ReadAhead: c.ReadAhead, DeviceWorkers: max(1, c.DeviceWorkers), Marks: marks, Index: NewIndex()}
+	s := &Sink{
+		Path: path, Capacity: c.Capacity, ReadAhead: c.ReadAhead, DeviceWorkers: max(1, c.DeviceWorkers), Marks: marks, Index: NewIndex(),
+		declared: c.Device, log: slog.Default(),
+	}
 	s.accept.Store(true)
 	s.serve.Store(true)
+	if s.root, err = os.Open(path); err != nil {
+		return nil, err
+	}
+	if err := s.open(c); err != nil {
+		s.Close()
+		return nil, err
+	}
 
+	return s, nil
+}
+
+// identify is the device under the path, and its ZFS dataset if it is one.
+func identify(path, declared string) (string, []string, *zfsDataset) {
 	dev, warn := deviceIdentity(path)
 	// A ZFS dataset: the pool is the device (§22.2).
 	z := zfsOf(path)
 	if z != nil && z.Guid != "" {
 		dev, warn = "zfs:"+z.Guid, nil
 	}
-	if c.Device != "" {
-		dev, warn = c.Device, nil
+	if declared != "" {
+		dev, warn = declared, nil
 	}
+
+	return dev, warn, z
+}
+
+func (s *Sink) open(c SinkConfig) error {
+	path := s.Path
+	dev, warn, z := identify(path, c.Device)
 	s.DeviceId = dev
 	s.warnings = append(s.warnings, warn...)
 
 	if err := s.label(); err != nil {
-		return nil, err
+		return err
 	}
 
 	caps, err := probe(path)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	if z != nil {
 		z.adjust(caps)
 	}
 	s.Caps = caps
 	if !caps.GetXattr() {
-		return nil, fmt.Errorf("sink %s: the filesystem has no user xattrs, which the record needs (§22.2)", path)
+		return fmt.Errorf("sink %s: the filesystem has no user xattrs, which the record needs (§22.2)", path)
 	}
 	if c.Capacity == 0 {
 		switch {
@@ -160,30 +205,149 @@ func OpenSink(c SinkConfig, marks Watermarks) (*Sink, error) {
 		}
 	}
 
-	return s, nil
+	return nil
+}
+
+// errSinkGone is an operation on a sink that is not at its path.
+var errSinkGone = errors.New("the sink is not there")
+
+// Present is nil while what is at the sink's path is the sink. A disk that was
+// unmounted, or another one mounted over it, leaves a directory there that
+// takes files as well as any: from then on the sink is out of service, and
+// nothing found or not found under its path says anything of its files. Only
+// Recheck takes it back.
+func (s *Sink) Present() error {
+	s.rootMu.RLock()
+	gone := s.gone
+	if gone == "" && s.root != nil {
+		gone = s.moved()
+	}
+	s.rootMu.RUnlock()
+	if gone == "" {
+		return nil
+	}
+
+	s.rootMu.Lock()
+	defer s.rootMu.Unlock()
+	if s.gone == "" {
+		s.gone = gone
+		s.root.Close()
+		s.root = nil
+		s.log.Error("the sink is out of service: its disk is not at its path", "sink", s.Id.String(), "path", s.Path, "why", gone)
+	}
+
+	return fmt.Errorf("%w: %s: %s", errSinkGone, s.Path, s.gone)
+}
+
+// moved is why the path no longer is the directory that was opened, or "".
+func (s *Sink) moved() string {
+	var was, is unix.Stat_t
+	if err := unix.Fstat(int(s.root.Fd()), &was); err != nil {
+		return err.Error()
+	}
+	if err := unix.Stat(s.Path, &is); err != nil {
+		return err.Error()
+	}
+	if was.Dev != is.Dev || was.Ino != is.Ino {
+		return "another directory is at the path: unmounted, or mounted over"
+	}
+
+	return ""
+}
+
+// verify is nil when a file not found under the sink's path is not there: the
+// sink is at its path, and so is the directory of its laminae.
+func (s *Sink) verify() error {
+	if err := s.Present(); err != nil {
+		return err
+	}
+	if _, err := os.Stat(filepath.Join(s.Path, "laminae")); err != nil {
+		return fmt.Errorf("%w: %w", errSinkGone, err)
+	}
+
+	return nil
+}
+
+// Recheck is Present, and takes a sink that was gone back in service once its
+// own label, on its own device, is at the path again.
+func (s *Sink) Recheck() error {
+	err := s.Present()
+	if err == nil {
+		return nil
+	}
+	root, oerr := os.Open(s.Path)
+	if oerr != nil {
+		return err
+	}
+	l, lerr := readLabel(s.Path)
+	if lerr != nil || l == nil || l.SinkId != s.Id.String() {
+		root.Close()
+		return err
+	}
+	if dev, _, _ := identify(s.Path, s.declared); dev != s.DeviceId {
+		root.Close()
+		return err
+	}
+	s.rootMu.Lock()
+	s.root, s.gone = root, ""
+	s.rootMu.Unlock()
+	s.linkedMu.Lock()
+	s.linked = nil
+	s.linkedMu.Unlock()
+	if err := s.Present(); err != nil {
+		return err
+	}
+	s.log.Info("the sink is back in service", "sink", s.Id.String(), "path", s.Path)
+
+	return nil
+}
+
+// Close lets go of the sink's directory.
+func (s *Sink) Close() {
+	s.rootMu.Lock()
+	defer s.rootMu.Unlock()
+	if s.root != nil {
+		s.root.Close()
+		s.root = nil
+	}
+}
+
+// Sync makes everything written to the sink's filesystem so far durable.
+func (s *Sink) Sync() error {
+	// On a descriptor of its own: it may take long, and Present may not wait.
+	s.rootMu.RLock()
+	fd := -1
+	var err error
+	if s.root != nil {
+		fd, err = unix.FcntlInt(s.root.Fd(), unix.F_DUPFD_CLOEXEC, 0)
+	}
+	s.rootMu.RUnlock()
+	if fd < 0 || err != nil {
+		return err
+	}
+	defer unix.Close(fd)
+
+	return unix.Syncfs(fd)
+}
+
+// exclude keeps new uploads off the sink until the CP has answered for it.
+func (s *Sink) exclude() { s.excluded.Store(time.Now().UnixNano()) }
+
+// Excluded is whether the node itself keeps new uploads off the sink, since
+// its device failed and the CP has not said yet what it makes of that (§27).
+func (s *Sink) Excluded() bool {
+	at := s.excluded.Load()
+
+	return at != 0 && time.Since(time.Unix(0, at)) < localExclusion
 }
 
 // label reads the label or writes a fresh one.
 func (s *Sink) label() error {
-	p := filepath.Join(s.Path, LabelFile)
-	b, err := os.ReadFile(p)
-	switch {
-	case err == nil:
-		if err := json.Unmarshal(b, &s.Label); err != nil {
-			return fmt.Errorf("sink %s: label: %w", s.Path, err)
-		}
-		id, err := pdid.Parse(s.Label.SinkId)
-		if err != nil || id.Domain() != DomSink {
-			return fmt.Errorf("sink %s: label names %q, which is not a sink id", s.Path, s.Label.SinkId)
-		}
-		s.Id = id
-		if s.Label.DeviceId != "" && s.Label.DeviceId != s.DeviceId {
-			// A directory copied onto another device: flagged, not trusted (§9).
-			s.warnings = append(s.warnings, fmt.Sprintf("label says device %s, this is %s", s.Label.DeviceId, s.DeviceId))
-		}
-
-		return nil
-	case errors.Is(err, os.ErrNotExist):
+	l, err := readLabel(s.Path)
+	if err != nil {
+		return err
+	}
+	if l == nil {
 		s.Id = pdid.New(DomSink)
 		s.Label = Label{SinkId: s.Id.String(), DeviceId: s.DeviceId, Created: time.Now().UTC(), Version: 1}
 		b, err := json.MarshalIndent(s.Label, "", "  ")
@@ -191,10 +355,20 @@ func (s *Sink) label() error {
 			return err
 		}
 
-		return os.WriteFile(p, b, 0o644)
-	default:
-		return err
+		return writeDurable(filepath.Join(s.Path, LabelFile), b, 0o644)
 	}
+	s.Label = *l
+	id, err := pdid.Parse(l.SinkId)
+	if err != nil || id.Domain() != DomSink {
+		return fmt.Errorf("sink %s: label names %q, which is not a sink id", s.Path, l.SinkId)
+	}
+	s.Id = id
+	if l.DeviceId != "" && l.DeviceId != s.DeviceId {
+		// A directory copied onto another device: flagged, not trusted (§9).
+		s.warnings = append(s.warnings, fmt.Sprintf("label says device %s, this is %s", l.DeviceId, s.DeviceId))
+	}
+
+	return nil
 }
 
 // Statfs is the filesystem's capacity and free space.
@@ -257,7 +431,7 @@ func (s *Sink) Pressure() api.Pressure {
 
 // AcceptsWrites is whether a new upload may open here.
 func (s *Sink) AcceptsWrites() bool {
-	return s.serve.Load() && s.accept.Load() && s.Pressure() != api.Pressure_PRESSURE_CRITICAL
+	return s.serve.Load() && s.accept.Load() && !s.Excluded() && s.Pressure() != api.Pressure_PRESSURE_CRITICAL
 }
 
 // SetAccept is the CP's directive (§34.9).

@@ -33,7 +33,7 @@ func (n *Node) gcLoop(ctx context.Context) error {
 			return nil
 		case <-pressure.C:
 			for _, s := range n.sinks {
-				if !s.Index.Scanned() {
+				if !s.Index.Scanned() || s.Present() != nil {
 					continue
 				}
 				if s.Pressure() == api.Pressure_PRESSURE_NORMAL {
@@ -46,7 +46,7 @@ func (n *Node) gcLoop(ctx context.Context) error {
 			}
 		case <-sweep.C:
 			for _, s := range n.sinks {
-				if !s.Index.Scanned() {
+				if !s.Index.Scanned() || s.Present() != nil {
 					continue
 				}
 				if _, err := n.gcRound(ctx, s, api.GcReason_GC_REASON_SWEEP, false); err != nil {
@@ -169,7 +169,7 @@ func (n *Node) gcRound(ctx context.Context, s *Sink, reason api.GcReason, force 
 				continue
 			}
 			if d.GetApproved() {
-				if n.unlink(s, d.GetLaminaKey()) == api.DeleteResult_DELETE_RESULT_DELETED {
+				if n.unlinkSoon(ctx, s, d.GetLaminaKey()) == api.DeleteResult_DELETE_RESULT_DELETED {
 					st.deleted++
 					st.reclaimed += e.Size
 					n.m.gcApproved.Add(ctx, 1, gcAttr(s, gcReasonLabel(reason)))
@@ -178,7 +178,9 @@ func (n *Node) gcRound(ctx context.Context, s *Sink, reason api.GcReason, force 
 			}
 			if d.GetDateExpired() != nil || d.GetDateDeleted() != nil {
 				// The CP knows newer dates: rewrite the xattr (§21.2 step 5).
-				n.setDates(s, d.GetLaminaKey(), d.GetDateExpired(), d.GetDateDeleted())
+				wctx, cancel := context.WithTimeout(ctx, keyWait)
+				n.setDates(wctx, s, d.GetLaminaKey(), d.GetDateExpired(), d.GetDateDeleted())
+				cancel()
 			}
 		}
 		// Enough: a round stops at the target rather than at the end of
@@ -194,6 +196,13 @@ func (n *Node) gcRound(ctx context.Context, s *Sink, reason api.GcReason, force 
 	n.m.reclaimed.Add(ctx, st.reclaimed, sinkAttr(s))
 
 	return st, nil
+}
+
+func (n *Node) unlinkSoon(ctx context.Context, s *Sink, key string) api.DeleteResult {
+	ctx, cancel := context.WithTimeout(ctx, keyWait)
+	defer cancel()
+
+	return n.unlink(ctx, s, key)
 }
 
 // gcReasonLabel is the reason as a label: pressure, sweep, or what the

@@ -9,6 +9,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"syscall"
 	"time"
 
 	"google.golang.org/protobuf/proto"
@@ -206,7 +207,14 @@ type ScanResult struct {
 	// for adoptOpen and removeDamaged to judge again.
 	Open    []OpenFile
 	Damaged []string
+	// Empty are files with neither a record nor a byte: what a crash leaves
+	// between making a file and recording what it is.
+	Empty   []string
 	Unknown int
+	// Errors are the files and directories that could not be read, the first
+	// of them; Unread is how many there were.
+	Errors []error
+	Unread int
 }
 
 // OpenFile is an upload the scan found still open.
@@ -231,17 +239,30 @@ type OpenFile struct {
 // added only where a commit has not put a newer one, and then checked against
 // the file, since whoever deletes a file or sets its dates changes the file
 // first and the index next.
+//
+// A file or a directory that cannot be read is counted, and the rest is read
+// all the same.
 func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yield func() error) (ScanResult, error) {
 	var res ScanResult
 	root := filepath.Join(sink.Path, "laminae")
 	n := 0
 	seen := 0
+	var unread error
 	err := filepath.WalkDir(root, func(p string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return nil
-		}
 		if ctx.Err() != nil {
 			return ctx.Err()
+		}
+		if err != nil {
+			if p != root && errors.Is(err, os.ErrNotExist) {
+				return nil
+			}
+			// The rest is read all the same.
+			res.failed(err)
+			if unread == nil {
+				unread = err
+			}
+
+			return nil
 		}
 		if d.IsDir() || strings.HasPrefix(d.Name(), ".") {
 			return nil
@@ -268,15 +289,24 @@ func (x *Index) Scan(ctx context.Context, sink *Sink, progress func(n int), yiel
 		return nil
 	})
 
+	if err == nil {
+		err = unread
+	}
+	if err == nil {
+		err = sink.Present()
+	}
 	x.mu.Lock()
 	x.scanned = true
 	x.mu.Unlock()
 
-	if err != nil && !os.IsNotExist(err) {
-		return res, err
-	}
+	return res, err
+}
 
-	return res, nil
+func (r *ScanResult) failed(err error) {
+	r.Unread++
+	if len(r.Errors) < 10 {
+		r.Errors = append(r.Errors, err)
+	}
 }
 
 // scanFile puts one file in the index, or among what the scan suspects.
@@ -289,6 +319,15 @@ func (x *Index) scanFile(path, key string, res *ScanResult) {
 		if err != nil {
 			// Not ours, or unreadable: left alone (§23.1).
 			res.Unknown++
+			var no syscall.Errno
+			if errors.As(err, &no) {
+				res.failed(&fs.PathError{Op: "record", Path: path, Err: err})
+			}
+			if errors.Is(err, ErrNoRecord) {
+				if st, err := os.Lstat(path); err == nil && st.Size() == 0 {
+					res.Empty = append(res.Empty, key)
+				}
+			}
 			return
 		}
 		switch r.GetState() {
