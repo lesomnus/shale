@@ -13,7 +13,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/payday/access_svc.g.proto.
  */
 export const file_shale_payday_access_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("Ch9zaGFsZS9wYXlkYXkvYWNjZXNzX3N2Yy5nLnByb3RvEgVzaGFsZSJWChBBY2Nlc3NHZXRSZXF1ZXN0Eh0KA3JlZhgBIAEoCzIQLnNoYWxlLkFjY2Vzc1JlZhIjCgZzZWxlY3QYAiABKAsyEy5zaGFsZS5BY2Nlc3NTZWxlY3QiKAoJQWNjZXNzUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIAEIFCgNrZXki9wEKDEFjY2Vzc1NlbGVjdBILCgNhbGwYASABKAgSEQoJdGVuYW50X2lkGAIgASgIEhAKCGFjdG9yX2lkGAggASgIEhAKCHRyYWNlX2lkGAkgASgIEg4KBmFjdGlvbhgKIAEoCBIMCgRraW5kGAsgASgIEg4KBnJlc3VsdBgMIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSFwoPYWN0b3JfdGVuYW50X2lkGBAgASgIEg0KBXZhbHVlGBEgASgIEg4KBmRvbWFpbhgTIAEoCBIQCghzdWJqZWN0cxgUIAEoCBIVCg1zdWJqZWN0X2NvdW50GBUgASgIIqEBChFBY2Nlc3NMaXN0UmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuc2hhbGUuQWNjZXNzRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIjCgZzZWxlY3QYBiABKAsyEy5zaGFsZS5BY2Nlc3NTZWxlY3QiRwoSQWNjZXNzTGlzdFJlc3BvbnNlEhwKBWl0ZW1zGAEgAygLMg0uc2hhbGUuQWNjZXNzEhMKBG5leHQYAiABKAlCBaoBAggCInIKDEFjY2Vzc0ZpbHRlchIYCghhY3Rvcl9pZBgBIAEoDEIG6oIWAhBAEhkKCXRlbmFudF9pZBgCIAEoDEIG6oIWAhBAEh8KD2FjdG9yX3RlbmFudF9pZBgDIAEoDEIG6oIWAhBAEgwKBGtpbmQYBCABKAkyewoNQWNjZXNzU2VydmljZRItCgNHZXQSFy5zaGFsZS5BY2Nlc3NHZXRSZXF1ZXN0Gg0uc2hhbGUuQWNjZXNzEjsKBExpc3QSGC5zaGFsZS5BY2Nlc3NMaXN0UmVxdWVzdBoZLnNoYWxlLkFjY2Vzc0xpc3RSZXNwb25zZUIfWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaWIIZWRpdGlvbnNw6Ac", [file_orm, file_shale_payday_access]);
+  fileDesc("Ch9zaGFsZS9wYXlkYXkvYWNjZXNzX3N2Yy5nLnByb3RvEgVzaGFsZSJWChBBY2Nlc3NHZXRSZXF1ZXN0Eh0KA3JlZhgBIAEoCzIQLnNoYWxlLkFjY2Vzc1JlZhIjCgZzZWxlY3QYAiABKAsyEy5zaGFsZS5BY2Nlc3NTZWxlY3QiKAoJQWNjZXNzUmVmEhQKAmlkGAEgASgMQgbqghYCEEBIAEIFCgNrZXki9wEKDEFjY2Vzc1NlbGVjdBILCgNhbGwYASABKAgSEQoJdGVuYW50X2lkGAIgASgIEhAKCGFjdG9yX2lkGAggASgIEhAKCHRyYWNlX2lkGAkgASgIEg4KBmFjdGlvbhgKIAEoCBIMCgRraW5kGAsgASgIEg4KBnJlc3VsdBgMIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSFwoPYWN0b3JfdGVuYW50X2lkGBAgASgIEg0KBXZhbHVlGBEgASgIEg4KBmRvbWFpbhgTIAEoCBIQCghzdWJqZWN0cxgUIAEoCBIVCg1zdWJqZWN0X2NvdW50GBUgASgIIqEBChFBY2Nlc3NMaXN0UmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuc2hhbGUuQWNjZXNzRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIjCgZzZWxlY3QYBiABKAsyEy5zaGFsZS5BY2Nlc3NTZWxlY3QiRwoSQWNjZXNzTGlzdFJlc3BvbnNlEhwKBWl0ZW1zGAEgAygLMg0uc2hhbGUuQWNjZXNzEhMKBG5leHQYAiABKAlCBaoBAggCInIKDEFjY2Vzc0ZpbHRlchIYCghhY3Rvcl9pZBgIIAEoDEIG6oIWAhBAEhkKCXRlbmFudF9pZBgCIAEoDEIG6oIWAhBAEh8KD2FjdG9yX3RlbmFudF9pZBgQIAEoDEIG6oIWAhBAEgwKBGtpbmQYCyABKAkyewoNQWNjZXNzU2VydmljZRItCgNHZXQSFy5zaGFsZS5BY2Nlc3NHZXRSZXF1ZXN0Gg0uc2hhbGUuQWNjZXNzEjsKBExpc3QSGC5zaGFsZS5BY2Nlc3NMaXN0UmVxdWVzdBoZLnNoYWxlLkFjY2Vzc0xpc3RSZXNwb25zZUIfWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaWIIZWRpdGlvbnNw6Ac", [file_orm, file_shale_payday_access]);
 
 /**
  * @generated from message shale.AccessGetRequest
@@ -231,11 +231,16 @@ export const AccessListResponseSchema: GenMessage<AccessListResponse> = /*@__PUR
   messageDesc(file_shale_payday_access_svc_g, 4);
 
 /**
+ * AccessFilter is one thing a list of Accesss is asked for: the rows
+ * that all it says is true of. A field compared for equality has the number
+ * of the entity's own field, `ref` that of the key, and the two that bound a
+ * field numbered n are 1000 + 2n and 1001 + 2n.
+ *
  * @generated from message shale.AccessFilter
  */
 export type AccessFilter = Message<"shale.AccessFilter"> & {
   /**
-   * @generated from field: bytes actor_id = 1;
+   * @generated from field: bytes actor_id = 8;
    */
   actorId: Uint8Array;
 
@@ -245,12 +250,12 @@ export type AccessFilter = Message<"shale.AccessFilter"> & {
   tenantId: Uint8Array;
 
   /**
-   * @generated from field: bytes actor_tenant_id = 3;
+   * @generated from field: bytes actor_tenant_id = 16;
    */
   actorTenantId: Uint8Array;
 
   /**
-   * @generated from field: string kind = 4;
+   * @generated from field: string kind = 11;
    */
   kind: string;
 };

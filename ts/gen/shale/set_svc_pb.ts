@@ -23,7 +23,7 @@ import type { Message } from "@bufbuild/protobuf";
  * Describes the file shale/set_svc.g.proto.
  */
 export const file_shale_set_svc_g: GenFile = /*@__PURE__*/
-  fileDesc("ChVzaGFsZS9zZXRfc3ZjLmcucHJvdG8SBXNoYWxlIp4ECg1TZXRBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIwCgZsYWJlbHMYByADKAsyIC5zaGFsZS5TZXRBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EiYKCXBsYWNlbWVudBgIIAEoCzITLnNoYWxlLlNldFBsYWNlbWVudBImCglyZXRlbnRpb24YCSABKAsyEy5zaGFsZS5TZXRSZXRlbnRpb24SIAoEbGluaxgKIAEoCzISLnNoYWxlLkxpbmtQcm9maWxlEiAKEW1heF9iaXRyYXRlX3RvdGFsGAsgASgDQgWqAQIIAhIZCgphdXRvX3JhaXNlGAwgASgIQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhcKCGNoZWNrc3VtGBAgASgIQgWqAQIIAhIeCg9wcm9maWxlX3ZlcnNpb24YESABKANCBaoBAggCGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiTQoNU2V0R2V0UmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSIAoGc2VsZWN0GAIgASgLMhAuc2hhbGUuU2V0U2VsZWN0IkoKBlNldFJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASAASIwoEc2x1ZxgEIAEoCzITLnNoYWxlLlNldFJlZkJ5U2x1Z0gAQgUKA2tleSI/CgxTZXRSZWZCeVNsdWcSDQoFYWxpYXMYBCABKAkSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmIugCCglTZXRTZWxlY3QSCwoDYWxsGAEgASgIEiMKBnRlbmFudBgCIAEoCzITLnNoYWxlLlRlbmFudFNlbGVjdBIfCgRzaXRlGAMgASgLMhEuc2hhbGUuU2l0ZVNlbGVjdBINCgVhbGlhcxgEIAEoCBIMCgRuYW1lGAUgASgIEgwKBGRlc2MYBiABKAgSDgoGbGFiZWxzGAcgASgIEhEKCXBsYWNlbWVudBgIIAEoCBIRCglyZXRlbnRpb24YCSABKAgSDAoEbGluaxgKIAEoCBIZChFtYXhfYml0cmF0ZV90b3RhbBgLIAEoCBISCgphdXRvX3JhaXNlGAwgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSEAoIY2hlY2tzdW0YECABKAgSFwoPcHJvZmlsZV92ZXJzaW9uGBEgASgIIpgECg9TZXRQYXRjaFJlcXVlc3QSGgoDcmVmGAEgASgLMg0uc2hhbGUuU2V0UmVmEg0KBWFsaWFzGAggASgJEgwKBG5hbWUYCiABKAkSDAoEZGVzYxgMIAEoCRIyCgZsYWJlbHMYDiADKAsyIi5zaGFsZS5TZXRQYXRjaFJlcXVlc3QuTGFiZWxzRW50cnkSJgoJcGxhY2VtZW50GBAgASgLMhMuc2hhbGUuU2V0UGxhY2VtZW50EhYKDnBsYWNlbWVudF9udWxsGBEgASgIEiYKCXJldGVudGlvbhgSIAEoCzITLnNoYWxlLlNldFJldGVudGlvbhIWCg5yZXRlbnRpb25fbnVsbBgTIAEoCBIgCgRsaW5rGBQgASgLMhIuc2hhbGUuTGlua1Byb2ZpbGUSEQoJbGlua19udWxsGBUgASgIEhkKEW1heF9iaXRyYXRlX3RvdGFsGBYgASgDEhIKCmF1dG9fcmFpc2UYGCABKAgSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSEAoIY2hlY2tzdW0YICABKAgSFwoPcHJvZmlsZV92ZXJzaW9uGCIgASgDGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiIgoQU2V0RXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgimAEKDlNldExpc3RSZXF1ZXN0EiEKB2ZpbHRlcnMYASADKAsyEC5zaGFsZS5TZXRGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiAKBnNlbGVjdBgGIAEoCzIQLnNoYWxlLlNldFNlbGVjdCJBCg9TZXRMaXN0UmVzcG9uc2USGQoFaXRlbXMYASADKAsyCi5zaGFsZS5TZXQSEwoEbmV4dBgCIAEoCUIFqgECCAIixAEKCVNldEZpbHRlchIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEiwKBmxhYmVscxgEIAMoCzIcLnNoYWxlLlNldEZpbHRlci5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlIKD1NldFdhdGNoUmVxdWVzdBIhCgdmaWx0ZXJzGAEgAygLMhAuc2hhbGUuU2V0RmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIjYKEFNldFdhdGNoUmVzcG9uc2USIgoFaXRlbXMYASADKAsyEy5zaGFsZS5TZXRXYXRjaEl0ZW0iTAoMU2V0V2F0Y2hJdGVtEgoKAmlkGAEgASgMEhkKBXZhbHVlGAIgASgLMgouc2hhbGUuU2V0EhUKBmFjdGlvbhgDIAEoCUIFqgECCAIi2AEKE1NldE5lZ290aWF0ZVJlcXVlc3QSGgoDcmVmGAEgASgLMg0uc2hhbGUuU2V0UmVmEiAKBGxpbmsYAiABKAsyEi5zaGFsZS5MaW5rUHJvZmlsZRImCgdzb3VyY2VzGAMgAygLMhUuc2hhbGUuU291cmNlUHJvcG9zYWwSKQoHY2F0YWxvZxgEIAEoCzIYLnNoYWxlLkNhbWVyYUFwcGx5VGFyZ2V0EhYKB3ByZXZpZXcYBSABKAhCBaoBAggCEhgKCXNhdGVsbGl0ZRgGIAEoCEIFqgECCAIi/AEKFFNldE5lZ290aWF0ZVJlc3BvbnNlEh4KD3Byb2ZpbGVfdmVyc2lvbhgBIAEoA0IFqgECCAISIAoEbGluaxgCIAEoCzISLnNoYWxlLkxpbmtQcm9maWxlEiQKB3NvdXJjZXMYAyADKAsyEy5zaGFsZS5Tb3VyY2VBZ3JlZWQSJgoLYWRqdXN0bWVudHMYBCADKAsyES5zaGFsZS5BZGp1c3RtZW50EiUKBXJlbGF5GAUgASgLMhYuc2hhbGUuUmVsYXlBc3NpZ25tZW50Ei0KCXNhdGVsbGl0ZRgGIAEoCzIaLnNoYWxlLlNhdGVsbGl0ZUFzc2lnbm1lbnQilAEKDlNvdXJjZVByb3Bvc2FsEiAKBnNvdXJjZRgBIAEoCzIQLnNoYWxlLlNvdXJjZVJlZhImCgdwcm9maWxlGAIgASgLMhUuc2hhbGUuU2VnbWVudFByb2ZpbGUSGwoMY29udGVudF90eXBlGAMgASgJQgWqAQIIAhIbCgxsaXZlX2NhcGFibGUYBCABKAhCBaoBAggCInwKCVNvdXJjZVJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASAASJgoEc2x1ZxgEIAEoCzIWLnNoYWxlLlNvdXJjZVJlZkJ5U2x1Z0gAEioKBm1lbWJlchgIIAEoCzIYLnNoYWxlLlNvdXJjZVJlZkJ5TWVtYmVySABCBQoDa2V5IkIKD1NvdXJjZVJlZkJ5U2x1ZxINCgVhbGlhcxgEIAEoCRIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYiQAoRU291cmNlUmVmQnlNZW1iZXISGgoDc2V0GAggASgLMg0uc2hhbGUuU2V0UmVmEg8KB29yZGluYWwYCSABKAUigwEKDFNvdXJjZUFncmVlZBIYCglzb3VyY2VfaWQYASABKAxCBaoBAggCEhYKB29yZGluYWwYAiABKAVCBaoBAggCEiYKB3Byb2ZpbGUYAyABKAsyFS5zaGFsZS5TZWdtZW50UHJvZmlsZRIZCgptYXhfbGVuZ3RoGAQgASgDQgWqAQIIAiKDAQoKQWRqdXN0bWVudBIYCglzb3VyY2VfaWQYASABKAxCBaoBAggCEhQKBWZpZWxkGAIgASgJQgWqAQIIAhIXCghwcm9wb3NlZBgDIAEoCUIFqgECCAISFQoGYWdyZWVkGAQgASgJQgWqAQIIAhIVCgZyZWFzb24YBSABKAlCBaoBAggCIn4KElNldEFsbG9jYXRlUmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSHgoPaG9yaXpvbl9zZWNvbmRzGAIgASgDQgWqAQIIAhIsCghkYXRlX25vdxgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXQoTU2V0QWxsb2NhdGVSZXNwb25zZRIeCg9wcm9maWxlX3ZlcnNpb24YASABKANCBaoBAggCEiYKC2FsbG9jYXRpb25zGAIgAygLMhEuc2hhbGUuQWxsb2NhdGlvbiIsCg5TZXRMaXZlUmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYiNQoPU2V0TGl2ZVJlc3BvbnNlEiIKB3NvdXJjZXMYASADKAsyES5zaGFsZS5MaXZlU291cmNlIpoCCgpMaXZlU291cmNlEhgKCXNvdXJjZV9pZBgBIAEoDEIFqgECCAISFgoHb3JkaW5hbBgCIAEoBUIFqgECCAISFwoIcmVsYXlfaWQYAyABKAxCBaoBAggCEiIKCWVuZHBvaW50cxgEIAMoCzIPLnNoYWxlLkVuZHBvaW50EhcKCHdoZXBfdXJsGAUgASgJQgWqAQIIAhIZCgp2aWV3X3Rva2VuGAYgASgJQgWqAQIIAhIwCgxkYXRlX2V4cGlyZWQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKCnJlY2VudF91cmwYCCABKAlCBaoBAggCEhwKDWNhcHR1cmVfZXBvY2gYCSABKAlCBaoBAggCImMKD1NldFBsYWNlUmVxdWVzdBIaCgNzZXQYASABKAsyDS5zaGFsZS5TZXRSZWYSHAoEc2l0ZRgCIAEoCzIOLnNoYWxlLlNpdGVSZWYSFgoHZHJ5X3J1bhgDIAEoCEIFqgECCAIikgEKEFNldFBsYWNlUmVzcG9uc2USFwoDc2V0GAEgASgLMgouc2hhbGUuU2V0EhsKDGZyb21fc2l0ZV9pZBgCIAEoDEIFqgECCAISHwoFbW92ZWQYAyABKAsyEC5zaGFsZS5TZXRQbGFjZWQSFgoHZHJ5X3J1bhgEIAEoCEIFqgECCAISDwoHcmVmdXNlZBgFIAMoCSK4AwoJU2V0UGxhY2VkEhYKB3NvdXJjZXMYASABKANCBaoBAggCEhYKB2xhbWluYWUYAiABKANCBaoBAggCEhcKCGF0dGVtcHRzGAMgASgDQgWqAQIIAhIYCglwcm9kdWNlcnMYBCABKANCBaoBAggCEiEKEmNhbWVyYV9hc3NpZ25tZW50cxgFIAEoA0IFqgECCAISHgoPY2FtZXJhX2JpbmRpbmdzGAYgASgDQgWqAQIIAhIaCgtjYW1lcmFfam9icxgHIAEoA0IFqgECCAISHgoPY2FtZXJhX25ldHdvcmtzGAggASgDQgWqAQIIAhIdCg5jYW1lcmFfZGV2aWNlcxgJIAEoA0IFqgECCAISIQoSY2FtZXJhX2NyZWRlbnRpYWxzGAogASgDQgWqAQIIAhIpChpjYW1lcmFfY3JlZGVudGlhbF92ZXJzaW9ucxgLIAEoA0IFqgECCAISHgoPY2FtZXJhX3BvbGljaWVzGAwgASgDQgWqAQIIAhIdCg5jYW1lcmFfcHJlc2V0cxgNIAEoA0IFqgECCAISHQoOY2FtZXJhX3dvcmtlcnMYDiABKANCBaoBAggCIq4EChBTb3VyY2VBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIzCgZsYWJlbHMYByADKAsyIy5zaGFsZS5Tb3VyY2VBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EhoKA3NldBgIIAEoCzINLnNoYWxlLlNldFJlZhIWCgdvcmRpbmFsGAkgASgFQgWqAQIIAhITCgR6b25lGAogASgJQgWqAQIIAhImCgdwcm9maWxlGAsgASgLMhUuc2hhbGUuU2VnbWVudFByb2ZpbGUSJQoIb2JzZXJ2ZWQYDCABKAsyEy5zaGFsZS5PYnNlcnZlZFJhdGUSMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIlCgpzdGFydmF0aW9uGBAgASgLMhEuc2hhbGUuU3RhcnZhdGlvbhIbCgxjb250ZW50X3R5cGUYESABKAlCBaoBAggCEhQKDGxpdmVfY2FwYWJsZRgSIAEoCBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlYKEFNvdXJjZUdldFJlcXVlc3QSHQoDcmVmGAEgASgLMhAuc2hhbGUuU291cmNlUmVmEiMKBnNlbGVjdBgCIAEoCzITLnNoYWxlLlNvdXJjZVNlbGVjdCL+AgoMU291cmNlU2VsZWN0EgsKA2FsbBgBIAEoCBIjCgZ0ZW5hbnQYAiABKAsyEy5zaGFsZS5UZW5hbnRTZWxlY3QSHwoEc2l0ZRgDIAEoCzIRLnNoYWxlLlNpdGVTZWxlY3QSDQoFYWxpYXMYBCABKAgSDAoEbmFtZRgFIAEoCBIMCgRkZXNjGAYgASgIEg4KBmxhYmVscxgHIAEoCBIdCgNzZXQYCCABKAsyEC5zaGFsZS5TZXRTZWxlY3QSDwoHb3JkaW5hbBgJIAEoCBIMCgR6b25lGAogASgIEg8KB3Byb2ZpbGUYCyABKAgSEAoIb2JzZXJ2ZWQYDCABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBISCgpzdGFydmF0aW9uGBAgASgIEhQKDGNvbnRlbnRfdHlwZRgRIAEoCBIUCgxsaXZlX2NhcGFibGUYEiABKAgiiAQKElNvdXJjZVBhdGNoUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Tb3VyY2VSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjUKBmxhYmVscxgOIAMoCzIlLnNoYWxlLlNvdXJjZVBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIMCgR6b25lGBQgASgJEiYKB3Byb2ZpbGUYFiABKAsyFS5zaGFsZS5TZWdtZW50UHJvZmlsZRIUCgxwcm9maWxlX251bGwYFyABKAgSJQoIb2JzZXJ2ZWQYGCABKAsyEy5zaGFsZS5PYnNlcnZlZFJhdGUSFQoNb2JzZXJ2ZWRfbnVsbBgZIAEoCBIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBIlCgpzdGFydmF0aW9uGCAgASgLMhEuc2hhbGUuU3RhcnZhdGlvbhIXCg9zdGFydmF0aW9uX251bGwYISABKAgSFAoMY29udGVudF90eXBlGCIgASgJEhQKDGxpdmVfY2FwYWJsZRgkIAEoCBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiUKE1NvdXJjZUVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqEBChFTb3VyY2VMaXN0UmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuc2hhbGUuU291cmNlRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIjCgZzZWxlY3QYBiABKAsyEy5zaGFsZS5Tb3VyY2VTZWxlY3QiRwoSU291cmNlTGlzdFJlc3BvbnNlEhwKBWl0ZW1zGAEgAygLMg0uc2hhbGUuU291cmNlEhMKBG5leHQYAiABKAlCBaoBAggCIukBCgxTb3VyY2VGaWx0ZXISHQoDcmVmGAEgASgLMhAuc2hhbGUuU291cmNlUmVmEiAKBnRlbmFudBgCIAEoCzIQLnNoYWxlLlRlbmFudFJlZhIaCgNzZXQYAyABKAsyDS5zaGFsZS5TZXRSZWYSHAoEc2l0ZRgEIAEoCzIOLnNoYWxlLlNpdGVSZWYSLwoGbGFiZWxzGAUgAygLMh8uc2hhbGUuU291cmNlRmlsdGVyLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWAoSU291cmNlV2F0Y2hSZXF1ZXN0EiQKB2ZpbHRlcnMYASADKAsyEy5zaGFsZS5Tb3VyY2VGaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiPAoTU291cmNlV2F0Y2hSZXNwb25zZRIlCgVpdGVtcxgBIAMoCzIWLnNoYWxlLlNvdXJjZVdhdGNoSXRlbSJSCg9Tb3VyY2VXYXRjaEl0ZW0SCgoCaWQYASABKAwSHAoFdmFsdWUYAiABKAsyDS5zaGFsZS5Tb3VyY2USFQoGYWN0aW9uGAMgASgJQgWqAQIIAiIyChFTb3VyY2VMaXZlUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Tb3VyY2VSZWYiNwoSU291cmNlTGl2ZVJlc3BvbnNlEiEKBnNvdXJjZRgBIAEoCzIRLnNoYWxlLkxpdmVTb3VyY2UyqQQKClNldFNlcnZpY2USJwoDQWRkEhQuc2hhbGUuU2V0QWRkUmVxdWVzdBoKLnNoYWxlLlNldBInCgNHZXQSFC5zaGFsZS5TZXRHZXRSZXF1ZXN0Ggouc2hhbGUuU2V0EisKBVBhdGNoEhYuc2hhbGUuU2V0UGF0Y2hSZXF1ZXN0Ggouc2hhbGUuU2V0Ei8KBUVyYXNlEg0uc2hhbGUuU2V0UmVmGhcuc2hhbGUuU2V0RXJhc2VSZXNwb25zZRI1CgRMaXN0EhUuc2hhbGUuU2V0TGlzdFJlcXVlc3QaFi5zaGFsZS5TZXRMaXN0UmVzcG9uc2USOgoFV2F0Y2gSFi5zaGFsZS5TZXRXYXRjaFJlcXVlc3QaFy5zaGFsZS5TZXRXYXRjaFJlc3BvbnNlMAESRAoJTmVnb3RpYXRlEhouc2hhbGUuU2V0TmVnb3RpYXRlUmVxdWVzdBobLnNoYWxlLlNldE5lZ290aWF0ZVJlc3BvbnNlEkEKCEFsbG9jYXRlEhkuc2hhbGUuU2V0QWxsb2NhdGVSZXF1ZXN0Ghouc2hhbGUuU2V0QWxsb2NhdGVSZXNwb25zZRI1CgRMaXZlEhUuc2hhbGUuU2V0TGl2ZVJlcXVlc3QaFi5zaGFsZS5TZXRMaXZlUmVzcG9uc2USOAoFUGxhY2USFi5zaGFsZS5TZXRQbGFjZVJlcXVlc3QaFy5zaGFsZS5TZXRQbGFjZVJlc3BvbnNlMpMDCg1Tb3VyY2VTZXJ2aWNlEi0KA0FkZBIXLnNoYWxlLlNvdXJjZUFkZFJlcXVlc3QaDS5zaGFsZS5Tb3VyY2USLQoDR2V0Ehcuc2hhbGUuU291cmNlR2V0UmVxdWVzdBoNLnNoYWxlLlNvdXJjZRIxCgVQYXRjaBIZLnNoYWxlLlNvdXJjZVBhdGNoUmVxdWVzdBoNLnNoYWxlLlNvdXJjZRI1CgVFcmFzZRIQLnNoYWxlLlNvdXJjZVJlZhoaLnNoYWxlLlNvdXJjZUVyYXNlUmVzcG9uc2USOwoETGlzdBIYLnNoYWxlLlNvdXJjZUxpc3RSZXF1ZXN0Ghkuc2hhbGUuU291cmNlTGlzdFJlc3BvbnNlEkAKBVdhdGNoEhkuc2hhbGUuU291cmNlV2F0Y2hSZXF1ZXN0Ghouc2hhbGUuU291cmNlV2F0Y2hSZXNwb25zZTABEjsKBExpdmUSGC5zaGFsZS5Tb3VyY2VMaXZlUmVxdWVzdBoZLnNoYWxlLlNvdXJjZUxpdmVSZXNwb25zZUIfWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaWIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_shale_camera, file_shale_common, file_shale_payday_tenant_svc_g, file_shale_set, file_shale_site_svc_g]);
+  fileDesc("ChVzaGFsZS9zZXRfc3ZjLmcucHJvdG8SBXNoYWxlIp4ECg1TZXRBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIwCgZsYWJlbHMYByADKAsyIC5zaGFsZS5TZXRBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EiYKCXBsYWNlbWVudBgIIAEoCzITLnNoYWxlLlNldFBsYWNlbWVudBImCglyZXRlbnRpb24YCSABKAsyEy5zaGFsZS5TZXRSZXRlbnRpb24SIAoEbGluaxgKIAEoCzISLnNoYWxlLkxpbmtQcm9maWxlEiAKEW1heF9iaXRyYXRlX3RvdGFsGAsgASgDQgWqAQIIAhIZCgphdXRvX3JhaXNlGAwgASgIQgWqAQIIAhIwCgxkYXRlX2NyZWF0ZWQYDyABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhcKCGNoZWNrc3VtGBAgASgIQgWqAQIIAhIeCg9wcm9maWxlX3ZlcnNpb24YESABKANCBaoBAggCGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiTQoNU2V0R2V0UmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSIAoGc2VsZWN0GAIgASgLMhAuc2hhbGUuU2V0U2VsZWN0IkoKBlNldFJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASAASIwoEc2x1ZxgEIAEoCzITLnNoYWxlLlNldFJlZkJ5U2x1Z0gAQgUKA2tleSI/CgxTZXRSZWZCeVNsdWcSDQoFYWxpYXMYBCABKAkSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmIugCCglTZXRTZWxlY3QSCwoDYWxsGAEgASgIEiMKBnRlbmFudBgCIAEoCzITLnNoYWxlLlRlbmFudFNlbGVjdBIfCgRzaXRlGAMgASgLMhEuc2hhbGUuU2l0ZVNlbGVjdBINCgVhbGlhcxgEIAEoCBIMCgRuYW1lGAUgASgIEgwKBGRlc2MYBiABKAgSDgoGbGFiZWxzGAcgASgIEhEKCXBsYWNlbWVudBgIIAEoCBIRCglyZXRlbnRpb24YCSABKAgSDAoEbGluaxgKIAEoCBIZChFtYXhfYml0cmF0ZV90b3RhbBgLIAEoCBISCgphdXRvX3JhaXNlGAwgASgIEhQKDGRhdGVfdXBkYXRlZBgNIAEoCBITCgtkYXRlX2VyYXNlZBgOIAEoCBIUCgxkYXRlX2NyZWF0ZWQYDyABKAgSEAoIY2hlY2tzdW0YECABKAgSFwoPcHJvZmlsZV92ZXJzaW9uGBEgASgIIpgECg9TZXRQYXRjaFJlcXVlc3QSGgoDcmVmGAEgASgLMg0uc2hhbGUuU2V0UmVmEg0KBWFsaWFzGAggASgJEgwKBG5hbWUYCiABKAkSDAoEZGVzYxgMIAEoCRIyCgZsYWJlbHMYDiADKAsyIi5zaGFsZS5TZXRQYXRjaFJlcXVlc3QuTGFiZWxzRW50cnkSJgoJcGxhY2VtZW50GBAgASgLMhMuc2hhbGUuU2V0UGxhY2VtZW50EhYKDnBsYWNlbWVudF9udWxsGBEgASgIEiYKCXJldGVudGlvbhgSIAEoCzITLnNoYWxlLlNldFJldGVudGlvbhIWCg5yZXRlbnRpb25fbnVsbBgTIAEoCBIgCgRsaW5rGBQgASgLMhIuc2hhbGUuTGlua1Byb2ZpbGUSEQoJbGlua19udWxsGBUgASgIEhkKEW1heF9iaXRyYXRlX3RvdGFsGBYgASgDEhIKCmF1dG9fcmFpc2UYGCABKAgSMAoMZGF0ZV91cGRhdGVkGBogASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIaChJkYXRlX3VwZGF0ZWRfZm9yY2UYGyABKAgSEAoIY2hlY2tzdW0YICABKAgSFwoPcHJvZmlsZV92ZXJzaW9uGCIgASgDGi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiIgoQU2V0RXJhc2VSZXNwb25zZRIOCgZlcmFzZWQYASABKAgimAEKDlNldExpc3RSZXF1ZXN0EiEKB2ZpbHRlcnMYASADKAsyEC5zaGFsZS5TZXRGaWx0ZXISEwoEc2l6ZRgCIAEoBUIFqgECCAISFAoFYWZ0ZXIYAyABKAlCBaoBAggCEhYKB3JldmVyc2UYBCABKAhCBaoBAggCEiAKBnNlbGVjdBgGIAEoCzIQLnNoYWxlLlNldFNlbGVjdCJBCg9TZXRMaXN0UmVzcG9uc2USGQoFaXRlbXMYASADKAsyCi5zaGFsZS5TZXQSEwoEbmV4dBgCIAEoCUIFqgECCAIixAEKCVNldEZpbHRlchIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEiwKBmxhYmVscxgHIAMoCzIcLnNoYWxlLlNldEZpbHRlci5MYWJlbHNFbnRyeRotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlIKD1NldFdhdGNoUmVxdWVzdBIhCgdmaWx0ZXJzGAEgAygLMhAuc2hhbGUuU2V0RmlsdGVyEhwKDXNraXBfc25hcHNob3QYAiABKAhCBaoBAggCIjYKEFNldFdhdGNoUmVzcG9uc2USIgoFaXRlbXMYASADKAsyEy5zaGFsZS5TZXRXYXRjaEl0ZW0iTAoMU2V0V2F0Y2hJdGVtEgoKAmlkGAEgASgMEhkKBXZhbHVlGAIgASgLMgouc2hhbGUuU2V0EhUKBmFjdGlvbhgDIAEoCUIFqgECCAIi2AEKE1NldE5lZ290aWF0ZVJlcXVlc3QSGgoDcmVmGAEgASgLMg0uc2hhbGUuU2V0UmVmEiAKBGxpbmsYAiABKAsyEi5zaGFsZS5MaW5rUHJvZmlsZRImCgdzb3VyY2VzGAMgAygLMhUuc2hhbGUuU291cmNlUHJvcG9zYWwSKQoHY2F0YWxvZxgEIAEoCzIYLnNoYWxlLkNhbWVyYUFwcGx5VGFyZ2V0EhYKB3ByZXZpZXcYBSABKAhCBaoBAggCEhgKCXNhdGVsbGl0ZRgGIAEoCEIFqgECCAIi/AEKFFNldE5lZ290aWF0ZVJlc3BvbnNlEh4KD3Byb2ZpbGVfdmVyc2lvbhgBIAEoA0IFqgECCAISIAoEbGluaxgCIAEoCzISLnNoYWxlLkxpbmtQcm9maWxlEiQKB3NvdXJjZXMYAyADKAsyEy5zaGFsZS5Tb3VyY2VBZ3JlZWQSJgoLYWRqdXN0bWVudHMYBCADKAsyES5zaGFsZS5BZGp1c3RtZW50EiUKBXJlbGF5GAUgASgLMhYuc2hhbGUuUmVsYXlBc3NpZ25tZW50Ei0KCXNhdGVsbGl0ZRgGIAEoCzIaLnNoYWxlLlNhdGVsbGl0ZUFzc2lnbm1lbnQilAEKDlNvdXJjZVByb3Bvc2FsEiAKBnNvdXJjZRgBIAEoCzIQLnNoYWxlLlNvdXJjZVJlZhImCgdwcm9maWxlGAIgASgLMhUuc2hhbGUuU2VnbWVudFByb2ZpbGUSGwoMY29udGVudF90eXBlGAMgASgJQgWqAQIIAhIbCgxsaXZlX2NhcGFibGUYBCABKAhCBaoBAggCInwKCVNvdXJjZVJlZhIUCgJpZBgBIAEoDEIG6oIWAhBASAASJgoEc2x1ZxgEIAEoCzIWLnNoYWxlLlNvdXJjZVJlZkJ5U2x1Z0gAEioKBm1lbWJlchgIIAEoCzIYLnNoYWxlLlNvdXJjZVJlZkJ5TWVtYmVySABCBQoDa2V5IkIKD1NvdXJjZVJlZkJ5U2x1ZxINCgVhbGlhcxgEIAEoCRIgCgZ0ZW5hbnQYAiABKAsyEC5zaGFsZS5UZW5hbnRSZWYiQAoRU291cmNlUmVmQnlNZW1iZXISGgoDc2V0GAggASgLMg0uc2hhbGUuU2V0UmVmEg8KB29yZGluYWwYCSABKAUigwEKDFNvdXJjZUFncmVlZBIYCglzb3VyY2VfaWQYASABKAxCBaoBAggCEhYKB29yZGluYWwYAiABKAVCBaoBAggCEiYKB3Byb2ZpbGUYAyABKAsyFS5zaGFsZS5TZWdtZW50UHJvZmlsZRIZCgptYXhfbGVuZ3RoGAQgASgDQgWqAQIIAiKDAQoKQWRqdXN0bWVudBIYCglzb3VyY2VfaWQYASABKAxCBaoBAggCEhQKBWZpZWxkGAIgASgJQgWqAQIIAhIXCghwcm9wb3NlZBgDIAEoCUIFqgECCAISFQoGYWdyZWVkGAQgASgJQgWqAQIIAhIVCgZyZWFzb24YBSABKAlCBaoBAggCIn4KElNldEFsbG9jYXRlUmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYSHgoPaG9yaXpvbl9zZWNvbmRzGAIgASgDQgWqAQIIAhIsCghkYXRlX25vdxgDIAEoCzIaLmdvb2dsZS5wcm90b2J1Zi5UaW1lc3RhbXAiXQoTU2V0QWxsb2NhdGVSZXNwb25zZRIeCg9wcm9maWxlX3ZlcnNpb24YASABKANCBaoBAggCEiYKC2FsbG9jYXRpb25zGAIgAygLMhEuc2hhbGUuQWxsb2NhdGlvbiIsCg5TZXRMaXZlUmVxdWVzdBIaCgNyZWYYASABKAsyDS5zaGFsZS5TZXRSZWYiNQoPU2V0TGl2ZVJlc3BvbnNlEiIKB3NvdXJjZXMYASADKAsyES5zaGFsZS5MaXZlU291cmNlIpoCCgpMaXZlU291cmNlEhgKCXNvdXJjZV9pZBgBIAEoDEIFqgECCAISFgoHb3JkaW5hbBgCIAEoBUIFqgECCAISFwoIcmVsYXlfaWQYAyABKAxCBaoBAggCEiIKCWVuZHBvaW50cxgEIAMoCzIPLnNoYWxlLkVuZHBvaW50EhcKCHdoZXBfdXJsGAUgASgJQgWqAQIIAhIZCgp2aWV3X3Rva2VuGAYgASgJQgWqAQIIAhIwCgxkYXRlX2V4cGlyZWQYByABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhkKCnJlY2VudF91cmwYCCABKAlCBaoBAggCEhwKDWNhcHR1cmVfZXBvY2gYCSABKAlCBaoBAggCImMKD1NldFBsYWNlUmVxdWVzdBIaCgNzZXQYASABKAsyDS5zaGFsZS5TZXRSZWYSHAoEc2l0ZRgCIAEoCzIOLnNoYWxlLlNpdGVSZWYSFgoHZHJ5X3J1bhgDIAEoCEIFqgECCAIikgEKEFNldFBsYWNlUmVzcG9uc2USFwoDc2V0GAEgASgLMgouc2hhbGUuU2V0EhsKDGZyb21fc2l0ZV9pZBgCIAEoDEIFqgECCAISHwoFbW92ZWQYAyABKAsyEC5zaGFsZS5TZXRQbGFjZWQSFgoHZHJ5X3J1bhgEIAEoCEIFqgECCAISDwoHcmVmdXNlZBgFIAMoCSK4AwoJU2V0UGxhY2VkEhYKB3NvdXJjZXMYASABKANCBaoBAggCEhYKB2xhbWluYWUYAiABKANCBaoBAggCEhcKCGF0dGVtcHRzGAMgASgDQgWqAQIIAhIYCglwcm9kdWNlcnMYBCABKANCBaoBAggCEiEKEmNhbWVyYV9hc3NpZ25tZW50cxgFIAEoA0IFqgECCAISHgoPY2FtZXJhX2JpbmRpbmdzGAYgASgDQgWqAQIIAhIaCgtjYW1lcmFfam9icxgHIAEoA0IFqgECCAISHgoPY2FtZXJhX25ldHdvcmtzGAggASgDQgWqAQIIAhIdCg5jYW1lcmFfZGV2aWNlcxgJIAEoA0IFqgECCAISIQoSY2FtZXJhX2NyZWRlbnRpYWxzGAogASgDQgWqAQIIAhIpChpjYW1lcmFfY3JlZGVudGlhbF92ZXJzaW9ucxgLIAEoA0IFqgECCAISHgoPY2FtZXJhX3BvbGljaWVzGAwgASgDQgWqAQIIAhIdCg5jYW1lcmFfcHJlc2V0cxgNIAEoA0IFqgECCAISHQoOY2FtZXJhX3dvcmtlcnMYDiABKANCBaoBAggCIq4EChBTb3VyY2VBZGRSZXF1ZXN0EhIKAmlkGAEgASgMQgbqghYCEEASIAoGdGVuYW50GAIgASgLMhAuc2hhbGUuVGVuYW50UmVmEhwKBHNpdGUYAyABKAsyDi5zaGFsZS5TaXRlUmVmEhQKBWFsaWFzGAQgASgJQgWqAQIIAhITCgRuYW1lGAUgASgJQgWqAQIIAhITCgRkZXNjGAYgASgJQgWqAQIIAhIzCgZsYWJlbHMYByADKAsyIy5zaGFsZS5Tb3VyY2VBZGRSZXF1ZXN0LkxhYmVsc0VudHJ5EhoKA3NldBgIIAEoCzINLnNoYWxlLlNldFJlZhIWCgdvcmRpbmFsGAkgASgFQgWqAQIIAhITCgR6b25lGAogASgJQgWqAQIIAhImCgdwcm9maWxlGAsgASgLMhUuc2hhbGUuU2VnbWVudFByb2ZpbGUSJQoIb2JzZXJ2ZWQYDCABKAsyEy5zaGFsZS5PYnNlcnZlZFJhdGUSMAoMZGF0ZV9jcmVhdGVkGA8gASgLMhouZ29vZ2xlLnByb3RvYnVmLlRpbWVzdGFtcBIlCgpzdGFydmF0aW9uGBAgASgLMhEuc2hhbGUuU3RhcnZhdGlvbhIbCgxjb250ZW50X3R5cGUYESABKAlCBaoBAggCEhQKDGxpdmVfY2FwYWJsZRgSIAEoCBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIlYKEFNvdXJjZUdldFJlcXVlc3QSHQoDcmVmGAEgASgLMhAuc2hhbGUuU291cmNlUmVmEiMKBnNlbGVjdBgCIAEoCzITLnNoYWxlLlNvdXJjZVNlbGVjdCL+AgoMU291cmNlU2VsZWN0EgsKA2FsbBgBIAEoCBIjCgZ0ZW5hbnQYAiABKAsyEy5zaGFsZS5UZW5hbnRTZWxlY3QSHwoEc2l0ZRgDIAEoCzIRLnNoYWxlLlNpdGVTZWxlY3QSDQoFYWxpYXMYBCABKAgSDAoEbmFtZRgFIAEoCBIMCgRkZXNjGAYgASgIEg4KBmxhYmVscxgHIAEoCBIdCgNzZXQYCCABKAsyEC5zaGFsZS5TZXRTZWxlY3QSDwoHb3JkaW5hbBgJIAEoCBIMCgR6b25lGAogASgIEg8KB3Byb2ZpbGUYCyABKAgSEAoIb2JzZXJ2ZWQYDCABKAgSFAoMZGF0ZV91cGRhdGVkGA0gASgIEhMKC2RhdGVfZXJhc2VkGA4gASgIEhQKDGRhdGVfY3JlYXRlZBgPIAEoCBISCgpzdGFydmF0aW9uGBAgASgIEhQKDGNvbnRlbnRfdHlwZRgRIAEoCBIUCgxsaXZlX2NhcGFibGUYEiABKAgiiAQKElNvdXJjZVBhdGNoUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Tb3VyY2VSZWYSDQoFYWxpYXMYCCABKAkSDAoEbmFtZRgKIAEoCRIMCgRkZXNjGAwgASgJEjUKBmxhYmVscxgOIAMoCzIlLnNoYWxlLlNvdXJjZVBhdGNoUmVxdWVzdC5MYWJlbHNFbnRyeRIMCgR6b25lGBQgASgJEiYKB3Byb2ZpbGUYFiABKAsyFS5zaGFsZS5TZWdtZW50UHJvZmlsZRIUCgxwcm9maWxlX251bGwYFyABKAgSJQoIb2JzZXJ2ZWQYGCABKAsyEy5zaGFsZS5PYnNlcnZlZFJhdGUSFQoNb2JzZXJ2ZWRfbnVsbBgZIAEoCBIwCgxkYXRlX3VwZGF0ZWQYGiABKAsyGi5nb29nbGUucHJvdG9idWYuVGltZXN0YW1wEhoKEmRhdGVfdXBkYXRlZF9mb3JjZRgbIAEoCBIlCgpzdGFydmF0aW9uGCAgASgLMhEuc2hhbGUuU3RhcnZhdGlvbhIXCg9zdGFydmF0aW9uX251bGwYISABKAgSFAoMY29udGVudF90eXBlGCIgASgJEhQKDGxpdmVfY2FwYWJsZRgkIAEoCBotCgtMYWJlbHNFbnRyeRILCgNrZXkYASABKAkSDQoFdmFsdWUYAiABKAk6AjgBIiUKE1NvdXJjZUVyYXNlUmVzcG9uc2USDgoGZXJhc2VkGAEgASgIIqEBChFTb3VyY2VMaXN0UmVxdWVzdBIkCgdmaWx0ZXJzGAEgAygLMhMuc2hhbGUuU291cmNlRmlsdGVyEhMKBHNpemUYAiABKAVCBaoBAggCEhQKBWFmdGVyGAMgASgJQgWqAQIIAhIWCgdyZXZlcnNlGAQgASgIQgWqAQIIAhIjCgZzZWxlY3QYBiABKAsyEy5zaGFsZS5Tb3VyY2VTZWxlY3QiRwoSU291cmNlTGlzdFJlc3BvbnNlEhwKBWl0ZW1zGAEgAygLMg0uc2hhbGUuU291cmNlEhMKBG5leHQYAiABKAlCBaoBAggCIukBCgxTb3VyY2VGaWx0ZXISHQoDcmVmGAEgASgLMhAuc2hhbGUuU291cmNlUmVmEiAKBnRlbmFudBgCIAEoCzIQLnNoYWxlLlRlbmFudFJlZhIaCgNzZXQYCCABKAsyDS5zaGFsZS5TZXRSZWYSHAoEc2l0ZRgDIAEoCzIOLnNoYWxlLlNpdGVSZWYSLwoGbGFiZWxzGAcgAygLMh8uc2hhbGUuU291cmNlRmlsdGVyLkxhYmVsc0VudHJ5Gi0KC0xhYmVsc0VudHJ5EgsKA2tleRgBIAEoCRINCgV2YWx1ZRgCIAEoCToCOAEiWAoSU291cmNlV2F0Y2hSZXF1ZXN0EiQKB2ZpbHRlcnMYASADKAsyEy5zaGFsZS5Tb3VyY2VGaWx0ZXISHAoNc2tpcF9zbmFwc2hvdBgCIAEoCEIFqgECCAIiPAoTU291cmNlV2F0Y2hSZXNwb25zZRIlCgVpdGVtcxgBIAMoCzIWLnNoYWxlLlNvdXJjZVdhdGNoSXRlbSJSCg9Tb3VyY2VXYXRjaEl0ZW0SCgoCaWQYASABKAwSHAoFdmFsdWUYAiABKAsyDS5zaGFsZS5Tb3VyY2USFQoGYWN0aW9uGAMgASgJQgWqAQIIAiIyChFTb3VyY2VMaXZlUmVxdWVzdBIdCgNyZWYYASABKAsyEC5zaGFsZS5Tb3VyY2VSZWYiNwoSU291cmNlTGl2ZVJlc3BvbnNlEiEKBnNvdXJjZRgBIAEoCzIRLnNoYWxlLkxpdmVTb3VyY2UyqQQKClNldFNlcnZpY2USJwoDQWRkEhQuc2hhbGUuU2V0QWRkUmVxdWVzdBoKLnNoYWxlLlNldBInCgNHZXQSFC5zaGFsZS5TZXRHZXRSZXF1ZXN0Ggouc2hhbGUuU2V0EisKBVBhdGNoEhYuc2hhbGUuU2V0UGF0Y2hSZXF1ZXN0Ggouc2hhbGUuU2V0Ei8KBUVyYXNlEg0uc2hhbGUuU2V0UmVmGhcuc2hhbGUuU2V0RXJhc2VSZXNwb25zZRI1CgRMaXN0EhUuc2hhbGUuU2V0TGlzdFJlcXVlc3QaFi5zaGFsZS5TZXRMaXN0UmVzcG9uc2USOgoFV2F0Y2gSFi5zaGFsZS5TZXRXYXRjaFJlcXVlc3QaFy5zaGFsZS5TZXRXYXRjaFJlc3BvbnNlMAESRAoJTmVnb3RpYXRlEhouc2hhbGUuU2V0TmVnb3RpYXRlUmVxdWVzdBobLnNoYWxlLlNldE5lZ290aWF0ZVJlc3BvbnNlEkEKCEFsbG9jYXRlEhkuc2hhbGUuU2V0QWxsb2NhdGVSZXF1ZXN0Ghouc2hhbGUuU2V0QWxsb2NhdGVSZXNwb25zZRI1CgRMaXZlEhUuc2hhbGUuU2V0TGl2ZVJlcXVlc3QaFi5zaGFsZS5TZXRMaXZlUmVzcG9uc2USOAoFUGxhY2USFi5zaGFsZS5TZXRQbGFjZVJlcXVlc3QaFy5zaGFsZS5TZXRQbGFjZVJlc3BvbnNlMpMDCg1Tb3VyY2VTZXJ2aWNlEi0KA0FkZBIXLnNoYWxlLlNvdXJjZUFkZFJlcXVlc3QaDS5zaGFsZS5Tb3VyY2USLQoDR2V0Ehcuc2hhbGUuU291cmNlR2V0UmVxdWVzdBoNLnNoYWxlLlNvdXJjZRIxCgVQYXRjaBIZLnNoYWxlLlNvdXJjZVBhdGNoUmVxdWVzdBoNLnNoYWxlLlNvdXJjZRI1CgVFcmFzZRIQLnNoYWxlLlNvdXJjZVJlZhoaLnNoYWxlLlNvdXJjZUVyYXNlUmVzcG9uc2USOwoETGlzdBIYLnNoYWxlLlNvdXJjZUxpc3RSZXF1ZXN0Ghkuc2hhbGUuU291cmNlTGlzdFJlc3BvbnNlEkAKBVdhdGNoEhkuc2hhbGUuU291cmNlV2F0Y2hSZXF1ZXN0Ghouc2hhbGUuU291cmNlV2F0Y2hSZXNwb25zZTABEjsKBExpdmUSGC5zaGFsZS5Tb3VyY2VMaXZlUmVxdWVzdBoZLnNoYWxlLlNvdXJjZUxpdmVSZXNwb25zZUIfWh1naXRodWIuY29tL2xlc29tbnVzL3NoYWxlL2FwaWIIZWRpdGlvbnNw6Ac", [file_google_protobuf_timestamp, file_orm, file_shale_camera, file_shale_common, file_shale_payday_tenant_svc_g, file_shale_set, file_shale_site_svc_g]);
 
 /**
  * @generated from message shale.SetAddRequest
@@ -525,6 +525,11 @@ export const SetListResponseSchema: GenMessage<SetListResponse> = /*@__PURE__*/
   messageDesc(file_shale_set_svc_g, 8);
 
 /**
+ * SetFilter is one thing a list of Sets is asked for: the rows
+ * that all it says is true of. A field compared for equality has the number
+ * of the entity's own field, `ref` that of the key, and the two that bound a
+ * field numbered n are 1000 + 2n and 1001 + 2n.
+ *
  * @generated from message shale.SetFilter
  */
 export type SetFilter = Message<"shale.SetFilter"> & {
@@ -544,7 +549,7 @@ export type SetFilter = Message<"shale.SetFilter"> & {
   site?: SiteRef | undefined;
 
   /**
-   * @generated from field: map<string, string> labels = 4;
+   * @generated from field: map<string, string> labels = 7;
    */
   labels: { [key: string]: string };
 };
@@ -564,8 +569,8 @@ export type SetWatchRequest = Message<"shale.SetWatchRequest"> & {
    * Which rows to watch, each named by its filter's ref. A filter that names
    * no row is refused, though List takes it: what a stream is about is the
    * rows its filters name, resolved once when it opens, and not what a List
-   * of the same filters would answer later. The first message is that List's
-   * answer now.
+   * of the same filters would answer later. It begins with that List's answer
+   * now.
    *
    * Required, and bounded as a List's filters are. A watch with no filters
    * would be the whole table, forever, which is the one shape that has no cap
@@ -576,7 +581,8 @@ export type SetWatchRequest = Message<"shale.SetWatchRequest"> & {
   filters: SetFilter[];
 
   /**
-   * Skip what is there now and send only what changes from here.
+   * Skip what is there now and send only what changes from here. A row erased
+   * before this stream sent it is then not said.
    *
    * Off by default, and the default is the safe one: a client that does not
    * know the current state and did not ask for it holds something wrong until
@@ -599,7 +605,7 @@ export const SetWatchRequestSchema: GenMessage<SetWatchRequest> = /*@__PURE__*/
  */
 export type SetWatchResponse = Message<"shale.SetWatchResponse"> & {
   /**
-   * What changed, or -- in the first message -- everything that matches.
+   * What changed, or -- as the stream begins -- a page of what matches.
    *
    * @generated from field: repeated shale.SetWatchItem items = 1;
    */
@@ -646,8 +652,8 @@ export type SetWatchItem = Message<"shale.SetWatchItem"> & {
    * caller of *that* RPC asked for and not the write it became, so an RPC
    * written by hand is here under its own name.
    *
-   * Empty in the first message, which is not something anybody asked for -- it
-   * is what is already there.
+   * Empty for what a stream begins with, which is not something anybody asked
+   * for -- it is what is already there.
    *
    * @generated from field: string action = 3 [features.field_presence = IMPLICIT];
    */
@@ -1719,6 +1725,11 @@ export const SourceListResponseSchema: GenMessage<SourceListResponse> = /*@__PUR
   messageDesc(file_shale_set_svc_g, 35);
 
 /**
+ * SourceFilter is one thing a list of Sources is asked for: the rows
+ * that all it says is true of. A field compared for equality has the number
+ * of the entity's own field, `ref` that of the key, and the two that bound a
+ * field numbered n are 1000 + 2n and 1001 + 2n.
+ *
  * @generated from message shale.SourceFilter
  */
 export type SourceFilter = Message<"shale.SourceFilter"> & {
@@ -1733,17 +1744,17 @@ export type SourceFilter = Message<"shale.SourceFilter"> & {
   tenant?: TenantRef | undefined;
 
   /**
-   * @generated from field: shale.SetRef set = 3;
+   * @generated from field: shale.SetRef set = 8;
    */
   set?: SetRef | undefined;
 
   /**
-   * @generated from field: shale.SiteRef site = 4;
+   * @generated from field: shale.SiteRef site = 3;
    */
   site?: SiteRef | undefined;
 
   /**
-   * @generated from field: map<string, string> labels = 5;
+   * @generated from field: map<string, string> labels = 7;
    */
   labels: { [key: string]: string };
 };
@@ -1763,8 +1774,8 @@ export type SourceWatchRequest = Message<"shale.SourceWatchRequest"> & {
    * Which rows to watch, each named by its filter's ref. A filter that names
    * no row is refused, though List takes it: what a stream is about is the
    * rows its filters name, resolved once when it opens, and not what a List
-   * of the same filters would answer later. The first message is that List's
-   * answer now.
+   * of the same filters would answer later. It begins with that List's answer
+   * now.
    *
    * Required, and bounded as a List's filters are. A watch with no filters
    * would be the whole table, forever, which is the one shape that has no cap
@@ -1775,7 +1786,8 @@ export type SourceWatchRequest = Message<"shale.SourceWatchRequest"> & {
   filters: SourceFilter[];
 
   /**
-   * Skip what is there now and send only what changes from here.
+   * Skip what is there now and send only what changes from here. A row erased
+   * before this stream sent it is then not said.
    *
    * Off by default, and the default is the safe one: a client that does not
    * know the current state and did not ask for it holds something wrong until
@@ -1798,7 +1810,7 @@ export const SourceWatchRequestSchema: GenMessage<SourceWatchRequest> = /*@__PUR
  */
 export type SourceWatchResponse = Message<"shale.SourceWatchResponse"> & {
   /**
-   * What changed, or -- in the first message -- everything that matches.
+   * What changed, or -- as the stream begins -- a page of what matches.
    *
    * @generated from field: repeated shale.SourceWatchItem items = 1;
    */
@@ -1845,8 +1857,8 @@ export type SourceWatchItem = Message<"shale.SourceWatchItem"> & {
    * caller of *that* RPC asked for and not the write it became, so an RPC
    * written by hand is here under its own name.
    *
-   * Empty in the first message, which is not something anybody asked for -- it
-   * is what is already there.
+   * Empty for what a stream begins with, which is not something anybody asked
+   * for -- it is what is already there.
    *
    * @generated from field: string action = 3 [features.field_presence = IMPLICIT];
    */
@@ -1959,15 +1971,21 @@ export const SetService: GenService<{
    * write to it -- what they may see changed, not the row -- is not said, and a
    * client goes on holding it for as long as the stream is open.
    *
-   * A stream that cannot keep up is ended, and is not let skip: an open stream
-   * has missed nothing. One that ended has, and asking again is how it is put
-   * right, since the first message of the new one is everything that matches
-   * then; a row that stopped matching in between is in no message of either.
+   * A stream that cannot keep up is ended, and is not let skip. One that ended
+   * has missed changes, and asking again is how it is put right, since the new
+   * one begins with everything that matches then; a row that stopped matching in
+   * between is in no message of either.
    *
-   * The first message is everything that matches right now, so a client does
-   * not have to List first and race the subscription. A row may arrive twice --
-   * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless, since each is the whole row.
+   * An open stream can miss one too: a change that was never announced, as when
+   * the server that wrote it stopped first. Whether that can happen is the
+   * deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+   * promised").
+   *
+   * It begins with everything that matches right now, so a client does not have
+   * to List first and race the subscription: a message for each page of the List,
+   * and none where nothing matches. A row may arrive twice -- once there and once
+   * as a change that happened while it was being read -- and that is harmless,
+   * since each is the whole row.
    *
    * @generated from rpc shale.SetService.Watch
    */
@@ -2092,15 +2110,21 @@ export const SourceService: GenService<{
    * write to it -- what they may see changed, not the row -- is not said, and a
    * client goes on holding it for as long as the stream is open.
    *
-   * A stream that cannot keep up is ended, and is not let skip: an open stream
-   * has missed nothing. One that ended has, and asking again is how it is put
-   * right, since the first message of the new one is everything that matches
-   * then; a row that stopped matching in between is in no message of either.
+   * A stream that cannot keep up is ended, and is not let skip. One that ended
+   * has missed changes, and asking again is how it is put right, since the new
+   * one begins with everything that matches then; a row that stopped matching in
+   * between is in no message of either.
    *
-   * The first message is everything that matches right now, so a client does
-   * not have to List first and race the subscription. A row may arrive twice --
-   * once in that first message and once as a change that happened while it was
-   * being read -- and that is harmless, since each is the whole row.
+   * An open stream can miss one too: a change that was never announced, as when
+   * the server that wrote it stopped first. Whether that can happen is the
+   * deployment's to say (payday's docs/watch-routing.md, "What an open stream is
+   * promised").
+   *
+   * It begins with everything that matches right now, so a client does not have
+   * to List first and race the subscription: a message for each page of the List,
+   * and none where nothing matches. A row may arrive twice -- once there and once
+   * as a change that happened while it was being read -- and that is harmless,
+   * since each is the whole row.
    *
    * @generated from rpc shale.SourceService.Watch
    */

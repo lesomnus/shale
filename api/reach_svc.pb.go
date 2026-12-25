@@ -1214,11 +1214,15 @@ func (b0 ReachListResponse_builder) Build() *ReachListResponse {
 	return m0
 }
 
+// ReachFilter is one thing a list of Reachs is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type ReachFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *ReachRef              `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
-	xxx_hidden_Holder *HolderRef             `protobuf:"bytes,3,opt,name=holder"`
+	xxx_hidden_Holder *HolderRef             `protobuf:"bytes,8,opt,name=holder"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -1380,7 +1384,7 @@ const file_shale_reach_svc_g_proto_rawDesc = "" +
 	"\vReachFilter\x12!\n" +
 	"\x03ref\x18\x01 \x01(\v2\x0f.shale.ReachRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12(\n" +
-	"\x06holder\x18\x03 \x01(\v2\x10.shale.HolderRefR\x06holder2\x89\x02\n" +
+	"\x06holder\x18\b \x01(\v2\x10.shale.HolderRefR\x06holder2\x89\x02\n" +
 	"\fReachService\x12+\n" +
 	"\x03Add\x12\x16.shale.ReachAddRequest\x1a\f.shale.Reach\x12+\n" +
 	"\x03Get\x12\x16.shale.ReachGetRequest\x1a\f.shale.Reach\x12/\n" +

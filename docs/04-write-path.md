@@ -71,7 +71,7 @@ short CP outage. It adds no durable producer state:
   directive about the attempt uses that one. The lamina's `date_started`
   moves to the segment's when the file is stored, so a key made of it again
   could name another hour's directory. An attempt from before the column has
-  an empty one ([§32.10](09-operations.md#3210-upgrading-to-attempts-that-keep-their-key)).
+  an empty one ([§32.11](09-operations.md#3211-upgrading-to-attempts-that-keep-their-key)).
 - **A truncated lamina is allocated again to who holds its segment.** A
   lamina a node finalized `incomplete` ([§15](#15-partial-laminae)) is
   `COMMITTED`, and still takes the whole segment: asked with that segment's

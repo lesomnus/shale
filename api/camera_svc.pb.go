@@ -1733,6 +1733,10 @@ func (b0 CameraNetworkListResponse_builder) Build() *CameraNetworkListResponse {
 	return m0
 }
 
+// CameraNetworkFilter is one thing a list of CameraNetworks is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type CameraNetworkFilter struct {
 	state             protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref    *CameraNetworkRef      `protobuf:"bytes,1,opt,name=ref"`
@@ -1914,14 +1918,15 @@ type CameraNetworkWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*CameraNetworkFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -1986,7 +1991,7 @@ func (x *CameraNetworkWatchResponse) SetItems(v []*CameraNetworkWatchItem) {
 type CameraNetworkWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*CameraNetworkWatchItem
 }
 
@@ -2115,8 +2120,8 @@ type CameraNetworkWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -4865,12 +4870,16 @@ func (b0 CameraDeviceListResponse_builder) Build() *CameraDeviceListResponse {
 	return m0
 }
 
+// CameraDeviceFilter is one thing a list of CameraDevices is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type CameraDeviceFilter struct {
 	state              protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref     *CameraDeviceRef       `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant  *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
 	xxx_hidden_Site    *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	xxx_hidden_Network *CameraNetworkRef      `protobuf:"bytes,4,opt,name=network"`
+	xxx_hidden_Network *CameraNetworkRef      `protobuf:"bytes,8,opt,name=network"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
 }
@@ -5071,14 +5080,15 @@ type CameraDeviceWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*CameraDeviceFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -5143,7 +5153,7 @@ func (x *CameraDeviceWatchResponse) SetItems(v []*CameraDeviceWatchItem) {
 type CameraDeviceWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*CameraDeviceWatchItem
 }
 
@@ -5272,8 +5282,8 @@ type CameraDeviceWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -7418,14 +7428,18 @@ func (b0 CameraAssignmentListResponse_builder) Build() *CameraAssignmentListResp
 	return m0
 }
 
+// CameraAssignmentFilter is one thing a list of CameraAssignments is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type CameraAssignmentFilter struct {
 	state               protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref      *CameraAssignmentRef   `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant   *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
 	xxx_hidden_Site     *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	xxx_hidden_Network  *CameraNetworkRef      `protobuf:"bytes,4,opt,name=network"`
-	xxx_hidden_Producer *ProducerRef           `protobuf:"bytes,5,opt,name=producer"`
-	xxx_hidden_Set      *SetRef                `protobuf:"bytes,6,opt,name=set"`
+	xxx_hidden_Network  *CameraNetworkRef      `protobuf:"bytes,8,opt,name=network"`
+	xxx_hidden_Producer *ProducerRef           `protobuf:"bytes,10,opt,name=producer"`
+	xxx_hidden_Set      *SetRef                `protobuf:"bytes,9,opt,name=set"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -7674,14 +7688,15 @@ type CameraAssignmentWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*CameraAssignmentFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -7746,7 +7761,7 @@ func (x *CameraAssignmentWatchResponse) SetItems(v []*CameraAssignmentWatchItem)
 type CameraAssignmentWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*CameraAssignmentWatchItem
 }
 
@@ -7875,8 +7890,8 @@ type CameraAssignmentWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -11495,14 +11510,18 @@ func (b0 CameraBindingListResponse_builder) Build() *CameraBindingListResponse {
 	return m0
 }
 
+// CameraBindingFilter is one thing a list of CameraBindings is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type CameraBindingFilter struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref        *CameraBindingRef      `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant     *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
 	xxx_hidden_Site       *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	xxx_hidden_Assignment *CameraAssignmentRef   `protobuf:"bytes,4,opt,name=assignment"`
-	xxx_hidden_Device     *CameraDeviceRef       `protobuf:"bytes,5,opt,name=device"`
-	xxx_hidden_Source     *SourceRef             `protobuf:"bytes,6,opt,name=source"`
+	xxx_hidden_Assignment *CameraAssignmentRef   `protobuf:"bytes,8,opt,name=assignment"`
+	xxx_hidden_Device     *CameraDeviceRef       `protobuf:"bytes,9,opt,name=device"`
+	xxx_hidden_Source     *SourceRef             `protobuf:"bytes,10,opt,name=source"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -11751,14 +11770,15 @@ type CameraBindingWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*CameraBindingFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -11823,7 +11843,7 @@ func (x *CameraBindingWatchResponse) SetItems(v []*CameraBindingWatchItem) {
 type CameraBindingWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*CameraBindingWatchItem
 }
 
@@ -11952,8 +11972,8 @@ type CameraBindingWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -15076,13 +15096,17 @@ func (b0 CameraJobListResponse_builder) Build() *CameraJobListResponse {
 	return m0
 }
 
+// CameraJobFilter is one thing a list of CameraJobs is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type CameraJobFilter struct {
 	state                 protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref        *CameraJobRef          `protobuf:"bytes,1,opt,name=ref"`
 	xxx_hidden_Tenant     *TenantRef             `protobuf:"bytes,2,opt,name=tenant"`
 	xxx_hidden_Site       *SiteRef               `protobuf:"bytes,3,opt,name=site"`
-	xxx_hidden_Assignment *CameraAssignmentRef   `protobuf:"bytes,4,opt,name=assignment"`
-	xxx_hidden_Binding    *CameraBindingRef      `protobuf:"bytes,5,opt,name=binding"`
+	xxx_hidden_Assignment *CameraAssignmentRef   `protobuf:"bytes,9,opt,name=assignment"`
+	xxx_hidden_Binding    *CameraBindingRef      `protobuf:"bytes,8,opt,name=binding"`
 	unknownFields         protoimpl.UnknownFields
 	sizeCache             protoimpl.SizeCache
 }
@@ -15307,14 +15331,15 @@ type CameraJobWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*CameraJobFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -15379,7 +15404,7 @@ func (x *CameraJobWatchResponse) SetItems(v []*CameraJobWatchItem) {
 type CameraJobWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*CameraJobWatchItem
 }
 
@@ -15508,8 +15533,8 @@ type CameraJobWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -16661,7 +16686,7 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.CameraDeviceRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x121\n" +
-	"\anetwork\x18\x04 \x01(\v2\x17.shale.CameraNetworkRefR\anetwork\"{\n" +
+	"\anetwork\x18\b \x01(\v2\x17.shale.CameraNetworkRefR\anetwork\"{\n" +
 	"\x18CameraDeviceWatchRequest\x123\n" +
 	"\afilters\x18\x01 \x03(\v2\x19.shale.CameraDeviceFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"O\n" +
@@ -16771,9 +16796,10 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x03ref\x18\x01 \x01(\v2\x1a.shale.CameraAssignmentRefR\x03ref\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x121\n" +
-	"\anetwork\x18\x04 \x01(\v2\x17.shale.CameraNetworkRefR\anetwork\x12.\n" +
-	"\bproducer\x18\x05 \x01(\v2\x12.shale.ProducerRefR\bproducer\x12\x1f\n" +
-	"\x03set\x18\x06 \x01(\v2\r.shale.SetRefR\x03set\"\x83\x01\n" +
+	"\anetwork\x18\b \x01(\v2\x17.shale.CameraNetworkRefR\anetwork\x12.\n" +
+	"\bproducer\x18\n" +
+	" \x01(\v2\x12.shale.ProducerRefR\bproducer\x12\x1f\n" +
+	"\x03set\x18\t \x01(\v2\r.shale.SetRefR\x03set\"\x83\x01\n" +
 	"\x1cCameraAssignmentWatchRequest\x127\n" +
 	"\afilters\x18\x01 \x03(\v2\x1d.shale.CameraAssignmentFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"W\n" +
@@ -16944,10 +16970,11 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12:\n" +
 	"\n" +
-	"assignment\x18\x04 \x01(\v2\x1a.shale.CameraAssignmentRefR\n" +
+	"assignment\x18\b \x01(\v2\x1a.shale.CameraAssignmentRefR\n" +
 	"assignment\x12.\n" +
-	"\x06device\x18\x05 \x01(\v2\x16.shale.CameraDeviceRefR\x06device\x12(\n" +
-	"\x06source\x18\x06 \x01(\v2\x10.shale.SourceRefR\x06source\"}\n" +
+	"\x06device\x18\t \x01(\v2\x16.shale.CameraDeviceRefR\x06device\x12(\n" +
+	"\x06source\x18\n" +
+	" \x01(\v2\x10.shale.SourceRefR\x06source\"}\n" +
 	"\x19CameraBindingWatchRequest\x124\n" +
 	"\afilters\x18\x01 \x03(\v2\x1a.shale.CameraBindingFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"Q\n" +
@@ -17100,9 +17127,9 @@ const file_shale_camera_svc_g_proto_rawDesc = "" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
 	"\x04site\x18\x03 \x01(\v2\x0e.shale.SiteRefR\x04site\x12:\n" +
 	"\n" +
-	"assignment\x18\x04 \x01(\v2\x1a.shale.CameraAssignmentRefR\n" +
+	"assignment\x18\t \x01(\v2\x1a.shale.CameraAssignmentRefR\n" +
 	"assignment\x121\n" +
-	"\abinding\x18\x05 \x01(\v2\x17.shale.CameraBindingRefR\abinding\"u\n" +
+	"\abinding\x18\b \x01(\v2\x17.shale.CameraBindingRefR\abinding\"u\n" +
 	"\x15CameraJobWatchRequest\x120\n" +
 	"\afilters\x18\x01 \x03(\v2\x16.shale.CameraJobFilterR\afilters\x12*\n" +
 	"\rskip_snapshot\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\fskipSnapshot\"I\n" +

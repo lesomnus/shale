@@ -1698,6 +1698,10 @@ func (b0 SigningKeyListResponse_builder) Build() *SigningKeyListResponse {
 	return m0
 }
 
+// SigningKeyFilter is one thing a list of SigningKeys is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type SigningKeyFilter struct {
 	state          protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref *SigningKeyRef         `protobuf:"bytes,1,opt,name=ref"`
@@ -1829,14 +1833,15 @@ type SigningKeyWatchRequest_builder struct {
 	// Which rows to watch, each named by its filter's ref. A filter that names
 	// no row is refused, though List takes it: what a stream is about is the
 	// rows its filters name, resolved once when it opens, and not what a List
-	// of the same filters would answer later. The first message is that List's
-	// answer now.
+	// of the same filters would answer later. It begins with that List's answer
+	// now.
 	//
 	// Required, and bounded as a List's filters are. A watch with no filters
 	// would be the whole table, forever, which is the one shape that has no cap
 	// at all.
 	Filters []*SigningKeyFilter
-	// Skip what is there now and send only what changes from here.
+	// Skip what is there now and send only what changes from here. A row erased
+	// before this stream sent it is then not said.
 	//
 	// Off by default, and the default is the safe one: a client that does not
 	// know the current state and did not ask for it holds something wrong until
@@ -1901,7 +1906,7 @@ func (x *SigningKeyWatchResponse) SetItems(v []*SigningKeyWatchItem) {
 type SigningKeyWatchResponse_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	// What changed, or -- in the first message -- everything that matches.
+	// What changed, or -- as the stream begins -- a page of what matches.
 	Items []*SigningKeyWatchItem
 }
 
@@ -2030,8 +2035,8 @@ type SigningKeyWatchItem_builder struct {
 	// caller of *that* RPC asked for and not the write it became, so an RPC
 	// written by hand is here under its own name.
 	//
-	// Empty in the first message, which is not something anybody asked for -- it
-	// is what is already there.
+	// Empty for what a stream begins with, which is not something anybody asked
+	// for -- it is what is already there.
 	Action string
 }
 
@@ -3672,10 +3677,14 @@ func (b0 PlacementPolicyListResponse_builder) Build() *PlacementPolicyListRespon
 	return m0
 }
 
+// PlacementPolicyFilter is one thing a list of PlacementPolicys is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type PlacementPolicyFilter struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *PlacementPolicyRef    `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Active      bool                   `protobuf:"varint,2,opt,name=active"`
+	xxx_hidden_Active      bool                   `protobuf:"varint,10,opt,name=active"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -5406,10 +5415,14 @@ func (b0 UploadPolicyListResponse_builder) Build() *UploadPolicyListResponse {
 	return m0
 }
 
+// UploadPolicyFilter is one thing a list of UploadPolicys is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type UploadPolicyFilter struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *UploadPolicyRef       `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Active      bool                   `protobuf:"varint,2,opt,name=active"`
+	xxx_hidden_Active      bool                   `protobuf:"varint,10,opt,name=active"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -7350,10 +7363,14 @@ func (b0 AddressPolicyListResponse_builder) Build() *AddressPolicyListResponse {
 	return m0
 }
 
+// AddressPolicyFilter is one thing a list of AddressPolicys is asked for: the rows
+// that all it says is true of. A field compared for equality has the number
+// of the entity's own field, `ref` that of the key, and the two that bound a
+// field numbered n are 1000 + 2n and 1001 + 2n.
 type AddressPolicyFilter struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Ref         *AddressPolicyRef      `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Active      bool                   `protobuf:"varint,2,opt,name=active"`
+	xxx_hidden_Active      bool                   `protobuf:"varint,10,opt,name=active"`
 	XXX_raceDetectHookData protoimpl.RaceDetectHookData
 	XXX_presence           [1]uint32
 	unknownFields          protoimpl.UnknownFields
@@ -7676,7 +7693,8 @@ const file_shale_policy_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"\\\n" +
 	"\x15PlacementPolicyFilter\x12+\n" +
 	"\x03ref\x18\x01 \x01(\v2\x19.shale.PlacementPolicyRefR\x03ref\x12\x16\n" +
-	"\x06active\x18\x02 \x01(\bR\x06active\"M\n" +
+	"\x06active\x18\n" +
+	" \x01(\bR\x06active\"M\n" +
 	"\x1ePlacementPolicyActivateRequest\x12+\n" +
 	"\x03ref\x18\x01 \x01(\v2\x19.shale.PlacementPolicyRefR\x03ref\"\xf0\x03\n" +
 	"\x16UploadPolicyAddRequest\x12\x16\n" +
@@ -7746,7 +7764,8 @@ const file_shale_policy_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"V\n" +
 	"\x12UploadPolicyFilter\x12(\n" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.UploadPolicyRefR\x03ref\x12\x16\n" +
-	"\x06active\x18\x02 \x01(\bR\x06active\"G\n" +
+	"\x06active\x18\n" +
+	" \x01(\bR\x06active\"G\n" +
 	"\x1bUploadPolicyActivateRequest\x12(\n" +
 	"\x03ref\x18\x01 \x01(\v2\x16.shale.UploadPolicyRefR\x03ref\"\xc6\x04\n" +
 	"\x17AddressPolicyAddRequest\x12\x16\n" +
@@ -7823,7 +7842,8 @@ const file_shale_policy_svc_g_proto_rawDesc = "" +
 	"\x04next\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04next\"X\n" +
 	"\x13AddressPolicyFilter\x12)\n" +
 	"\x03ref\x18\x01 \x01(\v2\x17.shale.AddressPolicyRefR\x03ref\x12\x16\n" +
-	"\x06active\x18\x02 \x01(\bR\x06active\"I\n" +
+	"\x06active\x18\n" +
+	" \x01(\bR\x06active\"I\n" +
 	"\x1cAddressPolicyActivateRequest\x12)\n" +
 	"\x03ref\x18\x01 \x01(\v2\x17.shale.AddressPolicyRefR\x03ref2\x88\x03\n" +
 	"\x11SigningKeyService\x125\n" +
