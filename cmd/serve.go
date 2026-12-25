@@ -212,7 +212,7 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		return nil, err
 	}
 
-	drv := entsql.OpenDB(dia, db)
+	drv := inTurns(entsql.OpenDB(dia, db))
 	client := ent.NewClient(ent.Driver(drv))
 
 	b, err := c.Watch.Build(ctx, c.Db)
