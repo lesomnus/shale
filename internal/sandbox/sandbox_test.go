@@ -114,6 +114,10 @@ func TestSandbox(t *testing.T) {
 		if pi == nil || pending != 1 || len(pi.GetStatus().GetSources()) != 3 {
 			return false
 		}
+		// It says where it is, and is seen at its site's NAT (§34.10).
+		if n := pi.GetNetwork(); n.GetAddress() != "10.44.8.52" || n.GetObservedAddress() != "198.51.100.20" {
+			return false
+		}
 		if w := pi.GetStatus().GetAdmission(); w.GetReason() != api.AdmissionWaitReason_ADMISSION_WAIT_REASON_UPLINK || len(w.GetSourceIds()) != 1 || w.GetRequired() <= w.GetAvailable() {
 			return false
 		}

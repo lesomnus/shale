@@ -227,6 +227,18 @@ func (_c *ProducerCreate) SetNillableRelayPinned(v *bool) *ProducerCreate {
 	return _c
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_c *ProducerCreate) SetInterfaces(v []*api.HostInterface) *ProducerCreate {
+	_c.mutation.SetInterfaces(v)
+	return _c
+}
+
+// SetNetwork sets the "network" field.
+func (_c *ProducerCreate) SetNetwork(v *api.HostNetwork) *ProducerCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *ProducerCreate) SetTenantId(v uuid.UUID) *ProducerCreate {
 	_c.mutation.SetTenantId(v)
@@ -570,6 +582,28 @@ func (_c *ProducerCreate) createSpec() (*Producer, *sqlgraph.CreateSpec, error) 
 	if value, ok := _c.mutation.RelayPinned(); ok {
 		_spec.SetField(entproducer.FieldRelayPinned, field.TypeBool, value)
 		_node.RelayPinned = value
+	}
+	if value, ok := _c.mutation.Interfaces(); ok {
+		vv, err := entproducer.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entproducer.FieldInterfaces, field.TypeJson, vv)
+		_node.Interfaces = value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entproducer.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entproducer.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

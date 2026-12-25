@@ -60,5 +60,9 @@ func (e *CameraWorker) Proto() *api.CameraWorker {
 		x.SetCertificate(*e.Certificate)
 	}
 	x.SetCaHash(e.CaHash)
+	x.SetInterfaces(e.Interfaces)
+	if e.Network != nil {
+		x.SetNetwork(e.Network)
+	}
 	return x
 }

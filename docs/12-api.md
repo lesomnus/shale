@@ -200,13 +200,16 @@ Source           set, ordinal (assigned by Add, immutable), zone,
                  suggestion, the last automatic raise and the limit that
                  holds one back (§38.5)
 Producer         set, site (copied from the set), hardware_id, hostname,
+                 interfaces, network (the address to reach it at and the one
+                 the CP sees it at; every host has them, §34.10),
                  state (pending | adopted | erased), certificate serial,
                  date_adopted, date_seen, relay (assigned, §39.2),
                  live (always | on_demand, §39.3), satellite (assigned,
                  §41.2), the path its uploads take (status.upload, §41.5),
                  unfed (why its satellite does not feed its relay, §41.8),
                  relay_pinned (an operator chose the relay, §39.2)
-Reader           hardware_id, hostname, state, certificate serial,
+Reader           hardware_id, hostname, interfaces, network (§34.10), state,
+                 certificate serial,
                  date_adopted, date_seen; sites through SiteMember
 Delegation       holder (the person), app (its holder at roster), client_id,
                  secret_hash, live, recordings, sets, sources,

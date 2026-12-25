@@ -888,6 +888,8 @@ var (
 		{Name: "date_cert_issued", Type: field.TypeTime, Nullable: true},
 		{Name: "certificate", Type: field.TypeBytes, Nullable: true},
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "site_id", Type: field.TypeUuid, Nullable: true},
 	}
@@ -899,13 +901,13 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "cameraworker_tenant_tenant",
-				Columns:    []*schema.Column{CameraworkerColumns[21]},
+				Columns:    []*schema.Column{CameraworkerColumns[23]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "cameraworker_site_site",
-				Columns:    []*schema.Column{CameraworkerColumns[22]},
+				Columns:    []*schema.Column{CameraworkerColumns[24]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -914,12 +916,12 @@ var (
 			{
 				Name:    "cameraworker_page",
 				Unique:  false,
-				Columns: []*schema.Column{CameraworkerColumns[21], CameraworkerColumns[12], CameraworkerColumns[0]},
+				Columns: []*schema.Column{CameraworkerColumns[23], CameraworkerColumns[12], CameraworkerColumns[0]},
 			},
 			{
 				Name:    "cameraworker_slug",
 				Unique:  true,
-				Columns: []*schema.Column{CameraworkerColumns[1], CameraworkerColumns[21]},
+				Columns: []*schema.Column{CameraworkerColumns[1], CameraworkerColumns[23]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -927,7 +929,7 @@ var (
 			{
 				Name:    "cameraworker_hardware",
 				Unique:  false,
-				Columns: []*schema.Column{CameraworkerColumns[5], CameraworkerColumns[21]},
+				Columns: []*schema.Column{CameraworkerColumns[5], CameraworkerColumns[23]},
 			},
 		},
 	}
@@ -1262,6 +1264,7 @@ var (
 		{Name: "status", Type: field.TypeJson, Nullable: true},
 		{Name: "failure_score", Type: field.TypeFloat64},
 		{Name: "date_scored", Type: field.TypeTime, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 	}
 	// NodeTable holds the schema information for the "node" table.
 	NodeTable = &schema.Table{
@@ -1397,6 +1400,8 @@ var (
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
 		{Name: "unfed", Type: field.TypeInt32, Nullable: true, Default: 0},
 		{Name: "relay_pinned", Type: field.TypeBool, Nullable: true, Default: false},
+		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 		{Name: "tenant_id", Type: field.TypeUuid},
 		{Name: "site_id", Type: field.TypeUuid, Nullable: true},
 		{Name: "set_id", Type: field.TypeUuid, Nullable: true},
@@ -1411,31 +1416,31 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "producer_tenant_tenant",
-				Columns:    []*schema.Column{ProducerColumns[22]},
+				Columns:    []*schema.Column{ProducerColumns[24]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
 			{
 				Symbol:     "producer_site_site",
-				Columns:    []*schema.Column{ProducerColumns[23]},
+				Columns:    []*schema.Column{ProducerColumns[25]},
 				RefColumns: []*schema.Column{SiteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_set_set",
-				Columns:    []*schema.Column{ProducerColumns[24]},
+				Columns:    []*schema.Column{ProducerColumns[26]},
 				RefColumns: []*schema.Column{SetColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_relay_relay",
-				Columns:    []*schema.Column{ProducerColumns[25]},
+				Columns:    []*schema.Column{ProducerColumns[27]},
 				RefColumns: []*schema.Column{RelayColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
 			{
 				Symbol:     "producer_satellite_satellite",
-				Columns:    []*schema.Column{ProducerColumns[26]},
+				Columns:    []*schema.Column{ProducerColumns[28]},
 				RefColumns: []*schema.Column{SatelliteColumns[0]},
 				OnDelete:   schema.SetNull,
 			},
@@ -1444,12 +1449,12 @@ var (
 			{
 				Name:    "producer_page",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[22], ProducerColumns[11], ProducerColumns[0]},
+				Columns: []*schema.Column{ProducerColumns[24], ProducerColumns[11], ProducerColumns[0]},
 			},
 			{
 				Name:    "producer_slug",
 				Unique:  true,
-				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[22]},
+				Columns: []*schema.Column{ProducerColumns[1], ProducerColumns[24]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -1457,7 +1462,7 @@ var (
 			{
 				Name:    "producer_hardware",
 				Unique:  false,
-				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[22]},
+				Columns: []*schema.Column{ProducerColumns[5], ProducerColumns[24]},
 			},
 		},
 	}
@@ -1524,6 +1529,8 @@ var (
 		{Name: "version", Type: field.TypeString},
 		{Name: "all_sites", Type: field.TypeBool},
 		{Name: "ca_hash", Type: field.TypeString, Nullable: true, Default: ""},
+		{Name: "interfaces", Type: field.TypeJson, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 		{Name: "tenant_id", Type: field.TypeUuid},
 	}
 	// ReaderTable holds the schema information for the "reader" table.
@@ -1534,7 +1541,7 @@ var (
 		ForeignKeys: []*schema.ForeignKey{
 			{
 				Symbol:     "reader_tenant_tenant",
-				Columns:    []*schema.Column{ReaderColumns[19]},
+				Columns:    []*schema.Column{ReaderColumns[21]},
 				RefColumns: []*schema.Column{TenantColumns[0]},
 				OnDelete:   schema.NoAction,
 			},
@@ -1543,12 +1550,12 @@ var (
 			{
 				Name:    "reader_page",
 				Unique:  false,
-				Columns: []*schema.Column{ReaderColumns[19], ReaderColumns[12], ReaderColumns[0]},
+				Columns: []*schema.Column{ReaderColumns[21], ReaderColumns[12], ReaderColumns[0]},
 			},
 			{
 				Name:    "reader_slug",
 				Unique:  true,
-				Columns: []*schema.Column{ReaderColumns[1], ReaderColumns[19]},
+				Columns: []*schema.Column{ReaderColumns[1], ReaderColumns[21]},
 				Annotation: &entsql.IndexAnnotation{
 					Where: "date_erased IS NULL",
 				},
@@ -1556,7 +1563,7 @@ var (
 			{
 				Name:    "reader_hardware",
 				Unique:  false,
-				Columns: []*schema.Column{ReaderColumns[5], ReaderColumns[19]},
+				Columns: []*schema.Column{ReaderColumns[5], ReaderColumns[21]},
 			},
 		},
 	}
@@ -1585,6 +1592,7 @@ var (
 		{Name: "ingest_address", Type: field.TypeString},
 		{Name: "whep_address", Type: field.TypeString},
 		{Name: "status", Type: field.TypeJson, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 	}
 	// RelayTable holds the schema information for the "relay" table.
 	RelayTable = &schema.Table{
@@ -1650,6 +1658,7 @@ var (
 		{Name: "upload_address", Type: field.TypeString},
 		{Name: "status", Type: field.TypeJson, Nullable: true},
 		{Name: "relay_selector", Type: field.TypeJson, Nullable: true},
+		{Name: "network", Type: field.TypeJson, Nullable: true},
 	}
 	// SatelliteTable holds the schema information for the "satellite" table.
 	SatelliteTable = &schema.Table{

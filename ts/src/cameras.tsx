@@ -457,7 +457,14 @@ function SetBlock(props: { set: Set; producers: Producer[] | null; asOf: number 
 							{failing && ', when last read'}
 						</Badge>
 						<span className="dim">
-							{producer.hostname} · seen <Ago at={producer.dateSeen} />
+							{producer.hostname}
+							{(producer.network?.address ?? '') !== '' && (
+								<>
+									{' '}
+									<span className="mono">{producer.network?.address}</span>
+								</>
+							)}{' '}
+							· seen <Ago at={producer.dateSeen} />
 							{producer.status?.load !== undefined && (
 								<>
 									{' '}

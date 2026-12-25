@@ -156,7 +156,8 @@ func (s coreCameraWorker) Heartbeat(ctx context.Context, r *api.CameraWorkerHear
 	if len(r.GetCaHash()) > 128 || strings.ContainsFunc(r.GetCaHash(), unprintable) {
 		return nil, invalid("ca_hash", "a bounded printable hash is required")
 	}
-	_, err = s.own(ctx).CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: w.GetId()}.Build(), DateSeen: timestamppb.New(now), Version: z.Ptr(r.GetVersion()), CaHash: z.Ptr(r.GetCaHash()), DateUpdatedForce: z.Ptr(true)}.Build())
+	ifs := s.reported(r.GetInterfaces())
+	_, err = s.own(ctx).CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{Ref: api.CameraWorkerRef_builder{Id: w.GetId()}.Build(), DateSeen: timestamppb.New(now), Version: z.Ptr(r.GetVersion()), CaHash: z.Ptr(r.GetCaHash()), Interfaces: changed(w.GetInterfaces(), ifs), Network: s.located(w.GetNetwork(), said(ifs, w.GetInterfaces()), observed(ctx)), DateUpdatedForce: z.Ptr(true)}.Build())
 	if err != nil {
 		return nil, err
 	}
@@ -232,15 +233,17 @@ func (s coreCameraWorker) Join(ctx context.Context, req *api.CameraWorkerJoinReq
 	}
 	tid := mustId(t.GetId())
 
+	ifs := s.reported(req.GetInterfaces())
+
 	return polled(s.Core, "camera worker", func() (*api.CameraWorkerJoinResponse, error) {
-		return s.join(ctx, hj, key, from, tid)
+		return s.join(ctx, hj, ifs, key, from, tid)
 	}, func(a *api.JoinAnswer) *api.CameraWorkerJoinResponse {
 		return api.CameraWorkerJoinResponse_builder{Answer: a}.Build()
 	})
 }
 
 // join is one poll of Join, as a producer's is (host.go).
-func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, key, from string, tid pdid.Id) (*api.CameraWorkerJoinResponse, error) {
+func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, ifs []*api.HostInterface, key, from string, tid pdid.Id) (*api.CameraWorkerJoinResponse, error) {
 	row, err := s.ent(ctx).CameraWorker.Query().
 		Where(cameraworker.HardwareIdEQ(strings.ToLower(hj.GetHardwareId())), cameraworker.TenantIdEQ(tid.Uuid()), cameraworker.DateErasedIsNil()).
 		First(ctx)
@@ -286,6 +289,8 @@ func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, key, from 
 			State:      api.HostState_HOST_STATE_PENDING,
 			Join:       s.joinRecord(hj, from, false),
 			Version:    hj.GetVersion(),
+			Interfaces: ifs,
+			Network:    s.located(nil, ifs, ""),
 		}.Build()); err != nil {
 			return nil, err
 		}
@@ -299,6 +304,8 @@ func (s coreCameraWorker) join(ctx context.Context, hj *api.HostJoin, key, from 
 		if _, err := s.own(ctx).CameraWorker().Patch(ctx, api.CameraWorkerPatchRequest_builder{
 			Ref:         api.CameraWorkerRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:        s.joinRecord(hj, from, js.join.GetRejoin()),
+			Interfaces:  changed(row.Interfaces, ifs),
+			Network:     s.located(row.Network, said(ifs, row.Interfaces), ""),
 			Hostname:    z.Ptr(hj.GetHostname()),
 			DateUpdated: js.version,
 		}.Build()); err != nil {

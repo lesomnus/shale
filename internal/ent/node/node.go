@@ -61,6 +61,8 @@ const (
 	FieldFailureScore = "failure_score"
 	// FieldDateScored holds the string denoting the date_scored field in the database.
 	FieldDateScored = "date_scored"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// Table holds the table name of the node in the database.
 	Table = "node"
 )
@@ -92,6 +94,7 @@ var Columns = []string{
 	FieldStatus,
 	FieldFailureScore,
 	FieldDateScored,
+	FieldNetwork,
 }
 
 // ValidColumn reports if the column name is valid (part of the table columns).
@@ -110,6 +113,7 @@ var (
 		Join       field.TypeValueScanner[*api.HostJoin]
 		Interfaces field.TypeValueScanner[[]*api.HostInterface]
 		Status     field.TypeValueScanner[*api.NodeStatus]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

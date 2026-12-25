@@ -42,6 +42,9 @@ type Mutation struct {
 	unfed             *int32
 	addunfed          *int32
 	relay_pinned      *bool
+	interfaces        *[]*api.HostInterface
+	appendinterfaces  []*api.HostInterface
+	network           **api.HostNetwork
 	clearedFields     map[string]struct{}
 	exprs             map[string]sql.Querier
 	tenant            *uuid.UUID
@@ -751,6 +754,94 @@ func (m *Mutation) ResetRelayPinned() {
 	delete(m.exprs, FieldRelayPinned)
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (m *Mutation) SetInterfaces(ai []*api.HostInterface) {
+	m.interfaces = &ai
+	m.appendinterfaces = nil
+	delete(m.clearedFields, FieldInterfaces)
+	delete(m.exprs, FieldInterfaces)
+}
+
+// Interfaces returns the value of the "interfaces" field in the mutation.
+func (m *Mutation) Interfaces() (r []*api.HostInterface, exists bool) {
+	v := m.interfaces
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// AppendInterfaces adds ai to the "interfaces" field.
+func (m *Mutation) AppendInterfaces(ai []*api.HostInterface) {
+	m.appendinterfaces = append(m.appendinterfaces, ai...)
+}
+
+// AppendedInterfaces returns the list of values that were appended to the "interfaces" field in this mutation.
+func (m *Mutation) AppendedInterfaces() ([]*api.HostInterface, bool) {
+	if len(m.appendinterfaces) == 0 {
+		return nil, false
+	}
+	return m.appendinterfaces, true
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (m *Mutation) ClearInterfaces() {
+	m.interfaces = nil
+	m.appendinterfaces = nil
+	delete(m.exprs, FieldInterfaces)
+	m.clearedFields[FieldInterfaces] = struct{}{}
+}
+
+// InterfacesCleared returns if the "interfaces" field was cleared in this mutation.
+func (m *Mutation) InterfacesCleared() bool {
+	_, ok := m.clearedFields[FieldInterfaces]
+	return ok
+}
+
+// ResetInterfaces resets all changes to the "interfaces" field.
+func (m *Mutation) ResetInterfaces() {
+	m.interfaces = nil
+	m.appendinterfaces = nil
+	delete(m.clearedFields, FieldInterfaces)
+	delete(m.exprs, FieldInterfaces)
+}
+
+// SetNetwork sets the "network" field.
+func (m *Mutation) SetNetwork(an *api.HostNetwork) {
+	m.network = &an
+	delete(m.clearedFields, FieldNetwork)
+	delete(m.exprs, FieldNetwork)
+}
+
+// Network returns the value of the "network" field in the mutation.
+func (m *Mutation) Network() (r *api.HostNetwork, exists bool) {
+	v := m.network
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (m *Mutation) ClearNetwork() {
+	m.network = nil
+	delete(m.exprs, FieldNetwork)
+	m.clearedFields[FieldNetwork] = struct{}{}
+}
+
+// NetworkCleared returns if the "network" field was cleared in this mutation.
+func (m *Mutation) NetworkCleared() bool {
+	_, ok := m.clearedFields[FieldNetwork]
+	return ok
+}
+
+// ResetNetwork resets all changes to the "network" field.
+func (m *Mutation) ResetNetwork() {
+	m.network = nil
+	delete(m.clearedFields, FieldNetwork)
+	delete(m.exprs, FieldNetwork)
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (m *Mutation) SetTenantId(u uuid.UUID) {
 	m.tenant = &u
@@ -1071,7 +1162,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 26)
+	fields := make([]string, 0, 28)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -1134,6 +1225,12 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.relay_pinned != nil || m.exprs[FieldRelayPinned] != nil {
 		fields = append(fields, FieldRelayPinned)
+	}
+	if m.interfaces != nil || m.exprs[FieldInterfaces] != nil {
+		fields = append(fields, FieldInterfaces)
+	}
+	if m.network != nil || m.exprs[FieldNetwork] != nil {
+		fields = append(fields, FieldNetwork)
 	}
 	if m.tenant != nil {
 		fields = append(fields, FieldTenantId)
@@ -1206,6 +1303,10 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.Unfed()
 	case FieldRelayPinned:
 		return m.RelayPinned()
+	case FieldInterfaces:
+		return m.Interfaces()
+	case FieldNetwork:
+		return m.Network()
 	case FieldTenantId:
 		return m.TenantId()
 	case FieldSiteId:
@@ -1445,6 +1546,26 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetRelayPinned(v)
 		return nil
+	case FieldInterfaces:
+		v, ok := value.([]*api.HostInterface)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetInterfaces(v)
+		return nil
+	case FieldNetwork:
+		v, ok := value.(*api.HostNetwork)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNetwork(v)
+		return nil
 	case FieldTenantId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -1559,6 +1680,10 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetUnfed()
 	case FieldRelayPinned:
 		m.ResetRelayPinned()
+	case FieldInterfaces:
+		m.ResetInterfaces()
+	case FieldNetwork:
+		m.ResetNetwork()
 	case FieldTenantId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldSiteId:
@@ -1649,6 +1774,12 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldRelayPinned]; ok {
 		fields = append(fields, FieldRelayPinned)
+	}
+	if _, ok := m.exprs[FieldInterfaces]; ok {
+		fields = append(fields, FieldInterfaces)
+	}
+	if _, ok := m.exprs[FieldNetwork]; ok {
+		fields = append(fields, FieldNetwork)
 	}
 	return fields
 }
@@ -1754,6 +1885,12 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldRelayPinned) {
 		fields = append(fields, FieldRelayPinned)
 	}
+	if m.FieldCleared(FieldInterfaces) {
+		fields = append(fields, FieldInterfaces)
+	}
+	if m.FieldCleared(FieldNetwork) {
+		fields = append(fields, FieldNetwork)
+	}
 	if m.FieldCleared(FieldSiteId) {
 		fields = append(fields, FieldSiteId)
 	}
@@ -1815,6 +1952,12 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldRelayPinned:
 		m.ClearRelayPinned()
+		return nil
+	case FieldInterfaces:
+		m.ClearInterfaces()
+		return nil
+	case FieldNetwork:
+		m.ClearNetwork()
 		return nil
 	case FieldSiteId:
 		m.ClearSiteId()
@@ -1898,6 +2041,12 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldRelayPinned:
 		m.ResetRelayPinned()
+		return nil
+	case FieldInterfaces:
+		m.ResetInterfaces()
+		return nil
+	case FieldNetwork:
+		m.ResetNetwork()
 		return nil
 	case FieldTenantId:
 		m.ResetTenantId()

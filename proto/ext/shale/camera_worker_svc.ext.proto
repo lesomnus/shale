@@ -29,6 +29,9 @@ service CameraWorkerService {
 message CameraWorkerJoinRequest {
   HostJoin host = 1;
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 message CameraWorkerJoinResponse { JoinAnswer answer = 1; }
 message CameraWorkerAdoptRequest {
@@ -49,6 +52,10 @@ message CameraWorkerRenewCertificateResponse {
 message CameraWorkerHeartbeatRequest {
   string ca_hash = 1 [features.field_presence = IMPLICIT];
   string version = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 3;
 }
 message CameraWorkerHeartbeatResponse { bool renew_certificate = 1 [features.field_presence = IMPLICIT]; }
 message CameraWorkerRevokeRequest {

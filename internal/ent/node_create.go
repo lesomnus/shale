@@ -216,6 +216,12 @@ func (_c *NodeCreate) SetNillableDateScored(v *time.Time) *NodeCreate {
 	return _c
 }
 
+// SetNetwork sets the "network" field.
+func (_c *NodeCreate) SetNetwork(v *api.HostNetwork) *NodeCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetId sets the "id" field.
 func (_c *NodeCreate) SetId(v uuid.UUID) *NodeCreate {
 	_c.mutation.SetId(v)
@@ -468,6 +474,17 @@ func (_c *NodeCreate) createSpec() (*Node, *sqlgraph.CreateSpec, error) {
 	if value, ok := _c.mutation.DateScored(); ok {
 		_spec.SetField(entnode.FieldDateScored, field.TypeTime, value)
 		_node.DateScored = &value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entnode.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entnode.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	return _node, _spec, nil
 }

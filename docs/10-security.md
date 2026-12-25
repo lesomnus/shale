@@ -458,7 +458,9 @@ holds a credential.
   `ProducerService` and `ReaderService`, which the console's *Hosts* page
   and the producers' state on *Cameras* read. Those are not the basics: a
   producer's and a reader's rows show the machine's hardware identity, its
-  hostname, the address it joined from, its certificate or request,
+  hostname, its interfaces and their addresses, the address it joined from
+  and the one its heartbeats come from
+  ([§34.10](11-deployment.md#3410-node-addresses)), its certificate or request,
   version and status, and a reader's are not narrowed by site at all, so
   they are an operator's to hand out, a role of Shale's naming them as any
   other call is. With `auth.operators.reads: granted` the basics are as far
@@ -848,7 +850,7 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    want to rule out a man in the middle on an untrusted network.
 3. It calls `Join` with its role, hardware identity, hostname, and a CSR, and
    for a producer or reader the tenant it is meant for (`tenant`, implied in
-   a single-organization cluster). A Storage Node adds its interfaces and its
+   a single-organization cluster), and its interfaces. A Storage Node adds its
    sinks. `Join` needs no credential, so it is bounded: five a second and a
    hundred at once per source address (`control.join_limit`), and past that
    `RESOURCE_EXHAUSTED`, which a host answers by asking again. An IPv6
@@ -880,7 +882,8 @@ shale serve reader   --cp https://cp.example.com:7400   # likewise
    changing the hostname during a pending join preserves the existing alias.
    Existing pending, adopted, and rejoining producers retain their aliases.
 5. An operator **adopts** it, from the console or the CLI, after checking that
-   it is theirs. The console shows the hostname, the hardware identity, the
+   it is theirs. The console shows the hostname, the address to reach it at
+   ([§34.10](11-deployment.md#3410-node-addresses)), the hardware identity, the
    key fingerprint the host also prints in its log, and, for a re-join, the
    row it will continue:
 

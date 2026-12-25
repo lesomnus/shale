@@ -6509,6 +6509,40 @@ func (m *CameraWorkerMutation) OldCaHash(ctx context.Context) (v string, err err
 	return oldValue.CaHash, nil
 }
 
+// OldInterfaces returns the old "interfaces" field's value of the CameraWorker entity.
+// If the CameraWorker object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraWorkerMutation) OldInterfaces(ctx context.Context) (v []*api.HostInterface, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldInterfaces is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldInterfaces requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterfaces: %w", err)
+	}
+	return oldValue.Interfaces, nil
+}
+
+// OldNetwork returns the old "network" field's value of the CameraWorker entity.
+// If the CameraWorker object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *CameraWorkerMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the CameraWorker entity.
 // If the CameraWorker object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -6588,6 +6622,10 @@ func (m *CameraWorkerMutation) OldField(ctx context.Context, name string) (ent.V
 		return m.OldCertificate(ctx)
 	case entcameraworker.FieldCaHash:
 		return m.OldCaHash(ctx)
+	case entcameraworker.FieldInterfaces:
+		return m.OldInterfaces(ctx)
+	case entcameraworker.FieldNetwork:
+		return m.OldNetwork(ctx)
 	case entcameraworker.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entcameraworker.FieldSiteId:
@@ -9311,6 +9349,23 @@ func (m *NodeMutation) OldDateScored(ctx context.Context) (v *time.Time, err err
 	return oldValue.DateScored, nil
 }
 
+// OldNetwork returns the old "network" field's value of the Node entity.
+// If the Node object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *NodeMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -9364,6 +9419,8 @@ func (m *NodeMutation) OldField(ctx context.Context, name string) (ent.Value, er
 		return m.OldFailureScore(ctx)
 	case entnode.FieldDateScored:
 		return m.OldDateScored(ctx)
+	case entnode.FieldNetwork:
+		return m.OldNetwork(ctx)
 	}
 	return nil, fmt.Errorf("unknown Node field %s", name)
 }
@@ -10652,6 +10709,40 @@ func (m *ProducerMutation) OldRelayPinned(ctx context.Context) (v bool, err erro
 	return oldValue.RelayPinned, nil
 }
 
+// OldInterfaces returns the old "interfaces" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldInterfaces(ctx context.Context) (v []*api.HostInterface, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldInterfaces is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldInterfaces requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterfaces: %w", err)
+	}
+	return oldValue.Interfaces, nil
+}
+
+// OldNetwork returns the old "network" field's value of the Producer entity.
+// If the Producer object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ProducerMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Producer entity.
 // If the Producer object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -10784,6 +10875,10 @@ func (m *ProducerMutation) OldField(ctx context.Context, name string) (ent.Value
 		return m.OldUnfed(ctx)
 	case entproducer.FieldRelayPinned:
 		return m.OldRelayPinned(ctx)
+	case entproducer.FieldInterfaces:
+		return m.OldInterfaces(ctx)
+	case entproducer.FieldNetwork:
+		return m.OldNetwork(ctx)
 	case entproducer.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entproducer.FieldSiteId:
@@ -11449,6 +11544,40 @@ func (m *ReaderMutation) OldCaHash(ctx context.Context) (v string, err error) {
 	return oldValue.CaHash, nil
 }
 
+// OldInterfaces returns the old "interfaces" field's value of the Reader entity.
+// If the Reader object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderMutation) OldInterfaces(ctx context.Context) (v []*api.HostInterface, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldInterfaces is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldInterfaces requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldInterfaces: %w", err)
+	}
+	return oldValue.Interfaces, nil
+}
+
+// OldNetwork returns the old "network" field's value of the Reader entity.
+// If the Reader object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *ReaderMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Reader entity.
 // If the Reader object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -11507,6 +11636,10 @@ func (m *ReaderMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldAllSites(ctx)
 	case entreader.FieldCaHash:
 		return m.OldCaHash(ctx)
+	case entreader.FieldInterfaces:
+		return m.OldInterfaces(ctx)
+	case entreader.FieldNetwork:
+		return m.OldNetwork(ctx)
 	case entreader.FieldTenantId:
 		return m.OldTenantId(ctx)
 	}
@@ -11998,6 +12131,23 @@ func (m *RelayMutation) OldStatus(ctx context.Context) (v *api.RelayStatus, err 
 	return oldValue.Status, nil
 }
 
+// OldNetwork returns the old "network" field's value of the Relay entity.
+// If the Relay object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *RelayMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -12047,6 +12197,8 @@ func (m *RelayMutation) OldField(ctx context.Context, name string) (ent.Value, e
 		return m.OldWhepAddress(ctx)
 	case entrelay.FieldStatus:
 		return m.OldStatus(ctx)
+	case entrelay.FieldNetwork:
+		return m.OldNetwork(ctx)
 	}
 	return nil, fmt.Errorf("unknown Relay field %s", name)
 }
@@ -12713,6 +12865,23 @@ func (m *SatelliteMutation) OldRelaySelector(ctx context.Context) (v map[string]
 	return oldValue.RelaySelector, nil
 }
 
+// OldNetwork returns the old "network" field's value of the Satellite entity.
+// If the Satellite object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *SatelliteMutation) OldNetwork(ctx context.Context) (v *api.HostNetwork, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldNetwork is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldNetwork requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldNetwork: %w", err)
+	}
+	return oldValue.Network, nil
+}
+
 // OldField returns the old value of the field from the database. An error is
 // returned if the mutation operation is not UpdateOne, or the query to the
 // database failed.
@@ -12762,6 +12931,8 @@ func (m *SatelliteMutation) OldField(ctx context.Context, name string) (ent.Valu
 		return m.OldStatus(ctx)
 	case entsatellite.FieldRelaySelector:
 		return m.OldRelaySelector(ctx)
+	case entsatellite.FieldNetwork:
+		return m.OldNetwork(ctx)
 	}
 	return nil, fmt.Errorf("unknown Satellite field %s", name)
 }

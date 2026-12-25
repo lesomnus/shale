@@ -108,6 +108,9 @@ message ProducerJoinRequest {
   // The tenant this producer is meant for, implied in a single-organization
   // cluster.
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 
 message ProducerJoinResponse {
@@ -151,6 +154,10 @@ message ProducerHeartbeatRequest {
   // `satellite` or `auto` is assigned a satellite, and one that says
   // nothing, or `direct`, is not.
   UploadReport upload = 8;
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 9;
 }
 
 // Suggestion is a ceiling the CP suggests raising (§38.5). `applied` says
@@ -184,6 +191,9 @@ message ProducerRelayResponse {
 message ReaderJoinRequest {
   HostJoin host = 1;
   string tenant = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN, so that whoever adopts it sees
+  // where it is (§34.10).
+  repeated HostInterface interfaces = 3;
 }
 
 message ReaderJoinResponse {
@@ -214,6 +224,10 @@ message ReaderRenewCertificateResponse {
 message ReaderHeartbeatRequest {
   string ca_hash = 1 [features.field_presence = IMPLICIT];
   string version = 2 [features.field_presence = IMPLICIT];
+  // Its interfaces of the kinds LAN and VPN (§34.10): in its first heartbeat
+  // after it started or joined, when they change, and now and then. None says
+  // nothing has changed.
+  repeated HostInterface interfaces = 3;
 }
 
 message ReaderHeartbeatResponse {

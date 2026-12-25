@@ -1170,6 +1170,16 @@ func StatusNotNil() predicate.Relay {
 	return predicate.Relay(sql.FieldNotNull(FieldStatus))
 }
 
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.Relay {
+	return predicate.Relay(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.Relay {
+	return predicate.Relay(sql.FieldNotNull(FieldNetwork))
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Relay) predicate.Relay {
 	return predicate.Relay(sql.AndPredicates(predicates...))

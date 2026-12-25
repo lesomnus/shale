@@ -13,6 +13,7 @@ import (
 	entreader "github.com/lesomnus/shale/internal/ent/reader"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
 	"github.com/protobuf-orm/ent/schema/field"
 )
 
@@ -301,6 +302,36 @@ func (_u *ReaderUpdate) ClearCaHash() *ReaderUpdate {
 	return _u
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_u *ReaderUpdate) SetInterfaces(v []*api.HostInterface) *ReaderUpdate {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *ReaderUpdate) AppendInterfaces(v []*api.HostInterface) *ReaderUpdate {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *ReaderUpdate) ClearInterfaces() *ReaderUpdate {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *ReaderUpdate) SetNetwork(v *api.HostNetwork) *ReaderUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *ReaderUpdate) ClearNetwork() *ReaderUpdate {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the ReaderMutation object of the builder.
 func (_u *ReaderUpdate) Mutation() *ReaderMutation {
 	return _u.mutation
@@ -494,6 +525,43 @@ func (_u *ReaderUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entreader.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entreader.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entreader.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entreader.FieldInterfaces); ok {
+		_spec.SetField(entreader.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entreader.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entreader.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entreader.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entreader.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entreader.FieldNetwork); ok {
+		_spec.SetField(entreader.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entreader.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -788,6 +856,36 @@ func (_u *ReaderUpdateOne) ClearCaHash() *ReaderUpdateOne {
 	return _u
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_u *ReaderUpdateOne) SetInterfaces(v []*api.HostInterface) *ReaderUpdateOne {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *ReaderUpdateOne) AppendInterfaces(v []*api.HostInterface) *ReaderUpdateOne {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *ReaderUpdateOne) ClearInterfaces() *ReaderUpdateOne {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *ReaderUpdateOne) SetNetwork(v *api.HostNetwork) *ReaderUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *ReaderUpdateOne) ClearNetwork() *ReaderUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the ReaderMutation object of the builder.
 func (_u *ReaderUpdateOne) Mutation() *ReaderMutation {
 	return _u.mutation
@@ -1011,6 +1109,43 @@ func (_u *ReaderUpdateOne) sqlSave(ctx context.Context) (_node *Reader, err erro
 	}
 	if _u.mutation.CaHashCleared() {
 		_spec.ClearField(entreader.FieldCaHash, field.TypeString)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entreader.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entreader.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entreader.FieldInterfaces); ok {
+		_spec.SetField(entreader.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entreader.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entreader.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entreader.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entreader.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entreader.FieldNetwork); ok {
+		_spec.SetField(entreader.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entreader.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Reader{config: _u.config}

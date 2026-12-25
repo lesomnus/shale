@@ -379,8 +379,10 @@ func TestNodeRejoinsWithAnExpiredCertificate(t *testing.T) {
 	x.NoError(err)
 	row.Join.SetCertificate(pki.EncodeCerts(expired))
 	row.Serial = pki.Serial(expired)
-	x.NoError(st.SetCert(pki.EncodeCerts(expired), s.CA.Bundle()))
+	// The row first: while the CP still takes the certificate it issued, a
+	// heartbeat that finds an expired one in the store renews it.
 	x.NoError(h.restore(ctx, row))
+	x.NoError(st.SetCert(pki.EncodeCerts(expired), s.CA.Bundle()))
 
 	ops := following(t, s, cluster, "@cluster/ops")
 	since := time.Now()

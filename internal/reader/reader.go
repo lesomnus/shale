@@ -68,6 +68,9 @@ type Config struct {
 	Log *slog.Logger
 	// Now is the clock the reader decides renewal and expiry by.
 	Now func() time.Time
+	// Network is the interfaces it reports (§34.10); the machine's when nil.
+	// Tests replace it.
+	Network func() []*api.HostInterface
 }
 
 func (c *Config) defaults() {
@@ -116,6 +119,7 @@ func New(cfg Config) (*Reader, error) {
 			Dev:        cfg.Dev,
 			Log:        cfg.Log,
 			Now:        cfg.Now,
+			Network:    cfg.Network,
 		},
 	}, nil
 }
@@ -181,7 +185,7 @@ func (r *Reader) Run(ctx context.Context) error {
 }
 
 func (r *Reader) join(ctx context.Context, conn *grpc.ClientConn, hj *api.HostJoin) (hostagent.Answer, error) {
-	resp, err := api.NewReaderServiceClient(conn).Join(ctx, api.ReaderJoinRequest_builder{Host: hj, Tenant: r.cfg.Tenant}.Build())
+	resp, err := api.NewReaderServiceClient(conn).Join(ctx, api.ReaderJoinRequest_builder{Host: hj, Tenant: r.cfg.Tenant, Interfaces: r.agent.Reachable()}.Build())
 	if err != nil {
 		return hostagent.Answer{}, err
 	}
@@ -198,15 +202,18 @@ func (r *Reader) session(ctx context.Context, conn *grpc.ClientConn) error {
 	first := true
 	for {
 		hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		ifs, told := r.agent.Moved()
 		resp, err := readers.Heartbeat(hctx, api.ReaderHeartbeatRequest_builder{
-			CaHash:  r.agent.BundleHash(),
-			Version: hostagent.Version,
+			Interfaces: ifs,
+			CaHash:     r.agent.BundleHash(),
+			Version:    hostagent.Version,
 		}.Build())
 		cancel()
 		r.agent.Answered(err)
 		if err != nil {
 			return err
 		}
+		told()
 		if first {
 			if leaf, _ := r.agent.Leaf(); leaf != nil {
 				r.log.Info("reading", "id", r.agent.Id().String(), "serial", pki.Serial(leaf), "expires", leaf.NotAfter)

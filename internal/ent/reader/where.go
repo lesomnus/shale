@@ -1031,6 +1031,26 @@ func CaHashContainsFold(v string) predicate.Reader {
 	return predicate.Reader(sql.FieldContainsFold(FieldCaHash, v))
 }
 
+// InterfacesIsNil applies the IsNil predicate on the "interfaces" field.
+func InterfacesIsNil() predicate.Reader {
+	return predicate.Reader(sql.FieldIsNull(FieldInterfaces))
+}
+
+// InterfacesNotNil applies the NotNil predicate on the "interfaces" field.
+func InterfacesNotNil() predicate.Reader {
+	return predicate.Reader(sql.FieldNotNull(FieldInterfaces))
+}
+
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.Reader {
+	return predicate.Reader(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.Reader {
+	return predicate.Reader(sql.FieldNotNull(FieldNetwork))
+}
+
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.
 func TenantIdEQ(v uuid.UUID) predicate.Reader {
 	return predicate.Reader(sql.FieldEQ(FieldTenantId, v))

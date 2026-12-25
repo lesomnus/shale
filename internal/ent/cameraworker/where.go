@@ -1201,6 +1201,26 @@ func CaHashContainsFold(v string) predicate.CameraWorker {
 	return predicate.CameraWorker(sql.FieldContainsFold(FieldCaHash, v))
 }
 
+// InterfacesIsNil applies the IsNil predicate on the "interfaces" field.
+func InterfacesIsNil() predicate.CameraWorker {
+	return predicate.CameraWorker(sql.FieldIsNull(FieldInterfaces))
+}
+
+// InterfacesNotNil applies the NotNil predicate on the "interfaces" field.
+func InterfacesNotNil() predicate.CameraWorker {
+	return predicate.CameraWorker(sql.FieldNotNull(FieldInterfaces))
+}
+
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.CameraWorker {
+	return predicate.CameraWorker(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.CameraWorker {
+	return predicate.CameraWorker(sql.FieldNotNull(FieldNetwork))
+}
+
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.
 func TenantIdEQ(v uuid.UUID) predicate.CameraWorker {
 	return predicate.CameraWorker(sql.FieldEQ(FieldTenantId, v))

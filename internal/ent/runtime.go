@@ -148,6 +148,12 @@ func init() {
 	cameraworkerDescCaHash := cameraworkerFields[20].Descriptor()
 	// entcameraworker.DefaultCaHash holds the default value on creation for the ca_hash field.
 	entcameraworker.DefaultCaHash = cameraworkerDescCaHash.Default.(string)
+	// cameraworkerDescInterfaces is the schema descriptor for interfaces field.
+	cameraworkerDescInterfaces := cameraworkerFields[21].Descriptor()
+	entcameraworker.ValueScanner.Interfaces = cameraworkerDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	// cameraworkerDescNetwork is the schema descriptor for network field.
+	cameraworkerDescNetwork := cameraworkerFields[22].Descriptor()
+	entcameraworker.ValueScanner.Network = cameraworkerDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	deviceFields := schema.Device{}.Fields()
 	_ = deviceFields
 	// deviceDescQuarantine is the schema descriptor for quarantine field.
@@ -180,6 +186,9 @@ func init() {
 	// nodeDescStatus is the schema descriptor for status field.
 	nodeDescStatus := nodeFields[22].Descriptor()
 	entnode.ValueScanner.Status = nodeDescStatus.ValueScanner.(field.TypeValueScanner[*api.NodeStatus])
+	// nodeDescNetwork is the schema descriptor for network field.
+	nodeDescNetwork := nodeFields[25].Descriptor()
+	entnode.ValueScanner.Network = nodeDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	placementpolicyFields := schema.PlacementPolicy{}.Fields()
 	_ = placementpolicyFields
 	// placementpolicyDescParams is the schema descriptor for params field.
@@ -209,6 +218,12 @@ func init() {
 	producerDescRelayPinned := producerFields[21].Descriptor()
 	// entproducer.DefaultRelayPinned holds the default value on creation for the relay_pinned field.
 	entproducer.DefaultRelayPinned = producerDescRelayPinned.Default.(bool)
+	// producerDescInterfaces is the schema descriptor for interfaces field.
+	producerDescInterfaces := producerFields[22].Descriptor()
+	entproducer.ValueScanner.Interfaces = producerDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	// producerDescNetwork is the schema descriptor for network field.
+	producerDescNetwork := producerFields[23].Descriptor()
+	entproducer.ValueScanner.Network = producerDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	reachFields := schema.Reach{}.Fields()
 	_ = reachFields
 	// reachDescCameras is the schema descriptor for cameras field.
@@ -223,6 +238,12 @@ func init() {
 	readerDescCaHash := readerFields[18].Descriptor()
 	// entreader.DefaultCaHash holds the default value on creation for the ca_hash field.
 	entreader.DefaultCaHash = readerDescCaHash.Default.(string)
+	// readerDescInterfaces is the schema descriptor for interfaces field.
+	readerDescInterfaces := readerFields[19].Descriptor()
+	entreader.ValueScanner.Interfaces = readerDescInterfaces.ValueScanner.(field.TypeValueScanner[[]*api.HostInterface])
+	// readerDescNetwork is the schema descriptor for network field.
+	readerDescNetwork := readerFields[20].Descriptor()
+	entreader.ValueScanner.Network = readerDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	relayFields := schema.Relay{}.Fields()
 	_ = relayFields
 	// relayDescJoin is the schema descriptor for join field.
@@ -234,6 +255,9 @@ func init() {
 	// relayDescStatus is the schema descriptor for status field.
 	relayDescStatus := relayFields[22].Descriptor()
 	entrelay.ValueScanner.Status = relayDescStatus.ValueScanner.(field.TypeValueScanner[*api.RelayStatus])
+	// relayDescNetwork is the schema descriptor for network field.
+	relayDescNetwork := relayFields[23].Descriptor()
+	entrelay.ValueScanner.Network = relayDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	satelliteFields := schema.Satellite{}.Fields()
 	_ = satelliteFields
 	// satelliteDescJoin is the schema descriptor for join field.
@@ -245,6 +269,9 @@ func init() {
 	// satelliteDescStatus is the schema descriptor for status field.
 	satelliteDescStatus := satelliteFields[21].Descriptor()
 	entsatellite.ValueScanner.Status = satelliteDescStatus.ValueScanner.(field.TypeValueScanner[*api.SatelliteStatus])
+	// satelliteDescNetwork is the schema descriptor for network field.
+	satelliteDescNetwork := satelliteFields[23].Descriptor()
+	entsatellite.ValueScanner.Network = satelliteDescNetwork.ValueScanner.(field.TypeValueScanner[*api.HostNetwork])
 	setFields := schema.Set{}.Fields()
 	_ = setFields
 	// setDescPlacement is the schema descriptor for placement field.

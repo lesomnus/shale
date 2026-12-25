@@ -96,6 +96,7 @@ type Node struct {
 	xxx_hidden_Status          *NodeStatus            `protobuf:"bytes,25,opt,name=status"`
 	xxx_hidden_FailureScore    float64                `protobuf:"fixed64,26,opt,name=failure_score,json=failureScore"`
 	xxx_hidden_DateScored      *timestamppb.Timestamp `protobuf:"bytes,27,opt,name=date_scored,json=dateScored"`
+	xxx_hidden_Network         *HostNetwork           `protobuf:"bytes,28,opt,name=network"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -302,6 +303,13 @@ func (x *Node) GetDateScored() *timestamppb.Timestamp {
 	return nil
 }
 
+func (x *Node) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *Node) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -405,6 +413,10 @@ func (x *Node) SetDateScored(v *timestamppb.Timestamp) {
 	x.xxx_hidden_DateScored = v
 }
 
+func (x *Node) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *Node) HasJoin() bool {
 	if x == nil {
 		return false
@@ -468,6 +480,13 @@ func (x *Node) HasDateScored() bool {
 	return x.xxx_hidden_DateScored != nil
 }
 
+func (x *Node) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *Node) ClearJoin() {
 	x.xxx_hidden_Join = nil
 }
@@ -502,6 +521,10 @@ func (x *Node) ClearStatus() {
 
 func (x *Node) ClearDateScored() {
 	x.xxx_hidden_DateScored = nil
+}
+
+func (x *Node) ClearNetwork() {
+	x.xxx_hidden_Network = nil
 }
 
 type Node_builder struct {
@@ -540,6 +563,9 @@ type Node_builder struct {
 	// Cumulative failure score with a 24 h half-life (§27).
 	FailureScore float64
 	DateScored   *timestamppb.Timestamp
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 Node_builder) Build() *Node {
@@ -571,6 +597,7 @@ func (b0 Node_builder) Build() *Node {
 	x.xxx_hidden_Status = b.Status
 	x.xxx_hidden_FailureScore = b.FailureScore
 	x.xxx_hidden_DateScored = b.DateScored
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -601,6 +628,7 @@ type Relay struct {
 	xxx_hidden_IngestAddress   string                 `protobuf:"bytes,23,opt,name=ingest_address,json=ingestAddress"`
 	xxx_hidden_WhepAddress     string                 `protobuf:"bytes,24,opt,name=whep_address,json=whepAddress"`
 	xxx_hidden_Status          *RelayStatus           `protobuf:"bytes,25,opt,name=status"`
+	xxx_hidden_Network         *HostNetwork           `protobuf:"bytes,26,opt,name=network"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -793,6 +821,13 @@ func (x *Relay) GetStatus() *RelayStatus {
 	return nil
 }
 
+func (x *Relay) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *Relay) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -888,6 +923,10 @@ func (x *Relay) SetStatus(v *RelayStatus) {
 	x.xxx_hidden_Status = v
 }
 
+func (x *Relay) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *Relay) HasJoin() bool {
 	if x == nil {
 		return false
@@ -944,6 +983,13 @@ func (x *Relay) HasStatus() bool {
 	return x.xxx_hidden_Status != nil
 }
 
+func (x *Relay) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *Relay) ClearJoin() {
 	x.xxx_hidden_Join = nil
 }
@@ -976,6 +1022,10 @@ func (x *Relay) ClearStatus() {
 	x.xxx_hidden_Status = nil
 }
 
+func (x *Relay) ClearNetwork() {
+	x.xxx_hidden_Network = nil
+}
+
 type Relay_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1006,6 +1056,9 @@ type Relay_builder struct {
 	// host:port of the WHEP listener viewers reach (§39.4).
 	WhepAddress string
 	Status      *RelayStatus
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 Relay_builder) Build() *Relay {
@@ -1035,6 +1088,7 @@ func (b0 Relay_builder) Build() *Relay {
 	x.xxx_hidden_IngestAddress = b.IngestAddress
 	x.xxx_hidden_WhepAddress = b.WhepAddress
 	x.xxx_hidden_Status = b.Status
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -1068,6 +1122,7 @@ type Satellite struct {
 	xxx_hidden_UploadAddress   string                 `protobuf:"bytes,23,opt,name=upload_address,json=uploadAddress"`
 	xxx_hidden_Status          *SatelliteStatus       `protobuf:"bytes,24,opt,name=status"`
 	xxx_hidden_RelaySelector   map[string]string      `protobuf:"bytes,25,rep,name=relay_selector,json=relaySelector" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"bytes,2,opt,name=value"`
+	xxx_hidden_Network         *HostNetwork           `protobuf:"bytes,26,opt,name=network"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -1260,6 +1315,13 @@ func (x *Satellite) GetRelaySelector() map[string]string {
 	return nil
 }
 
+func (x *Satellite) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *Satellite) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -1355,6 +1417,10 @@ func (x *Satellite) SetRelaySelector(v map[string]string) {
 	x.xxx_hidden_RelaySelector = v
 }
 
+func (x *Satellite) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *Satellite) HasJoin() bool {
 	if x == nil {
 		return false
@@ -1411,6 +1477,13 @@ func (x *Satellite) HasStatus() bool {
 	return x.xxx_hidden_Status != nil
 }
 
+func (x *Satellite) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *Satellite) ClearJoin() {
 	x.xxx_hidden_Join = nil
 }
@@ -1441,6 +1514,10 @@ func (x *Satellite) ClearDateCertExpired() {
 
 func (x *Satellite) ClearStatus() {
 	x.xxx_hidden_Status = nil
+}
+
+func (x *Satellite) ClearNetwork() {
+	x.xxx_hidden_Network = nil
 }
 
 type Satellite_builder struct {
@@ -1481,6 +1558,9 @@ type Satellite_builder struct {
 	// the relays of the producers it serves are chosen among those, and it
 	// feeds no other. Empty means any relay.
 	RelaySelector map[string]string
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 Satellite_builder) Build() *Satellite {
@@ -1510,6 +1590,7 @@ func (b0 Satellite_builder) Build() *Satellite {
 	x.xxx_hidden_UploadAddress = b.UploadAddress
 	x.xxx_hidden_Status = b.Status
 	x.xxx_hidden_RelaySelector = b.RelaySelector
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -1544,6 +1625,8 @@ type Producer struct {
 	xxx_hidden_Satellite       *Satellite             `protobuf:"bytes,25,opt,name=satellite"`
 	xxx_hidden_Unfed           UnfedReason            `protobuf:"varint,26,opt,name=unfed,enum=shale.UnfedReason"`
 	xxx_hidden_RelayPinned     bool                   `protobuf:"varint,27,opt,name=relay_pinned,json=relayPinned"`
+	xxx_hidden_Interfaces      *[]*HostInterface      `protobuf:"bytes,28,rep,name=interfaces"`
+	xxx_hidden_Network         *HostNetwork           `protobuf:"bytes,29,opt,name=network"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -1762,6 +1845,22 @@ func (x *Producer) GetRelayPinned() bool {
 	return false
 }
 
+func (x *Producer) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
+func (x *Producer) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *Producer) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -1873,6 +1972,14 @@ func (x *Producer) SetRelayPinned(v bool) {
 	x.xxx_hidden_RelayPinned = v
 }
 
+func (x *Producer) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
+func (x *Producer) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *Producer) HasTenant() bool {
 	if x == nil {
 		return false
@@ -1964,6 +2071,13 @@ func (x *Producer) HasSatellite() bool {
 	return x.xxx_hidden_Satellite != nil
 }
 
+func (x *Producer) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *Producer) ClearTenant() {
 	x.xxx_hidden_Tenant = nil
 }
@@ -2014,6 +2128,10 @@ func (x *Producer) ClearStatus() {
 
 func (x *Producer) ClearSatellite() {
 	x.xxx_hidden_Satellite = nil
+}
+
+func (x *Producer) ClearNetwork() {
+	x.xxx_hidden_Network = nil
 }
 
 type Producer_builder struct {
@@ -2069,6 +2187,12 @@ type Producer_builder struct {
 	// CP then leaves it there though its satellite's relay_selector does not
 	// match, until that relay is down or its satellite changes.
 	RelayPinned bool
+	// Its interfaces and their addresses, as it reports them (§34.10). A
+	// default, so the column is added to a database that predates it.
+	Interfaces []*HostInterface
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 Producer_builder) Build() *Producer {
@@ -2102,6 +2226,8 @@ func (b0 Producer_builder) Build() *Producer {
 	x.xxx_hidden_Satellite = b.Satellite
 	x.xxx_hidden_Unfed = b.Unfed
 	x.xxx_hidden_RelayPinned = b.RelayPinned
+	x.xxx_hidden_Interfaces = &b.Interfaces
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -2129,6 +2255,8 @@ type Reader struct {
 	xxx_hidden_Version         string                 `protobuf:"bytes,19,opt,name=version"`
 	xxx_hidden_AllSites        bool                   `protobuf:"varint,20,opt,name=all_sites,json=allSites"`
 	xxx_hidden_CaHash          string                 `protobuf:"bytes,21,opt,name=ca_hash,json=caHash"`
+	xxx_hidden_Interfaces      *[]*HostInterface      `protobuf:"bytes,22,rep,name=interfaces"`
+	xxx_hidden_Network         *HostNetwork           `protobuf:"bytes,23,opt,name=network"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -2298,6 +2426,22 @@ func (x *Reader) GetCaHash() string {
 	return ""
 }
 
+func (x *Reader) GetInterfaces() []*HostInterface {
+	if x != nil {
+		if x.xxx_hidden_Interfaces != nil {
+			return *x.xxx_hidden_Interfaces
+		}
+	}
+	return nil
+}
+
+func (x *Reader) GetNetwork() *HostNetwork {
+	if x != nil {
+		return x.xxx_hidden_Network
+	}
+	return nil
+}
+
 func (x *Reader) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -2381,6 +2525,14 @@ func (x *Reader) SetCaHash(v string) {
 	x.xxx_hidden_CaHash = v
 }
 
+func (x *Reader) SetInterfaces(v []*HostInterface) {
+	x.xxx_hidden_Interfaces = &v
+}
+
+func (x *Reader) SetNetwork(v *HostNetwork) {
+	x.xxx_hidden_Network = v
+}
+
 func (x *Reader) HasTenant() bool {
 	if x == nil {
 		return false
@@ -2437,6 +2589,13 @@ func (x *Reader) HasDateCertExpired() bool {
 	return x.xxx_hidden_DateCertExpired != nil
 }
 
+func (x *Reader) HasNetwork() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Network != nil
+}
+
 func (x *Reader) ClearTenant() {
 	x.xxx_hidden_Tenant = nil
 }
@@ -2469,6 +2628,10 @@ func (x *Reader) ClearDateCertExpired() {
 	x.xxx_hidden_DateCertExpired = nil
 }
 
+func (x *Reader) ClearNetwork() {
+	x.xxx_hidden_Network = nil
+}
+
 type Reader_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2495,6 +2658,12 @@ type Reader_builder struct {
 	// The hash of the CA bundle it holds, from its heartbeat (§33.5). A
 	// default, so the column is added to a database that predates it.
 	CaHash string
+	// Its interfaces and their addresses, as it reports them (§34.10). A
+	// default, so the column is added to a database that predates it.
+	Interfaces []*HostInterface
+	// Where it is on the network, as the CP writes it (§34.10): the address to
+	// try first and the one its heartbeats come from.
+	Network *HostNetwork
 }
 
 func (b0 Reader_builder) Build() *Reader {
@@ -2521,6 +2690,8 @@ func (b0 Reader_builder) Build() *Reader {
 	x.xxx_hidden_Version = b.Version
 	x.xxx_hidden_AllSites = b.AllSites
 	x.xxx_hidden_CaHash = b.CaHash
+	x.xxx_hidden_Interfaces = &b.Interfaces
+	x.xxx_hidden_Network = b.Network
 	return m0
 }
 
@@ -2528,7 +2699,7 @@ var File_shale_host_proto protoreflect.FileDescriptor
 
 const file_shale_host_proto_rawDesc = "" +
 	"\n" +
-	"\x10shale/host.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\"\x97\v\n" +
+	"\x10shale/host.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x12shale/common.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\"\xb3\f\n" +
 	"\x04Node\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -2561,13 +2732,14 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x06status\x18\x19 \x01(\v2\x11.shale.NodeStatusR\x06status\x12#\n" +
 	"\rfailure_score\x18\x1a \x01(\x01R\ffailureScore\x12C\n" +
 	"\vdate_scored\x18\x1b \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\n" +
-	"dateScored\x1a9\n" +
+	"dateScored\x124\n" +
+	"\anetwork\x18\x1c \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xf1\x01\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xd7\x02\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x1a\x1b\x12\bhardware\x1a\x0f\n" +
-	"\vhardware_id\x10\b\x8a\xbb\x16\x9b\x01\b\f20\n" +
+	"\vhardware_id\x10\b\x8a\xbb\x16\x81\x02\b\f20\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -2577,14 +2749,16 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x03ref\x1a\b\n" +
 	"\x06labels 2(\xf4\x03:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
 	"\x02id\x18\x01*\x02\n" +
-	"\x00\"\xae\n" +
-	"\n" +
+	"\x00\"\xca\v\n" +
 	"\x05Relay\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -2614,13 +2788,14 @@ const file_shale_host_proto_rawDesc = "" +
 	"\aversion\x18\x16 \x01(\tR\aversion\x12-\n" +
 	"\x0eingest_address\x18\x17 \x01(\tB\x06\xaa\xc1\x16\x02\x18\x00R\ringestAddress\x12)\n" +
 	"\fwhep_address\x18\x18 \x01(\tB\x06\xaa\xc1\x16\x02\x18\x00R\vwhepAddress\x12*\n" +
-	"\x06status\x18\x19 \x01(\v2\x12.shale.RelayStatusR\x06status\x1a9\n" +
+	"\x06status\x18\x19 \x01(\v2\x12.shale.RelayStatusR\x06status\x124\n" +
+	"\anetwork\x18\x1a \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xf1\x01\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xd7\x02\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x1a\x1b\x12\bhardware\x1a\x0f\n" +
-	"\vhardware_id\x10\b\x8a\xbb\x16\x9b\x01\b\x1820\n" +
+	"\vhardware_id\x10\b\x8a\xbb\x16\x81\x02\b\x1820\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -2630,13 +2805,16 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x03ref\x1a\b\n" +
 	"\x06labels 2(\xf4\x03:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
 	"\x02id\x18\x01*\x02\n" +
-	"\x00\"\x9d\v\n" +
+	"\x00\"\xb9\f\n" +
 	"\tSatellite\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12\x1c\n" +
 	"\x05alias\x18\x04 \x01(\tB\x06\xea\x82\x16\x020\x01R\x05alias\x12\x12\n" +
@@ -2666,16 +2844,17 @@ const file_shale_host_proto_rawDesc = "" +
 	"\aversion\x18\x16 \x01(\tR\aversion\x12-\n" +
 	"\x0eupload_address\x18\x17 \x01(\tB\x06\xaa\xc1\x16\x02\x18\x00R\ruploadAddress\x12.\n" +
 	"\x06status\x18\x18 \x01(\v2\x16.shale.SatelliteStatusR\x06status\x12J\n" +
-	"\x0erelay_selector\x18\x19 \x03(\v2#.shale.Satellite.RelaySelectorEntryR\rrelaySelector\x1a9\n" +
+	"\x0erelay_selector\x18\x19 \x03(\v2#.shale.Satellite.RelaySelectorEntryR\rrelaySelector\x124\n" +
+	"\anetwork\x18\x1a \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
 	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01\x1a@\n" +
 	"\x12RelaySelectorEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xf1\x01\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xd7\x02\xca\xfc\x15M\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a \x12\x04page\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
 	"\x02id\x10\x01\x1a\x1b\x12\bhardware\x1a\x0f\n" +
-	"\vhardware_id\x10\b\x8a\xbb\x16\x9b\x01\b+20\n" +
+	"\vhardware_id\x10\b\x8a\xbb\x16\x81\x02\b+20\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -2685,13 +2864,16 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x03ref\x1a\b\n" +
 	"\x06labels 2(\xf4\x03:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
 	"\x02id\x18\x01*\x02\n" +
-	"\x00\"\xce\f\n" +
+	"\x00\"\xa9\x0e\n" +
 	"\bProducer\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12'\n" +
@@ -2724,10 +2906,14 @@ const file_shale_host_proto_rawDesc = "" +
 	"\aca_hash\x18\x18 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\x06caHash\x126\n" +
 	"\tsatellite\x18\x19 \x01(\v2\x10.shale.SatelliteB\x06\xf2\x82\x16\x028\x01R\tsatellite\x121\n" +
 	"\x05unfed\x18\x1a \x01(\x0e2\x12.shale.UnfedReasonB\a\xea\x82\x16\x03\x82\x01\x00R\x05unfed\x12*\n" +
-	"\frelay_pinned\x18\x1b \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\vrelayPinned\x1a9\n" +
+	"\frelay_pinned\x18\x1b \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\vrelayPinned\x12=\n" +
+	"\n" +
+	"interfaces\x18\x1c \x03(\v2\x14.shale.HostInterfaceB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
+	"interfaces\x124\n" +
+	"\anetwork\x18\x1d \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xbf\x02\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xa5\x03\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
@@ -2737,7 +2923,7 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x06tenant\x10\x020\x01\x1a'\x12\bhardware\x1a\x0f\n" +
 	"\vhardware_id\x10\t\x1a\n" +
 	"\n" +
-	"\x06tenant\x10\x02\x8a\xbb\x16\xaf\x01\b\x162H\n" +
+	"\x06tenant\x10\x02\x8a\xbb\x16\x95\x02\b\x162H\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -2750,12 +2936,15 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x04site\x1a\b\n" +
 	"\x06labels \x14(d:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
-	"\x02id\x18\x01\"\xe7\t\n" +
+	"\x02id\x18\x01\"\xc2\v\n" +
 	"\x06Reader\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12\x14\n" +
@@ -2780,10 +2969,14 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x11date_cert_expired\x18\x12 \x01(\v2\x1a.google.protobuf.TimestampB\x06\xea\x82\x16\x028\x01R\x0fdateCertExpired\x12\x18\n" +
 	"\aversion\x18\x13 \x01(\tR\aversion\x12\x1b\n" +
 	"\tall_sites\x18\x14 \x01(\bR\ballSites\x12 \n" +
-	"\aca_hash\x18\x15 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\x06caHash\x1a9\n" +
+	"\aca_hash\x18\x15 \x01(\tB\a\xea\x82\x16\x03\x82\x01\x00R\x06caHash\x12=\n" +
+	"\n" +
+	"interfaces\x18\x16 \x03(\v2\x14.shale.HostInterfaceB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
+	"interfaces\x124\n" +
+	"\anetwork\x18\x17 \x01(\v2\x12.shale.HostNetworkB\x06\xea\x82\x16\x028\x01R\anetwork\x1a9\n" +
 	"\vLabelsEntry\x12\x10\n" +
 	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
-	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\xb0\x02\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
+	"\x05value\x18\x02 \x01(\tR\x05value:\x028\x01:\x96\x03\xca\xfc\x15\x86\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +
@@ -2793,7 +2986,7 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x06tenant\x10\x020\x01\x1a'\x12\bhardware\x1a\x0f\n" +
 	"\vhardware_id\x10\b\x1a\n" +
 	"\n" +
-	"\x06tenant\x10\x02\x8a\xbb\x16\xa0\x01\b\x1729\n" +
+	"\x06tenant\x10\x02\x8a\xbb\x16\x86\x02\b\x1729\n" +
 	"\x10\n" +
 	"\x0e\n" +
 	"\fdate_created\n" +
@@ -2804,10 +2997,13 @@ const file_shale_host_proto_rawDesc = "" +
 	"\x06tenant\x1a\b\n" +
 	"\x06labels \x14(d:\x00b\a\n" +
 	"\x05aliasb\a\n" +
-	"\x05stateb\x11\n" +
+	"\x05stateb\x1a\n" +
+	"\x0fnetwork.address\x12\aADDRESSb\x11\n" +
 	"\tdate_seen\x12\x04SEENb\x17\n" +
 	"\fdate_created\x12\aCREATEDb\f\n" +
-	"\bhostname\x18\x01b\v\n" +
+	"\bhostname\x18\x01b \n" +
+	"\x11network.addresses\x12\tADDRESSES\x18\x01b&\n" +
+	"\x18network.observed_address\x12\bOBSERVED\x18\x01b\v\n" +
 	"\aversion\x18\x01b\x06\n" +
 	"\x02id\x18\x01*W\n" +
 	"\tHostState\x12\x1a\n" +
@@ -2834,14 +3030,15 @@ var file_shale_host_proto_goTypes = []any{
 	(*timestamppb.Timestamp)(nil), // 13: google.protobuf.Timestamp
 	(*HostInterface)(nil),         // 14: shale.HostInterface
 	(*NodeStatus)(nil),            // 15: shale.NodeStatus
-	(*RelayStatus)(nil),           // 16: shale.RelayStatus
-	(*SatelliteStatus)(nil),       // 17: shale.SatelliteStatus
-	(*Tenant)(nil),                // 18: shale.Tenant
-	(*Site)(nil),                  // 19: shale.Site
-	(*Set)(nil),                   // 20: shale.Set
-	(*ProducerStatus)(nil),        // 21: shale.ProducerStatus
-	(LivePolicy)(0),               // 22: shale.LivePolicy
-	(UnfedReason)(0),              // 23: shale.UnfedReason
+	(*HostNetwork)(nil),           // 16: shale.HostNetwork
+	(*RelayStatus)(nil),           // 17: shale.RelayStatus
+	(*SatelliteStatus)(nil),       // 18: shale.SatelliteStatus
+	(*Tenant)(nil),                // 19: shale.Tenant
+	(*Site)(nil),                  // 20: shale.Site
+	(*Set)(nil),                   // 21: shale.Set
+	(*ProducerStatus)(nil),        // 22: shale.ProducerStatus
+	(LivePolicy)(0),               // 23: shale.LivePolicy
+	(UnfedReason)(0),              // 24: shale.UnfedReason
 }
 var file_shale_host_proto_depIdxs = []int32{
 	6,  // 0: shale.Node.labels:type_name -> shale.Node.LabelsEntry
@@ -2856,61 +3053,68 @@ var file_shale_host_proto_depIdxs = []int32{
 	14, // 9: shale.Node.interfaces:type_name -> shale.HostInterface
 	15, // 10: shale.Node.status:type_name -> shale.NodeStatus
 	13, // 11: shale.Node.date_scored:type_name -> google.protobuf.Timestamp
-	7,  // 12: shale.Relay.labels:type_name -> shale.Relay.LabelsEntry
-	0,  // 13: shale.Relay.state:type_name -> shale.HostState
-	12, // 14: shale.Relay.join:type_name -> shale.HostJoin
-	13, // 15: shale.Relay.date_updated:type_name -> google.protobuf.Timestamp
-	13, // 16: shale.Relay.date_erased:type_name -> google.protobuf.Timestamp
-	13, // 17: shale.Relay.date_created:type_name -> google.protobuf.Timestamp
-	13, // 18: shale.Relay.date_adopted:type_name -> google.protobuf.Timestamp
-	13, // 19: shale.Relay.date_seen:type_name -> google.protobuf.Timestamp
-	13, // 20: shale.Relay.date_cert_expired:type_name -> google.protobuf.Timestamp
-	14, // 21: shale.Relay.interfaces:type_name -> shale.HostInterface
-	16, // 22: shale.Relay.status:type_name -> shale.RelayStatus
-	8,  // 23: shale.Satellite.labels:type_name -> shale.Satellite.LabelsEntry
-	0,  // 24: shale.Satellite.state:type_name -> shale.HostState
-	12, // 25: shale.Satellite.join:type_name -> shale.HostJoin
-	13, // 26: shale.Satellite.date_updated:type_name -> google.protobuf.Timestamp
-	13, // 27: shale.Satellite.date_erased:type_name -> google.protobuf.Timestamp
-	13, // 28: shale.Satellite.date_created:type_name -> google.protobuf.Timestamp
-	13, // 29: shale.Satellite.date_adopted:type_name -> google.protobuf.Timestamp
-	13, // 30: shale.Satellite.date_seen:type_name -> google.protobuf.Timestamp
-	13, // 31: shale.Satellite.date_cert_expired:type_name -> google.protobuf.Timestamp
-	14, // 32: shale.Satellite.interfaces:type_name -> shale.HostInterface
-	17, // 33: shale.Satellite.status:type_name -> shale.SatelliteStatus
-	9,  // 34: shale.Satellite.relay_selector:type_name -> shale.Satellite.RelaySelectorEntry
-	18, // 35: shale.Producer.tenant:type_name -> shale.Tenant
-	19, // 36: shale.Producer.site:type_name -> shale.Site
-	10, // 37: shale.Producer.labels:type_name -> shale.Producer.LabelsEntry
-	20, // 38: shale.Producer.set:type_name -> shale.Set
-	0,  // 39: shale.Producer.state:type_name -> shale.HostState
-	13, // 40: shale.Producer.date_updated:type_name -> google.protobuf.Timestamp
-	13, // 41: shale.Producer.date_erased:type_name -> google.protobuf.Timestamp
-	13, // 42: shale.Producer.date_created:type_name -> google.protobuf.Timestamp
-	12, // 43: shale.Producer.join:type_name -> shale.HostJoin
-	13, // 44: shale.Producer.date_adopted:type_name -> google.protobuf.Timestamp
-	13, // 45: shale.Producer.date_seen:type_name -> google.protobuf.Timestamp
-	13, // 46: shale.Producer.date_cert_expired:type_name -> google.protobuf.Timestamp
-	2,  // 47: shale.Producer.relay:type_name -> shale.Relay
-	21, // 48: shale.Producer.status:type_name -> shale.ProducerStatus
-	22, // 49: shale.Producer.live:type_name -> shale.LivePolicy
-	3,  // 50: shale.Producer.satellite:type_name -> shale.Satellite
-	23, // 51: shale.Producer.unfed:type_name -> shale.UnfedReason
-	18, // 52: shale.Reader.tenant:type_name -> shale.Tenant
-	11, // 53: shale.Reader.labels:type_name -> shale.Reader.LabelsEntry
-	0,  // 54: shale.Reader.state:type_name -> shale.HostState
-	12, // 55: shale.Reader.join:type_name -> shale.HostJoin
-	13, // 56: shale.Reader.date_updated:type_name -> google.protobuf.Timestamp
-	13, // 57: shale.Reader.date_erased:type_name -> google.protobuf.Timestamp
-	13, // 58: shale.Reader.date_created:type_name -> google.protobuf.Timestamp
-	13, // 59: shale.Reader.date_adopted:type_name -> google.protobuf.Timestamp
-	13, // 60: shale.Reader.date_seen:type_name -> google.protobuf.Timestamp
-	13, // 61: shale.Reader.date_cert_expired:type_name -> google.protobuf.Timestamp
-	62, // [62:62] is the sub-list for method output_type
-	62, // [62:62] is the sub-list for method input_type
-	62, // [62:62] is the sub-list for extension type_name
-	62, // [62:62] is the sub-list for extension extendee
-	0,  // [0:62] is the sub-list for field type_name
+	16, // 12: shale.Node.network:type_name -> shale.HostNetwork
+	7,  // 13: shale.Relay.labels:type_name -> shale.Relay.LabelsEntry
+	0,  // 14: shale.Relay.state:type_name -> shale.HostState
+	12, // 15: shale.Relay.join:type_name -> shale.HostJoin
+	13, // 16: shale.Relay.date_updated:type_name -> google.protobuf.Timestamp
+	13, // 17: shale.Relay.date_erased:type_name -> google.protobuf.Timestamp
+	13, // 18: shale.Relay.date_created:type_name -> google.protobuf.Timestamp
+	13, // 19: shale.Relay.date_adopted:type_name -> google.protobuf.Timestamp
+	13, // 20: shale.Relay.date_seen:type_name -> google.protobuf.Timestamp
+	13, // 21: shale.Relay.date_cert_expired:type_name -> google.protobuf.Timestamp
+	14, // 22: shale.Relay.interfaces:type_name -> shale.HostInterface
+	17, // 23: shale.Relay.status:type_name -> shale.RelayStatus
+	16, // 24: shale.Relay.network:type_name -> shale.HostNetwork
+	8,  // 25: shale.Satellite.labels:type_name -> shale.Satellite.LabelsEntry
+	0,  // 26: shale.Satellite.state:type_name -> shale.HostState
+	12, // 27: shale.Satellite.join:type_name -> shale.HostJoin
+	13, // 28: shale.Satellite.date_updated:type_name -> google.protobuf.Timestamp
+	13, // 29: shale.Satellite.date_erased:type_name -> google.protobuf.Timestamp
+	13, // 30: shale.Satellite.date_created:type_name -> google.protobuf.Timestamp
+	13, // 31: shale.Satellite.date_adopted:type_name -> google.protobuf.Timestamp
+	13, // 32: shale.Satellite.date_seen:type_name -> google.protobuf.Timestamp
+	13, // 33: shale.Satellite.date_cert_expired:type_name -> google.protobuf.Timestamp
+	14, // 34: shale.Satellite.interfaces:type_name -> shale.HostInterface
+	18, // 35: shale.Satellite.status:type_name -> shale.SatelliteStatus
+	9,  // 36: shale.Satellite.relay_selector:type_name -> shale.Satellite.RelaySelectorEntry
+	16, // 37: shale.Satellite.network:type_name -> shale.HostNetwork
+	19, // 38: shale.Producer.tenant:type_name -> shale.Tenant
+	20, // 39: shale.Producer.site:type_name -> shale.Site
+	10, // 40: shale.Producer.labels:type_name -> shale.Producer.LabelsEntry
+	21, // 41: shale.Producer.set:type_name -> shale.Set
+	0,  // 42: shale.Producer.state:type_name -> shale.HostState
+	13, // 43: shale.Producer.date_updated:type_name -> google.protobuf.Timestamp
+	13, // 44: shale.Producer.date_erased:type_name -> google.protobuf.Timestamp
+	13, // 45: shale.Producer.date_created:type_name -> google.protobuf.Timestamp
+	12, // 46: shale.Producer.join:type_name -> shale.HostJoin
+	13, // 47: shale.Producer.date_adopted:type_name -> google.protobuf.Timestamp
+	13, // 48: shale.Producer.date_seen:type_name -> google.protobuf.Timestamp
+	13, // 49: shale.Producer.date_cert_expired:type_name -> google.protobuf.Timestamp
+	2,  // 50: shale.Producer.relay:type_name -> shale.Relay
+	22, // 51: shale.Producer.status:type_name -> shale.ProducerStatus
+	23, // 52: shale.Producer.live:type_name -> shale.LivePolicy
+	3,  // 53: shale.Producer.satellite:type_name -> shale.Satellite
+	24, // 54: shale.Producer.unfed:type_name -> shale.UnfedReason
+	14, // 55: shale.Producer.interfaces:type_name -> shale.HostInterface
+	16, // 56: shale.Producer.network:type_name -> shale.HostNetwork
+	19, // 57: shale.Reader.tenant:type_name -> shale.Tenant
+	11, // 58: shale.Reader.labels:type_name -> shale.Reader.LabelsEntry
+	0,  // 59: shale.Reader.state:type_name -> shale.HostState
+	12, // 60: shale.Reader.join:type_name -> shale.HostJoin
+	13, // 61: shale.Reader.date_updated:type_name -> google.protobuf.Timestamp
+	13, // 62: shale.Reader.date_erased:type_name -> google.protobuf.Timestamp
+	13, // 63: shale.Reader.date_created:type_name -> google.protobuf.Timestamp
+	13, // 64: shale.Reader.date_adopted:type_name -> google.protobuf.Timestamp
+	13, // 65: shale.Reader.date_seen:type_name -> google.protobuf.Timestamp
+	13, // 66: shale.Reader.date_cert_expired:type_name -> google.protobuf.Timestamp
+	14, // 67: shale.Reader.interfaces:type_name -> shale.HostInterface
+	16, // 68: shale.Reader.network:type_name -> shale.HostNetwork
+	69, // [69:69] is the sub-list for method output_type
+	69, // [69:69] is the sub-list for method input_type
+	69, // [69:69] is the sub-list for extension type_name
+	69, // [69:69] is the sub-list for extension extendee
+	0,  // [0:69] is the sub-list for field type_name
 }
 
 func init() { file_shale_host_proto_init() }

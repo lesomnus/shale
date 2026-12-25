@@ -104,6 +104,9 @@ type Config struct {
 	// Now is the producer's clock for the times it stamps (§10, §38.2);
 	// nil is time.Now. Tests skew it.
 	Now func() time.Time
+	// Network is the interfaces it reports (§34.10); the machine's when nil.
+	// Tests replace it.
+	Network func() []*api.HostInterface
 
 	Log *slog.Logger
 }
@@ -498,7 +501,7 @@ func New(cfg Config) (*Producer, error) {
 		}
 	}
 	p.m = newMetrics(context.Background())
-	p.agent = &hostagent.Agent{Kind: DomProducer, Store: pki.Store{Dir: cfg.StateDir}, Cp: cfg.Cp, CaHash: cfg.CaHash, Dev: cfg.Dev, HardwareId: cfg.HardwareId, Log: cfg.Log}
+	p.agent = &hostagent.Agent{Kind: DomProducer, Store: pki.Store{Dir: cfg.StateDir}, Cp: cfg.Cp, CaHash: cfg.CaHash, Dev: cfg.Dev, HardwareId: cfg.HardwareId, Log: cfg.Log, Network: cfg.Network}
 	if err := p.configureSources(cfg.Sources); err != nil {
 		return nil, err
 	}
@@ -741,7 +744,7 @@ func (p *Producer) Run(ctx context.Context) error {
 }
 
 func (p *Producer) joinCall(ctx context.Context, conn *grpc.ClientConn, hj *api.HostJoin) (hostagent.Answer, error) {
-	resp, err := api.NewProducerServiceClient(conn).Join(ctx, api.ProducerJoinRequest_builder{Host: hj, Tenant: p.cfg.Tenant}.Build())
+	resp, err := api.NewProducerServiceClient(conn).Join(ctx, api.ProducerJoinRequest_builder{Host: hj, Tenant: p.cfg.Tenant, Interfaces: p.agent.Reachable()}.Build())
 	if err != nil {
 		return hostagent.Answer{}, err
 	}
@@ -2276,18 +2279,21 @@ func (p *Producer) heartbeat(ctx context.Context) error {
 
 	hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
+	ifs, told := p.agent.Moved()
 	resp, err := api.NewProducerServiceClient(p.cp()).Heartbeat(hctx, api.ProducerHeartbeatRequest_builder{
-		Sources:   reports,
-		Load:      api.HostLoad_builder{Cpu: cpuLoad(), Temperature: socTemperature()}.Build(),
-		CaHash:    p.agent.BundleHash(),
-		Version:   hostagent.Version,
-		Admission: p.admission.Load(),
-		Uplink:    p.cfg.Uplink,
-		Upload:    p.satellite.report(),
+		Interfaces: ifs,
+		Sources:    reports,
+		Load:       api.HostLoad_builder{Cpu: cpuLoad(), Temperature: socTemperature()}.Build(),
+		CaHash:     p.agent.BundleHash(),
+		Version:    hostagent.Version,
+		Admission:  p.admission.Load(),
+		Uplink:     p.cfg.Uplink,
+		Upload:     p.satellite.report(),
 	}.Build())
 	if err != nil {
 		return err
 	}
+	told()
 	p.relay.set(resp.GetRelay())
 	p.satellite.Set(resp.GetSatellite())
 	if err := p.negotiateNewer(ctx, resp.GetProfileVersion()); err != nil {

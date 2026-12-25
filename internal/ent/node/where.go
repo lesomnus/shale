@@ -1270,6 +1270,16 @@ func DateScoredNotNil() predicate.Node {
 	return predicate.Node(sql.FieldNotNull(FieldDateScored))
 }
 
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.Node {
+	return predicate.Node(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.Node {
+	return predicate.Node(sql.FieldNotNull(FieldNetwork))
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Node) predicate.Node {
 	return predicate.Node(sql.AndPredicates(predicates...))

@@ -61,6 +61,10 @@ func (CameraWorker) Fields() []ent.Field {
 		field.String("ca_hash").
 			Optional().
 			Default(""),
+		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
+			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
+			Optional(),
 		field.Uuid("tenant_id").
 			Immutable(),
 		field.Uuid("site_id").
