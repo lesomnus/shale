@@ -66,6 +66,7 @@ class PackageContentTest(unittest.TestCase):
                         "lib/systemd/system/shale@.service": "deploy/systemd/shale@.service",
                         "usr/share/shale/edge/camera_lan.py": "deploy/edge/camera_lan.py",
                         "usr/share/doc/shale/README.md": "README.md",
+                        "usr/share/doc/shale/LICENSE": "LICENSE",
                     }
                     guides = [*ROOT.glob("docs/*.md"), *ROOT.glob("deploy/*/README.md")]
                     self.assertGreater(len(guides), 20)
