@@ -111,9 +111,14 @@ so does one that lost its state directory or whose certificate expired:
 
 `control.auto_adopt: true` in `control-config.yaml` skips this for nodes,
 relays and satellites the cluster does not know yet: **anyone who reaches
-`Join` on the cluster API becomes a host of the cluster**, is handed video to
+`Join` on the cluster API becomes a host of the cluster**, and is handed video to
 store and relay. It is for a network where everything that reaches port 7401
 is yours. A known host with a new key waits all the same.
+
+`Join` is limited per source address, and through a Service that address may
+be the cluster's own for every host alike (kind shows `10.244.0.1`), so they
+share one allowance: a hundred new hosts waiting, five joins a second.
+`control.join_pending_per_address` and `control.join_limit` raise it.
 
 ## roster
 
