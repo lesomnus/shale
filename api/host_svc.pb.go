@@ -12643,6 +12643,7 @@ func (b0 SatelliteAssignRequest_builder) Build() *SatelliteAssignRequest {
 type SatelliteAcceptRequest struct {
 	state               protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_LaminaId []byte                 `protobuf:"bytes,1,opt,name=lamina_id,json=laminaId"`
+	xxx_hidden_Release  bool                   `protobuf:"varint,2,opt,name=release"`
 	unknownFields       protoimpl.UnknownFields
 	sizeCache           protoimpl.SizeCache
 }
@@ -12679,6 +12680,13 @@ func (x *SatelliteAcceptRequest) GetLaminaId() []byte {
 	return nil
 }
 
+func (x *SatelliteAcceptRequest) GetRelease() bool {
+	if x != nil {
+		return x.xxx_hidden_Release
+	}
+	return false
+}
+
 func (x *SatelliteAcceptRequest) SetLaminaId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -12686,10 +12694,17 @@ func (x *SatelliteAcceptRequest) SetLaminaId(v []byte) {
 	x.xxx_hidden_LaminaId = v
 }
 
+func (x *SatelliteAcceptRequest) SetRelease(v bool) {
+	x.xxx_hidden_Release = v
+}
+
 type SatelliteAcceptRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
 	LaminaId []byte
+	// The satellite holds nothing of the lamina and is not to be its holder:
+	// it asked to be, was not answered, and passed the segment through.
+	Release bool
 }
 
 func (b0 SatelliteAcceptRequest_builder) Build() *SatelliteAcceptRequest {
@@ -12697,6 +12712,7 @@ func (b0 SatelliteAcceptRequest_builder) Build() *SatelliteAcceptRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	x.xxx_hidden_LaminaId = b.LaminaId
+	x.xxx_hidden_Release = b.Release
 	return m0
 }
 
@@ -21457,9 +21473,10 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"\fdate_expired\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateExpired\"o\n" +
 	"\x16SatelliteAssignRequest\x12%\n" +
 	"\x03ref\x18\x01 \x01(\v2\x13.shale.SatelliteRefR\x03ref\x12.\n" +
-	"\bproducer\x18\x02 \x01(\v2\x12.shale.ProducerRefR\bproducer\"<\n" +
+	"\bproducer\x18\x02 \x01(\v2\x12.shale.ProducerRefR\bproducer\"]\n" +
 	"\x16SatelliteAcceptRequest\x12\"\n" +
-	"\tlamina_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\blaminaId\"A\n" +
+	"\tlamina_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\blaminaId\x12\x1f\n" +
+	"\arelease\x18\x02 \x01(\bB\x05\xaa\x01\x02\b\x02R\arelease\"A\n" +
 	"\x17SatelliteAcceptResponse\x12&\n" +
 	"\vproducer_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\n" +
 	"producerId\"\xc9\t\n" +

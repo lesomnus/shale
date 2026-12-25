@@ -881,6 +881,10 @@ func (s Core) satelliteEndpoints(v *ent.Satellite, caller string, p *api.Address
 // `retain: accepted` (§41.9), which it asks before it tells the producer it
 // holds any: from then on a loss of them is the satellite's. Only for a
 // PENDING lamina of a producer assigned to it.
+//
+// With release it takes that back, for a satellite that was not answered and
+// so took nothing: a lamina it was the holder of in name only would be made
+// LOST as it restarts, while the producer uploads it.
 func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptRequest) (*api.SatelliteAcceptResponse, error) {
 	f, err := actor(ctx)
 	if err != nil {
@@ -899,6 +903,9 @@ func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptReque
 			return nil, status.Error(codes.NotFound, "no such lamina")
 		}
 		return nil, err
+	}
+	if req.GetRelease() {
+		return s.release(ctx, f.Actor, id)
 	}
 	who, err := s.satelliteActsFor(ctx, f.Actor, o.SetId[:])
 	if err != nil {
@@ -933,6 +940,27 @@ func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptReque
 	}
 
 	return api.SatelliteAcceptResponse_builder{ProducerId: who.Bytes()}.Build(), nil
+}
+
+// release makes a satellite the holder of a lamina no more, if it is. That
+// is the satellite's own to say, whoever its producer is assigned to by now.
+func (s coreSatellite) release(ctx context.Context, sat, id pdid.Id) (*api.SatelliteAcceptResponse, error) {
+	err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		o, err := s.lockLamina(ctx, id.Uuid())
+		if err != nil || o == nil || o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) || o.SatelliteId != sat.Uuid() {
+			return err
+		}
+		_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+			Ref: api.LaminaRef_builder{Id: id.Bytes()}.Build(), SatelliteNull: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
+		}.Build())
+
+		return err
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &api.SatelliteAcceptResponse{}, nil
 }
 
 // satelliteActsFor is the producer a satellite acts for on a lamina of a

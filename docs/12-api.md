@@ -442,7 +442,8 @@ service SatelliteService {
   rpc Assign(SatelliteAssignRequest) returns (Satellite);
   // The satellite is about to take a lamina's bytes under retain: accepted:
   // the lamina records it as their holder. Only for a PENDING lamina of a
-  // producer assigned to it (§41.9).
+  // producer assigned to it (§41.9). With `release`, no more: it asked, was
+  // not answered, and took nothing.
   rpc Accept(SatelliteAcceptRequest) returns (SatelliteAcceptResponse);
 }
 

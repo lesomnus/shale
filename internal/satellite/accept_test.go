@@ -13,6 +13,8 @@ import (
 
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/payday/pdid"
 
@@ -303,6 +305,47 @@ func TestAcceptedPassedThrough(t *testing.T) {
 	require.Equal(t, upload.PassUnrecorded, resp.Header.Get(upload.HdrPass))
 	used, _, _ := r.proxy.retained.usage()
 	require.Zero(t, used, "the reservation given back")
+}
+
+// Not answered as it asks to be a lamina's holder, the satellite passes the
+// segment through and has the CP take it back, until the CP says it did: the
+// CP may have recorded it. Meanwhile it takes nothing of that lamina. What
+// the CP refused it has nothing to take back of (#411).
+func TestAcceptNotAnsweredIsTakenBack(t *testing.T) {
+	n := newNode(t)
+	r := newRig(t, 64<<20, 64<<10, n)
+	r.accepting(32 << 20)
+	p := r.producer(true)
+	asked, answer := make(chan pdid.Id), make(chan error)
+	r.proxy.release = func(_ context.Context, lamina pdid.Id) error {
+		asked <- lamina
+		return <-answer
+	}
+	recorded := 0
+	r.proxy.record = func(context.Context, pdid.Id) error {
+		recorded++
+		return status.Error(codes.Unavailable, "the connection broke")
+	}
+	al := r.allocation(p, pdid.New(9), []*node{n}, nil)
+	hd := api.Handoff_builder{Allocation: al}.Build()
+	put := func(off int64) string {
+		resp := r.handoffPut(p, al, off, []byte("abc"), false, 0, hd)
+		return resp.Header.Get(upload.HdrPass)
+	}
+	require.Equal(t, upload.PassUnrecorded, put(0))
+	require.Equal(t, mustLamina(t, al), <-asked)
+	put(0)
+	require.Equal(t, 1, recorded, "not asked for while the CP may have it")
+	answer <- status.Error(codes.Unavailable, "still away")
+	require.Equal(t, mustLamina(t, al), <-asked, "asked again")
+	answer <- nil
+	require.Eventually(t, func() bool { return !r.proxy.isUnsure(mustLamina(t, al)) }, patience, time.Millisecond)
+
+	r.proxy.record = func(context.Context, pdid.Id) error { return status.Error(codes.FailedPrecondition, "not pending") }
+	al = r.allocation(p, pdid.New(9), []*node{n}, nil)
+	hd = api.Handoff_builder{Allocation: al}.Build()
+	require.Equal(t, upload.PassUnrecorded, put(0))
+	require.False(t, r.proxy.isUnsure(mustLamina(t, al)))
 }
 
 // A segment the satellite holds the start of, and has no room to grow:

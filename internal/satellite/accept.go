@@ -11,6 +11,8 @@ import (
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/storage"
@@ -198,6 +200,10 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 	if ok, why := p.retained.admit(caller, reserve); !ok {
 		return why, false
 	}
+	if p.isUnsure(lamina) {
+		p.retained.free(caller, reserve)
+		return upload.PassUnrecorded, false
+	}
 	if p.record != nil {
 		rctx, cancel := context.WithTimeout(r.Context(), 10*time.Second)
 		err := p.record(rctx, lamina)
@@ -205,6 +211,7 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 		if err != nil {
 			p.retained.free(caller, reserve)
 			p.Log.Warn("the CP did not record the satellite as the lamina's holder", "key", key, "err", err.Error())
+			p.disown(lamina, err)
 			return upload.PassUnrecorded, false
 		}
 	}
@@ -219,6 +226,68 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 	go p.deliver(h)
 
 	return "", true
+}
+
+// disown sees to it that the CP does not keep the satellite as the holder of
+// a lamina it asked to be the holder of, unless the CP refused: no answer may
+// be one that was lost on its way, and the lamina, which the producer goes on
+// with, would be made LOST as the satellite restarts (§41.9). It asks until
+// it is answered. Until then the lamina is passed through.
+func (p *Proxy) disown(lamina pdid.Id, err error) {
+	if refusedOutright(err) || p.release == nil {
+		return
+	}
+	p.heldMu.Lock()
+	defer p.heldMu.Unlock()
+	if p.unsure[lamina] {
+		return
+	}
+	if p.unsure == nil {
+		p.unsure = map[pdid.Id]bool{}
+	}
+	p.unsure[lamina] = true
+	base := p.ctx
+	if base == nil {
+		base = context.Background()
+	}
+	go func() {
+		defer func() {
+			p.heldMu.Lock()
+			defer p.heldMu.Unlock()
+			delete(p.unsure, lamina)
+		}()
+		for wait := time.Second; ; wait = min(2*wait, 30*time.Second) {
+			ctx, cancel := context.WithTimeout(base, 10*time.Second)
+			err := p.release(ctx, lamina)
+			cancel()
+			if err == nil || refusedOutright(err) {
+				return
+			}
+			select {
+			case <-base.Done():
+				return
+			case <-time.After(wait):
+			}
+		}
+	}()
+}
+
+func (p *Proxy) isUnsure(lamina pdid.Id) bool {
+	p.heldMu.Lock()
+	defer p.heldMu.Unlock()
+
+	return p.unsure[lamina]
+}
+
+// refusedOutright says whether an error is the CP's answer that it did not
+// do what it was asked.
+func refusedOutright(err error) bool {
+	switch status.Code(err) {
+	case codes.InvalidArgument, codes.NotFound, codes.PermissionDenied, codes.FailedPrecondition, codes.Unauthenticated, codes.Unimplemented:
+		return true
+	}
+
+	return false
 }
 
 // reservation is what a new segment reserves of the pool: the size its
