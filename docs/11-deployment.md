@@ -455,6 +455,15 @@ goes out in pages of 500 laminae and 500 duplicates per sink, each pass from
 where the last one stopped, so files a node fails to delete do not keep the
 rest from being asked for.
 
+**Not yet.** A node answers `UNAVAILABLE` to a `Reconcile` before its startup
+scan has seen the whole sink, to a `SetDates` naming a file that has had a
+writer for more than 5 s, and to either or a `Gc` for a sink whose disk is not
+there. That is no failure of the node: the directive is still owed, and is sent
+for that sink again after a pause (2 s, doubling up to 64 s), and the node's
+other directives go on meanwhile. `SetDates` answered so leaves
+`dates_synced = false`. Any other error ends the pass, and the node is told
+everything again.
+
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
 `date_since`, and say which of the `deleting` keys are already absent. The CP runs

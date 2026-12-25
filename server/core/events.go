@@ -59,51 +59,63 @@ func (s coreNode) PushEvents(ctx context.Context, req *api.NodePushEventsRequest
 
 	applied, retries := 0, 0
 	for _, ev := range req.GetEvents() {
-		apply := s.applier(f.Actor, ev)
-		if apply == nil {
+		if s.applier(f.Actor, ev) == nil {
 			continue
 		}
-		for try := 0; ; try++ {
-			err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
-				if s.d.eventTried != nil {
-					if err := s.d.eventTried(ctx, ev); err != nil {
-						return err
-					}
-				}
-				return apply(ctx, own)
-			})
-			if err == nil {
-				applied++
-				break
-			}
-			if !storeRefused(err) {
-				// Refused for what it says: one bad event does not hold
-				// the batch, and logs are where it goes.
-				s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the event", "err", err.Error())
-				break
-			}
-			// Refused by the store: tried again, and if it still does not
-			// go through the call fails, so that the node keeps the batch.
-			if try >= len(eventPauses) || retries >= eventRetries || ctx.Err() != nil {
-				s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the store", "tries", try+1, "err", err.Error())
-				return nil, errEventsUnavailable
-			}
-			s.d.log().Info("event tried again", "node", f.Actor.String(), "err", err.Error())
+		err := s.tryEvent(ctx, f.Actor, ev, func() bool {
 			retries++
-			select {
-			case <-ctx.Done():
-				return nil, errEventsUnavailable
-			case <-time.After(eventPauses[try]):
-			}
+			return retries <= eventRetries
+		})
+		switch {
+		case err == nil:
+			applied++
+		case storeRefused(err):
+			// The call fails, so that the node keeps the batch.
+			s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the store", "err", err.Error())
+			return nil, errEventsUnavailable
+		default:
+			// Refused for what it says: one bad event does not hold the
+			// batch, and logs are where it goes.
+			s.d.log().Warn("event refused", "node", f.Actor.String(), "by", "the event", "err", err.Error())
 		}
 	}
 
 	return api.NodePushEventsResponse_builder{Applied: int32(applied)}.Build(), nil
 }
 
+// tryEvent applies an event in a transaction of its own, and runs that again
+// after a pause where the store refused it, as long as `again` allows: three
+// tries in all. What it answers is the store's refusal (storeRefused) or the
+// event's own.
+func (s Core) tryEvent(ctx context.Context, nodeId pdid.Id, ev *api.Event, again func() bool) error {
+	apply := s.applier(nodeId, ev)
+	if apply == nil {
+		return nil
+	}
+	for try := 0; ; try++ {
+		err := s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+			if s.d.eventTried != nil {
+				if err := s.d.eventTried(ctx, ev); err != nil {
+					return err
+				}
+			}
+			return apply(ctx, own)
+		})
+		if !storeRefused(err) || try >= len(eventPauses) || ctx.Err() != nil || !again() {
+			return err
+		}
+		s.d.log().Info("event tried again", "node", nodeId.String(), "err", err.Error())
+		select {
+		case <-ctx.Done():
+			return err
+		case <-time.After(eventPauses[try]):
+		}
+	}
+}
+
 // applier is what applies an event in its transaction, or nil for an
 // event of no kind this CP knows.
-func (s coreNode) applier(nodeId pdid.Id, ev *api.Event) func(ctx context.Context, own api.Server) error {
+func (s Core) applier(nodeId pdid.Id, ev *api.Event) func(ctx context.Context, own api.Server) error {
 	switch {
 	case ev.GetStored() != nil:
 		return func(ctx context.Context, own api.Server) error {
