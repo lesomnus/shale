@@ -553,6 +553,9 @@ PUT  /laminae/<first candidate's key>   (its token, as always)
   → 204  Shale-Accepted: n   the satellite holds bytes below n; more to come
   → 202  Shale-Accepted: n   it holds the whole segment: handed off
   → 409  Shale-Accepted: n   it stands at n: from there
+  → 503  Shale-Accepted: n, Retry-After: 1
+                             the request broke, or a newer one took over
+  → 410                      it let the segment go, and holds nothing of it
   → 503  Retry-After          no room for more now ([below](#memory-limits))
   → the node's own answer, Shale-Pass: <why>   it did not take the segment
 HEAD /laminae/<key>   Shale-Retain: accepted
@@ -580,6 +583,23 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   **handed off**. It leaves the producer's queue and its RAM, it is not the
   producer's to store or to report any more, and the producer counts it
   (`handed_off`, `shale.producer.segments{outcome}`).
+- **One writer per segment**, as one per key at a node
+  ([§12.2](04-write-path.md#122-resumable-part-uploads)). A new `PUT` of a
+  segment takes it over the moment it arrives: from then on nothing more of
+  the older request's body is taken, whatever is still on its way, nor does
+  its end end the segment, and it is ended and answered `503` with what the
+  satellite holds. The new one never waits for it, and its offset is checked
+  against bytes that only it can add to. A `HEAD` takes nothing over.
+- **What is let go is not acknowledged.** Once the satellite gives a segment
+  up, or is stopping, it says of no byte that it holds it: an open request
+  ends `410`, or `503` when the satellite is stopping, and the producer keeps
+  what it was not told of. A segment given up of which the producer was told
+  nothing is not reported: it is the producer's still.
+- **Taken once.** The satellite remembers a segment it delivered, without its
+  bytes, until the producer has not asked about it for `resume_timeout`. A
+  producer whose `202` did not arrive is told the same again, though the
+  segment went to another candidate than its requests name; the segment is
+  not taken, or delivered, a second time.
 - A request that breaks is resumed as any other: `HEAD` at the satellite
   says what it holds, and the producer goes on from there. A satellite that
   holds less than the producer already freed, that cannot be reached for
@@ -687,8 +707,8 @@ satellite's:
 
 | How | Those laminae |
 |---|---|
-| The satellite stops | it reports each one LOST before it exits (`ReportFailure`, in its producers' names), for a few seconds; what it could not report, the CP finds as below |
-| It dies, and comes back | every heartbeat carries an **incarnation**, drawn when the process starts. One with another incarnation than the last is a satellite that restarted: every PENDING lamina recorded as held by it that the new process does not say it holds is made LOST at once |
+| The satellite stops | it takes nothing more from then on: a new segment passes through (`Shale-Pass: refused`), and nothing further is acknowledged of one it holds. It reports each one LOST before it exits (`ReportFailure`, in its producers' names), for a few seconds; what it could not report, the CP finds as below |
+| It dies, and comes back | every heartbeat carries an **incarnation**, drawn when the process starts. One with another incarnation than the last is a satellite that restarted: every PENDING lamina recorded as held by it that the new process does not say it holds is made LOST at once. So a satellite has itself recorded as no lamina's holder before the CP answered its first heartbeat |
 | It dies, and does not come back | once it is down (unheard for `satellite_down_after`, erased, or no longer adopted) and a lamina it held has no attempt left whose token is good, the leader's jobs make it LOST, within `allocation_ttl` and a minute. A satellite only cut off from the CP delivers with the tokens it has until then |
 | It gives up a delivery | `ReportFailure`, as above |
 
