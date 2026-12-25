@@ -31,7 +31,7 @@ func TestCaptureKeepsTheCredentialOutOfArgv(t *testing.T) {
 	dir := t.TempDir()
 	log := filepath.Join(dir, "argv.log")
 	ffmpeg := filepath.Join(dir, "ffmpeg")
-	require.NoError(t, os.WriteFile(ffmpeg, []byte(fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$*\" >> %q\nexec %q \"$@\"\n", log, real)), 0o700))
+	executable(t, ffmpeg, fmt.Sprintf("#!/bin/sh\nprintf '%%s\\n' \"$*\" >> %q\nexec %q \"$@\"\n", log, real))
 
 	material := camera.CredentialMaterial{Username: "viewer", Password: "s3cret:@/?% pass"}
 	scope := camera.EnrollmentScope{TenantID: "tenant", SetID: "set", ProducerID: "producer", NetworkID: "lan"}
