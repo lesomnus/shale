@@ -268,6 +268,15 @@ availability problem, not data loss.
   that is no longer what the scan read, is left alone. An entry the scan adds
   to the index never replaces a commit's, and is checked against the file once
   added.
+- **Footage that is on a sink and reads as `LOST`**, or not at all, once files
+  came back that had been away (a directory restored, a file system repaired):
+  ask for that sink from the beginning, `shale index rebuild <sink>`, or
+  `shale sink reconcile <sink> '{"full":true}'`, which is the same. The daily
+  reconciliation, and `shale sink reconcile <sink>` without `full`, ask only
+  for what was committed since the last one, so they do not find older files.
+  Do it within `row_retention` (30 days): after that the lamina's row is
+  pruned ([§20.4](06-retention-gc.md#204-row-retention)), and the file found
+  makes a new one from its record.
 - The xattr carries the lamina's current dates as last told to the node
   ([§20.3](06-retention-gc.md#203-rescheduling)), so rescheduled laminae come
   back with their rescheduled dates, except for changes made while their node
@@ -363,7 +372,7 @@ shale sink get <sink>
 
 A lamina recorded since the backup is on its sink and not in the database.
 `shale index rebuild` has every node report what it holds, from the first
-file, and the rows come back; `shale sink reconcile <sink>` does it for one.
+file, and the rows come back; `shale index rebuild <sink>` does it for one.
 The leader logs `reconciled ... full=true` with `learned`, how many it did
 not know, for each sink. What was only in the database comes back as of the
 backup: a set or a source made since is gone, and a lamina of one it no
@@ -1276,8 +1285,8 @@ nothing fills them in at the upgrade:
   `ABANDONED`, and its file is still on its sink. After the upgrade, run
   `shale index rebuild` once ([§29](#29-metadata-index)): each node names the
   files it has, the row learns its key, and the file is deleted with its
-  lamina. The daily reconciliation looks only at recent files, so it does
-  not find these.
+  lamina. The daily reconciliation looks only at files committed since the
+  last one, so it does not find these.
   Do it within `row_retention` (30 days) of the delete: once the deleted
   lamina's row is pruned
   ([§20.4](06-retention-gc.md#204-row-retention)), the file found makes a new
@@ -1289,3 +1298,17 @@ before a restart in the first seconds of a slot
 ([§15](04-write-path.md#15-partial-laminae)); for a later restart the control
 plane alone is enough. Upgrade the control plane first. **Backing out** to the
 control plane before it leaves the column unused.
+
+### 32.11 Upgrading to reconciling from the last reconciliation
+
+The control plane asks a node for what a sink committed since the sink was last
+reconciled ([§34.9](11-deployment.md#349-events-and-directives)), and no longer
+since the newest commit it knew. Nothing is configured, and nodes need no
+upgrade. The dates it starts from were written by the version before, which
+could pass over a file whose event was lost, and takes the sink for reconciled
+all the same. So **run `shale index rebuild` once after the upgrade**
+([§29](#29-metadata-index)); the one of [§32.10](#3210-upgrading-to-attempts-that-keep-their-key)
+does for both. Such a file is on the timeline afterwards.
+
+The first reconciliation of a sink a node adopted asks for everything on it.
+Backing out changes nothing stored.

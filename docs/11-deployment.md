@@ -458,18 +458,22 @@ rest from being asked for.
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
 `date_since`, and say which of the `deleting` keys are already absent. The CP runs
-it, with `date_since` = the newest `date_committed` it knows for that sink minus a
-margin:
+it, with `date_since` = the start of the sink's last reconciliation
+(`date_reconciled`) minus a margin of an hour, and with none, which is
+everything, for a sink that has not been reconciled on the node it is on:
 
 - when a node is adopted or re-joins, for each of its sinks,
 - when a sink is adopted by another node ([§28.3](09-operations.md#283-node-failure-and-device-re-homing)),
 - when a node's heartbeats resume after it was down,
 - every `reconcile_interval` (default 24 hours), for every sink,
-- with `since = 0` for a full index rebuild ([§29](09-operations.md#29-metadata-index)).
+- when an operator asks (`shale sink reconcile`), and from the beginning, for
+  a full index rebuild, with `full` ([§29](09-operations.md#29-metadata-index)).
 
-A node whose startup scan has not seen the whole sink, or whose disk is not
-there, answers `UNAVAILABLE`, and the sink is not reconciled until it is asked
-again.
+It begins at the last reconciliation and not at the newest commit the CP knows,
+because a commit after a lost one says nothing of it. Only a reconciliation that
+was done whole moves `date_reconciled`: not one a node answered `UNAVAILABLE`,
+one that broke off, or one with a record the CP's store could not take. It is
+owed until it is done.
 
 Commits whose events were lost become known this way instead of staying
 orphans, and laminae stuck in `DELETING` because a node died between the

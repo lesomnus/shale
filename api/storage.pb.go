@@ -1183,8 +1183,8 @@ type Sink_builder struct {
 	AcceptWrites    bool
 	DateSeen        *timestamppb.Timestamp
 	UploadsInFlight int64
-	// The newest date_committed the CP knows for this sink, for reconciliation
-	// (§34.9).
+	// When the last reconciliation that was done whole began, where the next
+	// begins; none until the node the sink is on was asked once (§34.9).
 	DateReconciled *timestamppb.Timestamp
 	// The node that last reported the sink, which may differ from `node` while
 	// a claim is refused or pending (§28.3).

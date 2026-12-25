@@ -47,8 +47,9 @@ const (
 	// DefaultReconcileInterval is how often every sink is reconciled even
 	// when nothing happened (§34.9).
 	DefaultReconcileInterval = 24 * time.Hour
-	// reconcileMargin is subtracted from the newest commit the CP knows
-	// when asking a node for what it missed.
+	// reconcileMargin is subtracted from a sink's last reconciliation when
+	// its node is asked for what the CP missed since: for the clocks of the
+	// two, and a commit that was not in the node's index yet.
 	reconcileMargin = time.Hour
 	// resendAfter is how long a Delete waits for its event before it is
 	// sent again.
@@ -424,10 +425,10 @@ func (s *Directives) node(ctx context.Context, n *ent.Node, resume bool, now tim
 
 		// Reconciliation: on resume, on adoption (never reconciled), on an
 		// operator's request, and every reconcile_interval (§34.9).
-		full := sk.Labels[LabelReconcile] == "full"
-		due := resume || sk.DateReconciled == nil || now.Sub(*sk.DateReconciled) > DefaultReconcileInterval || full
+		asked := sk.Labels[LabelReconcile]
+		due := resume || sk.DateReconciled == nil || now.Sub(*sk.DateReconciled) > DefaultReconcileInterval || asked != ""
 		if due {
-			if err := s.reconcile(ctx, client, nodeId, sk, full, now); err != nil {
+			if err := s.reconcile(ctx, client, nodeId, sk, asked == "full", now); err != nil {
 				return err
 			}
 		}
@@ -681,7 +682,7 @@ func (s *Directives) gc(ctx context.Context, client api.NodeControlClient, sk *e
 // with what `also` writes beside it. The labels are read again while the row
 // is held: carrying it out took a while, and a request made meanwhile, of
 // this or of another kind, stays.
-func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(p *api.SinkPatchRequest_builder)) error {
+func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(held *ent.Sink, p *api.SinkPatchRequest_builder)) error {
 	core := Core{d: s.d}
 
 	return core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
@@ -694,7 +695,7 @@ func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also 
 			p.Labels = cleared(held.Labels, key)
 		}
 		if also != nil {
-			also(&p)
+			also(held, &p)
 		}
 		_, err = own.Sink().Patch(ctx, p.Build())
 
@@ -716,20 +717,13 @@ func cleared(labels map[string]string, key string) map[string]string {
 }
 
 // reconcile asks the node for what the CP may have missed on a sink and
-// applies it as if the events had arrived (§34.9, §29).
+// applies it as if the events had arrived (§34.9, §29): everything the sink
+// committed since it was last reconciled, or everything there is where it
+// never was. Only one that was done whole counts as the last.
 func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient, nodeId pdid.Id, sk *ent.Sink, full bool, now time.Time) error {
 	var since time.Time
-	if !full {
-		newest, err := s.d.Ent.Lamina.Query().
-			Where(lamina.SinkIdEQ(sk.Id), lamina.DateCommittedNotNil()).
-			Order(ent.Desc(lamina.FieldDateCommitted)).
-			First(ctx)
-		if err != nil && !ent.IsNotFound(err) {
-			return err
-		}
-		if newest != nil && newest.DateCommitted != nil {
-			since = newest.DateCommitted.Add(-reconcileMargin)
-		}
+	if !full && sk.DateReconciled != nil {
+		since = sk.DateReconciled.Add(-reconcileMargin)
 	}
 	deleting, err := s.d.Ent.Lamina.Query().
 		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).
@@ -795,7 +789,12 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		}
 	}
 
-	if err := s.served(ctx, sk, LabelReconcile, func(p *api.SinkPatchRequest_builder) { p.DateReconciled = timestamppb.New(now) }); err != nil {
+	if err := s.served(ctx, sk, LabelReconcile, func(held *ent.Sink, p *api.SinkPatchRequest_builder) {
+		// Adopted by another node meanwhile, it was not reconciled there.
+		if held.NodeId == sk.NodeId {
+			p.DateReconciled = timestamppb.New(now)
+		}
+	}); err != nil {
 		return err
 	}
 	s.mu.Lock()
