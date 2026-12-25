@@ -257,7 +257,26 @@ transmuxed, and the page holds no player library.
   says *nothing at* that moment and that it plays from the next. A hole
   inside a lamina, where the capture dropped frames, is played over: a
   browser stops there, or up to a quarter of a second short of it, and the
-  page moves it on. An incomplete lamina is not played; an export has it.
+  page moves it on.
+- **A recording cut short.** An incomplete lamina, whose producer died before
+  its end ([§15](04-write-path.md#15-partial-laminae)), plays up to its last
+  whole fragment. It has no index, and its `date_ended` is an estimate, which
+  the page does not go by: it reads the init segment from the first 256 KiB,
+  and from the last 256 KiB where the last whole `moof` and `mdat` end, and
+  when. The keyframe of a moment comes from a megabyte or so about where it
+  should be by the file's rate. None of these reads is kept, and the media
+  then streams in as any other's. Playback goes on at the next recording, or
+  into the gap, where the data ends. A moment after that, though inside the
+  estimate, plays the next recording, and the page says *cut short at* and
+  when. One with no whole fragment is passed over. On the axis, here and on
+  the Segments page, such a lamina is half as high as a whole one and in a
+  color of its own. On hover it says that it was cut short, and that its end is
+  an estimate until the page has read it; the axis then draws the true one.
+- **What is still being stored.** A segment under way, or the last one of a
+  producer that just died, is a lamina only once its node is done with it, for
+  the latter `abandon_timeout` after the last bytes. A moment there that the
+  relay does not hold is said to be *still being stored, not yet available*,
+  and the next recording plays if there is one.
 - **The last minutes.** Past the last committed lamina the page asks the
   relay's `recent_url` ([§39.4](16-relay.md#394-viewers)) for the window
   since the moment, which is the same shape with the init segment first,
@@ -336,7 +355,13 @@ picture size, its APIs answered by the test: both sides are offered and
 download, by the Control Plane and by the page. It then exports a producer's
 restart, whose incomplete lamina is in the one file. `test/navigate.mjs` goes to
 moments: a gap, a hole of dropped frames, the relay's window, days ago,
-after a reload, from another page and in another time zone. `test/console.mjs` drives the other pages the
+after a reload, from another page and in another time zone. `test/truncated.mjs`
+cuts recordings everywhere and holds what the player finds, and how much it
+reads for it, to what reading all of each says. `test/cut.mjs` plays a whole
+recording, one cut short and a whole one through, with the estimate too late
+and too early, and holds every picture shown to when it was recorded; then
+moments in it and after its end, one with nothing in it, and what is still
+being stored. `test/console.mjs` drives the other pages the
 same way, over answers that are slow, refused or missing, with a relay that
-restarts. `npm test` runs the last three and `test/sei.mjs`; they need no
+restarts. `npm test` runs the last five and `test/sei.mjs`; they need no
 deployment, and CI runs them and the sandbox's.

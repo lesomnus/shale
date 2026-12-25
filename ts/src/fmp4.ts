@@ -252,15 +252,6 @@ export function fragmentTime(b: Uint8Array, track: number, off = 0): number | un
 	return undefined
 }
 
-/** firstFragment is where the first `moof` of a range begins, or -1. */
-export function firstFragment(b: Uint8Array): number {
-	for (const x of boxes(b)) {
-		if (x.type === 'moof') return x.off
-	}
-
-	return -1
-}
-
 /** concat joins byte arrays. */
 export function concat(parts: Uint8Array[]): Bytes {
 	let n = 0

@@ -15,7 +15,7 @@ const scanBuffer = 1 << 20
 // readTruncated reads a recording cut short with its producer (§15). It has
 // no index, so it is read through once for its key fragments, and for where
 // and when its last whole fragment ends; what is after that is left out. The
-// console does the same (`truncated` in ts/src/export.ts).
+// console does the same (ts/src/truncated.ts).
 //
 // A recording with no whole fragment, or that is no fragmented MP4, has
 // nothing that plays. It is answered without keys and takes no part in the

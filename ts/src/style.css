@@ -483,6 +483,10 @@ td.actions button + button {
 .strip rect.lamina {
 	fill: var(--ok);
 }
+/* Half as high as a whole one, in a color between it and missing. */
+.strip rect.cut {
+	fill: color-mix(in srgb, var(--ok) 45%, var(--warn));
+}
 .strip rect.unavailable {
 	fill: var(--warn);
 }
@@ -507,6 +511,10 @@ td.actions button + button {
 	font-size: 12px;
 	color: var(--muted);
 	margin: 6px 0;
+}
+.legend i.cut {
+	height: 5px;
+	background: color-mix(in srgb, var(--ok) 45%, var(--warn));
 }
 .legend i {
 	display: inline-block;

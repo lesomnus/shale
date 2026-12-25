@@ -21,13 +21,13 @@
  *
  * An incomplete lamina, one whose producer died before its end, has no index
  * and may end inside a fragment. It is exported up to its last whole one
- * (`truncated`), which is also what says when it ended.
+ * (truncated.ts), which is also what says when it ended.
  *
  * @module
  */
 
 import { sampleEntries } from './config.js'
-import { boxes, concat, find, parseInit, type Box, type Bytes, type Init, type Key } from './fmp4.js'
+import { boxes, concat, find, type Box, type Bytes } from './fmp4.js'
 
 /** Piece is one lamina's part of an export. */
 export interface Piece {
@@ -202,7 +202,7 @@ function shifts(have: Map<number, Track>, first: Map<number, number>, end: Map<n
 }
 
 /** Track is what an init segment says of one track. */
-interface Track {
+export interface Track {
 	timescale: number
 	/** `trex`'s default sample duration. */
 	duration: number
@@ -215,7 +215,7 @@ interface Track {
  * the boxes their fragments are read by (the handler, how the samples are
  * decoded, the `trex` defaults).
  */
-function tracks(init: Uint8Array): Map<number, Track> | undefined {
+export function tracks(init: Uint8Array): Map<number, Track> | undefined {
 	const moov = find(init, 0, init.length, 'moov')
 	if (moov === undefined) return undefined
 	const v = view(init)
@@ -278,132 +278,8 @@ function compatible(a: Map<number, Track>, b: Map<number, Track>): boolean {
 	return true
 }
 
-/** Truncated is what the bytes of a lamina cut short say in place of its index. */
-export interface Truncated {
-	init: Init
-	/** Every fragment that begins with a keyframe. */
-	keys: Key[]
-	/** Where its last whole fragment ends. */
-	dataEnd: number
-	/** From its first keyframe to where its last sample ends, on any track. */
-	seconds: number
-}
-
-/**
- * truncated reads a lamina cut short, from all of its bytes: its fragments up
- * to the first that is not whole; undefined when there is none.
- */
-export function truncated(b: Bytes): Truncated | undefined {
-	const init = parseInit(b)
-	const have = init === undefined ? undefined : tracks(init.bytes)
-	if (init === undefined || have === undefined) return undefined
-	const all = boxes(b)
-	const keys: Key[] = []
-	let head: Key | undefined
-	let dataEnd = 0
-	let end = 0
-	for (const [i, moof] of all.entries()) {
-		const mdat = all[i + 1]
-		if (moof.type !== 'moof' || mdat?.type !== 'mdat') continue
-		const f = scan(b.subarray(moof.off, mdat.end), have)[0]!
-		const video = f.trafs.find((t) => t.track === init.track)
-		const time = video?.time ?? 0
-		head ??= { time, offset: moof.off }
-		if (video !== undefined && startsWithKey(b, moof, init)) keys.push({ time, offset: moof.off })
-		dataEnd = mdat.end
-		for (const t of f.trafs) end = Math.max(end, (t.time + t.duration) / have.get(t.track)!.timescale)
-	}
-	if (head === undefined) return undefined
-	if (keys.length === 0) keys.push(head)
-
-	return { init, keys, dataEnd, seconds: end - keys[0]!.time / init.timescale }
-}
-
-/**
- * startsWithKey is whether a fragment's video begins with a keyframe: what
- * its first sample's slice says, or else its sync flag, which some encoders
- * set on every frame (internal/fmp4's SampleKey).
- */
-function startsWithKey(b: Uint8Array, moof: Box, init: Init): boolean {
-	const v = view(b)
-	const traf = boxes(b, moof.off + moof.hdr, moof.end).find((x) => {
-		const tfhd = x.type === 'traf' ? find(b, x.off + x.hdr, x.end, 'tfhd') : undefined
-		return tfhd !== undefined && v.getUint32(tfhd.off + tfhd.hdr + 4) === init.track
-	})
-	if (traf === undefined) return false
-	const tfhd = find(b, traf.off + traf.hdr, traf.end, 'tfhd')!
-	const trun = find(b, traf.off + traf.hdr, traf.end, 'trun')
-	if (trun === undefined) return false
-	let p = tfhd.off + tfhd.hdr
-	const head = v.getUint32(p) & 0xffffff
-	p += 8 + (head & 0x01 ? 8 : 0) + (head & 0x02 ? 4 : 0) + (head & 0x08 ? 4 : 0)
-	let size = 0
-	if (head & 0x10) {
-		size = v.getUint32(p)
-		p += 4
-	}
-	let flags = head & 0x20 ? v.getUint32(p) : (defaultFlags(init) ?? 0)
-	p = trun.off + trun.hdr
-	const tf = v.getUint32(p) & 0xffffff
-	if (v.getUint32(p + 4) === 0) return false
-	p += 8
-	let data: number | undefined
-	if (tf & 0x01) {
-		data = moof.off + v.getInt32(p)
-		p += 4
-	}
-	const first = tf & 0x04 ? v.getUint32(p) : undefined
-	if (first !== undefined) p += 4
-	if (tf & 0x100) p += 4
-	if (tf & 0x200) {
-		size = v.getUint32(p)
-		p += 4
-	}
-	if (tf & 0x400) flags = v.getUint32(p)
-	else if (first !== undefined) flags = first
-	const said = data === undefined ? 0 : keyBySlice(b.subarray(data, data + size), init)
-
-	return said === 0 ? (flags & 0x10000) === 0 : said > 0
-}
-
-/** defaultFlags is the video track's `trex`'s default sample flags. */
-function defaultFlags(init: Init): number | undefined {
-	const b = init.bytes
-	const v = view(b)
-	const moov = find(b, 0, b.length, 'moov')
-	const mvex = moov === undefined ? undefined : find(b, moov.off + moov.hdr, moov.end, 'mvex')
-	if (mvex === undefined) return undefined
-	const trex = boxes(b, mvex.off + mvex.hdr, mvex.end).find((x) => x.type === 'trex' && v.getUint32(x.off + x.hdr + 4) === init.track)
-
-	return trex === undefined ? undefined : v.getUint32(trex.off + trex.hdr + 20)
-}
-
-/**
- * keyBySlice is 1 for a sample whose first slice is an IDR (an IRAP, for
- * H.265), -1 for one whose is not, and 0 where it has none this can tell.
- * NAL units are taken to have lengths of four bytes, as every muxer Shale
- * runs writes them.
- */
-function keyBySlice(sample: Uint8Array, init: Init): number {
-	const h264 = /avc[13]/.test(init.codecs)
-	const h265 = /h(vc|ev)1/.test(init.codecs)
-	if (!h264 && !h265) return 0
-	const v = view(sample)
-	for (let p = 0; p + 4 < sample.length; ) {
-		const n = v.getUint32(p)
-		p += 4
-		if (n === 0 || p + n > sample.length) return 0
-		const type = h265 ? (sample[p]! >> 1) & 0x3f : sample[p]! & 0x1f
-		if (h265 ? type >= 16 && type <= 21 : type === 5) return 1
-		if (h265 ? type <= 9 : type === 1) return -1
-		p += n
-	}
-
-	return 0
-}
-
 /** Fragment is where a `moof`'s numbers are, and each `traf`'s time. */
-interface Fragment {
+export interface Fragment {
 	/** Where `mfhd`'s sequence number is. */
 	mfhd: number
 	trafs: {
@@ -416,7 +292,7 @@ interface Fragment {
 }
 
 /** scan reads every `moof` of a run of fragments. */
-function scan(b: Uint8Array, have: Map<number, Track>): Fragment[] {
+export function scan(b: Uint8Array, have: Map<number, Track>): Fragment[] {
 	const v = view(b)
 	const out: Fragment[] = []
 	for (const moof of boxes(b)) {
@@ -548,7 +424,7 @@ function setUint32(b: Uint8Array, at: number, n: number): void {
 	view(b).setUint32(at, n)
 }
 
-function view(b: Uint8Array): DataView {
+export function view(b: Uint8Array): DataView {
 	return new DataView(b.buffer, b.byteOffset, b.byteLength)
 }
 
