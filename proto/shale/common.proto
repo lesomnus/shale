@@ -262,6 +262,10 @@ message HostJoin {
   // request here, with another key, waits for an operator: what a CA rollover
   // goes by until then (§33.5).
   bytes held_certificate = 11;
+  // The other requests that wait for the same hardware id, each with a key of
+  // its own, in the order they first asked (§33.4). Nobody proved to be the
+  // host, so an operator adopts one of them by its key.
+  repeated HostJoin others = 12;
 }
 
 // HostInterfaceKind is what a host's interface is to somebody who wants to

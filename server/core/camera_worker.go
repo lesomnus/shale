@@ -374,6 +374,7 @@ func (s coreCameraWorker) RenewCertificate(ctx context.Context, req *api.CameraW
 		rec.SetKeyFingerprint(key[:23])
 		rec.SetRejoin(false)
 		rec.SetHeldCertificate(nil)
+		rec.SetOthers(nil)
 		cert, serial, expiry, err := s.issueWorker(ctx, rec, mustId(r.GetId()))
 		if err != nil {
 			return err

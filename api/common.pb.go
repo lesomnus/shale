@@ -2318,6 +2318,7 @@ type HostJoin struct {
 	xxx_hidden_Rejoin          bool                   `protobuf:"varint,9,opt,name=rejoin"`
 	xxx_hidden_Certificate     []byte                 `protobuf:"bytes,10,opt,name=certificate"`
 	xxx_hidden_HeldCertificate []byte                 `protobuf:"bytes,11,opt,name=held_certificate,json=heldCertificate"`
+	xxx_hidden_Others          *[]*HostJoin           `protobuf:"bytes,12,rep,name=others"`
 	unknownFields              protoimpl.UnknownFields
 	sizeCache                  protoimpl.SizeCache
 }
@@ -2424,6 +2425,15 @@ func (x *HostJoin) GetHeldCertificate() []byte {
 	return nil
 }
 
+func (x *HostJoin) GetOthers() []*HostJoin {
+	if x != nil {
+		if x.xxx_hidden_Others != nil {
+			return *x.xxx_hidden_Others
+		}
+	}
+	return nil
+}
+
 func (x *HostJoin) SetHardwareId(v string) {
 	x.xxx_hidden_HardwareId = v
 }
@@ -2477,6 +2487,10 @@ func (x *HostJoin) SetHeldCertificate(v []byte) {
 	x.xxx_hidden_HeldCertificate = v
 }
 
+func (x *HostJoin) SetOthers(v []*HostJoin) {
+	x.xxx_hidden_Others = &v
+}
+
 func (x *HostJoin) HasDateJoined() bool {
 	if x == nil {
 		return false
@@ -2508,6 +2522,10 @@ type HostJoin_builder struct {
 	// request here, with another key, waits for an operator: what a CA rollover
 	// goes by until then (§33.5).
 	HeldCertificate []byte
+	// The other requests that wait for the same hardware id, each with a key of
+	// its own, in the order they first asked (§33.4). Nobody proved to be the
+	// host, so an operator adopts one of them by its key.
+	Others []*HostJoin
 }
 
 func (b0 HostJoin_builder) Build() *HostJoin {
@@ -2525,6 +2543,7 @@ func (b0 HostJoin_builder) Build() *HostJoin {
 	x.xxx_hidden_Rejoin = b.Rejoin
 	x.xxx_hidden_Certificate = b.Certificate
 	x.xxx_hidden_HeldCertificate = b.HeldCertificate
+	x.xxx_hidden_Others = &b.Others
 	return m0
 }
 
@@ -7338,7 +7357,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"handed_off\x18\t \x01(\x03R\thandedOff\x12(\n" +
 	"\x10handed_off_bytes\x18\n" +
 	" \x01(\x03R\x0ehandedOffBytes\x12\x16\n" +
-	"\x06passed\x18\v \x01(\x03R\x06passed\"\xa6\x03\n" +
+	"\x06passed\x18\v \x01(\x03R\x06passed\"\xcf\x03\n" +
 	"\bHostJoin\x12\x1f\n" +
 	"\vhardware_id\x18\x01 \x01(\tR\n" +
 	"hardwareId\x12?\n" +
@@ -7353,7 +7372,8 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x06rejoin\x18\t \x01(\bR\x06rejoin\x12 \n" +
 	"\vcertificate\x18\n" +
 	" \x01(\fR\vcertificate\x12)\n" +
-	"\x10held_certificate\x18\v \x01(\fR\x0fheldCertificate\"\xa6\x01\n" +
+	"\x10held_certificate\x18\v \x01(\fR\x0fheldCertificate\x12'\n" +
+	"\x06others\x18\f \x03(\v2\x0f.shale.HostJoinR\x06others\"\xa6\x01\n" +
 	"\rHostInterface\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
 	"\taddresses\x18\x02 \x03(\tR\taddresses\x12\x10\n" +
@@ -7781,57 +7801,58 @@ var file_shale_common_proto_depIdxs = []int32{
 	48, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	4,  // 18: shale.HostJoin.hardware_id_kind:type_name -> shale.HardwareIdKind
 	48, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
-	5,  // 20: shale.HostInterface.kind:type_name -> shale.HostInterfaceKind
-	48, // 21: shale.HostNetwork.date_observed:type_name -> google.protobuf.Timestamp
-	2,  // 22: shale.SourceReport.rate_control:type_name -> shale.RateControl
-	27, // 23: shale.ProducerStatus.sources:type_name -> shale.SourceReport
-	26, // 24: shale.ProducerStatus.load:type_name -> shale.HostLoad
-	48, // 25: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
-	29, // 26: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
-	22, // 27: shale.ProducerStatus.upload:type_name -> shale.UploadReport
-	6,  // 28: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
-	48, // 29: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
-	7,  // 30: shale.SinkReport.pressure:type_name -> shale.Pressure
-	30, // 31: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
-	48, // 32: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
-	48, // 33: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
-	32, // 34: shale.DeviceReport.smart:type_name -> shale.SmartSummary
-	48, // 35: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
-	48, // 36: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
-	26, // 37: shale.RelayStatus.load:type_name -> shale.HostLoad
-	48, // 38: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
-	26, // 39: shale.SatelliteStatus.load:type_name -> shale.HostLoad
-	38, // 40: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
-	37, // 41: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
-	8,  // 42: shale.Unfed.reason:type_name -> shale.UnfedReason
-	48, // 43: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
-	19, // 44: shale.Handoff.allocation:type_name -> shale.Allocation
-	9,  // 45: shale.LaminaRecord.state:type_name -> shale.RecordState
-	0,  // 46: shale.LaminaRecord.mode:type_name -> shale.UploadMode
-	48, // 47: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
-	48, // 48: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
-	10, // 49: shale.TokenClaims.op:type_name -> shale.TokenOp
-	40, // 50: shale.TokenClaims.record:type_name -> shale.LaminaRecord
-	0,  // 51: shale.TokenClaims.mode:type_name -> shale.UploadMode
-	3,  // 52: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	48, // 53: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
-	48, // 54: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
-	41, // 55: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
-	48, // 56: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
-	48, // 57: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
-	48, // 58: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
-	40, // 59: shale.LaminaStored.record:type_name -> shale.LaminaRecord
-	48, // 60: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
-	11, // 61: shale.LaminaMissing.reason:type_name -> shale.MissingReason
-	48, // 62: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
-	43, // 63: shale.Event.stored:type_name -> shale.LaminaStored
-	44, // 64: shale.Event.deleted:type_name -> shale.LaminaDeleted
-	45, // 65: shale.Event.missing:type_name -> shale.LaminaMissing
-	66, // [66:66] is the sub-list for method output_type
-	66, // [66:66] is the sub-list for method input_type
-	66, // [66:66] is the sub-list for extension type_name
-	66, // [66:66] is the sub-list for extension extendee
-	0,  // [0:66] is the sub-list for field type_name
+	23, // 20: shale.HostJoin.others:type_name -> shale.HostJoin
+	5,  // 21: shale.HostInterface.kind:type_name -> shale.HostInterfaceKind
+	48, // 22: shale.HostNetwork.date_observed:type_name -> google.protobuf.Timestamp
+	2,  // 23: shale.SourceReport.rate_control:type_name -> shale.RateControl
+	27, // 24: shale.ProducerStatus.sources:type_name -> shale.SourceReport
+	26, // 25: shale.ProducerStatus.load:type_name -> shale.HostLoad
+	48, // 26: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
+	29, // 27: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
+	22, // 28: shale.ProducerStatus.upload:type_name -> shale.UploadReport
+	6,  // 29: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
+	48, // 30: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
+	7,  // 31: shale.SinkReport.pressure:type_name -> shale.Pressure
+	30, // 32: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
+	48, // 33: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
+	48, // 34: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
+	32, // 35: shale.DeviceReport.smart:type_name -> shale.SmartSummary
+	48, // 36: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
+	48, // 37: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
+	26, // 38: shale.RelayStatus.load:type_name -> shale.HostLoad
+	48, // 39: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
+	26, // 40: shale.SatelliteStatus.load:type_name -> shale.HostLoad
+	38, // 41: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
+	37, // 42: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
+	8,  // 43: shale.Unfed.reason:type_name -> shale.UnfedReason
+	48, // 44: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
+	19, // 45: shale.Handoff.allocation:type_name -> shale.Allocation
+	9,  // 46: shale.LaminaRecord.state:type_name -> shale.RecordState
+	0,  // 47: shale.LaminaRecord.mode:type_name -> shale.UploadMode
+	48, // 48: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
+	48, // 49: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
+	10, // 50: shale.TokenClaims.op:type_name -> shale.TokenOp
+	40, // 51: shale.TokenClaims.record:type_name -> shale.LaminaRecord
+	0,  // 52: shale.TokenClaims.mode:type_name -> shale.UploadMode
+	3,  // 53: shale.TokenClaims.live:type_name -> shale.LivePolicy
+	48, // 54: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	48, // 55: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
+	41, // 56: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
+	48, // 57: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
+	48, // 58: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
+	48, // 59: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
+	40, // 60: shale.LaminaStored.record:type_name -> shale.LaminaRecord
+	48, // 61: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
+	11, // 62: shale.LaminaMissing.reason:type_name -> shale.MissingReason
+	48, // 63: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
+	43, // 64: shale.Event.stored:type_name -> shale.LaminaStored
+	44, // 65: shale.Event.deleted:type_name -> shale.LaminaDeleted
+	45, // 66: shale.Event.missing:type_name -> shale.LaminaMissing
+	67, // [67:67] is the sub-list for method output_type
+	67, // [67:67] is the sub-list for method input_type
+	67, // [67:67] is the sub-list for extension type_name
+	67, // [67:67] is the sub-list for extension extendee
+	0,  // [0:67] is the sub-list for field type_name
 }
 
 func init() { file_shale_common_proto_init() }

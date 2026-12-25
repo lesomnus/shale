@@ -20,6 +20,7 @@ type hostsConn struct {
 	getErr  error
 	asked   []string
 	adopted *api.NodeAdoptRequest
+	others  []*api.HostJoin
 }
 
 func (c *hostsConn) Invoke(_ context.Context, method string, req, resp any, _ ...grpc.CallOption) error {
@@ -30,7 +31,7 @@ func (c *hostsConn) Invoke(_ context.Context, method string, req, resp any, _ ..
 			return c.getErr
 		}
 		proto.Merge(resp.(proto.Message), api.Node_builder{Id: r.GetRef().GetId(), Hostname: "rack-7", HardwareId: "hw-7", Join: api.HostJoin_builder{
-			SourceAddress: "192.0.2.7", KeyFingerprint: "sha256:0123456789abcdef",
+			SourceAddress: "192.0.2.7", KeyFingerprint: "sha256:0123456789abcdef", Others: c.others,
 		}.Build()}.Build())
 	case *api.NodeAdoptRequest:
 		c.adopted = r
@@ -60,6 +61,14 @@ func TestAdoptCarriesTheKeyItShows(t *testing.T) {
 	require.Empty(t, adopt(c, api.NodeAdoptRequest_builder{Ref: ref, KeyFingerprint: "sha256:theirs"}.Build()))
 	require.Equal(t, "sha256:theirs", c.adopted.GetKeyFingerprint())
 	require.Len(t, c.asked, 1)
+
+	// Two ask for it: both are shown, and which is not for the CLI to say.
+	c = &hostsConn{others: []*api.HostJoin{api.HostJoin_builder{SourceAddress: "203.0.113.66", KeyFingerprint: "sha256:other"}.Build()}}
+	said = adopt(c, api.NodeAdoptRequest_builder{Ref: ref}.Build())
+	require.Empty(t, c.adopted.GetKeyFingerprint())
+	for _, v := range []string{"sha256:0123456789abcdef", "sha256:other", "203.0.113.66"} {
+		require.Contains(t, said, v)
+	}
 
 	c = &hostsConn{getErr: status.Error(codes.PermissionDenied, "no")}
 	require.Contains(t, adopt(c, api.NodeAdoptRequest_builder{Ref: ref}.Build()), "not checked")

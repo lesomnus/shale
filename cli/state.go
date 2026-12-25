@@ -53,6 +53,11 @@ func joinDetail(hostname string, j *api.HostJoin) string {
 	if j.GetRejoin() {
 		out += " (known host, new key)"
 	}
+	// More than one asks for the hardware id, and only the host's own log says
+	// which is it (§33.4).
+	for _, v := range j.GetOthers() {
+		out += fmt.Sprintf("; also asked for by %s %s key %s", v.GetHostname(), v.GetSourceAddress(), v.GetKeyFingerprint())
+	}
 
 	return out
 }

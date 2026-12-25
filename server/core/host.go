@@ -14,6 +14,7 @@ import (
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/payday/pderr"
@@ -122,14 +123,57 @@ func (s Core) joinRecord(hj *api.HostJoin, from string, rejoin bool) *api.HostJo
 	}.Build()
 }
 
-// ask is the request as the row keeps it, beside what the row's join record
-// already says. The certificate an adopted host goes on using while a request
-// with another key waits is kept: a CA rollover waits for it (§33.5).
-func (s Core) ask(row *joinState, hj *api.HostJoin, from string, rejoin bool) (rec *api.HostJoin, front bool) {
-	rec = s.joinRecord(hj, from, rejoin)
-	rec.SetHeldCertificate(certificateOf(row.join))
+const (
+	// joinAsking is how long a request counts after its host last asked: one
+	// that waits asks every ten seconds.
+	joinAsking = time.Minute
+	// joinOthers is how many requests a row keeps beside the one in front.
+	joinOthers = 4
+)
 
-	return rec, true
+// ask is the request as the row keeps it, beside what the row's join record
+// already says (§33.4). Nobody who asks proved to be the host, so a request
+// with another key does not take the place of one that still asks: they wait
+// beside each other, the first in front, until an operator adopts one by its
+// key. front says that hj is the one in front, which is the one that says
+// where the host is. The certificate an adopted host goes on using meanwhile
+// is kept: a CA rollover waits for it (§33.5).
+func (s Core) ask(row *joinState, hj *api.HostJoin, from string, rejoin bool) (rec *api.HostJoin, front bool) {
+	mine := s.joinRecord(hj, from, rejoin)
+	had := row.join
+	if had == nil || len(had.GetCertificate()) > 0 {
+		// Nobody else waits: the record is the adopted key's.
+		mine.SetHeldCertificate(had.GetCertificate())
+		return mine, true
+	}
+
+	first := proto.Clone(had).(*api.HostJoin)
+	first.SetOthers(nil)
+	first.SetHeldCertificate(nil)
+	var all []*api.HostJoin
+	known := false
+	for _, v := range append([]*api.HostJoin{first}, had.GetOthers()...) {
+		switch {
+		case v.GetKeyFingerprint() == mine.GetKeyFingerprint():
+			all, known = append(all, mine), true
+		case s.d.now().Sub(v.GetDateJoined().AsTime()) < joinAsking:
+			all = append(all, v)
+		}
+	}
+	if !known && len(all) <= joinOthers {
+		all = append(all, mine)
+	}
+	if !known && len(all) > 1 {
+		s.d.log().Warn("join: another key asks for the hardware id of a host that waits for adoption", "host", row.id.String(), "hardware_id", mine.GetHardwareId(),
+			"key", mine.GetKeyFingerprint(), "from", from, "first", all[0].GetKeyFingerprint(), "first_from", all[0].GetSourceAddress())
+	}
+
+	front = all[0] == mine
+	rec = proto.Clone(all[0]).(*api.HostJoin)
+	rec.SetOthers(all[1:])
+	rec.SetHeldCertificate(had.GetHeldCertificate())
+
+	return rec, front
 }
 
 // certificateOf is the certificate an adopted host uses, whatever waits in
@@ -154,11 +198,13 @@ func certifiedKey(pem []byte) string {
 	return "sha256:" + hex.EncodeToString(h[:8])
 }
 
-// adopted puts the certificate issued for the request in it.
+// adopted puts the certificate issued for the request in it; what waited
+// beside the request is answered with it.
 func adopted(rec *api.HostJoin, pem []byte) {
 	rec.SetCertificate(pem)
 	rec.SetRejoin(false)
 	rec.SetHeldCertificate(nil)
+	rec.SetOthers(nil)
 }
 
 // issue signs the CSR a row holds and answers the PEM and the serial, from
@@ -289,6 +335,7 @@ func renewed(rec *api.HostJoin, csr []byte) error {
 	rec.SetKeyFingerprint(key[:23]) // As HostKey.Fingerprint shows it.
 	rec.SetRejoin(false)
 	rec.SetHeldCertificate(nil)
+	rec.SetOthers(nil)
 
 	return nil
 }
