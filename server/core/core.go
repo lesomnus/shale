@@ -171,8 +171,10 @@ type Deps struct {
 	// says to what the database keeps.
 	Now func() time.Time
 	Log *slog.Logger
-	// M are the instruments; made from a bare context when nil.
-	M *Metrics
+	// M are the instruments; made from a bare context when nil. Set before
+	// the first call and not after.
+	M           *Metrics
+	metricsOnce sync.Once
 	// PrepareCameraEnrollment injects central credential preparation into policy
 	// decisions. It writes durable references on the supplied transaction before
 	// job creation. Nil leaves observations waiting, with no activation job.
