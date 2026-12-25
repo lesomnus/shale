@@ -327,13 +327,16 @@ type feedSource struct {
 	id pdid.Id
 	// The lamina being read: its key, the offset of the next byte, and the
 	// splitter that reads it; nil when the bytes cannot be followed. gen is
-	// the request reading it now; a request that came after takes over.
+	// the latest request of it, whose `from` holds; an earlier one still
+	// brings what it had read before it was ended.
 	key   string
 	pos   int64
 	split *fmp4.Splitter
 	gen   uint64
 	from  int64
 	epoch string
+	// writing is the request whose bytes are being read.
+	writing uint64
 	// claimed says the satellite feeds it now, as the relay is told; tap is
 	// the request whose live holds the claim, 0 when none does, and idle the
 	// wait for the next one's.
@@ -807,12 +810,12 @@ func (l *feedLink) tap(id pdid.Id, epoch, key string, offset, from int64) *tap {
 	defer l.mu.Unlock()
 	fs := l.source(id)
 	fs.gen++
-	t := &tap{l: l, fs: fs, gen: fs.gen}
+	t := &tap{l: l, fs: fs, gen: fs.gen, key: key, at: offset}
 	switch {
-	case fs.split != nil && fs.key == key && offset <= fs.pos:
-		// The rest of a lamina already being read: what is read already is
-		// passed over.
-		t.skip = fs.pos - offset
+	case fs.split != nil && fs.key == key:
+		// The rest of a lamina already being read. What is read already is
+		// passed over; past that there is an earlier request on its way out
+		// with what comes between (write).
 	case offset == 0:
 		fs.key, fs.pos = key, 0
 		fs.split = &fmp4.Splitter{Max: maxFragment, Want: func(at int64) bool { return l.wantLocked(fs, at) }, Unit: func(u *fmp4.Unit) { l.unitLocked(fs, u) }}
@@ -840,7 +843,7 @@ func (l *feedLink) wantLocked(fs *feedSource, at int64) bool {
 	if at < fs.from {
 		return false
 	}
-	l.claimLocked(fs, fs.gen)
+	l.claimLocked(fs, fs.writing)
 
 	return fs.claimed && fs.started
 }
@@ -892,10 +895,12 @@ func (l *feedLink) queueLocked(fs *feedSource, b []byte) {
 
 // tap reads one request's body for live as it passes.
 type tap struct {
-	l     *feedLink
-	fs    *feedSource
-	gen   uint64
-	skip  int64
+	l   *feedLink
+	fs  *feedSource
+	gen uint64
+	// key is the lamina's, and at the offset in it of the body's next byte.
+	key   string
+	at    int64
 	ended bool
 }
 
@@ -904,16 +909,20 @@ func (t *tap) write(p []byte) {
 	l, fs := t.l, t.fs
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	if t.ended || fs.gen != t.gen || fs.split == nil {
+	at := t.at
+	t.at += int64(len(p))
+	if t.ended || fs.split == nil || fs.key != t.key || t.at <= fs.pos {
 		return
 	}
-	if t.skip > 0 {
-		k := min(int64(len(p)), t.skip)
-		p, t.skip = p[k:], t.skip-k
-	}
-	if len(p) == 0 {
+	if at > fs.pos {
+		// What comes between was not read here, and will not be: the boxes
+		// cannot be found again before the next lamina's.
+		fs.split = nil
+		l.endLocked(fs, fs.tap, false)
 		return
 	}
+	p = p[fs.pos-at:]
+	fs.writing = t.gen
 	fs.split.Write(p)
 	fs.pos += int64(len(p))
 	if err := fs.split.Err(); err != nil {

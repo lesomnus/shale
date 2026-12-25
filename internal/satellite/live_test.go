@@ -621,3 +621,66 @@ func TestLiveReportsARelayItCannotReach(t *testing.T) {
 	up := newLiveRig(t, false)
 	require.Eventually(t, func() bool { return len(up.live.unfed(time.Now().Add(unconnectedAfter))) == 0 }, 5*time.Second, 5*time.Millisecond, "a relay that welcomed it")
 }
+
+// What an older request brings after the one that takes over from it has
+// arrived is read all the same: the producer goes on from where the node, or
+// the pool, stands, which is past it. The boxes of the lamina were lost there,
+// and nothing more of it was live (#411).
+func TestLiveGoesOnAfterATakeover(t *testing.T) {
+	init, frags := longRecording(t, 1)
+	var all []byte
+	at := []int64{0}
+	for _, b := range append([][]byte{init.Bytes}, frags...) {
+		all = append(all, b...)
+		at = append(at, int64(len(all)))
+	}
+	// The next request arrives from what the producer was told of, or from
+	// where the pool stands already; what the older one brought last is read
+	// after that.
+	for name, offset := range map[string]int64{"behind": at[1], "ahead": at[2] + 100} {
+		t.Run(name, func(t *testing.T) {
+			lr := newLiveRig(t, false)
+			c := api.TokenClaims_builder{Mode: api.UploadMode_UPLOAD_MODE_LIVE, Record: api.LaminaRecord_builder{SourceId: lr.src.Bytes()}.Build()}.Build()
+			tap := func(offset int64) *tap {
+				r, err := http.NewRequest(http.MethodPut, "/", nil)
+				require.NoError(t, err)
+				r.Header.Set(HdrLive, strconv.FormatInt(offset, 10))
+				r.Header.Set("Upload-Offset", strconv.FormatInt(offset, 10))
+				v := lr.live.tap(lr.p.id, c, "laminae/t", r)
+				require.NotNil(t, v)
+
+				return v
+			}
+			feeds := func() bool {
+				lr.live.mu.Lock()
+				l := lr.live.links[lr.p.id]
+				lr.live.mu.Unlock()
+				l.mu.Lock()
+				defer l.mu.Unlock()
+
+				return l.source(lr.src).started
+			}
+
+			older := tap(0)
+			older.write(all[:at[2]]) // The first fragment claims the source.
+			require.Eventually(t, feeds, 5*time.Second, time.Millisecond)
+			newer := tap(offset)
+			stands := at[3] + 7
+			older.write(all[at[2]:stands])
+			older.end(false)
+			newer.end(false)
+			require.Empty(t, lr.relay.received(), "no key fragment yet")
+
+			last := tap(stands)
+			last.write(all[stands:at[5]]) // The first fragment that starts in it claims it again.
+			require.Eventually(t, feeds, 5*time.Second, time.Millisecond, "the rest of the lamina is live")
+			last.write(all[at[5]:]) // The fifth fragment is a key one.
+			last.end(true)
+			vs := lr.waitData(1 + 8)
+			require.Equal(t, init.Bytes, vs[0].payload)
+			for i, f := range frags[4:] {
+				require.Equal(t, f, vs[1+i].payload, "fragment %d", 4+i)
+			}
+		})
+	}
+}
