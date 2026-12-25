@@ -73,6 +73,7 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 	if err != nil {
 		return nil, err
 	}
+	a.startedAt(req.GetUptimeMs())
 	prof := segmentOf(src, set, a.bounds)
 	if prof == nil {
 		return nil, status.Errorf(codes.FailedPrecondition, "source %s has no max_bitrate; negotiate first", src.GetAlias())

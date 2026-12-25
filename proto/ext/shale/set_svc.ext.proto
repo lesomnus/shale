@@ -96,6 +96,8 @@ message SetAllocateRequest {
   // The producer's idea of now, so a slot list lines up with its clock;
   // absent means the CP's clock.
   google.protobuf.Timestamp date_now = 3;
+  // How long the producer's process has run, as LaminaAllocateRequest's.
+  int64 uptime_ms = 4 [features.field_presence = IMPLICIT];
 }
 
 message SetAllocateResponse {

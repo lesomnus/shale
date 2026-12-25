@@ -267,6 +267,9 @@ type Producer struct {
 	cfg   Config
 	log   *slog.Logger
 	agent *hostagent.Agent
+	// began is when this process's producer was made: it has no segment from
+	// before, which it tells the CP as it allocates (§12.1).
+	began time.Time
 	// conn is the connection to the CP, which the heartbeat replaces when
 	// the certificate is renewed (§33.5) while every loop calls on it: they
 	// call through cp, on the connection there is at each call.
@@ -484,7 +487,7 @@ func New(cfg Config) (*Producer, error) {
 	if err := checkDefaultAudio(cfg.Audio); err != nil {
 		return nil, err
 	}
-	p := &Producer{cfg: cfg, log: cfg.Log, sources: map[string]*source{}, terms: terms{mode: cfg.Mode}, Ready: make(chan struct{}), heartbeatWake: make(chan struct{}, 1)}
+	p := &Producer{cfg: cfg, began: time.Now(), log: cfg.Log, sources: map[string]*source{}, terms: terms{mode: cfg.Mode}, Ready: make(chan struct{}), heartbeatWake: make(chan struct{}, 1)}
 	p.relay = newRelayLink(p)
 	p.satellite = NewSatelliteLink(cfg.Upload.Via, cfg.Dev, cfg.Log)
 	p.satellite.retain = cfg.Retain
@@ -2053,6 +2056,7 @@ func (p *Producer) allocationFor(ctx context.Context, s *source, seg *Segment) (
 		CaptureEpoch: seg.CaptureEpoch,
 		Source:       api.SourceRef_builder{Id: s.row.GetId()}.Build(),
 		DateStarted:  timestamppb.New(seg.Started),
+		UptimeMs:     p.uptimeMs(),
 	}
 	if len(last) > 0 {
 		req.After = api.LaminaRef_builder{Id: last}.Build()
@@ -2078,6 +2082,16 @@ func (p *Producer) allocationFor(ctx context.Context, s *source, seg *Segment) (
 	return al, nil
 }
 
+// uptimeMs is how long this producer has run, and never zero, which would
+// not say.
+func (p *Producer) uptimeMs() int64 {
+	if p.began.IsZero() {
+		return 0
+	}
+
+	return max(1, time.Since(p.began).Milliseconds())
+}
+
 // allocations fetches allocations ahead for every member (§12.1).
 func (p *Producer) allocations(ctx context.Context) error {
 	for {
@@ -2093,7 +2107,8 @@ func (p *Producer) allocations(ctx context.Context) error {
 		}
 		actx, cancel := context.WithTimeout(ctx, 30*time.Second)
 		resp, err := api.NewSetServiceClient(p.cp()).Allocate(actx, api.SetAllocateRequest_builder{
-			Ref: api.SetRef_builder{Id: p.set.GetId()}.Build(),
+			Ref:      api.SetRef_builder{Id: p.set.GetId()}.Build(),
+			UptimeMs: p.uptimeMs(),
 		}.Build())
 		cancel()
 		if err != nil {

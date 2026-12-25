@@ -362,6 +362,11 @@ message LaminaAllocateRequest {
   // late in the slot the segment began (§12.1). Without it, a segment that
   // begins later than the slot's PENDING lamina is another one.
   LaminaRef lamina = 5;
+  // How long the producer's process has run, in milliseconds; zero does not
+  // say. What was allocated before it began was another process's, which left
+  // its segments with it: that takes no part in the open-attempt cap, and a
+  // lamina that began by then is not given to a segment of this one (§12.1).
+  int64 uptime_ms = 6 [features.field_presence = IMPLICIT];
 }
 
 message LaminaReallocateRequest {

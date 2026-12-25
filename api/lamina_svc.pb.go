@@ -3379,6 +3379,7 @@ type LaminaAllocateRequest struct {
 	xxx_hidden_After        *LaminaRef             `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_CaptureEpoch string                 `protobuf:"bytes,4,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_Lamina       *LaminaRef             `protobuf:"bytes,5,opt,name=lamina"`
+	xxx_hidden_UptimeMs     int64                  `protobuf:"varint,6,opt,name=uptime_ms,json=uptimeMs"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -3443,6 +3444,13 @@ func (x *LaminaAllocateRequest) GetLamina() *LaminaRef {
 	return nil
 }
 
+func (x *LaminaAllocateRequest) GetUptimeMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_UptimeMs
+	}
+	return 0
+}
+
 func (x *LaminaAllocateRequest) SetSource(v *SourceRef) {
 	x.xxx_hidden_Source = v
 }
@@ -3461,6 +3469,10 @@ func (x *LaminaAllocateRequest) SetCaptureEpoch(v string) {
 
 func (x *LaminaAllocateRequest) SetLamina(v *LaminaRef) {
 	x.xxx_hidden_Lamina = v
+}
+
+func (x *LaminaAllocateRequest) SetUptimeMs(v int64) {
+	x.xxx_hidden_UptimeMs = v
 }
 
 func (x *LaminaAllocateRequest) HasSource() bool {
@@ -3523,6 +3535,11 @@ type LaminaAllocateRequest_builder struct {
 	// late in the slot the segment began (§12.1). Without it, a segment that
 	// begins later than the slot's PENDING lamina is another one.
 	Lamina *LaminaRef
+	// How long the producer's process has run, in milliseconds; zero does not
+	// say. What was allocated before it began was another process's, which left
+	// its segments with it: that takes no part in the open-attempt cap, and a
+	// lamina that began by then is not given to a segment of this one (§12.1).
+	UptimeMs int64
 }
 
 func (b0 LaminaAllocateRequest_builder) Build() *LaminaAllocateRequest {
@@ -3534,6 +3551,7 @@ func (b0 LaminaAllocateRequest_builder) Build() *LaminaAllocateRequest {
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	x.xxx_hidden_Lamina = b.Lamina
+	x.xxx_hidden_UptimeMs = b.UptimeMs
 	return m0
 }
 
@@ -7196,13 +7214,14 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x0fLaminaWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12#\n" +
 	"\x05value\x18\x02 \x01(\v2\r.shale.LaminaR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xfe\x01\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xa2\x02\n" +
 	"\x15LaminaAllocateRequest\x12(\n" +
 	"\x06source\x18\x01 \x01(\v2\x10.shale.SourceRefR\x06source\x12=\n" +
 	"\fdate_started\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateStarted\x12&\n" +
 	"\x05after\x18\x03 \x01(\v2\x10.shale.LaminaRefR\x05after\x12*\n" +
 	"\rcapture_epoch\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\x12(\n" +
-	"\x06lamina\x18\x05 \x01(\v2\x10.shale.LaminaRefR\x06lamina\"=\n" +
+	"\x06lamina\x18\x05 \x01(\v2\x10.shale.LaminaRefR\x06lamina\x12\"\n" +
+	"\tuptime_ms\x18\x06 \x01(\x03B\x05\xaa\x01\x02\b\x02R\buptimeMs\"=\n" +
 	"\x17LaminaReallocateRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\"e\n" +
 	"\x12LaminaRenewRequest\x12\"\n" +
