@@ -220,7 +220,7 @@ func TestMultiNode(t *testing.T) {
 	// The directive goes out on the leader's next tick (500 ms here); a
 	// producer holding an allocation to the sink is refused from then on.
 	time.Sleep(3 * c.cfg.Control.DirectivesEvery)
-	require.Equal(t, http.StatusServiceUnavailable, put(t, helds[0], body, helds[0].GetDateStarted().AsTime().Add(dur)), "the node refuses the upload once told")
+	require.Equal(t, storage.StatusElsewhere, put(t, helds[0], body, helds[0].GetDateStarted().AsTime().Add(dur)), "the node refuses the upload once told")
 	// And placement no longer offers the sink at all.
 	for _, src := range srcs {
 		slot++

@@ -58,8 +58,10 @@ type held struct {
 	acked int64
 	// touched is the producer's last request or byte.
 	touched time.Time
-	// read is the furthest any delivery read: bytes handed on to a node.
-	read int64
+	// sending is the body of the request to a node that is open, and stands
+	// how much the node at each key was last heard to have.
+	sending *heldReader
+	stands  map[string]int64
 	// aborted ends every reader: the segment is let go. delivered says it
 	// was because a node has it: it stays the satellite's to answer for,
 	// without its bytes, until sweep forgets it.
@@ -237,8 +239,27 @@ func (h *held) ack(n int64) (int64, bool, bool) {
 	}
 	h.acked = max(h.acked, n)
 	h.touched = time.Now()
+	h.cond.Broadcast()
 
 	return n, h.closed && n == h.n, true
+}
+
+// awaitAck waits until the producer was told that something is held, and says
+// whether it was before the segment was let go or ctx ended.
+func (h *held) awaitAck(ctx context.Context) bool {
+	stop := context.AfterFunc(ctx, func() {
+		h.mu.Lock()
+		defer h.mu.Unlock()
+		h.cond.Broadcast()
+	})
+	defer stop()
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	for h.acked == 0 && h.aborted == nil && ctx.Err() == nil {
+		h.cond.Wait()
+	}
+
+	return h.acked > 0 && h.aborted == nil && ctx.Err() == nil
 }
 
 // touch is a request from the producer.
@@ -286,8 +307,42 @@ func (h *held) Span() (time.Time, time.Time) {
 func (h *held) Epoch() string { return h.handoff.GetAllocation().GetCaptureEpoch() }
 
 // ReaderFrom reads the segment from an offset, blocking for bytes that
-// have not arrived and ending when the segment is closed.
-func (h *held) ReaderFrom(offset int64) io.Reader { return &heldReader{h: h, off: offset} }
+// have not arrived and ending when the segment is closed. It is the body of
+// a delivery's next request.
+func (h *held) ReaderFrom(offset int64) io.Reader {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.sending = &heldReader{h: h, off: offset}
+
+	return h.sending
+}
+
+// heard is the end of a delivery's request: the node at key has the segment
+// below offset, as far as it said.
+func (h *held) heard(key string, offset int64) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.sending = nil
+	if h.stands == nil {
+		h.stands = map[string]int64{}
+	}
+	h.stands[key] = offset
+}
+
+// startedLocked says a node has the start of the segment: it said so, or is
+// taking it now. Bytes that a node read and then refused are nobody's.
+func (h *held) startedLocked() bool {
+	if h.sending != nil && h.sending.off > 0 {
+		return true
+	}
+	for _, n := range h.stands {
+		if n > 0 {
+			return true
+		}
+	}
+
+	return false
+}
 
 var errPastEnd = errors.New("satellite: offset past the end of the segment")
 
@@ -323,9 +378,6 @@ func (r *heldReader) Read(p []byte) (int, error) {
 	}
 	n := copy(p, src)
 	r.off += int64(n)
-	if r.off > h.read {
-		h.read = r.off
-	}
 
 	return n, nil
 }

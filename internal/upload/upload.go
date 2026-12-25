@@ -121,6 +121,9 @@ type Hooks struct {
 	Retry func(kind string)
 	// Request is one PUT, on its path.
 	Request func(viaSatellite bool)
+	// Stands is told, as each request for a key ends, how much of the segment
+	// the node was last heard to have there: 0 for one that refused it.
+	Stands func(key string, offset int64)
 }
 
 // Uploader uploads segments with the allocations it is given.
@@ -430,6 +433,25 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 
 		return true
 	}
+	// carriedOn is a request that sent bytes never sent before and ended with
+	// no word of where the node stands: what it was at until then counts as
+	// moving, up to when the node last took some of it, or a live request
+	// longer than resume_timeout would be given up as it ends. Once between
+	// two offsets, so a node that takes bytes and keeps none holds nothing up.
+	carried := int64(-1)
+	carriedOn := func(r Reply, more bool) {
+		if more && carried != furthest && r.Last.After(lastProgress) {
+			carried, lastProgress = furthest, r.Last
+		}
+	}
+	// stands is what the node last said it has of what was sent.
+	var stands int64
+	heard := func(n int64) {
+		stands = n
+		if u.Hooks.Stands != nil {
+			u.Hooks.Stands(key, n)
+		}
+	}
 	// again waits before the same target is asked once more, or gives it
 	// up once resume_timeout passed without progress.
 	again := func() error {
@@ -461,10 +483,26 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		url := base + "/" + key
 		sentBefore := sentMax
 		r := u.Put(ctx, url, viaSatellite, tok, al, seg, offset, part, nil)
-		status, newOffset, carried, complete, err := r.Status, r.Offset, r.Sent, r.Complete, r.Err
-		if offset+carried > sentMax && !r.Whole() {
-			sentMax = offset + carried
+		status, newOffset, body, complete, err := r.Status, r.Offset, r.Sent, r.Complete, r.Err
+		if offset+body > sentMax && !r.Whole() {
+			sentMax = offset + body
 			sent[key] = sentMax
+		}
+		switch {
+		case SatelliteFailure(viaSatellite, r.Resp, err):
+			heard(stands)
+		case status == http.StatusConflict || status == http.StatusNoContent:
+			if newOffset < 0 || newOffset > sentMax {
+				heard(0) // Another's bytes, or none said.
+				break
+			}
+			heard(newOffset)
+		case status == http.StatusServiceUnavailable && r.Stands >= 0 && r.Stands <= sentMax:
+			heard(r.Stands)
+		case status >= 400 && status < 500:
+			heard(0)
+		default:
+			heard(stands)
 		}
 		if ctx.Err() == nil && u.Router != nil {
 			switch {
@@ -511,7 +549,7 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			if newOffset < 0 || newOffset > sentMax {
 				return ErrForeign
 			}
-			stuck := !advanced(newOffset) && carried >= partAlign
+			stuck := !advanced(newOffset) && body >= partAlign
 			offset = newOffset
 			seg.Release(offset)
 			if stuck {
@@ -550,6 +588,18 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			// forever: a target that stays busy past resume_timeout with
 			// no progress is given up like one that stays silent, so a
 			// node that keeps restarting cannot hold a segment.
+			switch {
+			case r.Stands > sentMax:
+				return ErrForeign
+			case r.Stands >= 0:
+				// It ended the request itself and says what it has (§12.5).
+				offset = max(r.Stands, seg.Released())
+				if !advanced(r.Stands) {
+					carriedOn(r, sentMax > sentBefore)
+				}
+			default:
+				carriedOn(r, sentMax > sentBefore)
+			}
 			if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
 				return errBusy
 			}
@@ -578,9 +628,15 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		if errors.Is(herr, errIncomplete) {
 			return errIncomplete
 		}
+		if herr != nil {
+			carriedOn(r, sentMax > sentBefore)
+		}
 		if herr == nil {
 			if cur > sentMax {
 				return ErrForeign
+			}
+			if cur >= 0 {
+				heard(cur)
 			}
 			if cur > offset {
 				offset = cur
@@ -626,14 +682,17 @@ func (u *Uploader) retryAfter(v int64) time.Duration {
 }
 
 // Reply is what one request came back with: the status, the offset a 409
-// or a 204 or the Retry-After a 503 carried, the bytes sent, whether the
+// or a 204 or the Retry-After a 503 carried, where a 503 says the upload
+// stands (-1 when it does not), the bytes sent and when the last were taken, whether the
 // answer said the lamina is complete, whether it said the node completed
 // it itself without the tail (§15), and the answer itself, without its
 // body, for whose answer it was (§41.5).
 type Reply struct {
 	Status     int
 	Offset     int64
+	Stands     int64
 	Sent       int64
+	Last       time.Time
 	Complete   bool
 	Incomplete bool
 	Err        error
@@ -687,7 +746,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, url, body)
 	if err != nil {
-		return Reply{Offset: -1, Err: err}
+		return Reply{Offset: -1, Stands: -1, Err: err}
 	}
 	started, ended := seg.Span()
 	req.Header.Set("Authorization", token.Scheme+" "+tok)
@@ -732,7 +791,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 		if parent.Err() == nil && errors.Is(context.Cause(ctx), errSilent) {
 			err = errSilent
 		}
-		return Reply{Offset: -1, Sent: counted.n.Load(), Err: err}
+		return Reply{Offset: -1, Stands: -1, Sent: counted.n.Load(), Last: counted.last(), Err: err}
 	}
 	defer resp.Body.Close()
 	// The body of a refusal says why; the log carries it.
@@ -747,7 +806,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 		u.Log.Info("node refused", "key", al.GetLaminaKey(), "why", reason)
 	}
 
-	var v int64 = -1
+	var v, stands int64 = -1, -1
 	switch resp.StatusCode {
 	case http.StatusConflict, http.StatusNoContent:
 		if s := resp.Header.Get(storage.HdrUploadOffset); s != "" {
@@ -757,8 +816,11 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 		if s := resp.Header.Get(storage.HdrRetryAfter); s != "" {
 			v, _ = strconv.ParseInt(s, 10, 64)
 		}
+		if n, err := strconv.ParseInt(resp.Header.Get(storage.HdrUploadOffset), 10, 64); err == nil && n >= 0 {
+			stands = n
+		}
 	}
-	r := Reply{Status: resp.StatusCode, Offset: v, Sent: counted.n.Load(), Complete: complete, Incomplete: isTrue(resp.Header, storage.HdrIncomplete), Resp: resp}
+	r := Reply{Status: resp.StatusCode, Offset: v, Stands: stands, Sent: counted.n.Load(), Last: counted.last(), Complete: complete, Incomplete: isTrue(resp.Header, storage.HdrIncomplete), Resp: resp}
 	if resp.StatusCode >= 500 {
 		r.Err = fmt.Errorf("server error %d", resp.StatusCode)
 	}
@@ -806,6 +868,10 @@ func (c *countingReader) quiet() time.Duration {
 
 	return time.Since(c.began) - time.Duration(v)
 }
+
+// last is when the other side last took some of the body, now while it is the
+// segment that is waited on.
+func (c *countingReader) last() time.Time { return time.Now().Add(-c.quiet()) }
 
 // watch calls silent once the other side has been waited on for limit, and
 // ends with ctx.

@@ -615,6 +615,8 @@ HEAD /laminae/<key>   Shale-Retain: accepted
 (`internal/upload`), so it fails over as the producer would have
 ([§13](04-write-path.md#13-retry-and-reallocation)):
 
+- once the producer was told that something is held, since until then it may
+  go on without the satellite and send to the same key;
 - the candidates in order, from the first byte as they arrive, a live
   segment as one live request; `HEAD` and resume on a broken request,
   `Retry-After` on `503`, the next candidate after `resume_timeout` without
@@ -622,7 +624,9 @@ HEAD /laminae/<key>   Shale-Retain: accepted
 - `ReportAttempt` before it moves on, and `Reallocate` when the candidates
   run out; `Renew` while a delivery outlives two thirds of a token;
 - rounds that fail are tried again after a backoff (1 s, doubling to
-  30 s), until `abandon_timeout` passes without a byte reaching any node.
+  30 s), until `abandon_timeout` passes without a byte more reaching any
+  node; a segment sent again to another node moves as it is sent, and a
+  `Reallocate` that fails is a round that failed.
   Then the segment is **given up** and reported LOST (`ReportFailure`), as
   a producer reports one it gives up ([§13](04-write-path.md#13-retry-and-reallocation)).
 - The satellite holds the whole segment until a node's `201`, never a part
@@ -632,8 +636,8 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   the satellite) is waited for `resume_timeout`, after which the producer
   gives the segment up itself. Then the satellite ends its request to the
   node, whose abandon rule makes an incomplete lamina of what it has
-  ([§15](04-write-path.md#15-partial-laminae)); what no node took is
-  reported LOST. What the producer was never told was held stays the
+  ([§15](04-write-path.md#15-partial-laminae)); what no node said it has,
+  one that read some of it and refused included, is reported LOST. What the producer was never told was held stays the
   producer's, and goes with nothing said.
 
 **Live.** A segment handed off still feeds the relay as it is recorded

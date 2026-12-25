@@ -89,7 +89,8 @@ func (n *Node) failed(s *Sink, op ioOp, err error) bool {
 }
 
 // StatusElsewhere answers an upload this sink cannot take and will not be able
-// to on a retry: no room, a device error, a sink that is not there (§13). It is
+// to on a retry, or not soon: no room, a device error, a sink that is not
+// there, one that takes no writes now (§13). It is
 // a 4xx, which a producer of any version takes as final for the candidate and
 // goes to the next one at once; every 5xx has it try the same node again until
 // `resume_timeout`.

@@ -209,6 +209,11 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 		case r.Status == http.StatusServiceUnavailable:
 			// No room at the satellite for more: wait, as for a busy node.
 			u.Satellite.succeeded()
+			if holds && accepted > offset && accepted <= sentMax {
+				// It ended the request itself, and holds that much of it.
+				offset, lastProgress = accepted, time.Now()
+				seg.Release(accepted)
+			}
 			if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
 				if seg.Released() > 0 {
 					return cut(errors.New("the satellite stayed full past resume_timeout"))

@@ -8,6 +8,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
@@ -580,7 +581,9 @@ func limits(hd *api.Handoff) (resume, abandon, retryCap time.Duration, retries i
 // the satellite's calls for the producers assigned to it. Rounds that fail
 // are tried again after a backoff, until abandon_timeout passes without
 // any byte reaching a node; then the segment is given up and reported
-// LOST, as a producer reports one it gives up.
+// LOST, as a producer reports one it gives up. It begins once the producer was
+// told that something is held: until then the producer may turn to the node
+// itself, and two that send to one key supersede each other.
 func (p *Proxy) deliver(h *held) {
 	base := p.ctx
 	if base == nil {
@@ -592,7 +595,7 @@ func (p *Proxy) deliver(h *held) {
 	done := h.aborted != nil
 	h.mu.Unlock()
 	defer cancel()
-	if done {
+	if done || !h.awaitAck(ctx) {
 		// Let go before its delivery began.
 		return
 	}
@@ -603,11 +606,14 @@ func (p *Proxy) deliver(h *held) {
 		Laminae: p.Laminae,
 		Log:     p.Log.With("producer", h.producer.String()),
 		Router:  nodeRouter{ctx: ctx, routes: p.routes},
+		Hooks:   upload.Hooks{Stands: h.heard},
 	}
 	eng.Cfg.Defaults()
 	al := h.handoff.GetAllocation()
 	var backoff time.Duration
-	lastProgress, read := time.Now(), int64(0)
+	// Progress is a byte more sent at some node than before, whatever others
+	// were sent earlier.
+	lastProgress, moved := time.Now(), int64(0)
 	sent := upload.Sent{}
 	for {
 		res := eng.UploadSent(ctx, al, h, sent)
@@ -626,23 +632,26 @@ func (p *Proxy) deliver(h *held) {
 		if res.Allocation != nil {
 			al = res.Allocation
 		}
-		h.mu.Lock()
-		if h.read > read {
-			read, lastProgress = h.read, time.Now()
+		var total int64
+		for _, n := range sent {
+			total += n
 		}
-		h.mu.Unlock()
+		if total > moved {
+			moved, lastProgress = total, time.Now()
+		}
 		if errors.Is(res.Err, upload.ErrExpired) {
 			// The attempts outlived their TTL unrenewed. A producer would
 			// ask for its slot again; the satellite asks for the next
-			// candidate, and gives the segment up when there is none.
+			// candidate. Without one, the CP away say, the segment is kept as
+			// after any round that failed, and the next round asks again.
 			rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			next, err := p.Laminae.Reallocate(rctx, api.LaminaReallocateRequest_builder{Ref: api.LaminaRef_builder{Id: h.lamina.Bytes()}.Build()}.Build())
 			cancel()
 			if err != nil {
-				p.giveUp(ctx, eng, h, res.Err)
-				return
+				p.Log.Warn("reallocate", "key", h.key, "err", err.Error())
+			} else {
+				al = next
 			}
-			al = next
 		}
 		if time.Since(lastProgress) > abandon {
 			p.giveUp(ctx, eng, h, res.Err)
@@ -721,9 +730,13 @@ func (p *Proxy) finish(h *held, why string) {
 // gives the segment up itself. What it was never told the satellite holds
 // is still the producer's, and goes with nothing said; what a node took
 // the start of, the node makes an incomplete lamina of by its abandon rule
-// (§15); and the rest, which nobody has, is reported LOST. It forgets those
+// (§15); and the rest, which no node said it has, is reported LOST, which a
+// node that has it after all undoes (§14). It forgets those
 // delivered that the producer has not asked about for as long.
 func (p *Proxy) sweep(ctx context.Context) {
+	var reports sync.WaitGroup
+	defer reports.Wait()
+	place := make(chan struct{}, maxReports)
 	for _, h := range p.admitted() {
 		resume, _, _, _ := limits(h.handoff)
 		h.mu.Lock()
@@ -739,9 +752,10 @@ func (p *Proxy) sweep(ctx context.Context) {
 		}
 		// Decided with the letting go: a producer that is back by then is
 		// served, and one that is told of a byte held is not told in vain.
-		var acked, read int64
+		var acked int64
+		var started bool
 		if !p.letGo(h, lostReason(errStoppedSending), false, func() bool {
-			acked, read = h.acked, h.read
+			acked, started = h.acked, h.startedLocked()
 			return !h.closed && time.Since(h.touched) > resume+5*time.Second
 		}) {
 			continue
@@ -750,15 +764,24 @@ func (p *Proxy) sweep(ctx context.Context) {
 		case acked == 0:
 			p.Log.Info("the producer went on without the satellite", "key", h.key)
 			p.forget(h)
-		case read > 0:
+		case started:
 			p.Log.Warn("the producer stopped sending; the node keeps what it has", "key", h.key, "held", h.Len())
 			p.forget(h)
 		default:
+			// Beside each other: the CP may take long over one, and the rest
+			// of the sweep does not wait for it.
 			eng := &upload.Uploader{Laminae: p.Laminae, Log: p.Log}
-			p.reportLost(ctx, eng, h, lostReason(errStoppedSending))
+			reports.Go(func() {
+				place <- struct{}{}
+				defer func() { <-place }()
+				p.reportLost(ctx, eng, h, lostReason(errStoppedSending))
+			})
 		}
 	}
 }
+
+// maxReports is how many losses a sweep reports at once.
+const maxReports = 8
 
 var errStoppedSending = errors.New("the producer stopped sending before any node took the segment")
 

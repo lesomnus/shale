@@ -57,8 +57,8 @@ func allocationAt(t *testing.T, addr, key string) *api.Allocation {
 	}.Build()
 }
 
-// A node that refuses a live upload it is being sent (§13), as one whose
-// sink takes no writes does: 503 without reading the body. The answer
+// A node that refuses a live upload it is being sent (§13), as one at its
+// upload limit does: 503 without reading the body. The answer
 // comes while the transport is still sending the segment, which the
 // capture goes on writing, and the transport reads on after Do has
 // answered; what the request sent is counted as the transport reads it.
@@ -71,7 +71,7 @@ func TestUploadRefusedMidBody(t *testing.T) {
 	node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if puts.Add(1) == 1 {
 			w.Header().Set(storage.HdrRetryAfter, "1")
-			http.Error(w, "the sink takes no writes now", http.StatusServiceUnavailable)
+			http.Error(w, "at the upload limit", http.StatusServiceUnavailable)
 			return
 		}
 		b, err := io.ReadAll(r.Body)

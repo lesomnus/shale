@@ -409,8 +409,12 @@ func (l *slowReport) ReportFailure(ctx context.Context, req *api.LaminaReportFai
 // more: a new segment passes through to its node, and one it holds the start
 // of is told of no more bytes held.
 func TestAcceptedNothingTakenWhileStopping(t *testing.T) {
-	n := newNode(t)
-	r := newRig(t, 64<<20, 64<<10, n)
+	// The first node says nothing while the satellite stops: one that has the
+	// whole segment by then is where it is, and is rightly answered for.
+	n, other := newNode(t), newNode(t)
+	n.hold = make(chan struct{})
+	t.Cleanup(func() { close(n.hold) })
+	r := newRig(t, 64<<20, 64<<10, n, other)
 	r.accepting(32 << 20)
 	ctx, stop := context.WithCancel(t.Context())
 	r.proxy.ctx = ctx
@@ -431,7 +435,7 @@ func TestAcceptedNothingTakenWhileStopping(t *testing.T) {
 	require.Equal(t, http.StatusServiceUnavailable, resp.StatusCode)
 	require.Empty(t, resp.Header.Get(upload.HdrAccepted))
 
-	al = r.allocation(p, pdid.New(9), []*node{n}, nil)
+	al = r.allocation(p, pdid.New(9), []*node{other}, nil)
 	resp = r.handoffPut(p, al, 0, []byte("abc"), true, 3, api.Handoff_builder{Allocation: al}.Build())
 	require.Equal(t, http.StatusCreated, resp.StatusCode, "the node's answer")
 	require.Equal(t, upload.PassRefused, resp.Header.Get(upload.HdrPass))
