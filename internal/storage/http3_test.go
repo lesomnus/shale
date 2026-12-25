@@ -32,6 +32,25 @@ import (
 	"github.com/lesomnus/shale/internal/token"
 )
 
+// listenBoth is a TCP listener whose UDP port was free, and that port held: the
+// system picks a free port for TCP alone, and any socket on the machine may
+// have the UDP one.
+func listenBoth(t *testing.T) (net.Listener, *net.UDPConn) {
+	t.Helper()
+	for range 100 {
+		dl, err := net.Listen("tcp", "127.0.0.1:0")
+		require.NoError(t, err)
+		udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: dl.Addr().(*net.TCPAddr).Port})
+		if err == nil {
+			return dl, udp
+		}
+		dl.Close()
+	}
+	t.Fatal("no port is free for TCP and UDP")
+
+	return nil, nil
+}
+
 // h3Node is a node with a host certificate from a shale CA, one sink and a
 // signing key, serving its data plane on loopback as Run does.
 type h3Node struct {
@@ -66,14 +85,25 @@ func serveH3(t *testing.T, cfg Config, dl net.Listener) h3Node {
 
 	tlsCfg, _, err := n.tlsConfigs()
 	require.NoError(t, err)
-	if dl == nil {
-		dl, err = net.Listen("tcp", "127.0.0.1:0")
-		require.NoError(t, err)
-	}
 	ctx, cancel := context.WithCancel(context.Background())
 	g, gctx := errgroup.WithContext(ctx)
-	served := n.serveData(gctx, g, dl, tlsCfg)
 	t.Cleanup(func() { cancel(); g.Wait() })
+	var served bool
+	if dl != nil {
+		served = n.serveData(gctx, g, dl, tlsCfg)
+	} else {
+		// The UDP port may be another's, and then the node serves TCP alone,
+		// as it should, and its clients fall back to it: another port, until
+		// it serves what the test asked for.
+		for range 100 {
+			dl, err = net.Listen("tcp", "127.0.0.1:0")
+			require.NoError(t, err)
+			if served = n.serveData(gctx, g, dl, tlsCfg); served == cfg.HTTP3 {
+				break
+			}
+		}
+		require.Equal(t, cfg.HTTP3, served)
+	}
 	pool := x509.NewCertPool()
 	pool.AddCert(ca.Cert)
 
@@ -337,12 +367,11 @@ func TestHTTP3NotServed(t *testing.T) {
 		busy bool
 	}{{"default", false, false}, {"port taken", true, true}} {
 		t.Run(c.name, func(t *testing.T) {
-			dl, err := net.Listen("tcp", "127.0.0.1:0")
-			require.NoError(t, err)
+			dl, udp := listenBoth(t)
 			if c.busy {
-				udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: dl.Addr().(*net.TCPAddr).Port})
-				require.NoError(t, err)
 				t.Cleanup(func() { udp.Close() })
+			} else {
+				udp.Close()
 			}
 			cfg := Config{}
 			if c.on {
@@ -351,10 +380,17 @@ func TestHTTP3NotServed(t *testing.T) {
 			hn := serveH3(t, cfg, dl)
 			require.False(t, hn.served)
 			if !c.busy {
-				// Nor does it hold the UDP port.
-				udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: dl.Addr().(*net.TCPAddr).Port})
-				require.NoError(t, err)
-				udp.Close()
+				// Nor does it hold the UDP port, though another process may
+				// for a while.
+				require.Eventually(t, func() bool {
+					udp, err := net.ListenUDP("udp", &net.UDPAddr{IP: net.IPv4(127, 0, 0, 1), Port: dl.Addr().(*net.TCPAddr).Port})
+					if err != nil {
+						return false
+					}
+					udp.Close()
+
+					return true
+				}, patience, 10*time.Millisecond)
 			}
 			_, tcp := hn.client(t, h3.Off)
 			resp := hn.do(t, tcp, http.MethodGet, "healthz", "", nil, nil)
