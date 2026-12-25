@@ -4,6 +4,7 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"io"
 	"log/slog"
 	"math/rand/v2"
 	"net"
@@ -593,6 +594,49 @@ func (n *auditNode) serve(t *testing.T) (string, api.NodeControlClient) {
 	t.Cleanup(func() { conn.Close() })
 
 	return l.Addr().String(), api.NewNodeControlClient(conn)
+}
+
+// controls gives every node of the fixture a control API; the first's sink
+// is asked for a GC round, which does not end until stuck is closed.
+func (f *capFixture) controls(t *testing.T, stuck chan struct{}) map[pdid.Id]*auditNode {
+	servers := map[pdid.Id]*auditNode{}
+	for i, id := range f.nodes {
+		n := &auditNode{told: make(chan struct{}), stuck: stuck}
+		servers[id] = n
+		addr, _ := n.serve(t)
+		_, err := f.sink.Node().Patch(t.Context(), api.NodePatchRequest_builder{Ref: api.NodeRef_builder{Id: id.Bytes()}.Build(), ControlAddress: z.Ptr(addr), DateUpdatedForce: z.Ptr(true)}.Build())
+		require.NoError(t, err)
+		if i == 0 {
+			_, err = f.sink.Sink().Patch(t.Context(), api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: f.sinks[i].Bytes()}.Build(), Labels: map[string]string{LabelGc: "run"}, DateUpdatedForce: z.Ptr(true)}.Build())
+			require.NoError(t, err)
+		}
+	}
+	f.core.d.DialNode = func(_ context.Context, addr string, _ pdid.Id) (*grpc.ClientConn, error) {
+		return grpc.NewClient(addr, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	}
+	f.core.d.Log = slog.New(slog.NewTextHandler(io.Discard, nil))
+
+	return servers
+}
+
+// One node that is slow to answer does not keep the others from being told
+// (§34.9). Before, the leader told the nodes one after another; a Gc may
+// hold it ten minutes and a Reconcile an hour (#411).
+func TestAuditOneStuckNodeHoldsNoOther(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		stuck := make(chan struct{})
+		servers := f.controls(t, stuck)
+		done := make(chan struct{})
+		go func() { defer close(done); NewDirectives(f.core.d).Once(context.Background()) }()
+		defer func() { close(stuck); <-done }()
+		for _, id := range f.nodes[1:] {
+			select {
+			case <-servers[id].told:
+			case <-time.After(10 * time.Second):
+				t.Fatal("ten seconds, and a healthy node was told nothing")
+			}
+		}
+	})
 }
 
 // A lamina rescheduled while its node is told the dates before: the node is

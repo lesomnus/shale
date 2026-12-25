@@ -438,6 +438,12 @@ The leader compares the state with what every live node was told every
 node's heartbeats come from, with the port the node reports, and checks the
 node's certificate by the ID it names rather than by that address.
 
+Each node is told by a worker of its own, one at a time to a node and up to
+32 nodes at once, and the comparison goes on beside them: a `Gc` or a
+`Reconcile` that takes long holds up the directives of its own node and of no
+other. A worker is ended when its node stops heartbeating or the process stops
+leading, and the node is told everything again on the next success.
+
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
 `date_since`, and say which of the `deleting` keys are already absent. The CP runs

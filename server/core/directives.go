@@ -56,6 +56,10 @@ const (
 	directiveTimeout = 30 * time.Second
 	// deletePage is how many keys one Delete or SetDates carries.
 	deletePage = 500
+	// directiveWorkers is how many nodes are told at once. A node has one
+	// worker at most, so this bounds what the directives ask of the database
+	// and of the leader; a cluster of more nodes than this takes turns.
+	directiveWorkers = 32
 )
 
 // Directives is what the leader runs toward the nodes.
@@ -73,6 +77,10 @@ type Directives struct {
 	locate  map[pdid.Id]string
 	backoff map[pdid.Id]time.Time
 	fails   map[pdid.Id]int
+	// busy has the nodes a worker is telling, and what ends that worker.
+	busy  map[pdid.Id]context.CancelFunc
+	slots chan struct{}
+	wg    sync.WaitGroup
 	// Reconciled counts the reconciliations run, for tests.
 	Reconciled int
 }
@@ -88,6 +96,7 @@ func NewDirectives(d *Deps) *Directives {
 		d: d, Every: DefaultDirectivesEvery,
 		conns: map[pdid.Id]*nodeConn{}, alive: map[pdid.Id]bool{}, accept: map[pdid.Id]bool{},
 		sentAt: map[string]time.Time{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
+		busy: map[pdid.Id]context.CancelFunc{}, slots: make(chan struct{}, directiveWorkers),
 	}
 }
 
@@ -99,11 +108,15 @@ func (s *Directives) log() *slog.Logger {
 	return s.d.log()
 }
 
-// Spin runs the loop until the context is done.
+// Spin runs the loop until the context is done. A tick does not wait for
+// the nodes it told: one that takes its time holds up nobody but itself.
+// Every worker has ended when Spin returns.
 func (s *Directives) Spin(ctx context.Context) error {
 	t := time.NewTicker(s.Every)
 	defer t.Stop()
 	defer s.closeAll()
+
+	defer s.endAll()
 
 	for {
 		select {
@@ -112,12 +125,25 @@ func (s *Directives) Spin(ctx context.Context) error {
 		case <-t.C:
 		}
 		if s.Leader != nil && !s.Leader(ctx) {
+			// Another process tells the nodes from now on: what this one is
+			// in the middle of ends, so that a node is told by one at a time.
+			s.endAll()
 			continue
 		}
-		if err := s.Once(ctx); err != nil {
+		if _, err := s.tick(ctx); err != nil {
 			s.log().Warn("directives", "err", err.Error())
 		}
 	}
+}
+
+// endAll ends every worker and waits until they have.
+func (s *Directives) endAll() {
+	s.mu.Lock()
+	for _, end := range s.busy {
+		end()
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
 }
 
 func (s *Directives) closeAll() {
@@ -129,24 +155,48 @@ func (s *Directives) closeAll() {
 	}
 }
 
-// Once compares the state with what every live node was told, and tells
-// it the difference.
+// Once is one tick, and waits for the nodes it told.
 func (s *Directives) Once(ctx context.Context) error {
+	told, err := s.tick(ctx)
+	if err != nil {
+		return err
+	}
+	told.Wait()
+
+	return nil
+}
+
+// tick compares the state with what every live node was told, and has each
+// told the difference by a worker of its own. A node whose worker is still
+// at it -- a Gc may take ten minutes, a Reconcile an hour -- is left to it,
+// so a node is told one thing at a time and in order, and the others do not
+// wait. What it answers is done once the workers this tick began are.
+func (s *Directives) tick(ctx context.Context) (*sync.WaitGroup, error) {
+	var told sync.WaitGroup
 	if s.d.DialNode == nil {
-		return nil
+		return &told, nil
 	}
 	now := s.d.now()
 	nodes, err := s.d.Ent.Node.Query().
 		Where(node.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED)), node.DateErasedIsNil()).
 		All(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	for _, n := range nodes {
 		id := pdid.Id(n.Id)
 		alive := n.DateSeen != nil && now.Sub(*n.DateSeen) <= s.d.nodeDownAfter() && n.ControlAddress != ""
 		s.mu.Lock()
+		if end, ok := s.busy[id]; ok {
+			s.mu.Unlock()
+			if !alive {
+				// Nobody answers the call its worker is in: ended, so that
+				// the node is told afresh as soon as it is back.
+				end()
+			}
+			continue
+		}
 		was := s.alive[id]
 		next := s.backoff[id]
 		// A node waiting out a failure is owed everything on the next
@@ -172,26 +222,68 @@ func (s *Directives) Once(ctx context.Context) error {
 		if resume {
 			s.log().Info("node up", "node", id.String(), "alias", n.Alias, "control", n.ControlAddress)
 		}
-		if err := s.node(ctx, n, resume, now); err != nil {
-			s.mu.Lock()
-			s.fails[id]++
-			wait := time.Duration(1<<uint(min(s.fails[id], 6))) * time.Second
-			s.backoff[id] = now.Add(wait)
-			// Re-send everything on the next success.
-			s.alive[id] = false
-			s.mu.Unlock()
-			s.drop(id)
-			s.d.metrics().DirectiveErrors.Add(ctx, 1)
-			s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
-			continue
+		wctx, end := context.WithCancel(ctx)
+		s.mu.Lock()
+		s.busy[id] = end
+		s.mu.Unlock()
+		told.Add(1)
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			defer told.Done()
+			defer func() {
+				end()
+				s.mu.Lock()
+				delete(s.busy, id)
+				s.mu.Unlock()
+			}()
+			s.tell(wctx, n, resume)
+		}()
+	}
+
+	return &told, nil
+}
+
+// tell is a node's worker: it waits for its turn, tells the node, and keeps
+// how that went.
+func (s *Directives) tell(ctx context.Context, n *ent.Node, resume bool) {
+	id := pdid.Id(n.Id)
+	err := func() error {
+		select {
+		case s.slots <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
 		}
+		defer func() { <-s.slots }()
+
+		return s.node(ctx, n, resume, s.d.now())
+	}()
+	if err == nil {
 		s.mu.Lock()
 		s.fails[id] = 0
 		delete(s.backoff, id)
 		s.mu.Unlock()
+
+		return
 	}
 
-	return nil
+	s.mu.Lock()
+	// Re-send everything on the next success.
+	s.alive[id] = false
+	if ctx.Err() != nil {
+		// Ended from here, which says nothing of the node.
+		s.mu.Unlock()
+		s.drop(id)
+
+		return
+	}
+	s.fails[id]++
+	wait := time.Duration(1<<uint(min(s.fails[id], 6))) * time.Second
+	s.backoff[id] = s.d.now().Add(wait)
+	s.mu.Unlock()
+	s.drop(id)
+	s.d.metrics().DirectiveErrors.Add(ctx, 1)
+	s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
 }
 
 func (s *Directives) drop(id pdid.Id) {
