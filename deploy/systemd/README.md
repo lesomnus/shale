@@ -14,6 +14,14 @@ systemctl enable --now shale@storage       # or all, control, cluster, producer,
 journalctl -fu shale@storage
 ```
 
+The unit has root copy the machine's DMI UUID to `/run/shale-host/product_uuid`,
+since only root reads it and shale is not root: it is what a reinstalled
+machine is recognized by. A host adopted before the unit did so keeps the
+identity it was adopted under.
+
+If `shale init` fails, mend what it says and run it again: it finishes what
+the first one began.
+
 A three-machine cluster with one Control Plane process:
 
 ```yaml
