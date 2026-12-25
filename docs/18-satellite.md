@@ -501,8 +501,10 @@ starts, so no source is ever sent twice.
 **Bounded and never in the way.** The upload is what matters. The tap reads
 the bytes the proxy copies anyway, under a lock held for the parsing of
 what was just read and nothing else; a fragment is queued without waiting.
-Each producer's stream queues 32 fragments at most, as the producer's tee
-does; beyond that, a relay that is behind loses fragments, which are
+Each producer's stream queues 32 fragments at most, of the recording's
+length (`fragment_duration`), since that is what an upload carries: a viewer
+of a source fed here is that much further behind than from the producer's
+tee ([§38.7](15-producer.md#387-live-output)); beyond that, a relay that is behind loses fragments, which are
 counted, and the upload goes on at its own pace. The heartbeat reports the
 sources fed, the bytes sent and the fragments dropped (`SatelliteStatus`
 `live_sources`, `live_bytes`, `live_dropped`), as do

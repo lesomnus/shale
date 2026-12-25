@@ -14,10 +14,10 @@ func TestRelayEpochControlPriorityAndDelayedHelper(t *testing.T) {
 	id := pdid.New(8)
 	l.resetSource(id, "old", false)
 	for range sendQueue {
-		l.sendDataEpoch(id, "old", []byte("old-payload"))
+		l.sendDataEpoch(id, "old", unitKey, []byte("old-payload"))
 	}
 	require.Len(t, l.send, sendQueue)
-	lateHelper := func() { l.sendDataEpoch(id, "old", []byte("late-old-helper")) }
+	lateHelper := func() { l.sendDataEpoch(id, "old", unitKey, []byte("late-old-helper")) }
 	l.resetSource(id, "new", false)
 	control := l.takeControl()
 	require.NotNil(t, control.GetReset(), "control is retained even while the lossy queue is full")
@@ -27,10 +27,10 @@ func TestRelayEpochControlPriorityAndDelayedHelper(t *testing.T) {
 	}
 	lateHelper()
 	require.Empty(t, l.send, "an asynchronous helper retains its old epoch")
-	l.sendDataEpoch(id, "new", []byte("new"))
+	l.sendDataEpoch(id, "new", unitKey, []byte("new"))
 	require.True(t, l.currentData((<-l.send).msg))
 	l.resetSource(id, "new", true)
-	l.sendDataEpoch(id, "new", []byte("stopped"))
+	l.sendDataEpoch(id, "new", unitKey, []byte("stopped"))
 	require.Empty(t, l.send)
 	require.True(t, l.takeControl().GetReset().GetStopped())
 }

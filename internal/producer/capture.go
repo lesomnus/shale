@@ -11,6 +11,7 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -167,12 +168,12 @@ func (c SourceConfig) contentType() string {
 	return ContentTypeMP4
 }
 
-// FragDuration is the default bound on a fragment of a capture's stream
-// (§38.2): the live tee sends whole fragments, so it is about how far
-// behind the camera a viewer is; every keyframe starts a fragment too.
-// `producer.fragment_duration` sets another. 200 ms rather than the 500 it
-// was: on a Pi with three cameras it cost no CPU or bitrate that could be
-// measured, and a live viewer is 0.3 s nearer the camera (producer bench).
+// FragDuration is the default bound on a fragment of what a capture records
+// (§38.2); every keyframe starts a fragment too. `producer.fragment_duration`
+// sets another. Live does not wait for these: a capture has an output of its
+// own for it (LiveFragDuration). It does where there is none, a source whose
+// one stream is both (split.go), and through a satellite, which reads live
+// out of the upload (§41.8).
 const FragDuration = 200 * time.Millisecond
 
 // The bounds `fragment_duration` is held to: a frame or two at the least,
@@ -272,6 +273,12 @@ const TsOverhead = 1.05
 // Args builds the ffmpeg command line for a source (§38.3, tier 1 and 2).
 // `ceiling` is the agreed max_bitrate and `keyframe` the agreed interval.
 func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration) []string {
+	return captureArgs(c, encoder, ceiling, keyframe, false)
+}
+
+// captureArgs is Args, with the live output beside the recording's when
+// split says so (split.go).
+func captureArgs(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration, split bool) []string {
 	var args []string
 	level := "warning"
 	if c.Idle != nil {
@@ -378,11 +385,17 @@ func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration)
 	// in dOps and the track timescale, which browsers reject during parsing.
 	switch {
 	case silent:
+		if split {
+			// The tee muxer takes only streams that are mapped.
+			args = append(args, "-map", "0:v:0")
+		}
 		args = append(args, "-an")
 	case codec == "opus":
 		// Opus is what live plays, so one track does for both (§38.7).
 		if mic || demo {
 			args = append(args, "-map", "0:v:0", "-map", "1:a:0")
+		} else if split {
+			args = append(args, "-map", "0:v:0", "-map", "0:a:0?")
 		}
 		args = append(args, "-c:a", "libopus", "-b:a", bps, "-ar:a", "48000")
 	default:
@@ -413,6 +426,8 @@ func Args(c SourceConfig, encoder string, ceiling int64, keyframe time.Duration)
 	if Remuxed(encoder) {
 		// The second stage muxes (§38.3): this one writes TS for it.
 		args = append(args, "-f", "mpegts")
+	} else if split {
+		return append(args, SplitMuxArgs(c.fragment())...)
 	} else {
 		args = append(args, MuxArgs(c.fragment())...)
 	}
@@ -436,18 +451,37 @@ func Remuxed(encoder string) bool { return RemuxEncoders[encoder] }
 // (`aac_adtstoasc`); the probe is kept short since it is what the first
 // keyframe waits for.
 func RemuxArgs(aac bool, frag time.Duration) []string {
+	return remuxArgs(aac, frag, false)
+}
+
+func remuxArgs(aac bool, frag time.Duration, split bool) []string {
 	args := []string{
 		"-hide_banner", "-loglevel", "warning", "-nostats",
 		"-probesize", "262144", "-analyzeduration", "500000",
 		"-f", "mpegts", "-i", "pipe:0",
-		"-map", "0", "-c", "copy",
 	}
-	if aac {
-		args = append(args, "-bsf:a:0", "aac_adtstoasc")
-	}
-	args = append(args, RemuxMuxArgs(frag)...)
 
-	return append(args, "pipe:1")
+	return append(args, remuxOutputs([]string{"-map", "0"}, aac, frag, split)...)
+}
+
+// remuxOutputs are a second stage's outputs: the recording's, and the live
+// one beside it when split (split.go). Everything is copied, so a second
+// output costs no encoding.
+func remuxOutputs(maps []string, aac bool, frag time.Duration, split bool) []string {
+	output := func(frag time.Duration, to string) []string {
+		args := append(slices.Clone(maps), "-c", "copy")
+		if aac {
+			args = append(args, "-bsf:a:0", "aac_adtstoasc")
+		}
+
+		return append(append(args, RemuxMuxArgs(frag)...), to)
+	}
+	args := output(frag, "pipe:1")
+	if split {
+		args = append(args, output(LiveFragDuration, livePipe)...)
+	}
+
+	return args
 }
 
 // raw is the file input of §38.1 with no capture process: the recording,
@@ -604,6 +638,11 @@ type Capture struct {
 	BeforeAttempt func(context.Context) error
 	OnCredential  func(*camera.CredentialRef)
 	OnAttemptDone func(context.Context)
+	// Live, when set, is handed the capture's live output (split.go) on a
+	// goroutine of its own, until the process ends; a capture that has none
+	// never calls it, and Split says which it is. What it leaves unread is
+	// discarded: nothing it does holds the process up.
+	Live func(r io.Reader)
 
 	mu       sync.Mutex
 	restarts int64
@@ -619,6 +658,13 @@ type Capture struct {
 	// running is what the process running now, or the last one, was
 	// started with.
 	running started
+	// split says the running process has a live output being read, and live
+	// is its read end, nil for one that was not asked for any. unsplit says
+	// this host's ffmpeg, or this input, does not take one, so none is asked
+	// for again.
+	split   bool
+	live    *os.File
+	unsplit bool
 }
 
 // started is what a capture process was started with: its encoder,
@@ -866,6 +912,7 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	defer cancel()
 	c.mu.Lock()
 	c.cancel, c.kicked = cancel, false
+	c.split, c.live = false, nil
 	fallback := c.audioFallback
 	c.mu.Unlock()
 	if src.hasMic() {
@@ -890,9 +937,10 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	// pictures once the process holds its end of the pipe.
 	var darkPipe func()
 	remux := c.Remux
-	// remuxArgs is the second stage's command line, when it differs from
-	// the one RemuxArgs makes for ffmpeg's TS.
-	var remuxArgs []string
+	// split says the process that muxes writes live beside the recording.
+	split := false
+	// secondArgs is the second stage's command line.
+	var secondArgs []string
 	if src.Command != "" {
 		c.begin("", ceiling, keyframe)
 		cmd = exec.CommandContext(ctx, "/bin/sh", "-c", src.Command)
@@ -918,9 +966,10 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 		// The pipeline writes TS, which the second stage makes fragmented
 		// MP4, as for h264_v4l2m2m (§38.3).
 		remux = true
-		remuxArgs = GstRemuxArgs(aac, aac || opus, src.fragment())
+		split = c.splits(src, true)
+		secondArgs = gstRemuxArgs(aac, aac || opus, src.fragment(), split)
 		args := GstArgs(src, encoder, ceiling, keyframe, c.aacEnc)
-		c.Log.Info("capture", "source", src.Alias, "cmd", sanitize.Redact(c.gst()+" "+strings.Join(args, " ")+" | "+c.Ffmpeg+" "+strings.Join(remuxArgs, " ")))
+		c.Log.Info("capture", "source", src.Alias, "cmd", sanitize.Redact(c.gst()+" "+strings.Join(args, " ")+" | "+c.Ffmpeg+" "+strings.Join(secondArgs, " ")))
 		cmd = exec.CommandContext(ctx, c.gst(), args...)
 		if src.Idle != nil && encoder != "copy" {
 			// The measured pictures come on fd 3 (§38.10).
@@ -961,10 +1010,12 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 			defer delete(RemuxEncoders, encoder)
 		}
 		remux = Remuxed(encoder)
-		args := Args(src, encoder, ceiling, keyframe)
+		split = c.splits(src, remux)
+		args := captureArgs(src, encoder, ceiling, keyframe, split && !remux)
 		cmdline := c.Ffmpeg + " " + strings.Join(args, " ")
 		if remux {
-			cmdline += " | " + c.Ffmpeg + " " + strings.Join(RemuxArgs(src.aacArchive(), src.fragment()), " ")
+			secondArgs = remuxArgs(src.aacArchive(), src.fragment(), split)
+			cmdline += " | " + c.Ffmpeg + " " + strings.Join(secondArgs, " ")
 		}
 		c.Log.Info("capture", "source", src.Alias, "cmd", sanitize.Redact(cmdline))
 		cmd = exec.CommandContext(ctx, c.Ffmpeg, args...)
@@ -989,10 +1040,10 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	var second *exec.Cmd
 	var secondStderr *captureDiagnostics
 	if remux {
-		if remuxArgs == nil {
-			remuxArgs = RemuxArgs(src.aacArchive(), src.fragment())
+		if secondArgs == nil {
+			secondArgs = RemuxArgs(src.aacArchive(), src.fragment())
 		}
-		second = exec.CommandContext(ctx, c.Ffmpeg, remuxArgs...)
+		second = exec.CommandContext(ctx, c.Ffmpeg, secondArgs...)
 		second.Env = cmd.Env
 		// It ends when the first stage does, having written what that
 		// flushed on its way out.
@@ -1008,6 +1059,18 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 		second.Stderr = secondStderr
 		defer secondStderr.finish()
 		stdout = out
+	}
+	var live *liveOutput
+	if split {
+		muxer := cmd
+		if second != nil {
+			muxer = second
+		}
+		var err error
+		if live, err = c.newLiveOutput(muxer); err != nil {
+			return err
+		}
+		defer live.close()
 	}
 	if err := cmd.Start(); err != nil {
 		return err
@@ -1027,6 +1090,9 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	c.up = true
 	c.started = time.Now()
 	c.mu.Unlock()
+	if live != nil {
+		c.readLive(live)
+	}
 	read(stdout)
 	err = cmd.Wait()
 	stderr.finish()
@@ -1035,6 +1101,9 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 			err = err2
 		}
 		secondStderr.finish()
+	}
+	if live != nil {
+		live.join()
 	}
 	// Both Wait calls have joined their diagnostic callbacks before clearing
 	// attempt state or releasing the credential lease.
@@ -1074,7 +1143,7 @@ func (c *Capture) stderrLine(raw string, sanitize credential.Sanitizer) {
 	if c.OnLine != nil && c.OnLine(line) {
 		return
 	}
-	if c.audioRefused(line) {
+	if c.audioRefused(line) || c.splitRefused(line) {
 		return
 	}
 	if c.Source.Idle != nil && !c.Source.gstreamer() && !strings.HasPrefix(line, "[") {
@@ -1152,7 +1221,7 @@ func (c SourceConfig) aacArchive() bool {
 
 // LiveArgs is the ffmpeg command of the live helper (§38.7): a source's
 // fragmented MP4 in, the same video and its audio as Opus out, in
-// fragments of its own, so a viewer is a fragment behind the recording.
+// fragments of its own.
 // The probe is kept short, since it is what a viewer waits for.
 func LiveArgs(bitrate int64, frag time.Duration) []string {
 	if bitrate <= 0 {
