@@ -534,6 +534,7 @@ func (p *Proxy) deliver(h *held) {
 		Laminae: p.Laminae,
 		Log:     p.Log.With("producer", h.producer.String()),
 		Router:  nodeRouter{ctx: ctx, routes: p.routes},
+		Hooks:   upload.Hooks{Stands: h.heard},
 	}
 	eng.Cfg.Defaults()
 	al := h.handoff.GetAllocation()
@@ -657,7 +658,8 @@ func (p *Proxy) finish(h *held, why string) {
 // gives the segment up itself. What it was never told the satellite holds
 // is still the producer's, and goes with nothing said; what a node took
 // the start of, the node makes an incomplete lamina of by its abandon rule
-// (§15); and the rest, which nobody has, is reported LOST. It forgets those
+// (§15); and the rest, which no node said it has, is reported LOST, which a
+// node that has it after all undoes (§14). It forgets those
 // delivered that the producer has not asked about for as long.
 func (p *Proxy) sweep(ctx context.Context) {
 	for _, h := range p.admitted() {
@@ -675,9 +677,10 @@ func (p *Proxy) sweep(ctx context.Context) {
 		}
 		// Decided with the letting go: a producer that is back by then is
 		// served, and one that is told of a byte held is not told in vain.
-		var acked, read int64
+		var acked int64
+		var started bool
 		if !p.letGo(h, lostReason(errStoppedSending), false, func() bool {
-			acked, read = h.acked, h.read
+			acked, started = h.acked, h.startedLocked()
 			return !h.closed && time.Since(h.touched) > resume+5*time.Second
 		}) {
 			continue
@@ -686,7 +689,7 @@ func (p *Proxy) sweep(ctx context.Context) {
 		case acked == 0:
 			p.Log.Info("the producer went on without the satellite", "key", h.key)
 			p.forget(h)
-		case read > 0:
+		case started:
 			p.Log.Warn("the producer stopped sending; the node keeps what it has", "key", h.key, "held", h.Len())
 			p.forget(h)
 		default:

@@ -2,6 +2,7 @@ package satellite
 
 import (
 	"context"
+	"io"
 	"net/http"
 	"sync/atomic"
 	"testing"
@@ -111,4 +112,78 @@ func TestDeliveryToAnotherNodeIsProgress(t *testing.T) {
 	require.Eventually(t, func() bool { return r.proxy.delivered.Load() == 1 || r.proxy.givenUp.Load() == 1 }, patience, 10*time.Millisecond)
 	_, failures := cp.reported()
 	require.Empty(t, failures)
+}
+
+// quiet makes a segment one whose producer has not been heard for long.
+func (r *rig) quiet(al *api.Allocation) {
+	h := r.proxy.heldOf(mustLamina(r.t, al))
+	require.NotNil(r.t, h)
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.touched = time.Now().Add(-time.Hour)
+}
+
+// The start of a segment whose producer went away is a node's only if a node
+// has it: one that read some of it and refused does not, and the segment is
+// LOST (#411).
+func TestSweepReportsWhatNoNodeKept(t *testing.T) {
+	for name, c := range map[string]struct {
+		answer http.HandlerFunc
+		lost   bool
+	}{
+		"refused": {func(w http.ResponseWriter, r *http.Request) {
+			io.ReadFull(r.Body, make([]byte, 3))
+			w.WriteHeader(http.StatusForbidden)
+		}, true},
+		"ended, nothing kept": {func(w http.ResponseWriter, r *http.Request) {
+			io.ReadFull(r.Body, make([]byte, 3))
+			w.Header().Set("Upload-Offset", "0")
+			w.Header().Set("Retry-After", "30")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}, true},
+		"ended, the start kept": {func(w http.ResponseWriter, r *http.Request) {
+			io.ReadFull(r.Body, make([]byte, 3))
+			w.Header().Set("Upload-Offset", "2")
+			w.Header().Set("Retry-After", "30")
+			w.WriteHeader(http.StatusServiceUnavailable)
+		}, false},
+		"being sent": {nil, false},
+	} {
+		t.Run(name, func(t *testing.T) {
+			n := newNode(t)
+			answered := make(chan struct{}, 16)
+			n.srv.Config.Handler = http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if c.answer == nil {
+					io.ReadFull(r.Body, make([]byte, 3))
+					answered <- struct{}{}
+					io.Copy(io.Discard, r.Body)
+					return
+				}
+				// Or the server waits for more of the body before it answers.
+				w.Header().Set("Connection", "close")
+				c.answer(w, r)
+				answered <- struct{}{}
+			})
+			r := newRig(t, 64<<20, 64<<10, n)
+			cp, _ := r.accepting(32 << 20)
+			p := r.producer(true)
+			al := r.allocation(p, pdid.New(9), []*node{n}, nil)
+			require.Equal(t, http.StatusNoContent, r.handoffPut(p, al, 0, []byte("abc"), false, 0, api.Handoff_builder{Allocation: al}.Build()).StatusCode)
+			<-answered
+			if c.answer != nil {
+				// Until the answer has reached the delivery.
+				h := r.proxy.heldOf(mustLamina(t, al))
+				require.Eventually(t, func() bool {
+					h.mu.Lock()
+					defer h.mu.Unlock()
+					return h.sending == nil
+				}, patience, time.Millisecond)
+			}
+			r.quiet(al)
+			r.proxy.sweep(t.Context())
+			_, failures := cp.reported()
+			require.Equal(t, c.lost, len(failures) == 1, "%v", failures)
+			require.Nil(t, r.proxy.heldOf(mustLamina(t, al)))
+		})
+	}
 }

@@ -631,8 +631,8 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   the satellite) is waited for `resume_timeout`, after which the producer
   gives the segment up itself. Then the satellite ends its request to the
   node, whose abandon rule makes an incomplete lamina of what it has
-  ([§15](04-write-path.md#15-partial-laminae)); what no node took is
-  reported LOST. What the producer was never told was held stays the
+  ([§15](04-write-path.md#15-partial-laminae)); what no node said it has,
+  one that read some of it and refused included, is reported LOST. What the producer was never told was held stays the
   producer's, and goes with nothing said.
 
 **Live.** A segment handed off still feeds the relay as it is recorded

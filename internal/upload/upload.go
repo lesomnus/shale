@@ -121,6 +121,9 @@ type Hooks struct {
 	Retry func(kind string)
 	// Request is one PUT, on its path.
 	Request func(viaSatellite bool)
+	// Stands is told, as each request for a key ends, how much of the segment
+	// the node was last heard to have there: 0 for one that refused it.
+	Stands func(key string, offset int64)
 }
 
 // Uploader uploads segments with the allocations it is given.
@@ -441,6 +444,14 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			carried, lastProgress = furthest, r.Last
 		}
 	}
+	// stands is what the node last said it has of what was sent.
+	var stands int64
+	heard := func(n int64) {
+		stands = n
+		if u.Hooks.Stands != nil {
+			u.Hooks.Stands(key, n)
+		}
+	}
 	// again waits before the same target is asked once more, or gives it
 	// up once resume_timeout passed without progress.
 	again := func() error {
@@ -476,6 +487,22 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		if offset+body > sentMax && !r.Whole() {
 			sentMax = offset + body
 			sent[key] = sentMax
+		}
+		switch {
+		case SatelliteFailure(viaSatellite, r.Resp, err):
+			heard(stands)
+		case status == http.StatusConflict || status == http.StatusNoContent:
+			if newOffset < 0 || newOffset > sentMax {
+				heard(0) // Another's bytes, or none said.
+				break
+			}
+			heard(newOffset)
+		case status == http.StatusServiceUnavailable && r.Stands >= 0 && r.Stands <= sentMax:
+			heard(r.Stands)
+		case status >= 400 && status < 500:
+			heard(0)
+		default:
+			heard(stands)
 		}
 		if ctx.Err() == nil && u.Router != nil {
 			switch {
@@ -607,6 +634,9 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		if herr == nil {
 			if cur > sentMax {
 				return ErrForeign
+			}
+			if cur >= 0 {
+				heard(cur)
 			}
 			if cur > offset {
 				offset = cur
