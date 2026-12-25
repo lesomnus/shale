@@ -170,7 +170,10 @@ Three things are worth knowing before the first apply:
   OS disk, and the node registers it as a new, empty sink and starts filling
   the system's own filesystem. With `Directory` the pod refuses to start,
   which is the answer you want. The manifests here ship
-  `DirectoryOrCreate` because their sink is a lab directory.
+  `DirectoryOrCreate` because their sink is a lab directory. The mount point
+  is itself a directory, and is still there when the disk did not mount:
+  `chattr +i /mnt/hdd01` on it **before** the disk is mounted, and the node
+  cannot make a sink there either.
 - **One DaemonSet describes one layout.** The DaemonSet and the ConfigMap are
   shared by every node that matches the label, so every one of them must have
   the disk at the same path. Machines whose disks differ get their own label,
@@ -183,6 +186,33 @@ Three things are worth knowing before the first apply:
   1 <dir>` on the machine answers that in one line. NFS carries them only
   from NFSv4.2, and an export that does not is a sink that never registers;
   a zvol over iSCSI formatted ext4 or XFS behaves like a local disk.
+
+### Two disks on a machine
+
+One sink to a disk ([§22.2](../../docs/07-storage-node.md#222-sinks-and-devices)):
+a volume, a mount and a path in `storage.sinks` for each. The
+[`two-disks`](two-disks/kustomization.yaml) component is that for machines
+whose disks are at `/mnt/hdd01` and `/mnt/hdd02`; turn it on in
+`kustomization.yaml`, or copy it for another number of disks:
+
+```yaml
+components:
+  - two-disks
+```
+
+```sh
+kubectl label node <node> shale.io/storage=true
+kubectl apply -k deploy/k8s
+shale sink ls -o wide       # two sinks to a node, both attached
+shale device ls             # and two devices
+```
+
+Placement spreads over devices, not paths, so the two have to be two
+devices. The node logs what it took each for (`sink … device=`): the disk's
+WWN or serial (`hw:`), or the filesystem's own id (`fs:`) where no serial is
+to be seen, and it warns of two sinks that share one. A sink's identity is
+in its label file, on the disk: the disk may come back at another path, or
+on another node, and is the same sink.
 
 ### A disk that is not on a Kubernetes node
 
@@ -327,8 +357,46 @@ exists.
 ## Rolling upgrades
 
 `storage.yaml` rolls one node at a time (`maxUnavailable: 1`). While a
-node restarts its laminae are UNAVAILABLE and placement skips it through
-missed heartbeats; nothing moves. The API Deployments roll normally.
+node restarts its laminae are UNAVAILABLE and uploads go to the next
+candidate; nothing moves. The API Deployments roll normally. A new version
+is `newTag` in `kustomization.yaml`, the control plane first
+([§34.5](../../docs/11-deployment.md#345-kubernetes)):
+
+```sh
+kubectl -n shale delete job shale-init                   # above
+kubectl apply -k deploy/k8s
+kubectl -n shale rollout status deploy/shale-cluster
+kubectl -n shale rollout status daemonset/shale-storage  # node after node
+shale sink ls -o wide                                    # as before: attached, none new
+```
+
+To hold the nodes back until the control plane is through, set the
+DaemonSet's `updateStrategy` to `OnDelete`, and delete its pods one by one.
+
+- **What the update waits for.** A node is ready once the control plane has
+  answered it since its restart (`/readyz`, §35.6), and the next one is
+  stopped only then: its laminae have a URL again before the other's lose
+  theirs. With the cluster API away the update stops at the first node,
+  which goes on serving who holds a URL. `/readyz` came with these
+  manifests: an image from before it never gets ready under them, so going
+  back to one takes the manifests of its version.
+- **What a stop does.** The node takes no new request and gives those in
+  hand five seconds, so a read or a buffered upload ends as it would have. A
+  live upload lasts as long as its segment and is cut: what it holds goes to
+  the disk, and the producer goes on from there. Then the pod ends, well
+  within `terminationGracePeriodSeconds`.
+- **What a start does.** The sinks are who their labels say, so they come
+  back attached, with nothing to adopt; the scan of what is on them runs
+  while the node serves, and logs `scan done` with how much it found.
+- **One node** is a deployment that is unreadable while it restarts, and
+  producers keep what they record meanwhile
+  ([§12.1](../../docs/04-write-path.md#121-flow)). "One at a time" takes two.
+
+`test/two-disks.sh` does all of this on a kind cluster of two such nodes,
+each with two filesystems on loop devices, and CI does it on every change:
+laminae on all four disks, an upgrade to another image under reads and
+uploads, a restart, and a restart with no control plane. It needs docker,
+Go and `sudo`, takes a few minutes, and cleans up after itself.
 
 The relay (`relay.yaml`) runs on the host network of one amd64 node;
 `shale live @acme/<set>` from a machine that reaches it is the quickest

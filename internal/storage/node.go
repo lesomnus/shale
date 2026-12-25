@@ -162,6 +162,11 @@ type Node struct {
 
 	// Ready is closed once the node serves.
 	Ready chan struct{}
+	// heard says the CP answered a heartbeat of this run: what /readyz says.
+	heard atomic.Bool
+	// requests are the data plane's requests being answered, which a stop
+	// waits for (serveData).
+	requests atomic.Int64
 	// DataAddr is where the data plane listens, once it does.
 	DataAddr string
 }
@@ -290,6 +295,12 @@ func (n *Node) Run(ctx context.Context) error {
 	// declare, then the startup scan as MAINT work on it; the node serves
 	// during the scan (§29).
 	g, ctx := errgroup.WithContext(ctx)
+	// The queues stop last: the requests in hand when the node is told to
+	// stop still need the device, to send the rest of a lamina or to commit
+	// the one they wrote. serving is what they wait for.
+	qctx, stopQueues := context.WithCancel(context.WithoutCancel(ctx))
+	defer stopQueues()
+	var serving sync.WaitGroup
 	n.queues = map[string]*Queue{}
 	for _, s := range n.sinks {
 		if _, ok := n.queues[s.DeviceId]; !ok {
@@ -300,7 +311,7 @@ func (n *Node) Run(ctx context.Context) error {
 				n.m.queueWait.Record(context.Background(), float64(wait.Microseconds())/1000, classAttr(device, c))
 			}
 			n.queues[s.DeviceId] = q
-			g.Go(func() error { q.Run(ctx); return nil })
+			g.Go(func() error { q.Run(qctx); return nil })
 		}
 	}
 	for _, s := range n.sinks {
@@ -335,13 +346,26 @@ func (n *Node) Run(ctx context.Context) error {
 		return err
 	}
 
-	h3on := n.serveData(ctx, g, dl, tlsCfg)
+	h3on := n.serveData(ctx, g, &serving, dl, tlsCfg)
 
 	gs := n.controlServer(ctlTls)
 	g.Go(func() error { return gs.Serve(cl) })
+	serving.Add(1)
+	g.Go(func() error {
+		defer serving.Done()
+		<-ctx.Done()
+		// A stream the CP does not end is not waited for longer than the
+		// data plane's requests are.
+		t := time.AfterFunc(drainTimeout, gs.Stop)
+		defer t.Stop()
+		gs.GracefulStop()
+
+		return nil
+	})
 	g.Go(func() error {
 		<-ctx.Done()
-		gs.GracefulStop()
+		serving.Wait()
+		stopQueues()
 
 		return nil
 	})
@@ -748,6 +772,9 @@ func (n *Node) heartbeat(ctx context.Context) error {
 			s.SetAccept(a.GetAcceptWrites())
 		}
 	}
+	// The CP knows the node is back and where, and the node which sinks are
+	// its to serve.
+	n.heard.Store(true)
 	if resp.GetRenewCertificate() || n.agent.NeedsRenewal(time.Now()) {
 		if err := n.agent.Renew(ctx, conn, func(ctx context.Context, conn *grpc.ClientConn, csr []byte) ([]byte, []byte, error) {
 			r, err := api.NewNodeServiceClient(conn).RenewCertificate(ctx, api.NodeRenewCertificateRequest_builder{Csr: csr}.Build())

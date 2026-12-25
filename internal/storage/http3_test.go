@@ -11,8 +11,10 @@ import (
 	"log/slog"
 	"net"
 	"net/http"
+	"os"
 	"path/filepath"
 	"strconv"
+	"sync"
 	"testing"
 	"time"
 
@@ -44,6 +46,8 @@ type h3Node struct {
 	ctx    context.Context
 	// sign is a token for the key; idle is its idle_timeout in seconds.
 	sign func(key string, op api.TokenOp, idle int64) string
+	// stop is what Run's context ending does to the data plane.
+	stop func() error
 }
 
 func serveH3(t *testing.T, cfg Config, dl net.Listener) h3Node {
@@ -72,8 +76,9 @@ func serveH3(t *testing.T, cfg Config, dl net.Listener) h3Node {
 	}
 	ctx, cancel := context.WithCancel(context.Background())
 	g, gctx := errgroup.WithContext(ctx)
-	served := n.serveData(gctx, g, dl, tlsCfg)
-	t.Cleanup(func() { cancel(); g.Wait() })
+	served := n.serveData(gctx, g, &sync.WaitGroup{}, dl, tlsCfg)
+	stop := func() error { cancel(); return g.Wait() }
+	t.Cleanup(func() { stop() })
 	pool := x509.NewCertPool()
 	pool.AddCert(ca.Cert)
 
@@ -95,7 +100,7 @@ func serveH3(t *testing.T, cfg Config, dl net.Listener) h3Node {
 		return tok
 	}
 
-	return h3Node{n: n, addr: dl.Addr().String(), served: served, ca: ca, pool: pool, reader: reader, ctx: mctx, sign: sign}
+	return h3Node{n: n, addr: dl.Addr().String(), served: served, ca: ca, pool: pool, reader: reader, ctx: mctx, sign: sign, stop: stop}
 }
 
 // client is a data-plane client of the node's CA: HTTP/3 to it from the
@@ -414,4 +419,63 @@ func TestHTTP3HandshakeAsOverTCP(t *testing.T) {
 	resp.Body.Close()
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	require.Equal(t, "HTTP/3.0", resp.Proto)
+}
+
+// Ready is the CP's answer, not the open port (§34.5): the port is open
+// before the node has joined, and a rolling upgrade that went by it would
+// take the next node down while the CP still counts this one as gone.
+func TestReadyOnceHeard(t *testing.T) {
+	hn := serveH3(t, Config{}, nil)
+	_, c := hn.client(t, h3.Off)
+	ask := func(path string) int {
+		resp, err := c.Get("https://" + hn.addr + path)
+		require.NoError(t, err)
+		resp.Body.Close()
+
+		return resp.StatusCode
+	}
+	require.Equal(t, http.StatusOK, ask("/healthz"))
+	require.Equal(t, http.StatusServiceUnavailable, ask("/readyz"))
+	hn.n.heard.Store(true)
+	require.Equal(t, http.StatusOK, ask("/readyz"))
+}
+
+// A live upload outlasts the time a stop gives it: it is cut off, what it
+// holds is on the device before the data plane is done, and the node ends
+// without an error (§34.5).
+func TestStopFlushesCutUpload(t *testing.T) {
+	hn := serveH3(t, Config{}, nil)
+	_, c := hn.client(t, h3.Off)
+	key := "laminae/2026/01/02/03/cut"
+	pr, pw := io.Pipe()
+	defer pw.Close()
+	req, err := http.NewRequest(http.MethodPut, "https://"+hn.addr+"/"+key, pr)
+	require.NoError(t, err)
+	req.Header.Set("Authorization", token.Scheme+" "+hn.sign(key, api.TokenOp_TOKEN_OP_PUT, 60))
+	req.Header.Set(HdrUploadOffset, "0")
+	req.Header.Set(HdrUploadComplete, "?1")
+	go func() {
+		if resp, err := c.Do(req); err == nil {
+			resp.Body.Close()
+		}
+	}()
+	// A part of 64 KiB, and a second one that never fills.
+	const sent = 100_000
+	_, err = pw.Write(make([]byte, sent))
+	require.NoError(t, err)
+	path, err := hn.n.sinks[0].FilePath(key)
+	require.NoError(t, err)
+	size := func() int64 {
+		st, err := os.Stat(path)
+		if err != nil {
+			return -1
+		}
+
+		return st.Size()
+	}
+	require.Eventually(t, func() bool { return size() == 64<<10 }, 5*time.Second, 10*time.Millisecond)
+
+	require.NoError(t, hn.stop())
+	require.EqualValues(t, sent/Align*Align, size(), "the aligned prefix of what was sent")
+	require.Zero(t, hn.n.requests.Load())
 }

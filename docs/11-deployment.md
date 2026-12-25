@@ -174,7 +174,10 @@ next start and is recognized by its hardware identity
     where the volume is mounted in the pod. A hostPath is `type: Directory`
     for a real disk — `DirectoryOrCreate` would make an empty directory on
     the OS disk when the mount is missing, and the node would register it as
-    a new, empty sink. One DaemonSet and one ConfigMap describe one layout,
+    a new, empty sink. Two disks are two hostPaths and two sinks, on two
+    devices ([§22.2](07-storage-node.md#222-sinks-and-devices)); the
+    `two-disks` component of [`deploy/k8s`](../deploy/k8s/README.md#two-disks-on-a-machine)
+    is that. One DaemonSet and one ConfigMap describe one layout,
     so machines whose disks are laid out differently get a DaemonSet, a
     ConfigMap and a label of their own. Finding and formatting unused disks
     on labeled nodes is an idea, not a plan
@@ -273,6 +276,16 @@ next start and is recognized by its hardware identity
 - **Upgrades** roll one Storage Node at a time. While a node is down, its
   laminae are UNAVAILABLE and placement skips it through missed heartbeats.
   No data moves, so no disruption budget beyond "one at a time" is needed.
+  "At a time" is the readiness probe's to say, and it asks `/readyz`
+  ([§35.6](12-api.md#356-storage-node-http-data-plane)), whether the CP has
+  answered the node since it started: the port is open before that, and an
+  update that went by it could stop the next node while the CP still gives
+  no URL for this one's laminae. A node told to stop answers no new
+  request, gives those in hand 5 s with its devices still there for them,
+  then cuts them off and puts what a cut upload holds on the device; the
+  producer goes on from that offset. The sinks come back by their labels,
+  attached as they were. `deploy/k8s/test/two-disks.sh` proves it on kind,
+  two nodes of two disks, in the `k8s` workflow.
   A relay restart drops its sessions for a few seconds and nothing else.
   The Control Plane and the relays go before the hosts: a host pings its
   connections every 10 s ([§38.6](15-producer.md#386-health-and-heartbeats)),

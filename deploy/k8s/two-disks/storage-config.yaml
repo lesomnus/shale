@@ -1,0 +1,19 @@
+# The whole of the node's configuration, since a patch replaces the file:
+# ../storage-config.yaml with other sinks, and its comments say what else
+# may be set.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: shale-storage-config
+data:
+  shale.yaml: |
+    state: /var/lib/shale
+    cp: https://shale-cluster.shale.svc:7401
+    storage:
+      addr: ":7420"
+      control_addr: ":7421"
+      sinks:
+        # Whole disks: capacity and device are detected (§22.2). Two paths
+        # on one disk are one device, and the node warns of it.
+        - path: /srv/shale/sinks/0
+        - path: /srv/shale/sinks/1
