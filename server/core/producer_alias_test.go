@@ -10,6 +10,8 @@ import (
 	"github.com/lesomnus/payday/slug"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/shale/api"
@@ -108,4 +110,23 @@ func TestProducerPendingJoinKeepsLegacyAlias(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, "old-camera-host", row.GetAlias())
 	require.Equal(t, "renamed-os-host", row.GetHostname())
+}
+
+// Whoever joins does not say what fingerprint an operator is shown: one that
+// is not of the CSR's key would have a machine adopted for the one whose log
+// prints it.
+func TestJoinRefusesTheFingerprintOfAnotherKey(t *testing.T) {
+	core, sink, _ := producerAliasFixture(t)
+	theirs, err := pki.NewHostKey()
+	require.NoError(t, err)
+
+	for _, said := range []string{theirs.Fingerprint(), ""} {
+		req := producerAliasJoin(t, "yard-hardware", "yard")
+		req.GetHost().SetKeyFingerprint(said)
+		_, err = core.Producer().Join(t.Context(), req)
+		require.Equal(t, codes.InvalidArgument, status.Code(err), "%v", err)
+	}
+	rows, err := sink.Producer().List(t.Context(), api.ProducerListRequest_builder{Size: 10}.Build())
+	require.NoError(t, err)
+	require.Empty(t, rows.GetItems())
 }

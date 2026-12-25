@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"go.opentelemetry.io/otel/attribute"
@@ -80,6 +81,7 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 	t := a.now
 	if req.GetDateStarted() != nil {
 		t = req.GetDateStarted().AsTime()
+		a.resend = true
 	}
 	// The segment's own start decides which lamina of its slot it is
 	// (§12.1, §15); the slot's start stands in when the producer gave none.
@@ -158,6 +160,8 @@ func byWhom(by, reason string) string {
 
 // Reallocate is the next candidate after the ones an allocation carried
 // (§13): the ranking again, skipping every sink that already has an attempt.
+// A lamina a node truncated is reallocated as a PENDING one is, for the
+// segment's holder to store it whole (§15).
 func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateRequest) (*api.Allocation, error) {
 	f, err := actor(ctx)
 	if err != nil {
@@ -172,7 +176,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	if err != nil {
 		return nil, err
 	}
-	if obj.GetState() != api.LaminaState_LAMINA_STATE_PENDING {
+	if !replaceable(obj.GetState(), obj.GetIncomplete()) {
 		return nil, failed("lamina is %s, not pending", obj.GetState())
 	}
 
@@ -201,6 +205,7 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 	if err != nil {
 		return nil, err
 	}
+	a.resend = true
 
 	objId := mustId(obj.GetId())
 	tried, err := s.ent(ctx).Attempt.Query().Where(attempt.LaminaIdEQ(objId.Uuid())).All(ctx)
@@ -208,6 +213,10 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		return nil, err
 	}
 	used := map[pdid.Id]bool{}
+	// spare are the sinks of a truncated lamina that refused nothing: the
+	// one that has it, and those whose attempts its commit ended. A fresh
+	// key there is as good, once no other sink is left.
+	spare := map[pdid.Id]bool{}
 	for _, t := range tried {
 		// A sink where the producer found an earlier incarnation's bytes
 		// at the key is not a sink that failed: a fresh attempt there has a
@@ -216,6 +225,17 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 			continue
 		}
 		used[pdid.Id(t.SinkId)] = true
+	}
+	if obj.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED {
+		for id := range used {
+			spare[id] = true
+		}
+		for _, t := range tried {
+			switch api.AttemptState(t.State) {
+			case api.AttemptState_ATTEMPT_STATE_FAILED, api.AttemptState_ATTEMPT_STATE_ALLOCATED:
+				delete(spare, pdid.Id(t.SinkId))
+			}
+		}
 	}
 
 	epoch := epochOf(set)
@@ -227,6 +247,11 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		if !used[ranked[i].Id] {
 			next = &ranked[i]
 			break
+		}
+	}
+	for i := range ranked {
+		if next == nil && spare[ranked[i].Id] {
+			next = &ranked[i]
 		}
 	}
 	if next == nil {
@@ -346,6 +371,7 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
+	a.resend = true
 	if kindOf(f.Actor) == DomProducer {
 		if err := s.producerOwns(ctx, f.Actor, set); err != nil {
 			return nil, err
@@ -365,6 +391,10 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 		// The set's row first, before the attempt's, as a placing takes
 		// them, so that the two never wait on each other.
 		if _, err := s.heldSite(ctx, set.GetId()); err != nil {
+			return err
+		}
+		// And the lamina before its attempt, as a stored event takes them.
+		if _, err := s.lockLamina(ctx, mustId(obj.GetId()).Uuid()); err != nil {
 			return err
 		}
 		prof := segmentOf(src, set, a.bounds)
@@ -470,6 +500,17 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 	now := s.d.now()
 	var out *api.Lamina
 	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		// The lamina before its attempts, as everything that writes both
+		// takes them (camera.go), and looked at again once held: a node's
+		// stored event may have landed since.
+		held, err := s.lockLamina(ctx, mustId(obj.GetId()).Uuid())
+		if err != nil {
+			return err
+		}
+		if held == nil || held.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
+			out, err = nx.Lamina().Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: obj.GetId()}.Build()}.Build())
+			return err
+		}
 		open, err := s.ent(ctx).Attempt.Query().
 			Where(attempt.LaminaIdEQ(mustId(obj.GetId()).Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED))).
 			All(ctx)
@@ -497,7 +538,7 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 			Ref:          api.LaminaRef_builder{Id: obj.GetId()}.Build(),
 			State:        &st,
 			DateFinished: timestamppb.New(now),
-			DateUpdated:  obj.GetDateUpdated(),
+			DateUpdated:  timestamppb.New(held.DateUpdated),
 		}.Build())
 		out = v
 
@@ -505,6 +546,9 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 	})
 	if err != nil {
 		return nil, err
+	}
+	if out.GetState() != api.LaminaState_LAMINA_STATE_LOST {
+		return out, nil
 	}
 	// Counted as whose loss it is: the producer's, or the satellite's that
 	// gave up what it had accepted (§41.9).
@@ -550,6 +594,17 @@ func (s coreLamina) Skip(ctx context.Context, req *api.LaminaSkipRequest) (*api.
 
 	var out *api.Lamina
 	err = s.tx(ctx, func(ctx context.Context, nx api.Server) error {
+		// The lamina before its attempts, as everything that writes both
+		// takes them (camera.go), and looked at again once held: a node's
+		// stored event may have landed since.
+		held, err := s.lockLamina(ctx, mustId(obj.GetId()).Uuid())
+		if err != nil {
+			return err
+		}
+		if held == nil || held.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
+			out, err = nx.Lamina().Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: obj.GetId()}.Build()}.Build())
+			return err
+		}
 		open, err := s.ent(ctx).Attempt.Query().
 			Where(attempt.LaminaIdEQ(mustId(obj.GetId()).Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED))).
 			All(ctx)
@@ -579,7 +634,7 @@ func (s coreLamina) Skip(ctx context.Context, req *api.LaminaSkipRequest) (*api.
 			DateEnded:      timestamppb.New(ended),
 			EndedEstimated: z.Ptr(false),
 			DateFinished:   timestamppb.New(now),
-			DateUpdated:    obj.GetDateUpdated(),
+			DateUpdated:    timestamppb.New(held.DateUpdated),
 		}.Build())
 		out = v
 
@@ -587,6 +642,9 @@ func (s coreLamina) Skip(ctx context.Context, req *api.LaminaSkipRequest) (*api.
 	})
 	if err != nil {
 		return nil, err
+	}
+	if out.GetState() != api.LaminaState_LAMINA_STATE_SKIPPED {
+		return out, nil
 	}
 	s.d.metrics().Skipped.Add(ctx, 1, metric.WithAttributes(attribute.String("reason", skipWord(req.GetReason()))))
 
@@ -642,10 +700,33 @@ func (s coreLamina) Reschedule(ctx context.Context, req *api.LaminaRescheduleReq
 	// apply patches one page of rows in one transaction and says how many
 	// it changed. One lamina already on its way out is refused; in bulk it
 	// is left alone.
+	//
+	// The rows are read again once the transaction holds them: one a GC round
+	// approved since the page was read is on its way out, and dates written
+	// on it would be a hold answered and not kept; nor does a delete-now
+	// decide on a state the lamina has left (§21.2).
 	apply := func(rows []*ent.Lamina, one bool) (int64, error) {
 		var changed int64
+		if s.d.rescheduleRead != nil {
+			s.d.rescheduleRead(ctx)
+		}
+		ids := make([]uuid.UUID, 0, len(rows))
+		for _, r := range rows {
+			ids = append(ids, r.Id)
+		}
 		err := s.tx(ctx, func(ctx context.Context, nx api.Server) error {
-			for _, r := range rows {
+			held, err := s.lockLaminae(ctx, ids...)
+			if err != nil {
+				return err
+			}
+			for _, id := range ids {
+				r := held[id]
+				if r == nil {
+					if one {
+						return status.Error(codes.NotFound, "Lamina not found")
+					}
+					continue
+				}
 				if r.State == int32(api.LaminaState_LAMINA_STATE_DELETING) || r.State == int32(api.LaminaState_LAMINA_STATE_DELETED) {
 					if one {
 						return failed("lamina is already %s", api.LaminaState(r.State))

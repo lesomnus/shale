@@ -218,5 +218,11 @@ func parseWhen(s string, now time.Time) (time.Time, error) {
 		return t, nil
 	}
 
+	// A length of time alone does not say which way: `24h` is a day ago
+	// to one person and tomorrow to another.
+	if _, err := time.ParseDuration(s); err == nil {
+		return time.Time{}, fmt.Errorf("%q: a duration from now is signed: +%s from now, or -%s before it", s, s, s)
+	}
+
 	return time.Time{}, fmt.Errorf("%q: not RFC 3339, a date, `now`, or a duration from now", s)
 }

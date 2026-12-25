@@ -78,16 +78,35 @@ func NewCmdLive(c *cmd.Config) *xli.Command {
 				}()
 			}
 			wg.Wait()
-			fmt.Fprintf(self, "%-10s %-8s %10s %12s %6s %6s %-6s %s\n", "SOURCE", "PACKETS", "BYTES", "RATE", "KEYS", "AUDIO", "FIRST", "STATUS")
+			names := liveNames(ctx, api.NewSourceServiceClient(conn), resp.GetSources())
+			wide := len("SOURCE")
+			for _, v := range names {
+				wide = max(wide, len(v))
+			}
+			fmt.Fprintf(self, "%-*s %-8s %10s %12s %6s %6s %-6s %s\n", wide, "SOURCE", "PACKETS", "BYTES", "RATE", "KEYS", "AUDIO", "FIRST", "STATUS")
 			for i, r := range results {
-				id := fmt.Sprintf("%x", resp.GetSources()[i].GetSourceId()[:4])
 				rate := fmt.Sprintf("%.2f Mbps", float64(r.bytes)*8/d.Seconds()/1e6)
-				fmt.Fprintf(self, "%-10s %-8d %10d %12s %6d %6d %-6s %s\n", id, r.packets, r.bytes, rate, r.keys, r.audio, r.first, r.status)
+				fmt.Fprintf(self, "%-*s %-8d %10d %12s %6d %6d %-6s %s\n", wide, names[i], r.packets, r.bytes, rate, r.keys, r.audio, r.first, r.status)
 			}
 
 			return nil
 		}),
 	}
+}
+
+// liveNames is what each source of an answer is called: its alias, or its
+// identifier whole for one whose row cannot be read. The start of one says
+// nothing, since identifiers made together begin alike.
+func liveNames(ctx context.Context, sources api.SourceServiceClient, vs []*api.LiveSource) []string {
+	out := make([]string, len(vs))
+	for i, v := range vs {
+		out[i] = idStr(v.GetSourceId())
+		if s, err := sources.Get(ctx, api.SourceGetRequest_builder{Ref: api.SourceRef_builder{Id: v.GetSourceId()}.Build()}.Build()); err == nil && s.GetAlias() != "" {
+			out[i] = s.GetAlias()
+		}
+	}
+
+	return out
 }
 
 type liveResult struct {

@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"sync"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"google.golang.org/grpc"
@@ -56,6 +57,10 @@ const (
 	directiveTimeout = 30 * time.Second
 	// deletePage is how many keys one Delete or SetDates carries.
 	deletePage = 500
+	// directiveWorkers is how many nodes are told at once. A node has one
+	// worker at most, so this bounds what the directives ask of the database
+	// and of the leader; a cluster of more nodes than this takes turns.
+	directiveWorkers = 32
 )
 
 // Directives is what the leader runs toward the nodes.
@@ -65,16 +70,30 @@ type Directives struct {
 	Leader func(ctx context.Context) bool
 	Log    *slog.Logger
 
-	mu      sync.Mutex
-	conns   map[pdid.Id]*nodeConn
-	alive   map[pdid.Id]bool
-	accept  map[pdid.Id]bool
-	sentAt  map[string]time.Time
-	locate  map[pdid.Id]string
-	backoff map[pdid.Id]time.Time
-	fails   map[pdid.Id]int
+	mu     sync.Mutex
+	conns  map[pdid.Id]*nodeConn
+	alive  map[pdid.Id]bool
+	accept map[pdid.Id]bool
+	// sentAt is when a file's Delete was last sent, by sink and key; kept
+	// for resendAfter.
+	sentAt map[pdid.Id]map[string]time.Time
+	// deleting is how far the walk over what a sink has to delete has come.
+	deleting map[pdid.Id]deleteWalk
+	locate   map[pdid.Id]string
+	backoff  map[pdid.Id]time.Time
+	fails    map[pdid.Id]int
+	// busy has the nodes a worker is telling, and what ends that worker.
+	busy  map[pdid.Id]context.CancelFunc
+	slots chan struct{}
+	wg    sync.WaitGroup
 	// Reconciled counts the reconciliations run, for tests.
 	Reconciled int
+}
+
+// deleteWalk is the last row the walk over a sink's deletions named, of the
+// laminae and of the duplicates; zero is the start.
+type deleteWalk struct {
+	lamina, duplicate uuid.UUID
 }
 
 type nodeConn struct {
@@ -87,7 +106,8 @@ func NewDirectives(d *Deps) *Directives {
 	return &Directives{
 		d: d, Every: DefaultDirectivesEvery,
 		conns: map[pdid.Id]*nodeConn{}, alive: map[pdid.Id]bool{}, accept: map[pdid.Id]bool{},
-		sentAt: map[string]time.Time{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
+		sentAt: map[pdid.Id]map[string]time.Time{}, deleting: map[pdid.Id]deleteWalk{}, locate: map[pdid.Id]string{}, backoff: map[pdid.Id]time.Time{}, fails: map[pdid.Id]int{},
+		busy: map[pdid.Id]context.CancelFunc{}, slots: make(chan struct{}, directiveWorkers),
 	}
 }
 
@@ -99,11 +119,15 @@ func (s *Directives) log() *slog.Logger {
 	return s.d.log()
 }
 
-// Spin runs the loop until the context is done.
+// Spin runs the loop until the context is done. A tick does not wait for
+// the nodes it told: one that takes its time holds up nobody but itself.
+// Every worker has ended when Spin returns.
 func (s *Directives) Spin(ctx context.Context) error {
 	t := time.NewTicker(s.Every)
 	defer t.Stop()
 	defer s.closeAll()
+
+	defer s.endAll()
 
 	for {
 		select {
@@ -112,12 +136,25 @@ func (s *Directives) Spin(ctx context.Context) error {
 		case <-t.C:
 		}
 		if s.Leader != nil && !s.Leader(ctx) {
+			// Another process tells the nodes from now on: what this one is
+			// in the middle of ends, so that a node is told by one at a time.
+			s.endAll()
 			continue
 		}
-		if err := s.Once(ctx); err != nil {
+		if _, err := s.tick(ctx); err != nil {
 			s.log().Warn("directives", "err", err.Error())
 		}
 	}
+}
+
+// endAll ends every worker and waits until they have.
+func (s *Directives) endAll() {
+	s.mu.Lock()
+	for _, end := range s.busy {
+		end()
+	}
+	s.mu.Unlock()
+	s.wg.Wait()
 }
 
 func (s *Directives) closeAll() {
@@ -129,24 +166,49 @@ func (s *Directives) closeAll() {
 	}
 }
 
-// Once compares the state with what every live node was told, and tells
-// it the difference.
+// Once is one tick, and waits for the nodes it told.
 func (s *Directives) Once(ctx context.Context) error {
+	told, err := s.tick(ctx)
+	if err != nil {
+		return err
+	}
+	told.Wait()
+
+	return nil
+}
+
+// tick compares the state with what every live node was told, and has each
+// told the difference by a worker of its own. A node whose worker is still
+// at it -- a Gc may take ten minutes, a Reconcile an hour -- is left to it,
+// so a node is told one thing at a time and in order, and the others do not
+// wait. What it answers is done once the workers this tick began are.
+func (s *Directives) tick(ctx context.Context) (*sync.WaitGroup, error) {
+	var told sync.WaitGroup
 	if s.d.DialNode == nil {
-		return nil
+		return &told, nil
 	}
 	now := s.d.now()
+	s.forgetSent(now)
 	nodes, err := s.d.Ent.Node.Query().
 		Where(node.StateEQ(int32(api.HostState_HOST_STATE_ADOPTED)), node.DateErasedIsNil()).
 		All(ctx)
 	if err != nil {
-		return err
+		return nil, err
 	}
 
 	for _, n := range nodes {
 		id := pdid.Id(n.Id)
 		alive := n.DateSeen != nil && now.Sub(*n.DateSeen) <= s.d.nodeDownAfter() && n.ControlAddress != ""
 		s.mu.Lock()
+		if end, ok := s.busy[id]; ok {
+			s.mu.Unlock()
+			if !alive {
+				// Nobody answers the call its worker is in: ended, so that
+				// the node is told afresh as soon as it is back.
+				end()
+			}
+			continue
+		}
 		was := s.alive[id]
 		next := s.backoff[id]
 		// A node waiting out a failure is owed everything on the next
@@ -172,26 +234,86 @@ func (s *Directives) Once(ctx context.Context) error {
 		if resume {
 			s.log().Info("node up", "node", id.String(), "alias", n.Alias, "control", n.ControlAddress)
 		}
-		if err := s.node(ctx, n, resume, now); err != nil {
-			s.mu.Lock()
-			s.fails[id]++
-			wait := time.Duration(1<<uint(min(s.fails[id], 6))) * time.Second
-			s.backoff[id] = now.Add(wait)
-			// Re-send everything on the next success.
-			s.alive[id] = false
-			s.mu.Unlock()
-			s.drop(id)
-			s.d.metrics().DirectiveErrors.Add(ctx, 1)
-			s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
-			continue
+		wctx, end := context.WithCancel(ctx)
+		s.mu.Lock()
+		s.busy[id] = end
+		s.mu.Unlock()
+		told.Add(1)
+		s.wg.Add(1)
+		go func() {
+			defer s.wg.Done()
+			defer told.Done()
+			defer func() {
+				end()
+				s.mu.Lock()
+				delete(s.busy, id)
+				s.mu.Unlock()
+			}()
+			s.tell(wctx, n, resume)
+		}()
+	}
+
+	return &told, nil
+}
+
+// tell is a node's worker: it waits for its turn, tells the node, and keeps
+// how that went.
+func (s *Directives) tell(ctx context.Context, n *ent.Node, resume bool) {
+	id := pdid.Id(n.Id)
+	err := func() error {
+		select {
+		case s.slots <- struct{}{}:
+		case <-ctx.Done():
+			return ctx.Err()
 		}
+		defer func() { <-s.slots }()
+
+		return s.node(ctx, n, resume, s.d.now())
+	}()
+	if err == nil {
 		s.mu.Lock()
 		s.fails[id] = 0
 		delete(s.backoff, id)
 		s.mu.Unlock()
+
+		return
 	}
 
-	return nil
+	s.mu.Lock()
+	// Re-send everything on the next success.
+	s.alive[id] = false
+	if ctx.Err() != nil {
+		// Ended from here, which says nothing of the node.
+		s.mu.Unlock()
+		s.drop(id)
+
+		return
+	}
+	s.fails[id]++
+	wait := time.Duration(1<<uint(min(s.fails[id], 6))) * time.Second
+	s.backoff[id] = s.d.now().Add(wait)
+	s.mu.Unlock()
+	s.drop(id)
+	s.d.metrics().DirectiveErrors.Add(ctx, 1)
+	s.log().Warn("directives", "node", id.String(), "alias", n.Alias, "retry_in", wait.String(), "err", err.Error())
+}
+
+// forgetSent drops the Deletes sent resendAfter ago or earlier, which are
+// sent again if they are still owed, and would otherwise be kept for good:
+// a file's deletion is confirmed by an event, which does not come by here.
+func (s *Directives) forgetSent(now time.Time) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for id, sent := range s.sentAt {
+		for key, at := range sent {
+			if now.Sub(at) >= resendAfter {
+				delete(sent, key)
+			}
+		}
+		if len(sent) == 0 {
+			delete(s.sentAt, id)
+		}
+	}
 }
 
 func (s *Directives) drop(id pdid.Id) {
@@ -344,9 +466,24 @@ func (s *Directives) node(ctx context.Context, n *ent.Node, resume bool, now tim
 // deletes sends Delete for every lamina DELETING on the sink and for the
 // duplicates of those laminae on it (§20.3, §21.2). An answer of absent
 // confirms the deletion; deleted waits for the node's event.
+//
+// Each pass names one page of the laminae and one of the duplicates, in the
+// order of their ids and from where the last pass stopped, and starts over
+// at the end: files a node cannot delete, or does not confirm, hold their
+// place in the page and not the ones after them.
 func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, nodeId pdid.Id, sk *ent.Sink, now time.Time, resume bool) error {
+	sid := pdid.Id(sk.Id)
+	s.mu.Lock()
+	if resume {
+		// Everything is owed again, from the start.
+		delete(s.sentAt, sid)
+		delete(s.deleting, sid)
+	}
+	walk := s.deleting[sid]
+	s.mu.Unlock()
 	objs, err := s.d.Ent.Lamina.Query().
-		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING))).
+		Where(lamina.SinkIdEQ(sk.Id), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_DELETING)), lamina.IdGT(walk.lamina)).
+		Order(ent.Asc(lamina.FieldId)).
 		Limit(deletePage).
 		All(ctx)
 	if err != nil {
@@ -359,14 +496,24 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 	// Duplicates of laminae being deleted, wherever the lamina's own file
 	// is: their files sit on this sink.
 	dups, err := s.d.Ent.Attempt.Query().
-		Where(attempt.SinkIdEQ(sk.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)),
+		Where(attempt.SinkIdEQ(sk.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)), attempt.IdGT(walk.duplicate),
 			attempt.HasLaminaWith(lamina.StateIn(int32(api.LaminaState_LAMINA_STATE_DELETING), int32(api.LaminaState_LAMINA_STATE_DELETED)))).
 		WithLamina().
+		Order(ent.Asc(attempt.FieldId)).
 		Limit(deletePage).
 		All(ctx)
 	if err != nil {
 		return err
 	}
+	walk = deleteWalk{}
+	if len(objs) == deletePage {
+		walk.lamina = objs[len(objs)-1].Id
+	}
+	if len(dups) == deletePage {
+		walk.duplicate = dups[len(dups)-1].Id
+	}
+	// The attempts whose files the duplicates' keys are.
+	of := map[string][]byte{}
 	for _, a := range dups {
 		if a.Edges.Lamina == nil {
 			continue
@@ -374,18 +521,19 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		key := LaminaKey(a.Edges.Lamina.DateStarted, pdid.Id(a.LaminaId), pdid.Id(a.Id))
 		if _, ok := keys[key]; !ok {
 			keys[key] = nil
+			of[key] = a.Id[:]
 		}
 	}
 
 	var send []string
 	s.mu.Lock()
 	for key := range keys {
-		k := sk.Id.String() + "/" + key
-		if at, ok := s.sentAt[k]; ok && !resume && now.Sub(at) < resendAfter {
+		if at, ok := s.sentAt[sid][key]; ok && now.Sub(at) < resendAfter {
 			continue
 		}
 		send = append(send, key)
 	}
+	s.deleting[sid] = walk
 	s.mu.Unlock()
 	if len(send) == 0 {
 		return nil
@@ -398,8 +546,11 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		return fmt.Errorf("Delete on %s: %w", sk.Alias, err)
 	}
 	s.mu.Lock()
+	if s.sentAt[sid] == nil {
+		s.sentAt[sid] = map[string]time.Time{}
+	}
 	for _, key := range send {
-		s.sentAt[sk.Id.String()+"/"+key] = now
+		s.sentAt[sid][key] = now
 	}
 	s.mu.Unlock()
 
@@ -409,12 +560,18 @@ func (s *Directives) deletes(ctx context.Context, client api.NodeControlClient, 
 		case api.DeleteResult_DELETE_RESULT_ABSENT:
 			// Gone already: the event was lost, or never sent. Confirmed.
 			s.mu.Lock()
-			delete(s.sentAt, sk.Id.String()+"/"+r.GetKey())
+			delete(s.sentAt[sid], r.GetKey())
 			s.mu.Unlock()
+			core := Core{d: s.d}
 			if obj == nil {
+				// A duplicate's, which is asked for no more.
+				if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+					return core.duplicateGone(ctx, own, of[r.GetKey()])
+				}); err != nil {
+					s.log().Warn("confirm a duplicate's deletion", "key", r.GetKey(), "err", err.Error())
+				}
 				continue
 			}
-			core := Core{d: s.d}
 			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
 				return core.applyMissing(ctx, own, nodeId, api.LaminaMissing_builder{
 					SinkId: sk.Id[:], LaminaKey: r.GetKey(), Reason: api.MissingReason_MISSING_REASON_NOT_FOUND,
@@ -455,6 +612,9 @@ func (s *Directives) dates(ctx context.Context, client api.NodeControlClient, sk
 	if err != nil {
 		return fmt.Errorf("SetDates on %s: %w", sk.Alias, err)
 	}
+	if s.d.datesTold != nil {
+		s.d.datesTold(ctx)
+	}
 	absent := map[string]bool{}
 	for _, k := range resp.GetAbsent() {
 		absent[k] = true
@@ -464,9 +624,14 @@ func (s *Directives) dates(ctx context.Context, client api.NodeControlClient, sk
 		_ = absent[key]
 		// Synced, or nothing to sync to: either way the directive is done.
 		// A missing file is the reconciliation's finding, not this one's.
+		// With the version the dates were read at: one rescheduled while the
+		// node was being told has other dates by now, which it is told on
+		// the next pass.
 		if _, err := s.d.Own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
-			Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), DatesSynced: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
-		}.Build()); err != nil {
+			Ref: api.LaminaRef_builder{Id: o.Id[:]}.Build(), DatesSynced: z.Ptr(true), DateUpdated: timestamppb.New(o.DateUpdated),
+		}.Build()); moved(err) || status.Code(err) == codes.NotFound {
+			continue
+		} else if err != nil {
 			return err
 		}
 	}
@@ -487,11 +652,33 @@ func (s *Directives) gc(ctx context.Context, client api.NodeControlClient, sk *e
 		return fmt.Errorf("Gc on %s: %w", sk.Alias, err)
 	}
 	s.log().Info("gc round", "sink", sk.Alias, "proposed", resp.GetProposed(), "deleted", resp.GetDeleted(), "reclaimed", resp.GetReclaimedBytes())
-	_, err = s.d.Own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), Labels: cleared(sk.Labels, LabelGc), DateUpdatedForce: z.Ptr(true),
-	}.Build())
 
-	return err
+	return s.served(ctx, sk, LabelGc, nil)
+}
+
+// served takes a one-shot request off a sink's row once it is carried out,
+// with what `also` writes beside it. The labels are read again while the row
+// is held: carrying it out took a while, and a request made meanwhile, of
+// this or of another kind, stays.
+func (s *Directives) served(ctx context.Context, sk *ent.Sink, key string, also func(p *api.SinkPatchRequest_builder)) error {
+	core := Core{d: s.d}
+
+	return core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		held, err := core.lockSink(ctx, sk.Id)
+		if err != nil {
+			return err
+		}
+		p := api.SinkPatchRequest_builder{Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), DateUpdatedForce: z.Ptr(true)}
+		if held.Labels[key] == sk.Labels[key] {
+			p.Labels = cleared(held.Labels, key)
+		}
+		if also != nil {
+			also(&p)
+		}
+		_, err = own.Sink().Patch(ctx, p.Build())
+
+		return err
+	})
 }
 
 // cleared is the labels with one set to "", which is how a one-shot
@@ -561,8 +748,10 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		case item.HasRecord():
 			records++
 			rec := item.GetRecord()
-			known, err := s.d.Ent.Attempt.Query().Where(attempt.IdEQ(mustId(rec.GetAttemptId()).Uuid())).First(ctx)
-			if err == nil && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
+			// Known already, unless its lamina is LOST: then the file is there
+			// after all, and the record brings the lamina back (§14).
+			known, err := s.d.Ent.Attempt.Query().Where(attempt.IdEQ(mustId(rec.GetAttemptId()).Uuid())).WithLamina().First(ctx)
+			if err == nil && (known.Edges.Lamina == nil || known.Edges.Lamina.State != int32(api.LaminaState_LAMINA_STATE_LOST)) && (known.State == int32(api.AttemptState_ATTEMPT_STATE_STORED) || known.State == int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE)) {
 				continue
 			}
 			if err := core.ownTx(ctx, func(ctx context.Context, own api.Server) error {
@@ -584,9 +773,7 @@ func (s *Directives) reconcile(ctx context.Context, client api.NodeControlClient
 		}
 	}
 
-	if _, err := s.d.Own.Sink().Patch(ctx, api.SinkPatchRequest_builder{
-		Ref: api.SinkRef_builder{Id: sk.Id[:]}.Build(), DateReconciled: timestamppb.New(now), Labels: cleared(sk.Labels, LabelReconcile), DateUpdatedForce: z.Ptr(true),
-	}.Build()); err != nil {
+	if err := s.served(ctx, sk, LabelReconcile, func(p *api.SinkPatchRequest_builder) { p.DateReconciled = timestamppb.New(now) }); err != nil {
 		return err
 	}
 	s.mu.Lock()

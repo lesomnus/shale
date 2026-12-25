@@ -34,6 +34,11 @@ import (
 // node's own answer, marked Shale-Pass with the reason, so the producer
 // keeps its bytes. It never writes accepted bytes to disk, and never
 // evicts them: a segment leaves the pool delivered or given up.
+//
+// A segment has one writer, its latest request (held), and leaves
+// Proxy.held in one of two ways: let go, once what became of it is reported,
+// or delivered and then unasked for by its producer for a while, during
+// which the producer that missed the answer is still told it was taken.
 
 // acceptedRetryAfter is the Retry-After of a request whose bytes the pool
 // has no room for, in seconds: segments leave it as they are delivered.
@@ -67,9 +72,14 @@ func (p *Proxy) accepted(w http.ResponseWriter, r *http.Request, caller pdid.Id,
 	}
 
 	var h *held
+	var in *writer
 	var fresh bool
 	for {
-		h, fresh = p.claim(lamina, caller)
+		h, in, fresh = p.claim(lamina, caller, w)
+		if h.producer != caller {
+			own(w, ReasonToken, http.StatusForbidden, "another producer's lamina")
+			return true, false
+		}
 		if fresh {
 			break
 		}
@@ -80,15 +90,19 @@ func (p *Proxy) accepted(w http.ResponseWriter, r *http.Request, caller pdid.Id,
 		}
 		// That one found it was not to be taken; this one asks again.
 	}
-	if h.producer != caller {
-		own(w, ReasonToken, http.StatusForbidden, "another producer's lamina")
-		return true, false
-	}
+	defer h.leave(in)
 	if fresh {
 		if why, ok := p.admit(w, r, h, caller, c, key, lamina); !ok {
 			p.unclaim(h, errors.New(why))
 			if why == "" {
 				// Refused outright: the answer is written.
+				return true, false
+			}
+			if h.writable(in) != nil {
+				// Superseded meanwhile: its body cannot be read any more, and
+				// the newer request has the segment to itself.
+				w.Header().Set("Retry-After", "1")
+				own(w, ReasonBusy, http.StatusServiceUnavailable, errSuperseded.Error())
 				return true, false
 			}
 			p.passed.Add(1)
@@ -99,34 +113,49 @@ func (p *Proxy) accepted(w http.ResponseWriter, r *http.Request, caller pdid.Id,
 		}
 	}
 
-	return true, p.take(w, r, h, live)
+	return true, p.take(w, r, h, in, live)
 }
 
 // claim is the entry of a lamina, made when there is none: fresh says the
-// caller is to admit it and close ready.
-func (p *Proxy) claim(lamina, caller pdid.Id) (*held, bool) {
+// caller is to admit it and close ready. The caller's request becomes the
+// segment's writer here, before it waits for anything, unless the lamina is
+// another producer's.
+func (p *Proxy) claim(lamina, caller pdid.Id, w http.ResponseWriter) (*held, *writer, bool) {
 	p.heldMu.Lock()
 	defer p.heldMu.Unlock()
 	if p.held == nil {
 		p.held = map[pdid.Id]*held{}
 	}
 	if h, ok := p.held[lamina]; ok {
-		return h, false
+		if h.producer != caller {
+			return h, nil, false
+		}
+
+		return h, h.arrive(w), false
 	}
 	h := newHeld(lamina, caller, "", nil, 0, time.Time{})
 	p.held[lamina] = h
 
-	return h, true
+	return h, h.arrive(w), true
 }
+
+// forget drops an entry.
+func (p *Proxy) forget(h *held) {
+	p.heldMu.Lock()
+	defer p.heldMu.Unlock()
+	if p.held[h.lamina] == h {
+		delete(p.held, h.lamina)
+	}
+}
+
+// stopping says the satellite is stopping: its deliveries have ended, so
+// what it took now would only be lost.
+func (p *Proxy) stopping() bool { return p.ctx != nil && p.ctx.Err() != nil }
 
 // unclaim drops an entry that was not admitted, and lets those waiting
 // on it go.
 func (p *Proxy) unclaim(h *held, err error) {
-	p.heldMu.Lock()
-	if p.held[h.lamina] == h {
-		delete(p.held, h.lamina)
-	}
-	p.heldMu.Unlock()
+	p.forget(h)
 	h.err = err
 	close(h.ready)
 }
@@ -138,7 +167,7 @@ func (p *Proxy) unclaim(h *held, err error) {
 // answers the Shale-Pass reason to pass it through, or "" once it has
 // refused the request itself.
 func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pdid.Id, c *api.TokenClaims, key string, lamina pdid.Id) (string, bool) {
-	if p.Refuse || p.retained == nil {
+	if p.Refuse || p.retained == nil || p.stopping() {
 		return upload.PassRefused, false
 	}
 	off, err := strconv.ParseInt(strings.TrimSpace(r.Header.Get(storage.HdrUploadOffset)), 10, 64)
@@ -267,28 +296,38 @@ func (p *Proxy) checkHandoff(hd *api.Handoff, caller, lamina pdid.Id, key string
 
 // take reads a request's bytes into a segment the satellite holds, and
 // answers what it holds: 204 with more to come, 202 once the producer
-// sent the whole segment. live, when not nil, is handed what it takes, as
-// it takes it (§41.8). It answers whether what it read goes on from where
-// the next request will: the body read to its end, or a prefix of it the
-// pool had room for.
-func (p *Proxy) take(w http.ResponseWriter, r *http.Request, h *held, live *tap) bool {
+// sent the whole segment. in is the request as the segment's writer: once a
+// newer one arrives, or the segment is let go, it takes nothing more and is
+// answered so. live, when not nil, is handed what it takes, as it takes it
+// (§41.8). It answers whether what it read goes on from where the next
+// request will: the body read to its end, or a prefix of it the pool had
+// room for.
+func (p *Proxy) take(w http.ResponseWriter, r *http.Request, h *held, in *writer, live *tap) bool {
 	h.touch()
+	answer := func(status int, n int64) { p.answerHeld(w, h, status, n) }
 	n, closed, _ := h.state()
-	answer := func(status int, n int64) {
-		h.ack(n)
-		w.Header().Set(upload.HdrAccepted, strconv.FormatInt(n, 10))
-		w.Header().Set(storage.HdrUploadOffset, strconv.FormatInt(n, 10))
-		if status == http.StatusAccepted {
-			w.Header().Set(storage.HdrUploadComplete, "?1")
-		} else {
-			w.Header().Set(storage.HdrUploadComplete, "?0")
-		}
-		w.WriteHeader(status)
-	}
 	if closed {
 		answer(http.StatusAccepted, n)
 		return false
 	}
+	// refuse answers a request that may not write, or that broke, as a node
+	// answers one: where the segment stands, to resume from (§12.5). An
+	// answer without a word would be a 200.
+	refuse := func(err error) {
+		if errors.Is(err, errLetGo) {
+			own(w, ReasonRequest, http.StatusGone, err.Error())
+			return
+		}
+		w.Header().Set("Retry-After", "1")
+		w.Header().Set(HdrSatellite, ReasonBusy)
+		answer(http.StatusServiceUnavailable, -1)
+	}
+	if err := h.writable(in); err != nil {
+		refuse(err)
+		return false
+	}
+	// From here on n moves by this request alone, or not at all.
+	n = h.Len()
 	off, err := strconv.ParseInt(strings.TrimSpace(r.Header.Get(storage.HdrUploadOffset)), 10, 64)
 	if err != nil || off != n {
 		// Not where the satellite stands: from there, as a node answers.
@@ -296,12 +335,8 @@ func (p *Proxy) take(w http.ResponseWriter, r *http.Request, h *held, live *tap)
 		return false
 	}
 	h.mu.Lock()
-	gone, full := h.aborted != nil, h.n >= h.charged
+	full := h.n >= h.charged
 	h.mu.Unlock()
-	if gone {
-		own(w, ReasonRequest, http.StatusGone, "the satellite let this segment go")
-		return false
-	}
 	if full && !p.retained.hasRoom() {
 		// Past its reservation, and the pool has no room at all: the rest
 		// waits at the producer (§41.9).
@@ -311,44 +346,49 @@ func (p *Proxy) take(w http.ResponseWriter, r *http.Request, h *held, live *tap)
 		return false
 	}
 
-	keep := func(b []byte) {
-		h.write(b)
-		p.acceptedBytes.Add(int64(len(b)))
-		if live != nil {
-			live.write(b)
-		}
-	}
 	buf := make([]byte, 32<<10)
 	for {
 		k, rerr := r.Body.Read(buf)
 		if k > 0 {
-			if h.maxLen > 0 && h.Len()+int64(k) > h.maxLen {
-				w.Header().Set(upload.HdrAccepted, strconv.FormatInt(h.Len(), 10))
-				own(w, ReasonRequest, http.StatusRequestEntityTooLarge, "the segment exceeds max_length")
+			m, err := h.append(in, buf[:k], p.retained)
+			if errors.Is(err, errTooLong) {
+				w.Header().Set(upload.HdrAccepted, strconv.FormatInt(n, 10))
+				own(w, ReasonRequest, http.StatusRequestEntityTooLarge, err.Error())
 				return false
 			}
-			if m := p.room(h, int64(k)); m < int64(k) {
+			if err != nil {
+				refuse(err)
+				return false
+			}
+			n += int64(m)
+			p.acceptedBytes.Add(int64(m))
+			if live != nil {
+				live.write(buf[:m])
+			}
+			if m < k {
 				// No room for more than m: what it holds stays, and the rest
 				// waits at the producer until there is (§41.9).
-				keep(buf[:m])
-				p.Log.Info("the retained pool is full; the producer keeps the rest for now", "key", h.key, "held", h.Len())
+				p.Log.Info("the retained pool is full; the producer keeps the rest for now", "key", h.key, "held", n)
 				w.Header().Set("Retry-After", acceptedRetryAfter)
-				answer(http.StatusNoContent, h.Len())
+				answer(http.StatusNoContent, n)
 				return true
 			}
-			keep(buf[:k])
 		}
 		if rerr == io.EOF {
 			break
 		}
 		if rerr != nil {
-			// The producer went away: what came stays, and it asks where
-			// the segment stands when it is back.
+			// The producer went away, a newer request took over, or the
+			// segment was let go: what came stays, and the producer asks
+			// where the segment stands when it is back.
+			if err := h.writable(in); err != nil {
+				rerr = err
+			}
+			refuse(rerr)
 			return false
 		}
 	}
 
-	n = h.Len()
 	if strings.TrimSpace(r.Header.Get(storage.HdrUploadComplete)) != "?1" {
 		answer(http.StatusNoContent, n)
 		return true
@@ -364,32 +404,40 @@ func (p *Proxy) take(w http.ResponseWriter, r *http.Request, h *held, live *tap)
 		ended = r.Header.Get(storage.HdrDateEnded)
 	}
 	t, _ := time.Parse(time.RFC3339Nano, ended)
-	h.close(t)
+	if err := h.end(in, t); err != nil {
+		refuse(err)
+		return false
+	}
 	answer(http.StatusAccepted, n)
 
 	return true
 }
 
-// room charges the pool for k more bytes of a segment, past what it
-// reserved.
-func (p *Proxy) room(h *held, k int64) int64 {
+// answerHeld answers that the satellite holds a segment's bytes below n, or
+// all it has of them when n is negative, which are its to lose from then on: unless it let the segment go, or is
+// stopping and would lose them. A segment a node has is not lost with it.
+func (p *Proxy) answerHeld(w http.ResponseWriter, h *held, status int, n int64) {
 	h.mu.Lock()
-	over := h.n + k - h.charged
+	delivered := h.delivered
 	h.mu.Unlock()
-	if over <= 0 {
-		return k
+	if p.stopping() && !delivered {
+		w.Header().Set("Retry-After", acceptedRetryAfter)
+		own(w, ReasonBusy, http.StatusServiceUnavailable, "the satellite is stopping")
+		return
 	}
-	// A part's worth at a time, so a growing segment asks seldom; what
-	// the pool has left when it has less.
-	got := p.retained.grow(h.producer, max(over, int64(minReserve)))
-	h.mu.Lock()
-	h.charged += got
-	h.mu.Unlock()
-	if got >= over {
-		return k
+	n, whole, ok := h.ack(n)
+	if !ok {
+		own(w, ReasonRequest, http.StatusGone, errLetGo.Error())
+		return
 	}
-
-	return k - (over - got)
+	w.Header().Set(upload.HdrAccepted, strconv.FormatInt(n, 10))
+	w.Header().Set(storage.HdrUploadOffset, strconv.FormatInt(n, 10))
+	if whole {
+		w.Header().Set(storage.HdrUploadComplete, "?1")
+	} else {
+		w.Header().Set(storage.HdrUploadComplete, "?0")
+	}
+	w.WriteHeader(status)
 }
 
 // headHeld answers where a segment the satellite holds stands; one it
@@ -404,19 +452,10 @@ func (p *Proxy) headHeld(w http.ResponseWriter, caller, lamina pdid.Id) bool {
 	default:
 		return false
 	}
-	if h.err != nil {
+	if h.err != nil || h.gone() {
 		return false
 	}
-	n, closed, _ := h.state()
-	h.ack(n)
-	w.Header().Set(upload.HdrAccepted, strconv.FormatInt(n, 10))
-	w.Header().Set(storage.HdrUploadOffset, strconv.FormatInt(n, 10))
-	if closed {
-		w.Header().Set(storage.HdrUploadComplete, "?1")
-	} else {
-		w.Header().Set(storage.HdrUploadComplete, "?0")
-	}
-	w.WriteHeader(http.StatusOK)
+	p.answerHeld(w, h, http.StatusOK, -1)
 
 	return true
 }
@@ -481,7 +520,7 @@ func (p *Proxy) deliver(h *held) {
 	ctx, cancel := context.WithCancel(base)
 	h.mu.Lock()
 	h.cancel = cancel
-	done := h.done
+	done := h.aborted != nil
 	h.mu.Unlock()
 	defer cancel()
 	if done {
@@ -503,8 +542,11 @@ func (p *Proxy) deliver(h *held) {
 	for {
 		res := eng.Upload(ctx, al, h)
 		if res.Stored {
-			p.finish(h, "delivered")
-			p.delivered.Add(1)
+			// Its entry stays for a while, so a producer that missed the 202
+			// is told the same, rather than have the segment taken anew.
+			if p.letGo(h, "delivered", true, nil) {
+				p.delivered.Add(1)
+			}
 			p.Log.Info("delivered", "key", h.key, "bytes", h.Len(), "attempts", res.Attempts)
 			return
 		}
@@ -550,48 +592,58 @@ func (p *Proxy) deliver(h *held) {
 	}
 }
 
-// giveUp reports a held segment LOST, in the producer's name, and lets it
-// go (§13, §41.9).
+// giveUp lets a held segment go and reports it LOST, in the producer's name
+// (§13, §41.9): in that order, so nothing is taken of a segment already
+// given up. One the producer was never told is held is the producer's still,
+// and goes with nothing said.
 func (p *Proxy) giveUp(ctx context.Context, eng *upload.Uploader, h *held, why error) {
-	h.mu.Lock()
-	done := h.done
-	h.mu.Unlock()
-	if done {
+	reason := lostReason(why)
+	if !p.letGo(h, reason, false, nil) {
 		return
 	}
+	if _, _, acked := h.state(); acked == 0 {
+		p.forget(h)
+		return
+	}
+	p.reportLost(ctx, eng, h, reason)
+}
+
+func lostReason(why error) string {
 	reason := "the satellite could not deliver what it accepted"
 	if why != nil {
 		reason += ": " + why.Error()
 	}
-	p.Log.Warn("given up", "key", h.key, "bytes", h.Len(), "why", reason)
-	if eng != nil {
-		eng.GiveUp(context.WithoutCancel(ctx), h.lamina.Bytes(), h.key, reason)
-	}
-	p.givenUp.Add(1)
-	p.finish(h, reason)
+
+	return reason
 }
 
-// finish lets a held segment go: delivered, given up, or abandoned.
-func (p *Proxy) finish(h *held, why string) {
-	h.mu.Lock()
-	if h.done {
-		h.mu.Unlock()
-		return
+// reportLost reports a segment that was let go LOST, and forgets it.
+func (p *Proxy) reportLost(ctx context.Context, eng *upload.Uploader, h *held, reason string) {
+	p.Log.Warn("given up", "key", h.key, "bytes", h.Len(), "why", reason)
+	eng.GiveUp(context.WithoutCancel(ctx), h.lamina.Bytes(), h.key, reason)
+	p.forget(h)
+}
+
+// letGo lets a held segment go, unless it was already or cond, asked under
+// h.mu, says not to: its bytes leave the pool, and one that no node has
+// counts as given up if the producer was told it was held.
+func (p *Proxy) letGo(h *held, why string, delivered bool, cond func() bool) bool {
+	charged, ok := h.letGo(errors.New(why), delivered, cond)
+	if !ok {
+		return false
 	}
-	h.done = true
-	charged := h.charged
-	cancel := h.cancel
-	h.mu.Unlock()
-	h.abort(errors.New(why))
-	if cancel != nil {
-		cancel()
-	}
-	p.heldMu.Lock()
-	if p.held[h.lamina] == h {
-		delete(p.held, h.lamina)
-	}
-	p.heldMu.Unlock()
 	p.retained.free(h.producer, charged)
+	if _, _, acked := h.state(); !delivered && acked > 0 {
+		p.givenUp.Add(1)
+	}
+
+	return true
+}
+
+// finish lets a held segment go with nothing said, and forgets it.
+func (p *Proxy) finish(h *held, why string) {
+	p.letGo(h, why, false, nil)
+	p.forget(h)
 }
 
 // sweep lets go the segments whose producer stopped sending before they
@@ -599,80 +651,90 @@ func (p *Proxy) finish(h *held, why string) {
 // gives the segment up itself. What it was never told the satellite holds
 // is still the producer's, and goes with nothing said; what a node took
 // the start of, the node makes an incomplete lamina of by its abandon rule
-// (§15); and the rest, which nobody has, is reported LOST.
+// (§15); and the rest, which nobody has, is reported LOST. It forgets those
+// delivered that the producer has not asked about for as long.
 func (p *Proxy) sweep(ctx context.Context) {
-	p.heldMu.Lock()
-	hs := make([]*held, 0, len(p.held))
-	for _, h := range p.held {
-		hs = append(hs, h)
-	}
-	p.heldMu.Unlock()
-	for _, h := range hs {
-		select {
-		case <-h.ready:
-		default:
-			continue
-		}
-		if h.err != nil {
-			continue
-		}
+	for _, h := range p.admitted() {
 		resume, _, _, _ := limits(h.handoff)
 		h.mu.Lock()
-		quiet := !h.closed && !h.done && time.Since(h.touched) > resume+5*time.Second
-		acked, read := h.acked, h.read
+		quiet := time.Since(h.touched) > resume+5*time.Second
+		delivered := h.delivered
 		h.mu.Unlock()
 		if !quiet {
+			continue
+		}
+		if delivered {
+			p.forget(h)
+			continue
+		}
+		// Decided with the letting go: a producer that is back by then is
+		// served, and one that is told of a byte held is not told in vain.
+		var acked, read int64
+		if !p.letGo(h, lostReason(errStoppedSending), false, func() bool {
+			acked, read = h.acked, h.read
+			return !h.closed && time.Since(h.touched) > resume+5*time.Second
+		}) {
 			continue
 		}
 		switch {
 		case acked == 0:
 			p.Log.Info("the producer went on without the satellite", "key", h.key)
-			p.finish(h, "the producer went on without the satellite")
+			p.forget(h)
 		case read > 0:
 			p.Log.Warn("the producer stopped sending; the node keeps what it has", "key", h.key, "held", h.Len())
-			p.givenUp.Add(1)
-			p.finish(h, "the producer stopped sending")
+			p.forget(h)
 		default:
 			eng := &upload.Uploader{Laminae: p.Laminae, Log: p.Log}
-			p.giveUp(ctx, eng, h, errors.New("the producer stopped sending before any node took the segment"))
+			p.reportLost(ctx, eng, h, lostReason(errStoppedSending))
 		}
 	}
+}
+
+var errStoppedSending = errors.New("the producer stopped sending before any node took the segment")
+
+// admitted is the entries there are, but those still being admitted.
+func (p *Proxy) admitted() []*held {
+	p.heldMu.Lock()
+	defer p.heldMu.Unlock()
+	hs := make([]*held, 0, len(p.held))
+	for _, h := range p.held {
+		select {
+		case <-h.ready:
+			if h.err == nil {
+				hs = append(hs, h)
+			}
+		default:
+		}
+	}
+
+	return hs
 }
 
 // stop reports every segment still held LOST as the satellite stops: what
 // it accepted goes with the process (§41.9). Bounded, so a satellite that
 // cannot reach the CP still stops; the CP finds what is not reported.
 func (p *Proxy) stop(ctx context.Context) {
-	p.heldMu.Lock()
-	hs := make([]*held, 0, len(p.held))
-	for _, h := range p.held {
-		hs = append(hs, h)
-	}
-	p.heldMu.Unlock()
+	hs := p.admitted()
 	eng := &upload.Uploader{Laminae: p.Laminae, Log: p.Log}
 	done := make(chan struct{}, len(hs))
 	n := 0
 	for _, h := range hs {
-		select {
-		case <-h.ready:
-		default:
-			continue
-		}
+		reason := lostReason(errors.New("the satellite stopped"))
+		p.letGo(h, reason, false, nil)
 		h.mu.Lock()
-		acked, fin := h.acked, h.done
+		acked, delivered := h.acked, h.delivered
 		h.mu.Unlock()
-		if h.err != nil || fin {
+		if delivered || acked == 0 {
+			p.forget(h)
 			continue
 		}
-		if acked == 0 {
-			p.finish(h, "the satellite stopped")
-			continue
-		}
+		// One let go already is being reported, by who may not live to: it
+		// is reported again, which changes nothing.
 		n++
-		go func(h *held) {
+		go func() {
 			defer func() { done <- struct{}{} }()
-			p.giveUp(ctx, eng, h, errors.New("the satellite stopped"))
-		}(h)
+			p.reportLost(ctx, eng, h, reason)
+		}()
 	}
 	for ; n > 0; n-- {
 		select {
@@ -685,17 +747,14 @@ func (p *Proxy) stop(ctx context.Context) {
 
 // holding is the laminae held now, for the heartbeat.
 func (p *Proxy) holding() [][]byte {
-	p.heldMu.Lock()
-	defer p.heldMu.Unlock()
-	out := make([][]byte, 0, len(p.held))
-	for id, h := range p.held {
-		select {
-		case <-h.ready:
-			if h.err == nil {
-				out = append(out, id.Bytes())
-			}
-		default:
+	hs := p.admitted()
+	out := make([][]byte, 0, len(hs))
+	for _, h := range hs {
+		h.mu.Lock()
+		if h.aborted == nil {
+			out = append(out, h.lamina.Bytes())
 		}
+		h.mu.Unlock()
 	}
 
 	return out

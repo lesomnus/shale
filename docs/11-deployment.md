@@ -5,16 +5,16 @@
 ### 34.1 One binary, one command per role
 
 ```text
-shale init                        create the cluster: CA, signing key, KEK; nobody,
-                                  since people are roster's (§33.1)
-shale serve control               Control Plane, tenant API     (producers, readers, tenant admins)
-shale serve cluster               Control Plane, cluster API    (Storage Nodes, cluster operators)
-shale serve storage  --cp <url>   Storage Node
-shale serve producer --cp <url>   Producer: records the cameras of one set and uploads them
-shale serve reader   --cp <url>   Reader agent beside a media server (§33.4)
-shale serve relay    --cp <url>   Relay: live streams to viewers over WebRTC (§39)
-shale serve satellite --cp <url>  Satellite: producers upload through it (§41)
-shale serve all [--dev <dir>]     control, cluster, one Storage Node, one Relay, and one Satellite in one process
+shale init                        # create the cluster: CA, signing key, KEK; nobody,
+                                  # since people are roster's (§33.1)
+shale serve control               # Control Plane, tenant API (producers, readers, tenant admins)
+shale serve cluster               # Control Plane, cluster API (Storage Nodes, cluster operators)
+shale serve storage  --cp <url>   # Storage Node
+shale serve producer --cp <url>   # Producer: records the cameras of one set and uploads them
+shale serve reader   --cp <url>   # Reader agent beside a media server (§33.4)
+shale serve relay    --cp <url>   # Relay: live streams to viewers over WebRTC (§39)
+shale serve satellite --cp <url>  # Satellite: producers upload through it (§41)
+shale serve all [--dev <dir>]     # control, cluster, one Storage Node, one Relay, and one Satellite in one process
 ```
 
 - `control` and `cluster` are **separate entry points**, not one server with a
@@ -113,12 +113,12 @@ next start and is recognized by its hardware identity
 
 | | Kubernetes | Ubuntu (systemd) | Single machine | Docker |
 |---|---|---|---|---|
-| Tenant API | Deployment, ≥ 2 replicas, public Service/Ingress | `shale-control.service` | `shale serve all` | container |
-| Cluster API | Deployment, ≥ 2 replicas, **internal** Service only | `shale-cluster.service`, internal interface | `shale serve all` (localhost) | container, internal network |
-| Storage Node | DaemonSet on nodes labeled for storage | `shale-storage.service` | same process | container per host |
-| Producer | — (an edge host) | `shale-producer.service` on the gateway | `shale-producer.service` | container on the gateway |
-| Reader | `shale-reader` sidecar or host service beside the media server | `shale-reader.service` | same host | sidecar container |
-| Relay | Deployment with hostNetwork or a LoadBalancer with UDP, one per site | `shale-relay.service` | same process | container, `--network host` |
+| Tenant API | Deployment, ≥ 2 replicas, public Service/Ingress | `shale@control` | `shale serve all` | container |
+| Cluster API | Deployment, ≥ 2 replicas, **internal** Service only | `shale@cluster`, internal interface | `shale serve all` (localhost) | container, internal network |
+| Storage Node | DaemonSet on nodes labeled for storage | `shale@storage` | same process | container per host |
+| Producer | — (an edge host) | `shale@producer` on the gateway | `shale@producer` | container on the gateway |
+| Reader | `shale-reader` sidecar or host service beside the media server | `shale@reader` | same host | sidecar container |
+| Relay | Deployment with hostNetwork or a LoadBalancer with UDP, one per site | `shale@relay` | same process | container, `--network host` |
 | Satellite | — (beside the producers it serves) | `shale@satellite` | same process | container |
 | DB | PostgreSQL | PostgreSQL | SQLite | PostgreSQL or SQLite |
 | Sinks | hostPath | mount points | mount points or directories | bind mounts |
@@ -306,13 +306,19 @@ next start and is recognized by its hardware identity
 
 - A Debian package per architecture is on each
   [release](https://github.com/lesomnus/shale/releases) (`shale_X.Y.Z_arm64.deb`).
-- Packages install `/usr/bin/shale` and six units: `shale-control.service`,
-  `shale-cluster.service`, `shale-storage.service`, `shale-producer.service`,
-  `shale-reader.service`, and `shale-relay.service`. Enable the ones a
-  machine plays.
+- Packages install `/usr/bin/shale` and one template unit, `shale@.service`,
+  whose instance is the role: `shale@control`, `shale@cluster`,
+  `shale@storage`, `shale@producer`, `shale@reader`, `shale@relay`,
+  `shale@satellite`, `shale@edge`, `shale@camera-worker`, or `shale@all`
+  ([§34.1](#341-one-binary-one-command-per-role)). Enable the ones a machine
+  plays: `systemctl enable --now shale@storage`.
 - Configuration lives in `/etc/shale/shale.yaml` and state in `/var/lib/shale`.
 - Bind the cluster API to an internal interface only.
 - Services run as a dedicated `shale` user that owns the sink directories.
+  What is run by hand and writes the state directory runs as that user too,
+  `shale init` above all: `sudo -u shale shale --config
+  /etc/shale/shale.yaml init`. As root it leaves keys and a database the
+  service cannot open.
 - Host settings: swap off ([§22.4](07-storage-node.md#224-bypass-the-page-cache)),
   NTP on, and a raised `LimitNOFILE` for many concurrent uploads.
 - A stop is sent to shale alone (`KillMode=mixed`, 30 s before the rest is
@@ -437,6 +443,15 @@ The leader compares the state with what every live node was told every
 `directives_every` (5 s); it dials a node's control API on the address the
 node's heartbeats come from, with the port the node reports, and checks the
 node's certificate by the ID it names rather than by that address.
+
+Each node is told by a worker of its own, one at a time to a node and up to
+32 nodes at once, and the comparison goes on beside them: a `Gc` or a
+`Reconcile` that takes long holds up the directives of its own node and of no
+other. A worker is ended when its node stops heartbeating or the process stops
+leading, and the node is told everything again on the next success. `Delete`
+goes out in pages of 500 laminae and 500 duplicates per sink, each pass from
+where the last one stopped, so files a node fails to delete do not keep the
+rest from being asked for.
 
 **Reconciliation.** `NodeControl.Reconcile {sink, date_since, deleting}` makes the
 node stream the records of every complete file on the sink newer than
@@ -668,8 +683,8 @@ satellite:
 ```sh
 systemctl enable --now shale@satellite
 shale satellite pending                  # waiting for adoption
-shale satellite adopt <alias>            # or control.auto_adopt
-shale satellite patch <alias> '{"labels":{"site":"lobby"},"date_updated":"..."}'
+shale satellite adopt @<alias>           # or control.auto_adopt
+shale satellite patch @<alias> '{"labels":{"site":"lobby"},"date_updated":"..."}'
 shale site patch @acme/lobby '{"satellite_selector":{"site":"lobby"},"date_updated":"..."}'
 ```
 
@@ -695,9 +710,9 @@ relays it can reach: label the relays, and name the labels on the satellite
 takes every relay to be reachable.
 
 ```sh
-shale relay patch <relay> '{"labels":{"net":"lobby"},"date_updated":"..."}'
-shale satellite patch <alias> '{"relay_selector":{"net":"lobby"},"date_updated":"..."}'
-shale satellite get -o json <alias> | jq .status.unfed           # producers it does not feed, and why
+shale relay patch @<relay> '{"labels":{"net":"lobby"},"date_updated":"..."}'
+shale satellite patch @<alias> '{"relay_selector":{"net":"lobby"},"date_updated":"..."}'
+shale satellite get -o json @<alias> | jq .status.unfed          # producers it does not feed, and why
 shale producer get -o json @acme/<producer> | jq '{satellite, relay, unfed}'
 ```
 

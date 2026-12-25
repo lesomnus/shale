@@ -28,12 +28,18 @@ Shale reaches and does not run
 ([§33.1](docs/10-security.md#331-trust-model)). In a checkout of roster
 beside this one (`../roster`), roster's own quick start, then two tenants
 with Shale installed in each -- `acme`, a customer, and `cluster`, whose
-people operate the cluster -- and the key Shale acts with there:
+people operate the cluster -- and the key Shale acts with there. The roster
+to build is the one `go.mod` pins, whose API is what this Shale was written
+against. Its API is plaintext here, so it listens on loopback, and the
+`umask` keeps the key and roster's database to you:
 
 ```sh
+git checkout "$(cd ../shale && go list -m -f '{{.Version}}' github.com/lesomnus/roster | sed 's/.*-//')"
+umask 077
+export ROSTER_SERVER_ADDR=127.0.0.1:50051 ROSTER_SERVER_HTTP_ADDR=127.0.0.1:8080
 go build -o roster ./cmd/roster
 ./roster init                                    # roster's operator, admin
-./roster serve &                                 # its data plane, plaintext on :50051
+./roster serve &                                 # its data plane
 ./roster --as admin tenant add @acme             # each arrives with its admin
 ./roster --as admin tenant add @cluster
 ./roster --as admin control key add --allow /roster.NominationService/List,/roster.SyncService/Watch shale > shale.key
@@ -117,6 +123,9 @@ minute there is something on every page:
 - **Playback** — any camera at any moment: pick a time on the axis and the
   recording plays from there, "10 s ago" comes from the relay's window, and
   two marks download as one MP4 ([§40.5](docs/17-console.md#405-playback)).
+  That download, and `shale lamina export`, are off until the control plane is
+  started with `export.enabled: true` (`SHALE_EXPORT_ENABLED=true`;
+  [MP4 downloads](docs/mp4-export.md)).
 - **Hosts**, **Devices** — the node, the relay and the producer, and the one
   sink with its free space and health.
 

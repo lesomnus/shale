@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"net/http"
 	"sync"
 	"time"
 
@@ -18,6 +19,16 @@ import (
 // It is the upload client's Segment, and it releases nothing: the whole
 // segment stays until a node commits it, so a failed node is followed by
 // the next candidate from the start, as under `committed`.
+//
+// It has one writer: the latest request to arrive, newest. Bytes are only
+// added by append and the segment is only ended by end, both for newest
+// alone and both under mu, so from the moment a request has arrived the
+// offset it was checked against moves by its own bytes and no other's. A
+// request that arrives does not wait for the one before it: what that one
+// still reads is refused, and it is ended (§12.2's rule, §41.9).
+//
+// A segment let go, aborted, takes nothing and is acknowledged no more: each
+// is decided under the same mu.
 type held struct {
 	lamina   pdid.Id
 	producer pdid.Id
@@ -40,6 +51,8 @@ type held struct {
 	closed  bool
 	started time.Time
 	ended   time.Time
+	// newest is the latest request to arrive that is still open.
+	newest *writer
 	// acked is the most the producer was told the satellite holds: what
 	// is the satellite's to lose.
 	acked int64
@@ -47,10 +60,96 @@ type held struct {
 	touched time.Time
 	// read is the furthest any delivery read: bytes handed on to a node.
 	read int64
-	// aborted ends every reader: the segment is let go.
-	aborted error
-	done    bool
-	cancel  context.CancelFunc
+	// aborted ends every reader: the segment is let go. delivered says it
+	// was because a node has it: it stays the satellite's to answer for,
+	// without its bytes, until sweep forgets it.
+	aborted   error
+	delivered bool
+	cancel    context.CancelFunc
+}
+
+var (
+	// errSuperseded ends a request whose segment a newer one took over.
+	errSuperseded = errors.New("a newer request took the segment")
+	// errLetGo ends a request whose segment the satellite no longer holds.
+	errLetGo   = errors.New("the satellite let this segment go")
+	errTooLong = errors.New("the segment exceeds max_length")
+)
+
+// writer is one open PUT of a segment, as the one that supersedes it, or the
+// segment being let go, sees it.
+type writer struct{ rc *http.ResponseController }
+
+// arrive makes w's request the segment's writer, and ends the one before it:
+// the read of its body it is in, or else its next one.
+func (h *held) arrive(w http.ResponseWriter) *writer {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.endWriterLocked()
+	h.newest = &writer{rc: http.NewResponseController(w)}
+
+	return h.newest
+}
+
+// leave is the end of a request. The connection may carry another request
+// next, which a late endWriterLocked would end instead.
+func (h *held) leave(w *writer) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.newest == w {
+		h.newest = nil
+	}
+}
+
+func (h *held) endWriterLocked() {
+	if h.newest != nil {
+		h.newest.rc.SetReadDeadline(time.Now())
+		h.newest = nil
+	}
+}
+
+// writableLocked says why w's request may not write the segment, if so.
+func (h *held) writableLocked(w *writer) error {
+	switch {
+	case h.aborted != nil:
+		return errLetGo
+	case h.newest != w:
+		return errSuperseded
+	}
+
+	return nil
+}
+
+func (h *held) writable(w *writer) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.writableLocked(w)
+}
+
+// append takes bytes from w's request, as many as pool has room for past
+// what the segment reserved, and answers how many it took.
+func (h *held) append(w *writer, b []byte, pool *retained) (int, error) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if err := h.writableLocked(w); err != nil {
+		return 0, err
+	}
+	if h.maxLen > 0 && h.n+int64(len(b)) > h.maxLen {
+		return 0, errTooLong
+	}
+	if over := h.n + int64(len(b)) - h.charged; over > 0 {
+		// A part's worth at a time, so a growing segment asks seldom; what
+		// the pool has left when it has less.
+		got := pool.grow(h.producer, max(over, int64(minReserve)))
+		h.charged += got
+		if got < over {
+			b = b[:int64(len(b))-(over-got)]
+		}
+	}
+	h.writeLocked(b)
+
+	return len(b), nil
 }
 
 // heldChunk is how much one allocation holds, as a producer's segment.
@@ -63,9 +162,7 @@ func newHeld(lamina, producer pdid.Id, key string, h *api.Handoff, maxLen int64,
 	return v
 }
 
-// write appends bytes from the producer.
-func (h *held) write(b []byte) {
-	h.mu.Lock()
+func (h *held) writeLocked(b []byte) {
 	h.n += int64(len(b))
 	for len(b) > 0 {
 		n := len(h.chunks)
@@ -79,40 +176,69 @@ func (h *held) write(b []byte) {
 		b = b[k:]
 	}
 	h.touched = time.Now()
-	h.mu.Unlock()
 	h.cond.Broadcast()
 }
 
-// close ends the segment: the producer sent its last byte.
-func (h *held) close(ended time.Time) {
+// end ends the segment for w's request, which sent its last byte.
+func (h *held) end(w *writer, ended time.Time) error {
 	h.mu.Lock()
+	defer h.mu.Unlock()
+	if err := h.writableLocked(w); err != nil {
+		return err
+	}
 	h.closed = true
 	if !ended.IsZero() {
 		h.ended = ended
 	}
-	h.mu.Unlock()
 	h.cond.Broadcast()
+
+	return nil
 }
 
-// abort lets the segment go: every reader fails from now on.
-func (h *held) abort(err error) {
+// letGo lets the segment go, if it was not yet and cond, when given, says so
+// under mu: every reader fails from now on, and its writer ends. It answers
+// what the pool counted for the segment, and whether it did.
+func (h *held) letGo(why error, delivered bool, cond func() bool) (int64, bool) {
 	h.mu.Lock()
-	if h.aborted == nil {
-		h.aborted = err
+	defer h.mu.Unlock()
+	if h.aborted != nil || cond != nil && !cond() {
+		return 0, false
 	}
-	h.chunks = nil
-	h.mu.Unlock()
-	h.cond.Broadcast()
-}
-
-// ack records that the producer was told the satellite holds n bytes.
-func (h *held) ack(n int64) {
-	h.mu.Lock()
-	if n > h.acked {
-		h.acked = n
-	}
+	h.aborted, h.delivered, h.chunks = why, delivered, nil
 	h.touched = time.Now()
-	h.mu.Unlock()
+	h.endWriterLocked()
+	h.cond.Broadcast()
+	if h.cancel != nil {
+		h.cancel()
+	}
+
+	return h.charged, true
+}
+
+// gone says the satellite does not have the segment, nor gave it to a node.
+func (h *held) gone() bool {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
+	return h.aborted != nil && !h.delivered
+}
+
+// ack records that the producer is told the satellite holds n bytes, all it
+// holds when n is negative, and answers them and whether they are the whole
+// segment; false when it does not hold them.
+func (h *held) ack(n int64) (int64, bool, bool) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.aborted != nil && !h.delivered {
+		return 0, false, false
+	}
+	if n < 0 {
+		n = h.n
+	}
+	h.acked = max(h.acked, n)
+	h.touched = time.Now()
+
+	return n, h.closed && n == h.n, true
 }
 
 // touch is a request from the producer.

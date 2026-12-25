@@ -387,7 +387,7 @@ export function SignIn(props: { surface: Surface; note?: string }): ReactNode {
 			{error !== null && <p className="bad">{error}</p>}
 			{!sandbox && (
 				<p className="hint">
-					<code>shale init</code> printed the first passwords; <code>shale holder set-password</code> changes them.
+					Passwords are roster's, which its operator gives out: <code>roster vouch reset @tenant/alias</code> prints a new one, once.
 				</p>
 			)}
 		</form>
