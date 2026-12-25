@@ -1324,7 +1324,7 @@ before a restart in the first seconds of a slot
 plane alone is enough. Upgrade the control plane first. **Backing out** to the
 control plane before it leaves the column unused.
 
-### 32.11 Upgrading to reconciling from the last reconciliation
+### 32.12 Upgrading to reconciling from the last reconciliation
 
 The control plane asks a node for what a sink committed since the sink was last
 reconciled ([§34.9](11-deployment.md#349-events-and-directives)), and no longer
@@ -1332,7 +1332,7 @@ since the newest commit it knew. Nothing is configured, and nodes need no
 upgrade. The dates it starts from were written by the version before, which
 could pass over a file whose event was lost, and takes the sink for reconciled
 all the same. So **run `shale index rebuild` once after the upgrade**
-([§29](#29-metadata-index)); the one of [§32.10](#3210-upgrading-to-attempts-that-keep-their-key)
+([§29](#29-metadata-index)); the one of [§32.11](#3211-upgrading-to-attempts-that-keep-their-key)
 does for both. Such a file is on the timeline afterwards.
 
 The first reconciliation of a sink a node adopted asks for everything on it.
