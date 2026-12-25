@@ -643,7 +643,16 @@ the request goes over TCP, and the target stays on TCP for a while.
 The limit is based on progress, not attempt count. A slow link may reconnect
 many times. The producer keeps resuming as long as each attempt advances the
 offset, and gives up on the target after `resume_timeout` (e.g. 2 minutes)
-without progress, or when the token cannot be renewed. The latter is no
+without progress. Only an offset past the furthest one so far is progress: a
+`409` that names the offset the request stated is asked again after a pause,
+not at once, and does not extend the limit. The limit holds within a request
+too: one whose body the node stops taking, or whose answer does not come,
+for `resume_timeout` is ended by the producer, which asks for the offset and
+goes on from there or gives up. The time a live request waits for the
+camera's next bytes does not count. The same silence through a satellite may
+be the node's or the satellite's: with `upload_via: auto` the producer goes to
+the node directly, and otherwise it counts against the candidate. The producer
+also gives up on the target when the token cannot be renewed. The latter is no
 fault of the target's and the attempt's siblings share its TTL, so it
 skips the placement retry: the producer asks for the slot again and gets a
 new attempt of the same lamina ([§12.1](#121-flow)).

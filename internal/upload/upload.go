@@ -181,6 +181,9 @@ var (
 	// goes there, and the whole segment goes to the next candidate, whose
 	// complete copy replaces it (§14).
 	errIncomplete = errors.New("the node closed the lamina without the segment's tail")
+	// errSilent is a request the node neither read on nor answered for
+	// resume_timeout (§13).
+	errSilent = errors.New("the node neither took more of the request nor answered it within resume_timeout")
 	// errForeign is a key that holds bytes this producer never sent: an
 	// earlier incarnation's upload of the same slot. They are not this
 	// segment's, so the attempt is given up and the lamina gets another
@@ -394,7 +397,31 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 	if u.Written {
 		part = u.Cfg.Part
 	}
+	// Progress is an offset past the furthest one so far (§13): an answer
+	// that names the same one again, or one below it, is none.
 	lastProgress := time.Now()
+	var furthest int64
+	advanced := func(to int64) bool {
+		if to <= furthest {
+			return false
+		}
+		furthest, lastProgress = to, time.Now()
+
+		return true
+	}
+	// again waits before the same target is asked once more, or gives it
+	// up once resume_timeout passed without progress.
+	again := func() error {
+		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
+			return errResume
+		}
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case <-time.After(resumePause):
+			return nil
+		}
+	}
 	for {
 		if ctx.Err() != nil {
 			return ctx.Err()
@@ -424,7 +451,12 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 				// against this candidate (§41.5). The offset is asked for
 				// where requests go now, and the upload resumes from it.
 				u.failed(r.Failure())
-				lastProgress = time.Now()
+				if !errors.Is(err, errSilent) || u.leftSatellite(cand) {
+					// Silence through the satellite may be the node's: with
+					// no other way to the node it counts against the
+					// candidate, or it would be waited on forever.
+					lastProgress = time.Now()
+				}
 				status, err = 0, r.Failure()
 			case viaSatellite:
 				u.Router.Succeeded()
@@ -452,11 +484,15 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			if newOffset < 0 || newOffset > sentMax {
 				return errForeign
 			}
-			if newOffset > offset {
-				lastProgress = time.Now()
-			}
+			stuck := !advanced(newOffset) && sent >= partAlign
 			offset = newOffset
 			seg.Release(offset)
+			if stuck {
+				// It was sent whole blocks and has no more than before.
+				if err := again(); err != nil {
+					return err
+				}
+			}
 			continue
 		case status == http.StatusRequestEntityTooLarge:
 			return errTooLong
@@ -470,12 +506,18 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			if newOffset > max(offset, sentBefore) {
 				return errForeign
 			}
-			if newOffset >= 0 {
-				offset = newOffset
-				lastProgress = time.Now()
-				continue
+			if newOffset < 0 {
+				return errRefused
 			}
-			return errRefused
+			offset = newOffset
+			if !advanced(newOffset) {
+				// The offset we stated, or less: not asked again at once,
+				// nor forever.
+				if err := again(); err != nil {
+					return err
+				}
+			}
+			continue
 		case status == http.StatusServiceUnavailable:
 			// Busy: wait Retry-After on the same target (§13), but not
 			// forever: a target that stays busy past resume_timeout with
@@ -515,22 +557,33 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			}
 			if cur > offset {
 				offset = cur
-				lastProgress = time.Now()
+				advanced(cur)
 			}
 			if cur < 0 {
 				// Complete already.
 				return nil
 			}
 		}
-		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
-			return errResume
-		}
-		select {
-		case <-ctx.Done():
-			return ctx.Err()
-		case <-time.After(2 * time.Second):
+		if err := again(); err != nil {
+			return err
 		}
 	}
+}
+
+// resumePause is between two requests to one target when the first made
+// no progress.
+const resumePause = 2 * time.Second
+
+// partAlign is what a node keeps of a request that does not complete: whole
+// blocks (§12.2). One that carried less may move the offset by nothing.
+const partAlign = 4 << 10
+
+// leftSatellite says requests for the candidate no longer go through a
+// satellite.
+func (u *Uploader) leftSatellite(cand *api.Candidate) bool {
+	_, via, err := u.route(cand)
+
+	return err == nil && !via
 }
 
 func (u *Uploader) retryAfter(v int64) time.Duration {
@@ -577,6 +630,10 @@ func (r Reply) Failure() error {
 // with `part` set on a live segment, at most that many bytes that do not
 // complete the upload (§12.2). edit, when given, sets what else the
 // request carries.
+//
+// It ends after resume_timeout in which the other side neither took more
+// of the body nor answered (§13). The time a live request waits for the
+// capture's next bytes is not the other side's and does not count.
 func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok string, al *api.Allocation, seg Segment, offset, part int64, edit func(*http.Request)) Reply {
 	live := !seg.Closed()
 	// A live segment in parts: this request carries at most `part` bytes,
@@ -589,8 +646,14 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 	if partial {
 		rd = io.LimitReader(rd, part)
 	}
-	counted := &countingReader{r: rd}
+	counted := newCountingReader(rd)
 	var body io.Reader = counted
+	parent := ctx
+	ctx, cancel := context.WithCancelCause(ctx)
+	defer cancel(nil)
+	if limit := u.Cfg.ResumeTimeout; limit > 0 {
+		go counted.watch(ctx, limit, func() { cancel(errSilent) })
+	}
 	req, err := http.NewRequestWithContext(ctx, http.MethodPut, url, body)
 	if err != nil {
 		return Reply{Offset: -1, Err: err}
@@ -635,6 +698,9 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 	}
 	resp, err := u.Cfg.Client.Do(req)
 	if err != nil {
+		if parent.Err() == nil && errors.Is(context.Cause(ctx), errSilent) {
+			err = errSilent
+		}
 		return Reply{Offset: -1, Sent: counted.n.Load(), Err: err}
 	}
 	defer resp.Body.Close()
@@ -673,16 +739,61 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 // reads a body on a goroutine of its own, which can still be at it when Do
 // has answered -- with an error, or a node's answer that came first -- so
 // the count is atomic.
+//
+// It knows as well since when the other side is waited on: between two
+// reads the transport is sending what the last one gave it, and after the
+// last one waiting for the answer. During a read it is the segment that is
+// waited on.
 type countingReader struct {
 	r io.Reader
 	n atomic.Int64
+	// since is when the last read ended, as time after began; -1 while one
+	// is under way.
+	began time.Time
+	since atomic.Int64
+}
+
+func newCountingReader(r io.Reader) *countingReader {
+	return &countingReader{r: r, began: time.Now()}
 }
 
 func (c *countingReader) Read(p []byte) (int, error) {
+	c.since.Store(-1)
 	n, err := c.r.Read(p)
 	c.n.Add(int64(n))
+	c.since.Store(int64(time.Since(c.began)))
 
 	return n, err
+}
+
+// quiet is how long the other side has been waited on.
+func (c *countingReader) quiet() time.Duration {
+	v := c.since.Load()
+	if v < 0 {
+		return 0
+	}
+
+	return time.Since(c.began) - time.Duration(v)
+}
+
+// watch calls silent once the other side has been waited on for limit, and
+// ends with ctx.
+func (c *countingReader) watch(ctx context.Context, limit time.Duration, silent func()) {
+	t := time.NewTimer(limit)
+	defer t.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-t.C:
+		}
+		left := limit - c.quiet()
+		if left <= 0 {
+			silent()
+			return
+		}
+		t.Reset(left)
+	}
 }
 
 // isTrue reads a header that is a structured-field boolean.
@@ -717,7 +828,7 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 	if err != nil {
 		return 0, err
 	}
-	hctx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	hctx, cancel := context.WithTimeout(ctx, min(15*time.Second, u.Cfg.ResumeTimeout))
 	defer cancel()
 	req, err := http.NewRequestWithContext(hctx, http.MethodHead, base+"/"+key, nil)
 	if err != nil {
@@ -733,7 +844,10 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 			resp.Body.Close()
 		}
 		u.failed(f.Failure())
-		*lastProgress = time.Now()
+		if hctx.Err() == nil || u.leftSatellite(cand) {
+			// As for a PUT: silence may be the node's.
+			*lastProgress = time.Now()
+		}
 
 		return 0, f.Failure()
 	}

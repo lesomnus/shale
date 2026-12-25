@@ -284,3 +284,101 @@ func TestUploadIncompleteAfterReleaseIsCut(t *testing.T) {
 	require.False(t, res.Stored)
 	require.True(t, res.Cut)
 }
+
+// A node that takes the whole body and never answers (its fsync hangs on a
+// dying disk) is given up after resume_timeout like one that is silent, and
+// so is one that stops reading the body (§13).
+func TestUploadSilentNodeIsGivenUp(t *testing.T) {
+	for name, reads := range map[string]bool{"never answers": true, "never reads": false} {
+		t.Run(name, func(t *testing.T) {
+			over := make(chan struct{})
+			node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+				if reads {
+					io.Copy(io.Discard, r.Body)
+				}
+				<-over
+			}))
+			defer node.Close()
+			defer close(over)
+			ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+			defer cancel()
+			began := time.Now()
+			res := testUploader(200*time.Millisecond).Upload(ctx, allocationAt(t, node.Listener.Addr().String(), "laminae/silent"), segmentOfSize(32<<20))
+			require.NoError(t, ctx.Err(), "still waiting after %s, resume_timeout is 200ms", time.Since(began))
+			require.False(t, res.Stored)
+		})
+	}
+}
+
+// The wait for the capture's next bytes is not the node's silence: a live
+// request outlasts resume_timeout however slowly the segment grows.
+func TestUploadWaitsForTheCapture(t *testing.T) {
+	n := &fakeNode{}
+	node := httptest.NewServer(n)
+	defer node.Close()
+	seg := NewSegment(time.Now(), []byte("tables"))
+	go func() {
+		for range 3 {
+			time.Sleep(600 * time.Millisecond)
+			seg.Write([]byte("fragment"))
+		}
+		seg.Close(time.Now())
+	}()
+	var puts atomic.Int32
+	u := testUploader(300 * time.Millisecond)
+	u.Cfg.Client = &http.Client{Transport: roundTrip(func(r *http.Request) (*http.Response, error) {
+		puts.Add(1)
+		return http.DefaultTransport.RoundTrip(r)
+	})}
+	res := u.Upload(t.Context(), allocationAt(t, node.Listener.Addr().String(), "laminae/slow"), seg)
+	require.True(t, res.Stored, "%v", res.Err)
+	require.Equal(t, int32(1), puts.Load(), "one request")
+	require.Equal(t, seg.Bytes(), n.have)
+}
+
+type roundTrip func(*http.Request) (*http.Response, error)
+
+func (f roundTrip) RoundTrip(r *http.Request) (*http.Response, error) { return f(r) }
+
+// A node that answers 409 with the very offset the request stated makes no
+// progress (§13): it is asked again after a pause, and given up after
+// resume_timeout.
+func TestUploadConflictWithoutProgress(t *testing.T) {
+	var puts atomic.Int64
+	node := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		puts.Add(1)
+		w.Header().Set(storage.HdrUploadOffset, "0")
+		w.WriteHeader(http.StatusConflict)
+	}))
+	defer node.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	res := testUploader(200*time.Millisecond).Upload(ctx, allocationAt(t, node.Listener.Addr().String(), "laminae/conflict"), segmentOfSize(1<<10))
+	require.NoError(t, ctx.Err(), "still at it 50 resume_timeouts later")
+	require.False(t, res.Stored)
+	require.LessOrEqual(t, puts.Load(), int64(3))
+}
+
+// Silence through the satellite may be the node's behind it. `auto` goes to
+// the node; with no other way the candidate is given up after
+// resume_timeout all the same, rather than waited on for good.
+func TestUploadSilenceThroughTheSatellite(t *testing.T) {
+	for _, via := range []Via{ViaSatellite, ViaAuto} {
+		t.Run(string(via), func(t *testing.T) {
+			over := make(chan struct{})
+			sat := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { <-over }))
+			defer sat.Close()
+			defer close(over)
+			node := newHost(t)
+			link := NewSatelliteLink(via, true, slog.New(slog.DiscardHandler))
+			link.Set(assignment((&host{srv: sat}).endpoint(), time.Now().Add(time.Hour)))
+			u := testUploader(200 * time.Millisecond)
+			u.Satellite = link
+			ctx, cancel := context.WithTimeout(t.Context(), 15*time.Second)
+			defer cancel()
+			res := u.Upload(ctx, allocationAt(t, node.srv.Listener.Addr().String(), "laminae/silent"), segmentOfSize(1<<10))
+			require.NoError(t, ctx.Err())
+			require.Equal(t, via == ViaAuto, res.Stored, "%v", res.Err)
+		})
+	}
+}
