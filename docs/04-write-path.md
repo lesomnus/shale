@@ -55,6 +55,15 @@ short CP outage. It adds no durable producer state:
   the slot ([§15](#15-partial-laminae)) the segment that follows begins
   after the stored one ended, and gets a lamina of its own in the same
   slot, so nothing the camera delivered is refused.
+- **A truncated lamina is allocated again to who holds its segment.** A
+  lamina a node finalized `incomplete` ([§15](#15-partial-laminae)) is
+  `COMMITTED`, and still takes the whole segment: asked with that segment's
+  own start, `LaminaService.Allocate` answers the lamina with fresh attempts,
+  and `Reallocate` and `Renew` work on it as on a `PENDING` one. A segment
+  that starts later, if only by a second, is another one, a restarted
+  producer's say, and gets a lamina of its own; the look-ahead of
+  `SetService.Allocate` is offered no attempts for it. A complete lamina is
+  answered with none, whoever asks.
 - **Open attempts per source are capped**, which bounds what a runaway
   producer can allocate. An attempt is open while it is `ALLOCATED` and
   unexpired. The cap is `max_open_attempts` (default 32), raised to what
@@ -426,14 +435,19 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
 - If the upload is already complete → `200` (the producer may have missed the
   first `201`). If the node completed it itself, the answer carries
   `Shale-Incomplete: ?1`, and the producer must not treat the segment as
-  stored ([§15](#15-partial-laminae)).
+  stored ([§15](#15-partial-laminae)). It keeps its copy and sends the whole
+  segment to the next candidate. The same goes for a `HEAD` answered so, for
+  an answer a satellite passed through, and for a satellite delivering what
+  it accepted ([§41.9](18-satellite.md#419-retain-accepted)). It is no failure
+  of the node's, so the attempt is not reported.
 - A different `Upload-Length` for the same key, or bytes past the end of a
   complete upload → `409 Conflict`.
 - Bytes that would take the upload past the token's `max_length` → `413`.
   The node then treats the upload as abandoned at once: a live one is
   finalized as incomplete with the bytes it has, a buffered one is deleted.
   The producer moves to the next candidate with a corrected profile, or
-  reports the lamina.
+  reports the lamina: a segment longer than its allocation's `max_length`
+  that every candidate refused is dropped, since no node takes it whole.
 - An answer is a commit only when it says so: `201`, or the `200` of a
   key already complete, with `Upload-Complete: ?1`. An upload the node
   had to cut short, its connection broken or the node stopping under it,
@@ -682,7 +696,8 @@ it can commit after A2 did.
 - Exception: a **complete** attempt always beats an **incomplete** one ([§15](#15-partial-laminae)).
   If an abandoned live upload was finalized first and the producer later
   stored the full segment elsewhere, the full one replaces it, and the
-  truncated one becomes the duplicate.
+  truncated one becomes the duplicate. A complete lamina is replaced by
+  nothing.
 - **A late event still counts.** A `LaminaStored` for an attempt already
   marked `ABANDONED` or `FAILED` moves it to `STORED` (or `DUPLICATE`), an
   lamina already `LOST` returns to `COMMITTED`, and a lamina whose row was
@@ -734,7 +749,11 @@ From then on `HEAD` and a resumed `PUT` answer with `Shale-Incomplete: ?1`
 knows the node has closed the lamina without the tail. If it still holds the
 segment (`retain: committed`), it uploads the whole segment to the next
 candidate, and the complete copy replaces the incomplete one
-([§14](#14-duplicates-and-orphans)).
+([§14](#14-duplicates-and-orphans)). Until it is stored the incomplete one
+stays readable, and it stays for good if the producer gives the segment up.
+When no other sink is left, the one that has the truncated file takes the
+whole segment too, at a new key. The new file has the lamina's dates as they
+are by then, rescheduled or not ([§20.3](06-retention-gc.md#203-rescheduling)).
 
 The node does not parse media. Producers that use live upload must use a
 **streamable container**, fragmented MP4 ([§38.1](15-producer.md#381-inputs)),

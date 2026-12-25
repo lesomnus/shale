@@ -1560,6 +1560,14 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			continue
 		}
 		if !res.Stored {
+			if m := al.GetMaxLength(); res.TooLong && m > 0 && seg.Len() > m {
+				// No node takes it whole, and trying on would hold the
+				// queue. What a node kept of a live one is an incomplete
+				// lamina (§12.5).
+				p.drop(ctx, s, seg, "longer than max_length")
+				backoff = 0
+				continue
+			}
 			// Every candidate failed: the next try asks the CP again, which
 			// answers the same lamina with fresh attempts wherever writes
 			// are taken by then.

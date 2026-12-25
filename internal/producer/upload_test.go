@@ -208,3 +208,79 @@ func TestUploadResumesPastTheStatedOffset(t *testing.T) {
 	require.False(t, res.Stored)
 	require.Equal(t, "an earlier incarnation's", string(foreign.have), "not continued")
 }
+
+func segmentOfSize(n int) *Segment {
+	seg := NewSegment(time.Now(), bytes.Repeat([]byte{7}, n))
+	seg.Close(time.Now())
+
+	return seg
+}
+
+func testUploader(resume time.Duration) *Uploader {
+	return &Uploader{Cfg: UploadConfig{ResumeTimeout: resume}, Laminae: noLaminae{}, Log: slog.New(slog.DiscardHandler)}
+}
+
+// A node that closed the lamina itself, without the tail (§15), says so with
+// Shale-Incomplete, "and the producer must not treat the segment as stored"
+// (§12.5), whichever request it answers with it.
+func TestUploadIncompleteIsNotStored(t *testing.T) {
+	for _, how := range []string{"PUT", "HEAD"} {
+		t.Run(how, func(t *testing.T) {
+			node := httptest.NewServer(truncatedNode(how))
+			defer node.Close()
+			res := testUploader(time.Second).Upload(t.Context(), allocationAt(t, node.Listener.Addr().String(), "laminae/truncated"), segmentOfSize(1<<20))
+			require.False(t, res.Stored, "the node holds 4096 bytes of %d and said the lamina is incomplete", 1<<20)
+			require.True(t, res.Incomplete)
+		})
+	}
+}
+
+// truncatedNode finalized what it had of an upload, and says so to a PUT, or
+// to the HEAD after a PUT that got no answer of its own.
+func truncatedNode(how string) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		if r.Method == http.MethodPut && how == "HEAD" {
+			w.WriteHeader(http.StatusBadGateway)
+			return
+		}
+		w.Header().Set(storage.HdrUploadComplete, "?1")
+		w.Header().Set(storage.HdrUploadOffset, "4096")
+		w.Header().Set(storage.HdrIncomplete, "?1")
+		w.WriteHeader(http.StatusOK)
+	}
+}
+
+// The whole segment goes to the next candidate (§15), and the node that
+// closed the lamina is not reported for it.
+func TestUploadIncompleteGoesToTheNextCandidate(t *testing.T) {
+	first := httptest.NewServer(truncatedNode("PUT"))
+	defer first.Close()
+	whole := &fakeNode{}
+	second := httptest.NewServer(whole)
+	defer second.Close()
+	al := allocationAt(t, first.Listener.Addr().String(), "laminae/truncated")
+	al.SetCandidates(append(al.GetCandidates(), allocationAt(t, second.Listener.Addr().String(), "laminae/whole").GetCandidates()...))
+	cp := &reports{}
+	u := testUploader(time.Second)
+	u.Laminae = cp
+	seg := segmentOfSize(1 << 20)
+	res := u.Upload(t.Context(), al, seg)
+	require.True(t, res.Stored, "%v", res.Err)
+	require.Equal(t, seg.Bytes(), whole.have, "from its start")
+	require.Zero(t, cp.n.Load())
+}
+
+// Under `retain: written` the start is gone from here: the segment is cut
+// where the node has it, and not counted stored.
+func TestUploadIncompleteAfterReleaseIsCut(t *testing.T) {
+	node := httptest.NewServer(truncatedNode("PUT"))
+	defer node.Close()
+	seg := segmentOfSize(1 << 20)
+	seg.Release(4096)
+	u := testUploader(time.Second)
+	u.Written = true
+	res := u.Upload(t.Context(), allocationAt(t, node.Listener.Addr().String(), "laminae/truncated"), seg)
+	require.False(t, res.Stored)
+	require.True(t, res.Cut)
+}

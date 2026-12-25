@@ -140,10 +140,16 @@ type Uploader struct {
 
 // Result is what became of a segment.
 type Result struct {
-	Stored     bool
+	Stored bool
+	// Incomplete says a node had closed the lamina itself, without the
+	// segment's tail (§15): what that node has is not the segment. With
+	// Stored, another target has it whole.
 	Incomplete bool
-	Attempts   int
-	Err        error
+	// TooLong says a node refused the segment for its length (413): with
+	// the same max_length every node does (§12.5).
+	TooLong  bool
+	Attempts int
+	Err      error
 	// Cut says the segment ended where its node had it: bytes below the
 	// node's offset had been released under `retain: written`, so no other
 	// target could take it from the start (§12.2). The node finalizes what
@@ -170,6 +176,11 @@ var (
 	// errNoCompletion is a 200 or 201 without Upload-Complete: ?1, which a
 	// node never means; the upload resumes from the offset it holds.
 	errNoCompletion = errors.New("the node answered success without completion")
+	// errIncomplete is a key the node completed itself, without the tail,
+	// after abandon_timeout (Shale-Incomplete, §12.5, §15): nothing more
+	// goes there, and the whole segment goes to the next candidate, whose
+	// complete copy replaces it (§14).
+	errIncomplete = errors.New("the node closed the lamina without the segment's tail")
 	// errForeign is a key that holds bytes this producer never sent: an
 	// earlier incarnation's upload of the same slot. They are not this
 	// segment's, so the attempt is given up and the lamina gets another
@@ -219,6 +230,12 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 				res.Err = ctx.Err()
 				return res
 			}
+			if errors.Is(err, errIncomplete) {
+				res.Incomplete = true
+			}
+			if errors.Is(err, errTooLong) {
+				res.TooLong = true
+			}
 			if seg.Released() > 0 {
 				// Bytes below the node's offset are gone from here: the
 				// segment cannot start over elsewhere. It ends where that
@@ -240,6 +257,11 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 				return res
 			}
 			u.Log.Warn("attempt failed", "key", al.GetLaminaKey(), "node", MustId(cand.GetNodeId()).String(), "err", err.Error())
+			if errors.Is(err, errIncomplete) {
+				// The node did as it should and says so to the CP itself:
+				// nothing to report, or to hold against it (§13, §27).
+				continue
+			}
 			// The failed attempt is reported before moving on (§13).
 			rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
 			u.Laminae.ReportAttempt(rctx, api.LaminaReportAttemptRequest_builder{
@@ -418,6 +440,9 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		}
 		switch {
 		case status == http.StatusCreated || status == http.StatusOK:
+			if r.Incomplete {
+				return errIncomplete
+			}
 			return nil
 		case status == http.StatusNoContent && part > 0:
 			// A part is on the device up to the offset the node reports
@@ -481,6 +506,9 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			u.Log.Warn("upload interrupted", "key", al.GetLaminaKey(), "url", token.RedactURL(url), "err", err.Error())
 		}
 		cur, herr := u.head(ctx, cand, key, tok, &lastProgress)
+		if errors.Is(herr, errIncomplete) {
+			return errIncomplete
+		}
 		if herr == nil {
 			if cur > sentMax {
 				return errForeign
@@ -519,15 +547,17 @@ func (u *Uploader) retryAfter(v int64) time.Duration {
 
 // Reply is what one request came back with: the status, the offset a 409
 // or a 204 or the Retry-After a 503 carried, the bytes sent, whether the
-// answer said the lamina is complete, and the answer itself, without its
+// answer said the lamina is complete, whether it said the node completed
+// it itself without the tail (§15), and the answer itself, without its
 // body, for whose answer it was (§41.5).
 type Reply struct {
-	Status   int
-	Offset   int64
-	Sent     int64
-	Complete bool
-	Err      error
-	Resp     *http.Response
+	Status     int
+	Offset     int64
+	Sent       int64
+	Complete   bool
+	Incomplete bool
+	Err        error
+	Resp       *http.Response
 }
 
 // Failure is what the log says of a satellite's failure.
@@ -615,7 +645,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 		reason = strings.TrimSpace(string(b))
 	}
 	io.Copy(io.Discard, resp.Body)
-	complete := strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1"
+	complete := isTrue(resp.Header, storage.HdrUploadComplete)
 	if resp.StatusCode == http.StatusServiceUnavailable && reason != "" {
 		u.Log.Info("node refused", "key", al.GetLaminaKey(), "why", reason)
 	}
@@ -631,7 +661,7 @@ func (u *Uploader) Put(ctx context.Context, url string, viaSatellite bool, tok s
 			v, _ = strconv.ParseInt(s, 10, 64)
 		}
 	}
-	r := Reply{Status: resp.StatusCode, Offset: v, Sent: counted.n.Load(), Complete: complete, Resp: resp}
+	r := Reply{Status: resp.StatusCode, Offset: v, Sent: counted.n.Load(), Complete: complete, Incomplete: isTrue(resp.Header, storage.HdrIncomplete), Resp: resp}
 	if resp.StatusCode >= 500 {
 		r.Err = fmt.Errorf("server error %d", resp.StatusCode)
 	}
@@ -655,6 +685,9 @@ func (c *countingReader) Read(p []byte) (int, error) {
 	return n, err
 }
 
+// isTrue reads a header that is a structured-field boolean.
+func isTrue(h http.Header, name string) bool { return strings.TrimSpace(h.Get(name)) == "?1" }
+
 // trailerBody fills the end-time trailer once the segment is closed, which
 // is when the body ends.
 type trailerBody struct {
@@ -674,8 +707,9 @@ func (b *trailerBody) Read(p []byte) (int, error) {
 	return n, err
 }
 
-// head asks the node where the upload stands: the offset, or -1 when the
-// upload is already complete. It goes where a request for the candidate
+// head asks the node where the upload stands: the offset, -1 when the
+// upload is already complete, or errIncomplete when the node completed it
+// without the tail (§15). It goes where a request for the candidate
 // goes now, and a satellite that fails it is the satellite's failure, as
 // a PUT's is (§41.5).
 func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok string, lastProgress *time.Time) (int64, error) {
@@ -716,7 +750,10 @@ func (u *Uploader) head(ctx context.Context, cand *api.Candidate, key, tok strin
 	if resp.StatusCode != http.StatusOK {
 		return 0, fmt.Errorf("HEAD %d", resp.StatusCode)
 	}
-	if strings.TrimSpace(resp.Header.Get(storage.HdrUploadComplete)) == "?1" {
+	if isTrue(resp.Header, storage.HdrUploadComplete) {
+		if isTrue(resp.Header, storage.HdrIncomplete) {
+			return 0, errIncomplete
+		}
 		return -1, nil
 	}
 	v, err := strconv.ParseInt(resp.Header.Get(storage.HdrUploadOffset), 10, 64)
