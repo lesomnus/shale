@@ -665,6 +665,11 @@ type Capture struct {
 	split   bool
 	live    *os.File
 	unsplit bool
+	// doubts counts what the starts with a live output came to
+	// (splitEnded); inputLost says the running process could not open its
+	// input.
+	doubts    int
+	inputLost bool
 }
 
 // started is what a capture process was started with: its encoder,
@@ -732,6 +737,46 @@ func (c *Capture) Restart() {
 	c.cancel()
 }
 
+// stopLocked ends the running process: one that said it cannot go on is not
+// waited for to end by itself. FFmpeg from 7.0 on may never: its scheduler
+// can set a demuxer going again after it told every thread to stop (a race
+// in schedule_update_locked and sch_stop), and it then reads the camera for
+// ever and writes nothing. It takes no interrupt either by then, and is
+// killed after stopGrace.
+func (c *Capture) stopLocked() {
+	if c.cancel != nil {
+		c.cancel()
+	}
+}
+
+// taskFailed looks for ffmpeg's word that one of its threads failed, which
+// ends the process, or should (stopLocked). It is a failure like any other,
+// restarted with backoff.
+func (c *Capture) taskFailed(line string) {
+	if !strings.Contains(line, "Terminating thread with return code -") {
+		return
+	}
+	c.mu.Lock()
+	c.stopLocked()
+	c.mu.Unlock()
+}
+
+// inputRefused looks for ffmpeg's word that it could not open its input, a
+// camera that is away: nothing the live output has a part in.
+func (c *Capture) inputRefused(line string, sanitize credential.Sanitizer) {
+	in := c.Source.Input
+	for _, scheme := range []string{"v4l2:", "file:"} {
+		in = strings.TrimPrefix(in, scheme)
+	}
+	// The second is how ffmpeg says it before 6.1.
+	if !strings.Contains(line, "Error opening input") && (in == "" || !strings.HasPrefix(line, sanitize.Redact(in)+":")) {
+		return
+	}
+	c.mu.Lock()
+	c.inputLost = true
+	c.mu.Unlock()
+}
+
 // begin records what a process is started with.
 func (c *Capture) begin(encoder string, ceiling int64, keyframe time.Duration) {
 	c.mu.Lock()
@@ -761,6 +806,7 @@ func (c *Capture) audioRefused(line string) bool {
 	}
 	c.audioFallback = "aac"
 	c.kicked = true
+	c.stopLocked()
 	c.mu.Unlock()
 	c.Log.Warn("the camera's audio cannot be stored as it is (MP4 has no entry for it); encoding it as AAC from now on, or set audio.codec", "source", c.Source.Alias, "said", line)
 
@@ -862,6 +908,9 @@ var errKicked = errors.New("capture restarted on purpose")
 // on its own before its process group is killed (§38.3).
 const stopGrace = 5 * time.Second
 
+// endGrace is how long a capture process has to end once its stream did.
+const endGrace = 2 * time.Second
+
 // gst is gst-launch: as configured, else on PATH.
 func (c *Capture) gst() string {
 	if c.Gst != "" {
@@ -912,7 +961,7 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	defer cancel()
 	c.mu.Lock()
 	c.cancel, c.kicked = cancel, false
-	c.split, c.live = false, nil
+	c.split, c.live, c.inputLost = false, nil, false
 	fallback := c.audioFallback
 	c.mu.Unlock()
 	if src.hasMic() {
@@ -1038,6 +1087,7 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	// The second stage (§38.3), when the encoder needs one: the first's
 	// TS in, fragmented MP4 out.
 	var second *exec.Cmd
+	first := stdout
 	var secondStderr *captureDiagnostics
 	if remux {
 		if secondArgs == nil {
@@ -1089,11 +1139,23 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	c.mu.Lock()
 	c.up = true
 	c.started = time.Now()
+	began := c.started
 	c.mu.Unlock()
 	if live != nil {
 		c.readLive(live)
 	}
-	read(stdout)
+	seen := &fragmentSeen{r: stdout}
+	read(seen)
+	// Nothing more is recorded of this process, so it is to end. One that
+	// does not, a first stage whose second died or a stream the reader gave
+	// up on, is ended; what it still writes is taken from it, since a stage
+	// held up in a write does not end cleanly.
+	late := time.AfterFunc(endGrace, cancel)
+	defer late.Stop()
+	go io.Copy(io.Discard, stdout)
+	if second != nil {
+		go io.Copy(io.Discard, first)
+	}
 	err = cmd.Wait()
 	stderr.finish()
 	if second != nil {
@@ -1115,6 +1177,7 @@ func (c *Capture) onceResolved(ctx context.Context, read func(r io.Reader), src 
 	if kicked {
 		return errKicked
 	}
+	c.splitEnded(split, seen.any, time.Since(began))
 	if err != nil {
 		return err
 	}
@@ -1146,6 +1209,8 @@ func (c *Capture) stderrLine(raw string, sanitize credential.Sanitizer) {
 	if c.audioRefused(line) || c.splitRefused(line) {
 		return
 	}
+	c.taskFailed(line)
+	c.inputRefused(line, sanitize)
 	if c.Source.Idle != nil && !c.Source.gstreamer() && !strings.HasPrefix(line, "[") {
 		// At info level ffmpeg also describes its inputs and
 		// outputs at the start; what a component says is tagged.

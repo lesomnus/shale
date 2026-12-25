@@ -18,6 +18,7 @@ import (
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/camera/credential"
 	"github.com/lesomnus/shale/internal/fmp4"
 )
 
@@ -397,4 +398,196 @@ func TestRejoinContinuesPastWhatLiveSent(t *testing.T) {
 	first := <-l.send
 	require.Equal(t, unitKey, first.unit)
 	require.True(t, bytes.Equal(frames[keys[1]].Payload, first.msg.GetData().GetPayload()), "nothing live had is sent twice")
+}
+
+// script writes an ffmpeg that does what body says; in it, "$real" is the
+// one of this host, and $n how many starts came before.
+func script(t *testing.T, body string) string {
+	t.Helper()
+	real, err := exec.LookPath("ffmpeg")
+	require.NoError(t, err)
+	dir := t.TempDir()
+	p := filepath.Join(dir, "ffmpeg")
+	require.NoError(t, os.WriteFile(p, []byte("#!/bin/sh\nreal='"+real+"'\nn=$(cat '"+dir+"/n' 2>/dev/null || echo 0)\necho $((n+1)) > '"+dir+"/n'\n"+body+"\n"), 0o755))
+
+	return p
+}
+
+// recordWith is a capture by another ffmpeg, until its recording has n
+// fragments in one run.
+func recordWith(t *testing.T, c *Capture, n int) *stream {
+	t.Helper()
+	rec := &stream{}
+	if c.Log == nil {
+		c.Log = slog.New(slog.DiscardHandler)
+	}
+	c.Profile = func() (int64, time.Duration) { return 2_000_000, time.Second }
+	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	defer cancel()
+	c.Run(ctx, func(r io.Reader) {
+		rec.read(r, func(k int) {
+			if k == n {
+				cancel()
+			}
+		})
+	})
+	require.GreaterOrEqual(t, len(rec.frags), n, "the capture recorded: %s", c.LastError())
+
+	return rec
+}
+
+// hangs is an ffmpeg 7.0 or later that lost the race in its scheduler as it
+// stopped (#415): its threads run on, it writes nothing and takes no
+// interrupt.
+const hangs = `while :; do sleep 0.1; done`
+
+// An ffmpeg that refuses the audio, or the tee, and then never ends is ended,
+// and the start after it records.
+func TestCaptureEndsAnFfmpegThatRefusedAndHangs(t *testing.T) {
+	needFfmpeg(t)
+	const (
+		audio  = "[mp4 @ 0x1] Could not find tag for codec pcm_mulaw in stream #1, codec not currently supported in container"
+		tee    = "[tee @ 0x1] Slave muxer #0 failed, aborting."
+		thread = "[af#0:2 @ 0x1] Terminating thread with return code -22 (Invalid argument)"
+	)
+	for _, c := range []struct {
+		name              string
+		said              []string
+		live              bool
+		fallback          string
+		unsplit, restarts bool
+	}{
+		{"audio, live output", []string{audio, tee, thread}, true, "aac", false, false},
+		{"audio, no live output", []string{audio, thread}, false, "aac", false, false},
+		{"tee", []string{tee, thread}, true, "", true, false},
+		{"another failure", []string{thread}, true, "", false, true},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			body := "if [ $n = 0 ]; then\ntrap '' INT\n"
+			for _, l := range c.said {
+				body += "echo '" + l + "' >&2\n"
+			}
+			cp := &Capture{
+				Ffmpeg: script(t, body+hangs+"\nfi\nexec \"$real\" \"$@\""),
+				Source: SourceConfig{Alias: "door", Input: sampleFile(t, "aac.mp4"), Format: "h264"},
+			}
+			if c.live {
+				cp.Live = func(r io.Reader) { io.Copy(io.Discard, r) }
+			}
+			began := time.Now()
+			recordWith(t, cp, 5)
+			require.Greater(t, time.Since(began), stopGrace, "it hung")
+			require.Less(t, time.Since(began), stopGrace+15*time.Second)
+			require.Equal(t, c.fallback, cp.AudioFallback())
+			require.Equal(t, c.unsplit, cp.unsplit)
+			require.Equal(t, c.restarts, cp.Restarts() > 0)
+		})
+	}
+}
+
+// A capture that does not work with a live output, for a reason nobody
+// foresaw, records without one and says so: whether it dies at its start,
+// with the audio encoded or not, or each time a while after.
+func TestSplitThatDiesRecordsWithout(t *testing.T) {
+	needFfmpeg(t)
+	const withLive = `case "$*" in *pipe:3*) `
+	for _, c := range []struct {
+		name, input, body string
+	}{
+		{"at its start", "aac.mp4", withLive + `echo boom >&2; exit 1;; esac; exec "$real" "$@"`},
+		{"at its start, killed", "aac.mp4", withLive + `kill -9 $$;; esac; exec "$real" "$@"`},
+		{"after the audio fallback", "ulaw.mkv", withLive + `case "$*" in *"-c:a:0 aac"*) echo boom >&2; exit 1;; esac;; esac; exec "$real" "$@"`},
+		{"after starting", "aac.mp4", withLive + `exec timeout -s KILL 1 "$real" "$@";; esac; exec "$real" "$@"`},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			t.Parallel()
+			var logs syncBuffer
+			cp := &Capture{
+				Ffmpeg: script(t, c.body), Log: slog.New(slog.NewTextHandler(&logs, nil)),
+				Source: SourceConfig{Alias: "door", Input: sampleFile(t, c.input), Format: "h264"},
+				Live:   func(r io.Reader) { io.Copy(io.Discard, r) },
+			}
+			recordWith(t, cp, 20)
+			require.False(t, cp.Split())
+			require.NotZero(t, cp.Restarts())
+			require.Contains(t, logs.String(), "starting it without one")
+		})
+	}
+}
+
+// What a start says about the live output: a camera that is away says
+// nothing, one that ran says it works, and a start without gives it another
+// chance.
+func TestSplitDoubts(t *testing.T) {
+	c := &Capture{Log: slog.New(slog.DiscardHandler), Live: func(io.Reader) {}, Source: SourceConfig{Input: "rtsp://camera/1", Format: "h264"}}
+	splits := func() bool { return c.splits(c.Source, false) }
+	c.stderrLine("[in#0 @ 0x1] Error opening input: Connection refused", credential.InputSanitizer(c.Source.Input))
+	c.splitEnded(true, false, time.Second)
+	require.True(t, splits(), "the camera is away")
+	c.inputLost = false
+	c.stderrLine("rtsp://camera/1: Connection refused", credential.InputSanitizer(c.Source.Input))
+	c.splitEnded(true, false, time.Second)
+	require.True(t, splits(), "in ffmpeg 5.1's words")
+	c.inputLost = false
+
+	c.splitEnded(true, false, time.Second)
+	require.False(t, splits(), "it recorded nothing")
+	c.splitEnded(false, true, time.Hour)
+	require.True(t, splits(), "asked for again")
+
+	c.splitEnded(true, true, time.Second)
+	c.splitEnded(true, true, time.Second)
+	require.True(t, splits())
+	c.splitEnded(true, true, 2*healthyRun)
+	c.splitEnded(true, true, time.Second)
+	c.splitEnded(true, true, time.Second)
+	require.True(t, splits(), "it lasted in between")
+	c.splitEnded(true, true, time.Second)
+	require.False(t, splits())
+}
+
+// A reader of live that takes nothing and never returns holds up neither the
+// recording nor the start after it.
+func TestSplitStuckLiveReader(t *testing.T) {
+	needFfmpeg(t)
+	stuck := make(chan struct{})
+	defer close(stuck)
+	c := &Capture{
+		Ffmpeg: script(t, `[ $n = 0 ] && exec timeout -s KILL 4 "$real" "$@"; exec "$real" "$@"`),
+		// Enough that the pipe alone would not hold it.
+		Source: SourceConfig{Alias: "door", Input: "demo:testsrc2", Size: "640x480", Fps: 30, Encoder: "libx264", Audio: &AudioConfig{Codec: "none"}},
+		Live:   func(io.Reader) { <-stuck },
+	}
+	rec := recordWith(t, c, 25)
+	require.Equal(t, int64(1), c.Restarts(), "the first was killed")
+	n := len(rec.at)
+	require.Less(t, rec.at[n-1].Sub(rec.at[0]), 10*time.Second, "at its pace")
+}
+
+// The buffer in front of a live reader ends rather than grows, or waits.
+func TestLiveBufferIsBounded(t *testing.T) {
+	l := newLiveBuffer()
+	b := make([]byte, 1<<20)
+	for range liveBuffered >> 20 {
+		require.True(t, l.put(b))
+	}
+	require.False(t, l.put(b), "full")
+	require.True(t, l.put(b), "told once")
+	_, err := l.Read(b)
+	require.ErrorIs(t, err, io.EOF)
+}
+
+// A second stage that dies alone does not leave the first running with
+// nobody to record it.
+func TestCaptureSecondStageDies(t *testing.T) {
+	needFfmpeg(t)
+	c := &Capture{
+		Ffmpeg: script(t, `case "$*" in *"-f mpegts -i pipe:0"*) mkdir "$0.died" 2>/dev/null && exec timeout -s KILL 2 "$real" "$@";; esac; exec "$real" "$@"`),
+		Remux:  true,
+		Source: SourceConfig{Alias: "door", Input: "demo:testsrc2", Size: "320x240", Fps: 30, Encoder: "libx264"},
+		Live:   func(r io.Reader) { io.Copy(io.Discard, r) },
+	}
+	recordWith(t, c, 25)
+	require.Equal(t, int64(1), c.Restarts())
 }
