@@ -1110,6 +1110,16 @@ func RelaySelectorNotNil() predicate.Satellite {
 	return predicate.Satellite(sql.FieldNotNull(FieldRelaySelector))
 }
 
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.Satellite {
+	return predicate.Satellite(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.Satellite {
+	return predicate.Satellite(sql.FieldNotNull(FieldNetwork))
+}
+
 // And groups predicates with the AND operator between them.
 func And(predicates ...predicate.Satellite) predicate.Satellite {
 	return predicate.Satellite(sql.AndPredicates(predicates...))

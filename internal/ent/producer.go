@@ -67,6 +67,10 @@ type Producer struct {
 	Unfed int32 `json:"unfed,omitempty"`
 	// RelayPinned holds the value of the "relay_pinned" field.
 	RelayPinned bool `json:"relay_pinned,omitempty"`
+	// Interfaces holds the value of the "interfaces" field.
+	Interfaces []*api.HostInterface `json:"interfaces,omitempty"`
+	// Network holds the value of the "network" field.
+	Network *api.HostNetwork `json:"network,omitempty"`
 	// TenantId holds the value of the "tenant_id" field.
 	TenantId uuid.UUID `json:"tenant_id,omitempty"`
 	// SiteId holds the value of the "site_id" field.
@@ -178,6 +182,10 @@ func (*Producer) scanValues(columns []string) ([]any, error) {
 			values[i] = entproducer.ValueScanner.Join.ScanValue()
 		case entproducer.FieldStatus:
 			values[i] = entproducer.ValueScanner.Status.ScanValue()
+		case entproducer.FieldInterfaces:
+			values[i] = entproducer.ValueScanner.Interfaces.ScanValue()
+		case entproducer.FieldNetwork:
+			values[i] = entproducer.ValueScanner.Network.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -330,6 +338,18 @@ func (_m *Producer) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field relay_pinned", values[i])
 			} else if value.Valid {
 				_m.RelayPinned = value.Bool
+			}
+		case entproducer.FieldInterfaces:
+			if value, err := entproducer.ValueScanner.Interfaces.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Interfaces = value
+			}
+		case entproducer.FieldNetwork:
+			if value, err := entproducer.ValueScanner.Network.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Network = value
 			}
 		case entproducer.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -492,6 +512,12 @@ func (_m *Producer) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("relay_pinned=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RelayPinned))
+	builder.WriteString(", ")
+	builder.WriteString("interfaces=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Interfaces))
+	builder.WriteString(", ")
+	builder.WriteString("network=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Network))
 	builder.WriteString(", ")
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantId))

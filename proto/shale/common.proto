@@ -260,10 +260,54 @@ message HostJoin {
   bytes certificate = 10;
 }
 
-// HostInterface is one network interface a node or relay listens on.
+// HostInterfaceKind is what a host's interface is to somebody who wants to
+// reach the host (§34.10).
+enum HostInterfaceKind {
+  // A host that does not say: it predates the kinds.
+  HOST_INTERFACE_KIND_UNSPECIFIED = 0;
+  // A network the machine is on: a port, a bond, a VLAN, a bridge over one
+  // of those, and whatever carries the default route.
+  HOST_INTERFACE_KIND_LAN = 1;
+  // A tunnel an operator may reach it by: WireGuard, Tailscale, OpenVPN.
+  HOST_INTERFACE_KIND_VPN = 2;
+  // Plumbing between the machine and its own containers and virtual
+  // machines, which reaches nothing from outside.
+  HOST_INTERFACE_KIND_CONTAINER = 3;
+  HOST_INTERFACE_KIND_LOOPBACK = 4;
+}
+
+// HostInterface is one network interface of a host, as it reports it. A
+// node, a relay and a satellite report every one that is up with an address
+// that is not link-local, since the address resolver chooses from them; a
+// producer, a reader and a camera worker report those of the kinds LAN and
+// VPN (§34.10).
 message HostInterface {
   string name = 1;
+  // IP addresses, with their prefix length.
   repeated string addresses = 2;
+  string mac = 3;
+  HostInterfaceKind kind = 4;
+  // It carries the machine's default route.
+  bool default_route = 5;
+}
+
+// HostNetwork is where a host is on the network, as the CP writes it for an
+// operator (§34.10): what to try first of the interfaces it reports, and the
+// address its calls come from. The resolver does not read it.
+message HostNetwork {
+  // The one address to try first, without its prefix length: of the
+  // interface with the default route, or else of another LAN, or else of a
+  // VPN. Absent when the host reported none.
+  string address = 1 [features.field_presence = EXPLICIT];
+  // Every address to try, `interface=address` with a space between, in the
+  // order `address` is chosen by.
+  string addresses = 2 [features.field_presence = EXPLICIT];
+  // The address the CP saw the host's last heartbeat come from: a NAT's,
+  // where there is one between them. Loopback is a host in the CP's own
+  // machine.
+  string observed_address = 3 [features.field_presence = EXPLICIT];
+  // When that address was first seen in a row; `date_seen` says how lately.
+  google.protobuf.Timestamp date_observed = 4;
 }
 
 // HostLoad is the machine half of a producer or relay heartbeat.

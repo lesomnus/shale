@@ -64,6 +64,8 @@ func (Node) Fields() []ent.Field {
 		field.Time("date_scored").
 			Nillable().
 			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
+			Optional(),
 	}
 }
 
@@ -130,6 +132,8 @@ func (Relay) Fields() []ent.Field {
 		field.String("ingest_address"),
 		field.String("whep_address"),
 		field.Json("status", &api.RelayStatus{}).ValueScanner(entpb.ValueScanner[*api.RelayStatus]{}).
+			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
 			Optional(),
 	}
 }
@@ -198,6 +202,8 @@ func (Satellite) Fields() []ent.Field {
 		field.Json("status", &api.SatelliteStatus{}).ValueScanner(entpb.ValueScanner[*api.SatelliteStatus]{}).
 			Optional(),
 		field.Json("relay_selector", map[string]string{}).
+			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
 			Optional(),
 	}
 }
@@ -271,6 +277,10 @@ func (Producer) Fields() []ent.Field {
 		field.Bool("relay_pinned").
 			Optional().
 			Default(false),
+		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
+			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
+			Optional(),
 		field.Uuid("tenant_id").
 			Immutable(),
 		field.Uuid("site_id").
@@ -366,6 +376,10 @@ func (Reader) Fields() []ent.Field {
 		field.String("ca_hash").
 			Optional().
 			Default(""),
+		field.Json("interfaces", []*api.HostInterface{}).ValueScanner(entpb.ListValueScanner[*api.HostInterface]{}).
+			Optional(),
+		field.Json("network", &api.HostNetwork{}).ValueScanner(entpb.ValueScanner[*api.HostNetwork]{}).
+			Optional(),
 		field.Uuid("tenant_id").
 			Immutable(),
 	}

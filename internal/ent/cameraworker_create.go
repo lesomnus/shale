@@ -202,6 +202,18 @@ func (_c *CameraWorkerCreate) SetNillableCaHash(v *string) *CameraWorkerCreate {
 	return _c
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_c *CameraWorkerCreate) SetInterfaces(v []*api.HostInterface) *CameraWorkerCreate {
+	_c.mutation.SetInterfaces(v)
+	return _c
+}
+
+// SetNetwork sets the "network" field.
+func (_c *CameraWorkerCreate) SetNetwork(v *api.HostNetwork) *CameraWorkerCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *CameraWorkerCreate) SetTenantId(v uuid.UUID) *CameraWorkerCreate {
 	_c.mutation.SetTenantId(v)
@@ -462,6 +474,28 @@ func (_c *CameraWorkerCreate) createSpec() (*CameraWorker, *sqlgraph.CreateSpec,
 	if value, ok := _c.mutation.CaHash(); ok {
 		_spec.SetField(entcameraworker.FieldCaHash, field.TypeString, value)
 		_node.CaHash = value
+	}
+	if value, ok := _c.mutation.Interfaces(); ok {
+		vv, err := entcameraworker.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entcameraworker.FieldInterfaces, field.TypeJson, vv)
+		_node.Interfaces = value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entcameraworker.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entcameraworker.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

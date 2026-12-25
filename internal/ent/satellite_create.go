@@ -196,6 +196,12 @@ func (_c *SatelliteCreate) SetRelaySelector(v map[string]string) *SatelliteCreat
 	return _c
 }
 
+// SetNetwork sets the "network" field.
+func (_c *SatelliteCreate) SetNetwork(v *api.HostNetwork) *SatelliteCreate {
+	_c.mutation.SetNetwork(v)
+	return _c
+}
+
 // SetId sets the "id" field.
 func (_c *SatelliteCreate) SetId(v uuid.UUID) *SatelliteCreate {
 	_c.mutation.SetId(v)
@@ -434,6 +440,17 @@ func (_c *SatelliteCreate) createSpec() (*Satellite, *sqlgraph.CreateSpec, error
 	if value, ok := _c.mutation.RelaySelector(); ok {
 		_spec.SetField(entsatellite.FieldRelaySelector, field.TypeJson, value)
 		_node.RelaySelector = value
+	}
+	if value, ok := _c.mutation.Network(); ok {
+		vv, err := entsatellite.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, nil, err
+		}
+		_spec.SetField(entsatellite.FieldNetwork, field.TypeJson, vv)
+		_node.Network = value
 	}
 	return _node, _spec, nil
 }

@@ -196,6 +196,9 @@ func (st NodeServiceServer) create(ctx context.Context, req *api.NodeAddRequest)
 	if req.HasDateScored() {
 		q.SetDateScored(written(req.GetDateScored().AsTime()))
 	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -397,6 +400,9 @@ func NodeSelectedFields(m *api.NodeSelect) []string {
 	if m.GetDateScored() {
 		vs = append(vs, entNode.FieldDateScored)
 	}
+	if m.GetNetwork() {
+		vs = append(vs, entNode.FieldNetwork)
+	}
 
 	return vs
 }
@@ -472,7 +478,7 @@ func NodeGetKey(ctx context.Context, db *ent.Client, ref *api.NodeRef) (uuid.UUI
 var nodeOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Node")
 
 var nodePatchColumns = entpatch.Columns{
-	1: entNode.FieldId, 4: entNode.FieldAlias, 5: entNode.FieldName, 6: entNode.FieldDesc, 7: entNode.FieldLabels, 8: entNode.FieldHardwareId, 9: entNode.FieldHostname, 10: entNode.FieldState, 11: entNode.FieldCertSerial, 12: entNode.FieldJoin, 13: entNode.FieldDateUpdated, 14: entNode.FieldDateErased, 15: entNode.FieldDateCreated, 16: entNode.FieldDateAdopted, 17: entNode.FieldDateSeen, 18: entNode.FieldDateCertExpired, 19: entNode.FieldInterfaces, 20: entNode.FieldKeyIds, 21: entNode.FieldCaHash, 22: entNode.FieldVersion, 23: entNode.FieldControlAddress, 24: entNode.FieldDataAddress, 25: entNode.FieldStatus, 26: entNode.FieldFailureScore, 27: entNode.FieldDateScored}
+	1: entNode.FieldId, 4: entNode.FieldAlias, 5: entNode.FieldName, 6: entNode.FieldDesc, 7: entNode.FieldLabels, 8: entNode.FieldHardwareId, 9: entNode.FieldHostname, 10: entNode.FieldState, 11: entNode.FieldCertSerial, 12: entNode.FieldJoin, 13: entNode.FieldDateUpdated, 14: entNode.FieldDateErased, 15: entNode.FieldDateCreated, 16: entNode.FieldDateAdopted, 17: entNode.FieldDateSeen, 18: entNode.FieldDateCertExpired, 19: entNode.FieldInterfaces, 20: entNode.FieldKeyIds, 21: entNode.FieldCaHash, 22: entNode.FieldVersion, 23: entNode.FieldControlAddress, 24: entNode.FieldDataAddress, 25: entNode.FieldStatus, 26: entNode.FieldFailureScore, 27: entNode.FieldDateScored, 28: entNode.FieldNetwork}
 
 func (s NodeServiceServer) key(ctx context.Context, db *ent.Client, ref *api.NodeRef) (uuid.UUID, error) {
 	if ref.HasId() {
@@ -913,6 +919,9 @@ func (st RelayServiceServer) create(ctx context.Context, req *api.RelayAddReques
 	if req.HasStatus() {
 		q.SetStatus(req.GetStatus())
 	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -1108,6 +1117,9 @@ func RelaySelectedFields(m *api.RelaySelect) []string {
 	if m.GetStatus() {
 		vs = append(vs, entRelay.FieldStatus)
 	}
+	if m.GetNetwork() {
+		vs = append(vs, entRelay.FieldNetwork)
+	}
 
 	return vs
 }
@@ -1183,7 +1195,7 @@ func RelayGetKey(ctx context.Context, db *ent.Client, ref *api.RelayRef) (uuid.U
 var relayOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Relay")
 
 var relayPatchColumns = entpatch.Columns{
-	1: entRelay.FieldId, 4: entRelay.FieldAlias, 5: entRelay.FieldName, 6: entRelay.FieldDesc, 7: entRelay.FieldLabels, 8: entRelay.FieldHardwareId, 9: entRelay.FieldHostname, 10: entRelay.FieldState, 11: entRelay.FieldCertSerial, 12: entRelay.FieldJoin, 13: entRelay.FieldDateUpdated, 14: entRelay.FieldDateErased, 15: entRelay.FieldDateCreated, 16: entRelay.FieldDateAdopted, 17: entRelay.FieldDateSeen, 18: entRelay.FieldDateCertExpired, 19: entRelay.FieldInterfaces, 20: entRelay.FieldKeyIds, 21: entRelay.FieldCaHash, 22: entRelay.FieldVersion, 23: entRelay.FieldIngestAddress, 24: entRelay.FieldWhepAddress, 25: entRelay.FieldStatus}
+	1: entRelay.FieldId, 4: entRelay.FieldAlias, 5: entRelay.FieldName, 6: entRelay.FieldDesc, 7: entRelay.FieldLabels, 8: entRelay.FieldHardwareId, 9: entRelay.FieldHostname, 10: entRelay.FieldState, 11: entRelay.FieldCertSerial, 12: entRelay.FieldJoin, 13: entRelay.FieldDateUpdated, 14: entRelay.FieldDateErased, 15: entRelay.FieldDateCreated, 16: entRelay.FieldDateAdopted, 17: entRelay.FieldDateSeen, 18: entRelay.FieldDateCertExpired, 19: entRelay.FieldInterfaces, 20: entRelay.FieldKeyIds, 21: entRelay.FieldCaHash, 22: entRelay.FieldVersion, 23: entRelay.FieldIngestAddress, 24: entRelay.FieldWhepAddress, 25: entRelay.FieldStatus, 26: entRelay.FieldNetwork}
 
 func (s RelayServiceServer) key(ctx context.Context, db *ent.Client, ref *api.RelayRef) (uuid.UUID, error) {
 	if ref.HasId() {
@@ -1626,6 +1638,9 @@ func (st SatelliteServiceServer) create(ctx context.Context, req *api.SatelliteA
 	if u := req.GetRelaySelector(); len(u) > 0 {
 		q.SetRelaySelector(u)
 	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -1821,6 +1836,9 @@ func SatelliteSelectedFields(m *api.SatelliteSelect) []string {
 	if m.GetRelaySelector() {
 		vs = append(vs, entSatellite.FieldRelaySelector)
 	}
+	if m.GetNetwork() {
+		vs = append(vs, entSatellite.FieldNetwork)
+	}
 
 	return vs
 }
@@ -1896,7 +1914,7 @@ func SatelliteGetKey(ctx context.Context, db *ent.Client, ref *api.SatelliteRef)
 var satelliteOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Satellite")
 
 var satellitePatchColumns = entpatch.Columns{
-	1: entSatellite.FieldId, 4: entSatellite.FieldAlias, 5: entSatellite.FieldName, 6: entSatellite.FieldDesc, 7: entSatellite.FieldLabels, 8: entSatellite.FieldHardwareId, 9: entSatellite.FieldHostname, 10: entSatellite.FieldState, 11: entSatellite.FieldCertSerial, 12: entSatellite.FieldJoin, 13: entSatellite.FieldDateUpdated, 14: entSatellite.FieldDateErased, 15: entSatellite.FieldDateCreated, 16: entSatellite.FieldDateAdopted, 17: entSatellite.FieldDateSeen, 18: entSatellite.FieldDateCertExpired, 19: entSatellite.FieldInterfaces, 20: entSatellite.FieldKeyIds, 21: entSatellite.FieldCaHash, 22: entSatellite.FieldVersion, 23: entSatellite.FieldUploadAddress, 24: entSatellite.FieldStatus, 25: entSatellite.FieldRelaySelector}
+	1: entSatellite.FieldId, 4: entSatellite.FieldAlias, 5: entSatellite.FieldName, 6: entSatellite.FieldDesc, 7: entSatellite.FieldLabels, 8: entSatellite.FieldHardwareId, 9: entSatellite.FieldHostname, 10: entSatellite.FieldState, 11: entSatellite.FieldCertSerial, 12: entSatellite.FieldJoin, 13: entSatellite.FieldDateUpdated, 14: entSatellite.FieldDateErased, 15: entSatellite.FieldDateCreated, 16: entSatellite.FieldDateAdopted, 17: entSatellite.FieldDateSeen, 18: entSatellite.FieldDateCertExpired, 19: entSatellite.FieldInterfaces, 20: entSatellite.FieldKeyIds, 21: entSatellite.FieldCaHash, 22: entSatellite.FieldVersion, 23: entSatellite.FieldUploadAddress, 24: entSatellite.FieldStatus, 25: entSatellite.FieldRelaySelector, 26: entSatellite.FieldNetwork}
 
 func (s SatelliteServiceServer) key(ctx context.Context, db *ent.Client, ref *api.SatelliteRef) (uuid.UUID, error) {
 	if ref.HasId() {
@@ -2467,6 +2485,14 @@ func (st ProducerServiceServer) create(ctx context.Context, req *api.ProducerAdd
 	} else {
 		q.SetRelayPinned(false)
 	}
+	if u := req.GetInterfaces(); len(u) > 0 {
+		q.SetInterfaces(u)
+	} else {
+		q.SetInterfaces(nil)
+	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -2659,6 +2685,12 @@ func ProducerSelectedFields(m *api.ProducerSelect) []string {
 	if m.GetRelayPinned() {
 		vs = append(vs, entProducer.FieldRelayPinned)
 	}
+	if m.GetInterfaces() {
+		vs = append(vs, entProducer.FieldInterfaces)
+	}
+	if m.GetNetwork() {
+		vs = append(vs, entProducer.FieldNetwork)
+	}
 
 	return vs
 }
@@ -2837,7 +2869,7 @@ func ProducerGetKey(ctx context.Context, db *ent.Client, ref *api.ProducerRef) (
 var producerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Producer")
 
 var producerPatchColumns = entpatch.Columns{
-	1: entProducer.FieldId, 2: entProducer.TenantColumn, 3: entProducer.SiteColumn, 4: entProducer.FieldAlias, 5: entProducer.FieldName, 6: entProducer.FieldDesc, 7: entProducer.FieldLabels, 8: entProducer.SetColumn, 9: entProducer.FieldHardwareId, 10: entProducer.FieldHostname, 11: entProducer.FieldState, 12: entProducer.FieldCertSerial, 13: entProducer.FieldDateUpdated, 14: entProducer.FieldDateErased, 15: entProducer.FieldDateCreated, 16: entProducer.FieldJoin, 17: entProducer.FieldDateAdopted, 18: entProducer.FieldDateSeen, 19: entProducer.FieldDateCertExpired, 20: entProducer.RelayColumn, 21: entProducer.FieldStatus, 22: entProducer.FieldVersion, 23: entProducer.FieldLive, 24: entProducer.FieldCaHash, 25: entProducer.SatelliteColumn, 26: entProducer.FieldUnfed, 27: entProducer.FieldRelayPinned}
+	1: entProducer.FieldId, 2: entProducer.TenantColumn, 3: entProducer.SiteColumn, 4: entProducer.FieldAlias, 5: entProducer.FieldName, 6: entProducer.FieldDesc, 7: entProducer.FieldLabels, 8: entProducer.SetColumn, 9: entProducer.FieldHardwareId, 10: entProducer.FieldHostname, 11: entProducer.FieldState, 12: entProducer.FieldCertSerial, 13: entProducer.FieldDateUpdated, 14: entProducer.FieldDateErased, 15: entProducer.FieldDateCreated, 16: entProducer.FieldJoin, 17: entProducer.FieldDateAdopted, 18: entProducer.FieldDateSeen, 19: entProducer.FieldDateCertExpired, 20: entProducer.RelayColumn, 21: entProducer.FieldStatus, 22: entProducer.FieldVersion, 23: entProducer.FieldLive, 24: entProducer.FieldCaHash, 25: entProducer.SatelliteColumn, 26: entProducer.FieldUnfed, 27: entProducer.FieldRelayPinned, 28: entProducer.FieldInterfaces, 29: entProducer.FieldNetwork}
 
 func (s ProducerServiceServer) key(ctx context.Context, db *ent.Client, ref *api.ProducerRef) (uuid.UUID, error) {
 	if ref.HasId() {
@@ -3315,6 +3347,14 @@ func (st ReaderServiceServer) create(ctx context.Context, req *api.ReaderAddRequ
 	} else {
 		q.SetCaHash("")
 	}
+	if u := req.GetInterfaces(); len(u) > 0 {
+		q.SetInterfaces(u)
+	} else {
+		q.SetInterfaces(nil)
+	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -3498,6 +3538,12 @@ func ReaderSelectedFields(m *api.ReaderSelect) []string {
 	if m.GetCaHash() {
 		vs = append(vs, entReader.FieldCaHash)
 	}
+	if m.GetInterfaces() {
+		vs = append(vs, entReader.FieldInterfaces)
+	}
+	if m.GetNetwork() {
+		vs = append(vs, entReader.FieldNetwork)
+	}
 
 	return vs
 }
@@ -3588,7 +3634,7 @@ func ReaderGetKey(ctx context.Context, db *ent.Client, ref *api.ReaderRef) (uuid
 var readerOrmEntity = ormpatch.MustEntityOf(api.File_shale_host_proto, "Reader")
 
 var readerPatchColumns = entpatch.Columns{
-	1: entReader.FieldId, 2: entReader.TenantColumn, 4: entReader.FieldAlias, 5: entReader.FieldName, 6: entReader.FieldDesc, 7: entReader.FieldLabels, 8: entReader.FieldHardwareId, 9: entReader.FieldHostname, 10: entReader.FieldState, 11: entReader.FieldCertSerial, 12: entReader.FieldJoin, 13: entReader.FieldDateUpdated, 14: entReader.FieldDateErased, 15: entReader.FieldDateCreated, 16: entReader.FieldDateAdopted, 17: entReader.FieldDateSeen, 18: entReader.FieldDateCertExpired, 19: entReader.FieldVersion, 20: entReader.FieldAllSites, 21: entReader.FieldCaHash}
+	1: entReader.FieldId, 2: entReader.TenantColumn, 4: entReader.FieldAlias, 5: entReader.FieldName, 6: entReader.FieldDesc, 7: entReader.FieldLabels, 8: entReader.FieldHardwareId, 9: entReader.FieldHostname, 10: entReader.FieldState, 11: entReader.FieldCertSerial, 12: entReader.FieldJoin, 13: entReader.FieldDateUpdated, 14: entReader.FieldDateErased, 15: entReader.FieldDateCreated, 16: entReader.FieldDateAdopted, 17: entReader.FieldDateSeen, 18: entReader.FieldDateCertExpired, 19: entReader.FieldVersion, 20: entReader.FieldAllSites, 21: entReader.FieldCaHash, 22: entReader.FieldInterfaces, 23: entReader.FieldNetwork}
 
 func (s ReaderServiceServer) key(ctx context.Context, db *ent.Client, ref *api.ReaderRef) (uuid.UUID, error) {
 	if ref.HasId() {

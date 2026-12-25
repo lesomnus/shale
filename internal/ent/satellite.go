@@ -64,7 +64,9 @@ type Satellite struct {
 	Status *api.SatelliteStatus `json:"status,omitempty"`
 	// RelaySelector holds the value of the "relay_selector" field.
 	RelaySelector map[string]string `json:"relay_selector,omitempty"`
-	selectValues  sql.SelectValues
+	// Network holds the value of the "network" field.
+	Network      *api.HostNetwork `json:"network,omitempty"`
+	selectValues sql.SelectValues
 }
 
 // scanValues returns the types for scanning values from sql.Rows.
@@ -88,6 +90,8 @@ func (*Satellite) scanValues(columns []string) ([]any, error) {
 			values[i] = entsatellite.ValueScanner.Interfaces.ScanValue()
 		case entsatellite.FieldStatus:
 			values[i] = entsatellite.ValueScanner.Status.ScanValue()
+		case entsatellite.FieldNetwork:
+			values[i] = entsatellite.ValueScanner.Network.ScanValue()
 		default:
 			values[i] = new(sql.UnknownType)
 		}
@@ -251,6 +255,12 @@ func (_m *Satellite) assignValues(columns []string, values []any) error {
 					return fmt.Errorf("unmarshal field relay_selector: %w", err)
 				}
 			}
+		case entsatellite.FieldNetwork:
+			if value, err := entsatellite.ValueScanner.Network.FromValue(values[i]); err != nil {
+				return err
+			} else {
+				_m.Network = value
+			}
 		default:
 			_m.selectValues.Set(columns[i], values[i])
 		}
@@ -360,6 +370,9 @@ func (_m *Satellite) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("relay_selector=")
 	builder.WriteString(fmt.Sprintf("%v", _m.RelaySelector))
+	builder.WriteString(", ")
+	builder.WriteString("network=")
+	builder.WriteString(fmt.Sprintf("%v", _m.Network))
 	builder.WriteByte(')')
 	return builder.String()
 }

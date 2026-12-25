@@ -128,6 +128,42 @@ const tests = {
 		}
 	},
 
+	async 'hosts: where each is, the rest of it on asking, and one that does not say'() {
+		const at = iso(Date.now() - 5 * SECOND)
+		const host = (n, alias, rest) => ({ id: id(n), alias, hostname: alias, state: 'HOST_STATE_ADOPTED', dateSeen: at, ...rest })
+		const page = await app.open({
+			...setPages,
+			'/shale.ProducerService/List': () => ({
+				items: [
+					host(201, 'pi', {
+						set: { id: SET },
+						interfaces: [
+							{ name: 'eth0', addresses: ['10.1.2.80/24'], mac: '02:00:00:00:00:01', kind: 'HOST_INTERFACE_KIND_LAN', defaultRoute: true },
+							{ name: 'tailscale0', addresses: ['100.64.0.3/32'], kind: 'HOST_INTERFACE_KIND_VPN' },
+						],
+						network: { address: '10.1.2.80', addresses: 'eth0=10.1.2.80 tailscale0=100.64.0.3', observedAddress: '203.0.113.7', dateObserved: iso(Date.now() - HOUR) },
+					}),
+					host(202, 'older', {}),
+				],
+			}),
+			'/shale.ReaderService/List': () => ({ items: [host(203, 'wall', { network: { observedAddress: '203.0.113.9', dateObserved: at } })] }),
+		})
+		await page.go('hosts')
+		const row = (name) => page.locator('tr', { hasText: name })
+		await until('a producer by the address to try first', async () => (await row('pi').locator('summary').innerText()) === '10.1.2.80')
+		check('and the rest is not drawn until asked for', !(await row('pi').innerText()).includes('100.64.0.3'))
+		await row('pi').locator('summary').click()
+		const all = await row('pi').locator('.where').innerText()
+		check('asked, every address and what it is', all.includes('100.64.0.3 tailscale0 · VPN') && all.includes('10.1.2.80 eth0 · default route · 02:00:00:00:00:01'), all)
+		check('and the one the control plane sees it at', all.includes('seen from 203.0.113.7'), all)
+		check('a host that does not say is said not to', (await row('older').locator('.where').innerText()) === 'address not reported')
+		await row('wall').locator('summary').click()
+		check('and where it is seen from all the same', (await row('wall').locator('.where').innerText()).includes('seen from 203.0.113.9'))
+		await page.shot('hosts-where')
+		await page.go('cameras')
+		await until('Cameras names it beside the producer', async () => (await page.locator('.toolbar').first().innerText()).includes('10.1.2.80'))
+	},
+
 	async 'tokens: what is asked for a new list is shown, and so is a refusal'() {
 		let refusal
 		const lists = []

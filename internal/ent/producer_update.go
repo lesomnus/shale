@@ -18,6 +18,7 @@ import (
 	entsite "github.com/lesomnus/shale/internal/ent/site"
 	"github.com/protobuf-orm/ent/dialect/sql"
 	"github.com/protobuf-orm/ent/dialect/sql/sqlgraph"
+	"github.com/protobuf-orm/ent/dialect/sql/sqljson"
 	"github.com/protobuf-orm/ent/schema/field"
 )
 
@@ -375,6 +376,36 @@ func (_u *ProducerUpdate) SetNillableRelayPinned(v *bool) *ProducerUpdate {
 // ClearRelayPinned clears the value of the "relay_pinned" field.
 func (_u *ProducerUpdate) ClearRelayPinned() *ProducerUpdate {
 	_u.mutation.ClearRelayPinned()
+	return _u
+}
+
+// SetInterfaces sets the "interfaces" field.
+func (_u *ProducerUpdate) SetInterfaces(v []*api.HostInterface) *ProducerUpdate {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *ProducerUpdate) AppendInterfaces(v []*api.HostInterface) *ProducerUpdate {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *ProducerUpdate) ClearInterfaces() *ProducerUpdate {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *ProducerUpdate) SetNetwork(v *api.HostNetwork) *ProducerUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *ProducerUpdate) ClearNetwork() *ProducerUpdate {
+	_u.mutation.ClearNetwork()
 	return _u
 }
 
@@ -738,6 +769,43 @@ func (_u *ProducerUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RelayPinnedCleared() {
 		_spec.ClearField(entproducer.FieldRelayPinned, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entproducer.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entproducer.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldInterfaces); ok {
+		_spec.SetField(entproducer.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entproducer.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entproducer.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entproducer.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entproducer.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldNetwork); ok {
+		_spec.SetField(entproducer.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entproducer.FieldNetwork, field.TypeJson)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1220,6 +1288,36 @@ func (_u *ProducerUpdateOne) ClearRelayPinned() *ProducerUpdateOne {
 	return _u
 }
 
+// SetInterfaces sets the "interfaces" field.
+func (_u *ProducerUpdateOne) SetInterfaces(v []*api.HostInterface) *ProducerUpdateOne {
+	_u.mutation.SetInterfaces(v)
+	return _u
+}
+
+// AppendInterfaces appends value to the "interfaces" field.
+func (_u *ProducerUpdateOne) AppendInterfaces(v []*api.HostInterface) *ProducerUpdateOne {
+	_u.mutation.AppendInterfaces(v)
+	return _u
+}
+
+// ClearInterfaces clears the value of the "interfaces" field.
+func (_u *ProducerUpdateOne) ClearInterfaces() *ProducerUpdateOne {
+	_u.mutation.ClearInterfaces()
+	return _u
+}
+
+// SetNetwork sets the "network" field.
+func (_u *ProducerUpdateOne) SetNetwork(v *api.HostNetwork) *ProducerUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *ProducerUpdateOne) ClearNetwork() *ProducerUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // SetSiteId sets the "site_id" field.
 func (_u *ProducerUpdateOne) SetSiteId(v uuid.UUID) *ProducerUpdateOne {
 	_u.mutation.SetSiteId(v)
@@ -1610,6 +1708,43 @@ func (_u *ProducerUpdateOne) sqlSave(ctx context.Context) (_node *Producer, err 
 	}
 	if _u.mutation.RelayPinnedCleared() {
 		_spec.ClearField(entproducer.FieldRelayPinned, field.TypeBool)
+	}
+	if value, ok := _u.mutation.Interfaces(); ok {
+		vv, err := entproducer.ValueScanner.Interfaces.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entproducer.FieldInterfaces, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldInterfaces); ok {
+		_spec.SetField(entproducer.FieldInterfaces, field.TypeJson, e)
+	}
+	if value, ok := _u.mutation.AppendedInterfaces(); ok {
+		_spec.AddModifier(func(u *sql.UpdateBuilder) {
+			sqljson.Append(u, entproducer.FieldInterfaces, value)
+		})
+	}
+	if _u.mutation.InterfacesCleared() {
+		_spec.ClearField(entproducer.FieldInterfaces, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entproducer.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entproducer.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entproducer.FieldNetwork); ok {
+		_spec.SetField(entproducer.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entproducer.FieldNetwork, field.TypeJson)
 	}
 	if _u.mutation.SiteCleared() {
 		edge := &sqlgraph.EdgeSpec{

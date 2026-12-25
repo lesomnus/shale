@@ -58,6 +58,9 @@ func validateInterfaces(ifs []*api.HostInterface) error {
 		if n := i.GetName(); len(n) > 64 || strings.ContainsFunc(n, unprintable) {
 			return invalid("interfaces.name", "a short printable name")
 		}
+		if m := i.GetMac(); len(m) > 64 || strings.ContainsFunc(m, unprintable) {
+			return invalid("interfaces.mac", "a hardware address")
+		}
 		if len(i.GetAddresses()) > 64 {
 			return invalid("interfaces.addresses", "at most 64 per interface")
 		}

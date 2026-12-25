@@ -235,6 +235,14 @@ func (st CameraWorkerServiceServer) create(ctx context.Context, req *api.CameraW
 	} else {
 		q.SetCaHash("")
 	}
+	if u := req.GetInterfaces(); len(u) > 0 {
+		q.SetInterfaces(u)
+	} else {
+		q.SetInterfaces(nil)
+	}
+	if req.HasNetwork() {
+		q.SetNetwork(req.GetNetwork())
+	}
 	return q, ds, nil
 }
 
@@ -424,6 +432,12 @@ func CameraWorkerSelectedFields(m *api.CameraWorkerSelect) []string {
 	if m.GetCaHash() {
 		vs = append(vs, entCameraWorker.FieldCaHash)
 	}
+	if m.GetInterfaces() {
+		vs = append(vs, entCameraWorker.FieldInterfaces)
+	}
+	if m.GetNetwork() {
+		vs = append(vs, entCameraWorker.FieldNetwork)
+	}
 
 	return vs
 }
@@ -539,7 +553,7 @@ func CameraWorkerGetKey(ctx context.Context, db *ent.Client, ref *api.CameraWork
 var cameraWorkerOrmEntity = ormpatch.MustEntityOf(api.File_shale_camera_worker_proto, "CameraWorker")
 
 var cameraWorkerPatchColumns = entpatch.Columns{
-	1: entCameraWorker.FieldId, 2: entCameraWorker.TenantColumn, 3: entCameraWorker.SiteColumn, 4: entCameraWorker.FieldAlias, 5: entCameraWorker.FieldName, 6: entCameraWorker.FieldDesc, 7: entCameraWorker.FieldLabels, 8: entCameraWorker.FieldHardwareId, 9: entCameraWorker.FieldHostname, 10: entCameraWorker.FieldState, 11: entCameraWorker.FieldCertSerial, 12: entCameraWorker.FieldJoin, 13: entCameraWorker.FieldDateUpdated, 14: entCameraWorker.FieldDateErased, 15: entCameraWorker.FieldDateCreated, 16: entCameraWorker.FieldDateAdopted, 17: entCameraWorker.FieldDateSeen, 18: entCameraWorker.FieldDateCertExpired, 19: entCameraWorker.FieldVersion, 20: entCameraWorker.FieldApprovedKeyFingerprint, 21: entCameraWorker.FieldDateCertIssued, 22: entCameraWorker.FieldCertificate, 23: entCameraWorker.FieldCaHash}
+	1: entCameraWorker.FieldId, 2: entCameraWorker.TenantColumn, 3: entCameraWorker.SiteColumn, 4: entCameraWorker.FieldAlias, 5: entCameraWorker.FieldName, 6: entCameraWorker.FieldDesc, 7: entCameraWorker.FieldLabels, 8: entCameraWorker.FieldHardwareId, 9: entCameraWorker.FieldHostname, 10: entCameraWorker.FieldState, 11: entCameraWorker.FieldCertSerial, 12: entCameraWorker.FieldJoin, 13: entCameraWorker.FieldDateUpdated, 14: entCameraWorker.FieldDateErased, 15: entCameraWorker.FieldDateCreated, 16: entCameraWorker.FieldDateAdopted, 17: entCameraWorker.FieldDateSeen, 18: entCameraWorker.FieldDateCertExpired, 19: entCameraWorker.FieldVersion, 20: entCameraWorker.FieldApprovedKeyFingerprint, 21: entCameraWorker.FieldDateCertIssued, 22: entCameraWorker.FieldCertificate, 23: entCameraWorker.FieldCaHash, 24: entCameraWorker.FieldInterfaces, 25: entCameraWorker.FieldNetwork}
 
 func (s CameraWorkerServiceServer) key(ctx context.Context, db *ent.Client, ref *api.CameraWorkerRef) (uuid.UUID, error) {
 	if ref.HasId() {

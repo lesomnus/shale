@@ -45,6 +45,7 @@ type Mutation struct {
 	failure_score     *float64
 	addfailure_score  *float64
 	date_scored       *time.Time
+	network           **api.HostNetwork
 	clearedFields     map[string]struct{}
 	exprs             map[string]sql.Querier
 	predicates        []predicate.Node
@@ -802,6 +803,42 @@ func (m *Mutation) ResetDateScored() {
 	delete(m.exprs, FieldDateScored)
 }
 
+// SetNetwork sets the "network" field.
+func (m *Mutation) SetNetwork(an *api.HostNetwork) {
+	m.network = &an
+	delete(m.clearedFields, FieldNetwork)
+	delete(m.exprs, FieldNetwork)
+}
+
+// Network returns the value of the "network" field in the mutation.
+func (m *Mutation) Network() (r *api.HostNetwork, exists bool) {
+	v := m.network
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (m *Mutation) ClearNetwork() {
+	m.network = nil
+	delete(m.exprs, FieldNetwork)
+	m.clearedFields[FieldNetwork] = struct{}{}
+}
+
+// NetworkCleared returns if the "network" field was cleared in this mutation.
+func (m *Mutation) NetworkCleared() bool {
+	_, ok := m.clearedFields[FieldNetwork]
+	return ok
+}
+
+// ResetNetwork resets all changes to the "network" field.
+func (m *Mutation) ResetNetwork() {
+	m.network = nil
+	delete(m.clearedFields, FieldNetwork)
+	delete(m.exprs, FieldNetwork)
+}
+
 // Where appends a list predicates to the Mutation builder.
 func (m *Mutation) Where(ps ...predicate.Node) {
 	m.predicates = append(m.predicates, ps...)
@@ -836,7 +873,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 24)
+	fields := make([]string, 0, 25)
 	if m.alias != nil || m.exprs[FieldAlias] != nil {
 		fields = append(fields, FieldAlias)
 	}
@@ -909,6 +946,9 @@ func (m *Mutation) Fields() []string {
 	if m.date_scored != nil || m.exprs[FieldDateScored] != nil {
 		fields = append(fields, FieldDateScored)
 	}
+	if m.network != nil || m.exprs[FieldNetwork] != nil {
+		fields = append(fields, FieldNetwork)
+	}
 	return fields
 }
 
@@ -971,6 +1011,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.FailureScore()
 	case FieldDateScored:
 		return m.DateScored()
+	case FieldNetwork:
+		return m.Network()
 	}
 	return nil, false
 }
@@ -1230,6 +1272,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetDateScored(v)
 		return nil
+	case FieldNetwork:
+		v, ok := value.(*api.HostNetwork)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetNetwork(v)
+		return nil
 	}
 	return fmt.Errorf("unknown Node field %s", name)
 }
@@ -1300,6 +1352,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetFailureScore()
 	case FieldDateScored:
 		m.ResetDateScored()
+	case FieldNetwork:
+		m.ResetNetwork()
 	default:
 		return fmt.Errorf("unknown Node field %s", name)
 	}
@@ -1390,6 +1444,9 @@ func (m *Mutation) ExprFields() []string {
 	if _, ok := m.exprs[FieldDateScored]; ok {
 		fields = append(fields, FieldDateScored)
 	}
+	if _, ok := m.exprs[FieldNetwork]; ok {
+		fields = append(fields, FieldNetwork)
+	}
 	return fields
 }
 
@@ -1479,6 +1536,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldDateScored) {
 		fields = append(fields, FieldDateScored)
 	}
+	if m.FieldCleared(FieldNetwork) {
+		fields = append(fields, FieldNetwork)
+	}
 	return fields
 }
 
@@ -1525,6 +1585,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldDateScored:
 		m.ClearDateScored()
+		return nil
+	case FieldNetwork:
+		m.ClearNetwork()
 		return nil
 	}
 	return fmt.Errorf("unknown Node nullable field %s", name)
@@ -1605,6 +1668,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldDateScored:
 		m.ResetDateScored()
+		return nil
+	case FieldNetwork:
+		m.ResetNetwork()
 		return nil
 	}
 	return fmt.Errorf("unknown Node field %s", name)

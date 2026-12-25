@@ -98,6 +98,14 @@ code,
 .dim {
 	color: var(--muted);
 }
+
+.where summary {
+	cursor: pointer;
+}
+
+.where > div {
+	white-space: nowrap;
+}
 .bad {
 	color: var(--bad);
 }

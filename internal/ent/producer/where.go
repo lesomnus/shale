@@ -1181,6 +1181,26 @@ func RelayPinnedNotNil() predicate.Producer {
 	return predicate.Producer(sql.FieldNotNull(FieldRelayPinned))
 }
 
+// InterfacesIsNil applies the IsNil predicate on the "interfaces" field.
+func InterfacesIsNil() predicate.Producer {
+	return predicate.Producer(sql.FieldIsNull(FieldInterfaces))
+}
+
+// InterfacesNotNil applies the NotNil predicate on the "interfaces" field.
+func InterfacesNotNil() predicate.Producer {
+	return predicate.Producer(sql.FieldNotNull(FieldInterfaces))
+}
+
+// NetworkIsNil applies the IsNil predicate on the "network" field.
+func NetworkIsNil() predicate.Producer {
+	return predicate.Producer(sql.FieldIsNull(FieldNetwork))
+}
+
+// NetworkNotNil applies the NotNil predicate on the "network" field.
+func NetworkNotNil() predicate.Producer {
+	return predicate.Producer(sql.FieldNotNull(FieldNetwork))
+}
+
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.
 func TenantIdEQ(v uuid.UUID) predicate.Producer {
 	return predicate.Producer(sql.FieldEQ(FieldTenantId, v))

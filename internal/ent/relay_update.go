@@ -358,6 +358,18 @@ func (_u *RelayUpdate) ClearStatus() *RelayUpdate {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *RelayUpdate) SetNetwork(v *api.HostNetwork) *RelayUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *RelayUpdate) ClearNetwork() *RelayUpdate {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the RelayMutation object of the builder.
 func (_u *RelayUpdate) Mutation() *RelayMutation {
 	return _u.mutation
@@ -594,6 +606,22 @@ func (_u *RelayUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entrelay.FieldStatus, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entrelay.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entrelay.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldNetwork); ok {
+		_spec.SetField(entrelay.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entrelay.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -944,6 +972,18 @@ func (_u *RelayUpdateOne) ClearStatus() *RelayUpdateOne {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *RelayUpdateOne) SetNetwork(v *api.HostNetwork) *RelayUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *RelayUpdateOne) ClearNetwork() *RelayUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the RelayMutation object of the builder.
 func (_u *RelayUpdateOne) Mutation() *RelayMutation {
 	return _u.mutation
@@ -1210,6 +1250,22 @@ func (_u *RelayUpdateOne) sqlSave(ctx context.Context) (_node *Relay, err error)
 	}
 	if _u.mutation.StatusCleared() {
 		_spec.ClearField(entrelay.FieldStatus, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entrelay.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entrelay.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entrelay.FieldNetwork); ok {
+		_spec.SetField(entrelay.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entrelay.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Relay{config: _u.config}

@@ -356,6 +356,18 @@ func (_u *SatelliteUpdate) ClearRelaySelector() *SatelliteUpdate {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *SatelliteUpdate) SetNetwork(v *api.HostNetwork) *SatelliteUpdate {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *SatelliteUpdate) ClearNetwork() *SatelliteUpdate {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the SatelliteMutation object of the builder.
 func (_u *SatelliteUpdate) Mutation() *SatelliteMutation {
 	return _u.mutation
@@ -595,6 +607,22 @@ func (_u *SatelliteUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.RelaySelectorCleared() {
 		_spec.ClearField(entsatellite.FieldRelaySelector, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entsatellite.ValueScanner.Network.Value(value)
+		if err != nil {
+			return 0, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return 0, err
+		}
+		_spec.SetField(entsatellite.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldNetwork); ok {
+		_spec.SetField(entsatellite.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entsatellite.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	if _node, err = sqlgraph.UpdateNodes(ctx, _u.driver, _spec); err != nil {
@@ -943,6 +971,18 @@ func (_u *SatelliteUpdateOne) ClearRelaySelector() *SatelliteUpdateOne {
 	return _u
 }
 
+// SetNetwork sets the "network" field.
+func (_u *SatelliteUpdateOne) SetNetwork(v *api.HostNetwork) *SatelliteUpdateOne {
+	_u.mutation.SetNetwork(v)
+	return _u
+}
+
+// ClearNetwork clears the value of the "network" field.
+func (_u *SatelliteUpdateOne) ClearNetwork() *SatelliteUpdateOne {
+	_u.mutation.ClearNetwork()
+	return _u
+}
+
 // Mutation returns the SatelliteMutation object of the builder.
 func (_u *SatelliteUpdateOne) Mutation() *SatelliteMutation {
 	return _u.mutation
@@ -1212,6 +1252,22 @@ func (_u *SatelliteUpdateOne) sqlSave(ctx context.Context) (_node *Satellite, er
 	}
 	if _u.mutation.RelaySelectorCleared() {
 		_spec.ClearField(entsatellite.FieldRelaySelector, field.TypeJson)
+	}
+	if value, ok := _u.mutation.Network(); ok {
+		vv, err := entsatellite.ValueScanner.Network.Value(value)
+		if err != nil {
+			return nil, err
+		}
+		if vv, err = field.JsonValue(vv); err != nil {
+			return nil, err
+		}
+		_spec.SetField(entsatellite.FieldNetwork, field.TypeJson, vv)
+	}
+	if e, ok := _u.mutation.FieldExpr(entsatellite.FieldNetwork); ok {
+		_spec.SetField(entsatellite.FieldNetwork, field.TypeJson, e)
+	}
+	if _u.mutation.NetworkCleared() {
+		_spec.ClearField(entsatellite.FieldNetwork, field.TypeJson)
 	}
 	_spec.AddModifiers(_u.modifiers...)
 	_node = &Satellite{config: _u.config}

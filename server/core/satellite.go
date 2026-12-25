@@ -118,6 +118,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 			Hostname:      hj.GetHostname(),
 			State:         api.HostState_HOST_STATE_PENDING,
 			Join:          s.joinRecord(hj, from, false),
+			Network:       s.located(nil, req.GetInterfaces(), ""),
 			Interfaces:    req.GetInterfaces(),
 			UploadAddress: req.GetUploadAddress(),
 			Version:       hj.GetVersion(),
@@ -145,6 +146,7 @@ func (s coreSatellite) join(ctx context.Context, req *api.SatelliteJoinRequest, 
 		v, err := s.own(ctx).Satellite().Patch(ctx, api.SatellitePatchRequest_builder{
 			Ref:           api.SatelliteRef_builder{Id: js.id.Bytes()}.Build(),
 			Join:          s.joinRecord(hj, from, js.join.GetRejoin()),
+			Network:       s.located(row.Network, req.GetInterfaces(), ""),
 			Hostname:      z.Ptr(hj.GetHostname()),
 			Interfaces:    req.GetInterfaces(),
 			UploadAddress: z.Ptr(req.GetUploadAddress()),
@@ -273,7 +275,8 @@ func (s coreSatellite) Patch(ctx context.Context, req *api.SatellitePatchRequest
 	if req.HasHardwareId() || req.HasHostname() || req.HasState() || req.HasCertSerial() ||
 		req.HasJoin() || req.HasJoinNull() || req.HasDateAdopted() || req.HasDateAdoptedNull() || req.HasDateSeen() || req.HasDateSeenNull() ||
 		req.HasDateCertExpired() || req.HasDateCertExpiredNull() || len(req.GetKeyIds()) > 0 || req.HasCaHash() || req.HasVersion() ||
-		req.HasUploadAddress() || req.HasStatus() || req.HasStatusNull() || len(req.GetInterfaces()) > 0 {
+		req.HasUploadAddress() || req.HasStatus() || req.HasStatusNull() || len(req.GetInterfaces()) > 0 ||
+		req.HasNetwork() || req.HasNetworkNull() {
 		return nil, status.Error(codes.PermissionDenied, "a satellite's alias, name, desc, labels and relay_selector are an operator's to patch; the rest of the row is the system's")
 	}
 
@@ -354,6 +357,7 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 		CaHash:           z.Ptr(req.GetCaHash()),
 		Version:          z.Ptr(req.GetVersion()),
 		Status:           st,
+		Network:          s.located(v.GetNetwork(), said(req.GetInterfaces(), v.GetInterfaces()), observed(ctx)),
 		DateUpdatedForce: z.Ptr(true),
 	}
 	if len(req.GetInterfaces()) > 0 {

@@ -54,6 +54,10 @@ const (
 	FieldCertificate = "certificate"
 	// FieldCaHash holds the string denoting the ca_hash field in the database.
 	FieldCaHash = "ca_hash"
+	// FieldInterfaces holds the string denoting the interfaces field in the database.
+	FieldInterfaces = "interfaces"
+	// FieldNetwork holds the string denoting the network field in the database.
+	FieldNetwork = "network"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// FieldSiteId holds the string denoting the site_id field in the database.
@@ -103,6 +107,8 @@ var Columns = []string{
 	FieldDateCertIssued,
 	FieldCertificate,
 	FieldCaHash,
+	FieldInterfaces,
+	FieldNetwork,
 	FieldTenantId,
 	FieldSiteId,
 }
@@ -122,7 +128,9 @@ var (
 	DefaultCaHash string
 	// ValueScanner of all CameraWorker fields.
 	ValueScanner struct {
-		Join field.TypeValueScanner[*api.HostJoin]
+		Join       field.TypeValueScanner[*api.HostJoin]
+		Interfaces field.TypeValueScanner[[]*api.HostInterface]
+		Network    field.TypeValueScanner[*api.HostNetwork]
 	}
 )
 

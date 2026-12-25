@@ -625,7 +625,8 @@ shale logout                               # forgets the sessions kept here, and
 # field shows with `-o protojson`. A state is a verb of its own (`pending`,
 # `quarantined`), since an enum is not something `ls` filters by.
 
-# hosts (§33.4)
+# hosts (§33.4). `ls -o table` shows the ADDRESS to reach each at, `-o wide`
+# all of them and the one the CP sees it at; `get`, its interfaces (§34.10)
 shale node ls|pending|get|erase|watch
 shale node adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'  # the key its log prints; every host's adopt takes it (§33.4)
 shale node resolve <node> '{"from":"<ip>"}'                 # the endpoint that caller would get (§34.10)

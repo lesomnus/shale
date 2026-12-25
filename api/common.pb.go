@@ -276,6 +276,64 @@ func (x HardwareIdKind) Number() protoreflect.EnumNumber {
 	return protoreflect.EnumNumber(x)
 }
 
+// HostInterfaceKind is what a host's interface is to somebody who wants to
+// reach the host (§34.10).
+type HostInterfaceKind int32
+
+const (
+	// A host that does not say: it predates the kinds.
+	HostInterfaceKind_HOST_INTERFACE_KIND_UNSPECIFIED HostInterfaceKind = 0
+	// A network the machine is on: a port, a bond, a VLAN, a bridge over one
+	// of those, and whatever carries the default route.
+	HostInterfaceKind_HOST_INTERFACE_KIND_LAN HostInterfaceKind = 1
+	// A tunnel an operator may reach it by: WireGuard, Tailscale, OpenVPN.
+	HostInterfaceKind_HOST_INTERFACE_KIND_VPN HostInterfaceKind = 2
+	// Plumbing between the machine and its own containers and virtual
+	// machines, which reaches nothing from outside.
+	HostInterfaceKind_HOST_INTERFACE_KIND_CONTAINER HostInterfaceKind = 3
+	HostInterfaceKind_HOST_INTERFACE_KIND_LOOPBACK  HostInterfaceKind = 4
+)
+
+// Enum value maps for HostInterfaceKind.
+var (
+	HostInterfaceKind_name = map[int32]string{
+		0: "HOST_INTERFACE_KIND_UNSPECIFIED",
+		1: "HOST_INTERFACE_KIND_LAN",
+		2: "HOST_INTERFACE_KIND_VPN",
+		3: "HOST_INTERFACE_KIND_CONTAINER",
+		4: "HOST_INTERFACE_KIND_LOOPBACK",
+	}
+	HostInterfaceKind_value = map[string]int32{
+		"HOST_INTERFACE_KIND_UNSPECIFIED": 0,
+		"HOST_INTERFACE_KIND_LAN":         1,
+		"HOST_INTERFACE_KIND_VPN":         2,
+		"HOST_INTERFACE_KIND_CONTAINER":   3,
+		"HOST_INTERFACE_KIND_LOOPBACK":    4,
+	}
+)
+
+func (x HostInterfaceKind) Enum() *HostInterfaceKind {
+	p := new(HostInterfaceKind)
+	*p = x
+	return p
+}
+
+func (x HostInterfaceKind) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (HostInterfaceKind) Descriptor() protoreflect.EnumDescriptor {
+	return file_shale_common_proto_enumTypes[5].Descriptor()
+}
+
+func (HostInterfaceKind) Type() protoreflect.EnumType {
+	return &file_shale_common_proto_enumTypes[5]
+}
+
+func (x HostInterfaceKind) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
 type AdmissionWaitReason int32
 
 const (
@@ -341,11 +399,11 @@ func (x AdmissionWaitReason) String() string {
 }
 
 func (AdmissionWaitReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[5].Descriptor()
+	return file_shale_common_proto_enumTypes[6].Descriptor()
 }
 
 func (AdmissionWaitReason) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[5]
+	return &file_shale_common_proto_enumTypes[6]
 }
 
 func (x AdmissionWaitReason) Number() protoreflect.EnumNumber {
@@ -389,11 +447,11 @@ func (x Pressure) String() string {
 }
 
 func (Pressure) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[6].Descriptor()
+	return file_shale_common_proto_enumTypes[7].Descriptor()
 }
 
 func (Pressure) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[6]
+	return &file_shale_common_proto_enumTypes[7]
 }
 
 func (x Pressure) Number() protoreflect.EnumNumber {
@@ -441,11 +499,11 @@ func (x UnfedReason) String() string {
 }
 
 func (UnfedReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[7].Descriptor()
+	return file_shale_common_proto_enumTypes[8].Descriptor()
 }
 
 func (UnfedReason) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[7]
+	return &file_shale_common_proto_enumTypes[8]
 }
 
 func (x UnfedReason) Number() protoreflect.EnumNumber {
@@ -486,11 +544,11 @@ func (x RecordState) String() string {
 }
 
 func (RecordState) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[8].Descriptor()
+	return file_shale_common_proto_enumTypes[9].Descriptor()
 }
 
 func (RecordState) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[8]
+	return &file_shale_common_proto_enumTypes[9]
 }
 
 func (x RecordState) Number() protoreflect.EnumNumber {
@@ -548,11 +606,11 @@ func (x TokenOp) String() string {
 }
 
 func (TokenOp) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[9].Descriptor()
+	return file_shale_common_proto_enumTypes[10].Descriptor()
 }
 
 func (TokenOp) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[9]
+	return &file_shale_common_proto_enumTypes[10]
 }
 
 func (x TokenOp) Number() protoreflect.EnumNumber {
@@ -599,11 +657,11 @@ func (x MissingReason) String() string {
 }
 
 func (MissingReason) Descriptor() protoreflect.EnumDescriptor {
-	return file_shale_common_proto_enumTypes[10].Descriptor()
+	return file_shale_common_proto_enumTypes[11].Descriptor()
 }
 
 func (MissingReason) Type() protoreflect.EnumType {
-	return &file_shale_common_proto_enumTypes[10]
+	return &file_shale_common_proto_enumTypes[11]
 }
 
 func (x MissingReason) Number() protoreflect.EnumNumber {
@@ -2450,13 +2508,20 @@ func (b0 HostJoin_builder) Build() *HostJoin {
 	return m0
 }
 
-// HostInterface is one network interface a node or relay listens on.
+// HostInterface is one network interface of a host, as it reports it. A
+// node, a relay and a satellite report every one that is up with an address
+// that is not link-local, since the address resolver chooses from them; a
+// producer, a reader and a camera worker report those of the kinds LAN and
+// VPN (§34.10).
 type HostInterface struct {
-	state                protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Name      string                 `protobuf:"bytes,1,opt,name=name"`
-	xxx_hidden_Addresses []string               `protobuf:"bytes,2,rep,name=addresses"`
-	unknownFields        protoimpl.UnknownFields
-	sizeCache            protoimpl.SizeCache
+	state                   protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Name         string                 `protobuf:"bytes,1,opt,name=name"`
+	xxx_hidden_Addresses    []string               `protobuf:"bytes,2,rep,name=addresses"`
+	xxx_hidden_Mac          string                 `protobuf:"bytes,3,opt,name=mac"`
+	xxx_hidden_Kind         HostInterfaceKind      `protobuf:"varint,4,opt,name=kind,enum=shale.HostInterfaceKind"`
+	xxx_hidden_DefaultRoute bool                   `protobuf:"varint,5,opt,name=default_route,json=defaultRoute"`
+	unknownFields           protoimpl.UnknownFields
+	sizeCache               protoimpl.SizeCache
 }
 
 func (x *HostInterface) Reset() {
@@ -2498,6 +2563,27 @@ func (x *HostInterface) GetAddresses() []string {
 	return nil
 }
 
+func (x *HostInterface) GetMac() string {
+	if x != nil {
+		return x.xxx_hidden_Mac
+	}
+	return ""
+}
+
+func (x *HostInterface) GetKind() HostInterfaceKind {
+	if x != nil {
+		return x.xxx_hidden_Kind
+	}
+	return HostInterfaceKind_HOST_INTERFACE_KIND_UNSPECIFIED
+}
+
+func (x *HostInterface) GetDefaultRoute() bool {
+	if x != nil {
+		return x.xxx_hidden_DefaultRoute
+	}
+	return false
+}
+
 func (x *HostInterface) SetName(v string) {
 	x.xxx_hidden_Name = v
 }
@@ -2506,11 +2592,28 @@ func (x *HostInterface) SetAddresses(v []string) {
 	x.xxx_hidden_Addresses = v
 }
 
+func (x *HostInterface) SetMac(v string) {
+	x.xxx_hidden_Mac = v
+}
+
+func (x *HostInterface) SetKind(v HostInterfaceKind) {
+	x.xxx_hidden_Kind = v
+}
+
+func (x *HostInterface) SetDefaultRoute(v bool) {
+	x.xxx_hidden_DefaultRoute = v
+}
+
 type HostInterface_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
-	Name      string
+	Name string
+	// IP addresses, with their prefix length.
 	Addresses []string
+	Mac       string
+	Kind      HostInterfaceKind
+	// It carries the machine's default route.
+	DefaultRoute bool
 }
 
 func (b0 HostInterface_builder) Build() *HostInterface {
@@ -2519,6 +2622,190 @@ func (b0 HostInterface_builder) Build() *HostInterface {
 	_, _ = b, x
 	x.xxx_hidden_Name = b.Name
 	x.xxx_hidden_Addresses = b.Addresses
+	x.xxx_hidden_Mac = b.Mac
+	x.xxx_hidden_Kind = b.Kind
+	x.xxx_hidden_DefaultRoute = b.DefaultRoute
+	return m0
+}
+
+// HostNetwork is where a host is on the network, as the CP writes it for an
+// operator (§34.10): what to try first of the interfaces it reports, and the
+// address its calls come from. The resolver does not read it.
+type HostNetwork struct {
+	state                      protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Address         *string                `protobuf:"bytes,1,opt,name=address"`
+	xxx_hidden_Addresses       *string                `protobuf:"bytes,2,opt,name=addresses"`
+	xxx_hidden_ObservedAddress *string                `protobuf:"bytes,3,opt,name=observed_address,json=observedAddress"`
+	xxx_hidden_DateObserved    *timestamppb.Timestamp `protobuf:"bytes,4,opt,name=date_observed,json=dateObserved"`
+	XXX_raceDetectHookData     protoimpl.RaceDetectHookData
+	XXX_presence               [1]uint32
+	unknownFields              protoimpl.UnknownFields
+	sizeCache                  protoimpl.SizeCache
+}
+
+func (x *HostNetwork) Reset() {
+	*x = HostNetwork{}
+	mi := &file_shale_common_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HostNetwork) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HostNetwork) ProtoMessage() {}
+
+func (x *HostNetwork) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_common_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *HostNetwork) GetAddress() string {
+	if x != nil {
+		if x.xxx_hidden_Address != nil {
+			return *x.xxx_hidden_Address
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *HostNetwork) GetAddresses() string {
+	if x != nil {
+		if x.xxx_hidden_Addresses != nil {
+			return *x.xxx_hidden_Addresses
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *HostNetwork) GetObservedAddress() string {
+	if x != nil {
+		if x.xxx_hidden_ObservedAddress != nil {
+			return *x.xxx_hidden_ObservedAddress
+		}
+		return ""
+	}
+	return ""
+}
+
+func (x *HostNetwork) GetDateObserved() *timestamppb.Timestamp {
+	if x != nil {
+		return x.xxx_hidden_DateObserved
+	}
+	return nil
+}
+
+func (x *HostNetwork) SetAddress(v string) {
+	x.xxx_hidden_Address = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 4)
+}
+
+func (x *HostNetwork) SetAddresses(v string) {
+	x.xxx_hidden_Addresses = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 1, 4)
+}
+
+func (x *HostNetwork) SetObservedAddress(v string) {
+	x.xxx_hidden_ObservedAddress = &v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 4)
+}
+
+func (x *HostNetwork) SetDateObserved(v *timestamppb.Timestamp) {
+	x.xxx_hidden_DateObserved = v
+}
+
+func (x *HostNetwork) HasAddress() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 0)
+}
+
+func (x *HostNetwork) HasAddresses() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 1)
+}
+
+func (x *HostNetwork) HasObservedAddress() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 2)
+}
+
+func (x *HostNetwork) HasDateObserved() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_DateObserved != nil
+}
+
+func (x *HostNetwork) ClearAddress() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
+	x.xxx_hidden_Address = nil
+}
+
+func (x *HostNetwork) ClearAddresses() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 1)
+	x.xxx_hidden_Addresses = nil
+}
+
+func (x *HostNetwork) ClearObservedAddress() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 2)
+	x.xxx_hidden_ObservedAddress = nil
+}
+
+func (x *HostNetwork) ClearDateObserved() {
+	x.xxx_hidden_DateObserved = nil
+}
+
+type HostNetwork_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	// The one address to try first, without its prefix length: of the
+	// interface with the default route, or else of another LAN, or else of a
+	// VPN. Absent when the host reported none.
+	Address *string
+	// Every address to try, `interface=address` with a space between, in the
+	// order `address` is chosen by.
+	Addresses *string
+	// The address the CP saw the host's last heartbeat come from: a NAT's,
+	// where there is one between them. Loopback is a host in the CP's own
+	// machine.
+	ObservedAddress *string
+	// When that address was first seen in a row; `date_seen` says how lately.
+	DateObserved *timestamppb.Timestamp
+}
+
+func (b0 HostNetwork_builder) Build() *HostNetwork {
+	m0 := &HostNetwork{}
+	b, x := &b0, m0
+	_, _ = b, x
+	if b.Address != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 4)
+		x.xxx_hidden_Address = b.Address
+	}
+	if b.Addresses != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 1, 4)
+		x.xxx_hidden_Addresses = b.Addresses
+	}
+	if b.ObservedAddress != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 4)
+		x.xxx_hidden_ObservedAddress = b.ObservedAddress
+	}
+	x.xxx_hidden_DateObserved = b.DateObserved
 	return m0
 }
 
@@ -2535,7 +2822,7 @@ type HostLoad struct {
 
 func (x *HostLoad) Reset() {
 	*x = HostLoad{}
-	mi := &file_shale_common_proto_msgTypes[13]
+	mi := &file_shale_common_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2547,7 +2834,7 @@ func (x *HostLoad) String() string {
 func (*HostLoad) ProtoMessage() {}
 
 func (x *HostLoad) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[13]
+	mi := &file_shale_common_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2646,7 +2933,7 @@ type SourceReport struct {
 
 func (x *SourceReport) Reset() {
 	*x = SourceReport{}
-	mi := &file_shale_common_proto_msgTypes[14]
+	mi := &file_shale_common_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2658,7 +2945,7 @@ func (x *SourceReport) String() string {
 func (*SourceReport) ProtoMessage() {}
 
 func (x *SourceReport) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[14]
+	mi := &file_shale_common_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2898,7 +3185,7 @@ type ProducerStatus struct {
 
 func (x *ProducerStatus) Reset() {
 	*x = ProducerStatus{}
-	mi := &file_shale_common_proto_msgTypes[15]
+	mi := &file_shale_common_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2910,7 +3197,7 @@ func (x *ProducerStatus) String() string {
 func (*ProducerStatus) ProtoMessage() {}
 
 func (x *ProducerStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[15]
+	mi := &file_shale_common_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3067,7 +3354,7 @@ type AdmissionWait struct {
 
 func (x *AdmissionWait) Reset() {
 	*x = AdmissionWait{}
-	mi := &file_shale_common_proto_msgTypes[16]
+	mi := &file_shale_common_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3079,7 +3366,7 @@ func (x *AdmissionWait) String() string {
 func (*AdmissionWait) ProtoMessage() {}
 
 func (x *AdmissionWait) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[16]
+	mi := &file_shale_common_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3213,7 +3500,7 @@ type SinkCapabilities struct {
 
 func (x *SinkCapabilities) Reset() {
 	*x = SinkCapabilities{}
-	mi := &file_shale_common_proto_msgTypes[17]
+	mi := &file_shale_common_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3225,7 +3512,7 @@ func (x *SinkCapabilities) String() string {
 func (*SinkCapabilities) ProtoMessage() {}
 
 func (x *SinkCapabilities) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[17]
+	mi := &file_shale_common_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3360,7 +3647,7 @@ type SinkReport struct {
 
 func (x *SinkReport) Reset() {
 	*x = SinkReport{}
-	mi := &file_shale_common_proto_msgTypes[18]
+	mi := &file_shale_common_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3372,7 +3659,7 @@ func (x *SinkReport) String() string {
 func (*SinkReport) ProtoMessage() {}
 
 func (x *SinkReport) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[18]
+	mi := &file_shale_common_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3594,7 +3881,7 @@ type SmartSummary struct {
 
 func (x *SmartSummary) Reset() {
 	*x = SmartSummary{}
-	mi := &file_shale_common_proto_msgTypes[19]
+	mi := &file_shale_common_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3606,7 +3893,7 @@ func (x *SmartSummary) String() string {
 func (*SmartSummary) ProtoMessage() {}
 
 func (x *SmartSummary) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[19]
+	mi := &file_shale_common_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3753,7 +4040,7 @@ type DeviceReport struct {
 
 func (x *DeviceReport) Reset() {
 	*x = DeviceReport{}
-	mi := &file_shale_common_proto_msgTypes[20]
+	mi := &file_shale_common_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3765,7 +4052,7 @@ func (x *DeviceReport) String() string {
 func (*DeviceReport) ProtoMessage() {}
 
 func (x *DeviceReport) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[20]
+	mi := &file_shale_common_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -3983,7 +4270,7 @@ type NodeStatus struct {
 
 func (x *NodeStatus) Reset() {
 	*x = NodeStatus{}
-	mi := &file_shale_common_proto_msgTypes[21]
+	mi := &file_shale_common_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -3995,7 +4282,7 @@ func (x *NodeStatus) String() string {
 func (*NodeStatus) ProtoMessage() {}
 
 func (x *NodeStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[21]
+	mi := &file_shale_common_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4127,7 +4414,7 @@ type RelayStatus struct {
 
 func (x *RelayStatus) Reset() {
 	*x = RelayStatus{}
-	mi := &file_shale_common_proto_msgTypes[22]
+	mi := &file_shale_common_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4139,7 +4426,7 @@ func (x *RelayStatus) String() string {
 func (*RelayStatus) ProtoMessage() {}
 
 func (x *RelayStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[22]
+	mi := &file_shale_common_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4367,7 +4654,7 @@ type SatelliteStatus struct {
 
 func (x *SatelliteStatus) Reset() {
 	*x = SatelliteStatus{}
-	mi := &file_shale_common_proto_msgTypes[23]
+	mi := &file_shale_common_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4379,7 +4666,7 @@ func (x *SatelliteStatus) String() string {
 func (*SatelliteStatus) ProtoMessage() {}
 
 func (x *SatelliteStatus) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[23]
+	mi := &file_shale_common_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4753,7 +5040,7 @@ type Unfed struct {
 
 func (x *Unfed) Reset() {
 	*x = Unfed{}
-	mi := &file_shale_common_proto_msgTypes[24]
+	mi := &file_shale_common_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4765,7 +5052,7 @@ func (x *Unfed) String() string {
 func (*Unfed) ProtoMessage() {}
 
 func (x *Unfed) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[24]
+	mi := &file_shale_common_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4885,7 +5172,7 @@ type RetainedShare struct {
 
 func (x *RetainedShare) Reset() {
 	*x = RetainedShare{}
-	mi := &file_shale_common_proto_msgTypes[25]
+	mi := &file_shale_common_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -4897,7 +5184,7 @@ func (x *RetainedShare) String() string {
 func (*RetainedShare) ProtoMessage() {}
 
 func (x *RetainedShare) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[25]
+	mi := &file_shale_common_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -4995,7 +5282,7 @@ type Handoff struct {
 
 func (x *Handoff) Reset() {
 	*x = Handoff{}
-	mi := &file_shale_common_proto_msgTypes[26]
+	mi := &file_shale_common_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5007,7 +5294,7 @@ func (x *Handoff) String() string {
 func (*Handoff) ProtoMessage() {}
 
 func (x *Handoff) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[26]
+	mi := &file_shale_common_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5142,7 +5429,7 @@ type LaminaRecord struct {
 
 func (x *LaminaRecord) Reset() {
 	*x = LaminaRecord{}
-	mi := &file_shale_common_proto_msgTypes[27]
+	mi := &file_shale_common_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5154,7 +5441,7 @@ func (x *LaminaRecord) String() string {
 func (*LaminaRecord) ProtoMessage() {}
 
 func (x *LaminaRecord) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[27]
+	mi := &file_shale_common_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5486,7 +5773,7 @@ type CaptureEpochGrant struct {
 
 func (x *CaptureEpochGrant) Reset() {
 	*x = CaptureEpochGrant{}
-	mi := &file_shale_common_proto_msgTypes[28]
+	mi := &file_shale_common_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5498,7 +5785,7 @@ func (x *CaptureEpochGrant) String() string {
 func (*CaptureEpochGrant) ProtoMessage() {}
 
 func (x *CaptureEpochGrant) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[28]
+	mi := &file_shale_common_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -5599,7 +5886,7 @@ type TokenClaims struct {
 
 func (x *TokenClaims) Reset() {
 	*x = TokenClaims{}
-	mi := &file_shale_common_proto_msgTypes[29]
+	mi := &file_shale_common_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -5611,7 +5898,7 @@ func (x *TokenClaims) String() string {
 func (*TokenClaims) ProtoMessage() {}
 
 func (x *TokenClaims) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[29]
+	mi := &file_shale_common_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6079,7 +6366,7 @@ type LaminaStored struct {
 
 func (x *LaminaStored) Reset() {
 	*x = LaminaStored{}
-	mi := &file_shale_common_proto_msgTypes[30]
+	mi := &file_shale_common_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6091,7 +6378,7 @@ func (x *LaminaStored) String() string {
 func (*LaminaStored) ProtoMessage() {}
 
 func (x *LaminaStored) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[30]
+	mi := &file_shale_common_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6347,7 +6634,7 @@ type LaminaDeleted struct {
 
 func (x *LaminaDeleted) Reset() {
 	*x = LaminaDeleted{}
-	mi := &file_shale_common_proto_msgTypes[31]
+	mi := &file_shale_common_proto_msgTypes[32]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6359,7 +6646,7 @@ func (x *LaminaDeleted) String() string {
 func (*LaminaDeleted) ProtoMessage() {}
 
 func (x *LaminaDeleted) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[31]
+	mi := &file_shale_common_proto_msgTypes[32]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6494,7 +6781,7 @@ type LaminaMissing struct {
 
 func (x *LaminaMissing) Reset() {
 	*x = LaminaMissing{}
-	mi := &file_shale_common_proto_msgTypes[32]
+	mi := &file_shale_common_proto_msgTypes[33]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6506,7 +6793,7 @@ func (x *LaminaMissing) String() string {
 func (*LaminaMissing) ProtoMessage() {}
 
 func (x *LaminaMissing) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[32]
+	mi := &file_shale_common_proto_msgTypes[33]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6637,7 +6924,7 @@ type Event struct {
 
 func (x *Event) Reset() {
 	*x = Event{}
-	mi := &file_shale_common_proto_msgTypes[33]
+	mi := &file_shale_common_proto_msgTypes[34]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6649,7 +6936,7 @@ func (x *Event) String() string {
 func (*Event) ProtoMessage() {}
 
 func (x *Event) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[33]
+	mi := &file_shale_common_proto_msgTypes[34]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -6814,7 +7101,7 @@ func (b0 Event_builder) Build() *Event {
 type case_Event_Event protoreflect.FieldNumber
 
 func (x case_Event_Event) String() string {
-	md := file_shale_common_proto_msgTypes[33].Descriptor()
+	md := file_shale_common_proto_msgTypes[34].Descriptor()
 	if x == 0 {
 		return "not set"
 	}
@@ -6855,7 +7142,7 @@ type KeyEntry struct {
 
 func (x *KeyEntry) Reset() {
 	*x = KeyEntry{}
-	mi := &file_shale_common_proto_msgTypes[34]
+	mi := &file_shale_common_proto_msgTypes[35]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -6867,7 +7154,7 @@ func (x *KeyEntry) String() string {
 func (*KeyEntry) ProtoMessage() {}
 
 func (x *KeyEntry) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_common_proto_msgTypes[34]
+	mi := &file_shale_common_proto_msgTypes[35]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -7045,10 +7332,18 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x0esource_address\x18\b \x01(\tR\rsourceAddress\x12\x16\n" +
 	"\x06rejoin\x18\t \x01(\bR\x06rejoin\x12 \n" +
 	"\vcertificate\x18\n" +
-	" \x01(\fR\vcertificate\"A\n" +
+	" \x01(\fR\vcertificate\"\xa6\x01\n" +
 	"\rHostInterface\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1c\n" +
-	"\taddresses\x18\x02 \x03(\tR\taddresses\"\x80\x01\n" +
+	"\taddresses\x18\x02 \x03(\tR\taddresses\x12\x10\n" +
+	"\x03mac\x18\x03 \x01(\tR\x03mac\x12,\n" +
+	"\x04kind\x18\x04 \x01(\x0e2\x18.shale.HostInterfaceKindR\x04kind\x12#\n" +
+	"\rdefault_route\x18\x05 \x01(\bR\fdefaultRoute\"\xc6\x01\n" +
+	"\vHostNetwork\x12\x1f\n" +
+	"\aaddress\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x01R\aaddress\x12#\n" +
+	"\taddresses\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x01R\taddresses\x120\n" +
+	"\x10observed_address\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x01R\x0fobservedAddress\x12?\n" +
+	"\rdate_observed\x18\x04 \x01(\v2\x1a.google.protobuf.TimestampR\fdateObserved\"\x80\x01\n" +
 	"\bHostLoad\x12\x10\n" +
 	"\x03cpu\x18\x01 \x01(\x01R\x03cpu\x12 \n" +
 	"\vtemperature\x18\x02 \x01(\x01R\vtemperature\x12\x1d\n" +
@@ -7346,7 +7641,13 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x1cHARDWARE_ID_KIND_UNSPECIFIED\x10\x00\x12\x18\n" +
 	"\x14HARDWARE_ID_KIND_DMI\x10\x01\x12 \n" +
 	"\x1cHARDWARE_ID_KIND_DEVICE_TREE\x10\x02\x12\x1f\n" +
-	"\x1bHARDWARE_ID_KIND_MACHINE_ID\x10\x03*\x86\x03\n" +
+	"\x1bHARDWARE_ID_KIND_MACHINE_ID\x10\x03*\xb7\x01\n" +
+	"\x11HostInterfaceKind\x12#\n" +
+	"\x1fHOST_INTERFACE_KIND_UNSPECIFIED\x10\x00\x12\x1b\n" +
+	"\x17HOST_INTERFACE_KIND_LAN\x10\x01\x12\x1b\n" +
+	"\x17HOST_INTERFACE_KIND_VPN\x10\x02\x12!\n" +
+	"\x1dHOST_INTERFACE_KIND_CONTAINER\x10\x03\x12 \n" +
+	"\x1cHOST_INTERFACE_KIND_LOOPBACK\x10\x04*\x86\x03\n" +
 	"\x13AdmissionWaitReason\x12%\n" +
 	"!ADMISSION_WAIT_REASON_UNSPECIFIED\x10\x00\x12 \n" +
 	"\x1cADMISSION_WAIT_REASON_UPLINK\x10\x01\x12 \n" +
@@ -7385,127 +7686,131 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x16MISSING_REASON_DAMAGED\x10\x02\x12\x1c\n" +
 	"\x18MISSING_REASON_ABANDONED\x10\x03B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
-var file_shale_common_proto_enumTypes = make([]protoimpl.EnumInfo, 11)
-var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 35)
+var file_shale_common_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
+var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
 var file_shale_common_proto_goTypes = []any{
 	(UploadMode)(0),               // 0: shale.UploadMode
 	(RaiseLimit)(0),               // 1: shale.RaiseLimit
 	(RateControl)(0),              // 2: shale.RateControl
 	(LivePolicy)(0),               // 3: shale.LivePolicy
 	(HardwareIdKind)(0),           // 4: shale.HardwareIdKind
-	(AdmissionWaitReason)(0),      // 5: shale.AdmissionWaitReason
-	(Pressure)(0),                 // 6: shale.Pressure
-	(UnfedReason)(0),              // 7: shale.UnfedReason
-	(RecordState)(0),              // 8: shale.RecordState
-	(TokenOp)(0),                  // 9: shale.TokenOp
-	(MissingReason)(0),            // 10: shale.MissingReason
-	(*LinkProfile)(nil),           // 11: shale.LinkProfile
-	(*SegmentProfile)(nil),        // 12: shale.SegmentProfile
-	(*ObservedRate)(nil),          // 13: shale.ObservedRate
-	(*Starvation)(nil),            // 14: shale.Starvation
-	(*RaiseBlocked)(nil),          // 15: shale.RaiseBlocked
-	(*Endpoint)(nil),              // 16: shale.Endpoint
-	(*Candidate)(nil),             // 17: shale.Candidate
-	(*Allocation)(nil),            // 18: shale.Allocation
-	(*RelayAssignment)(nil),       // 19: shale.RelayAssignment
-	(*SatelliteAssignment)(nil),   // 20: shale.SatelliteAssignment
-	(*UploadReport)(nil),          // 21: shale.UploadReport
-	(*HostJoin)(nil),              // 22: shale.HostJoin
-	(*HostInterface)(nil),         // 23: shale.HostInterface
-	(*HostLoad)(nil),              // 24: shale.HostLoad
-	(*SourceReport)(nil),          // 25: shale.SourceReport
-	(*ProducerStatus)(nil),        // 26: shale.ProducerStatus
-	(*AdmissionWait)(nil),         // 27: shale.AdmissionWait
-	(*SinkCapabilities)(nil),      // 28: shale.SinkCapabilities
-	(*SinkReport)(nil),            // 29: shale.SinkReport
-	(*SmartSummary)(nil),          // 30: shale.SmartSummary
-	(*DeviceReport)(nil),          // 31: shale.DeviceReport
-	(*NodeStatus)(nil),            // 32: shale.NodeStatus
-	(*RelayStatus)(nil),           // 33: shale.RelayStatus
-	(*SatelliteStatus)(nil),       // 34: shale.SatelliteStatus
-	(*Unfed)(nil),                 // 35: shale.Unfed
-	(*RetainedShare)(nil),         // 36: shale.RetainedShare
-	(*Handoff)(nil),               // 37: shale.Handoff
-	(*LaminaRecord)(nil),          // 38: shale.LaminaRecord
-	(*CaptureEpochGrant)(nil),     // 39: shale.CaptureEpochGrant
-	(*TokenClaims)(nil),           // 40: shale.TokenClaims
-	(*LaminaStored)(nil),          // 41: shale.LaminaStored
-	(*LaminaDeleted)(nil),         // 42: shale.LaminaDeleted
-	(*LaminaMissing)(nil),         // 43: shale.LaminaMissing
-	(*Event)(nil),                 // 44: shale.Event
-	(*KeyEntry)(nil),              // 45: shale.KeyEntry
-	(*timestamppb.Timestamp)(nil), // 46: google.protobuf.Timestamp
+	(HostInterfaceKind)(0),        // 5: shale.HostInterfaceKind
+	(AdmissionWaitReason)(0),      // 6: shale.AdmissionWaitReason
+	(Pressure)(0),                 // 7: shale.Pressure
+	(UnfedReason)(0),              // 8: shale.UnfedReason
+	(RecordState)(0),              // 9: shale.RecordState
+	(TokenOp)(0),                  // 10: shale.TokenOp
+	(MissingReason)(0),            // 11: shale.MissingReason
+	(*LinkProfile)(nil),           // 12: shale.LinkProfile
+	(*SegmentProfile)(nil),        // 13: shale.SegmentProfile
+	(*ObservedRate)(nil),          // 14: shale.ObservedRate
+	(*Starvation)(nil),            // 15: shale.Starvation
+	(*RaiseBlocked)(nil),          // 16: shale.RaiseBlocked
+	(*Endpoint)(nil),              // 17: shale.Endpoint
+	(*Candidate)(nil),             // 18: shale.Candidate
+	(*Allocation)(nil),            // 19: shale.Allocation
+	(*RelayAssignment)(nil),       // 20: shale.RelayAssignment
+	(*SatelliteAssignment)(nil),   // 21: shale.SatelliteAssignment
+	(*UploadReport)(nil),          // 22: shale.UploadReport
+	(*HostJoin)(nil),              // 23: shale.HostJoin
+	(*HostInterface)(nil),         // 24: shale.HostInterface
+	(*HostNetwork)(nil),           // 25: shale.HostNetwork
+	(*HostLoad)(nil),              // 26: shale.HostLoad
+	(*SourceReport)(nil),          // 27: shale.SourceReport
+	(*ProducerStatus)(nil),        // 28: shale.ProducerStatus
+	(*AdmissionWait)(nil),         // 29: shale.AdmissionWait
+	(*SinkCapabilities)(nil),      // 30: shale.SinkCapabilities
+	(*SinkReport)(nil),            // 31: shale.SinkReport
+	(*SmartSummary)(nil),          // 32: shale.SmartSummary
+	(*DeviceReport)(nil),          // 33: shale.DeviceReport
+	(*NodeStatus)(nil),            // 34: shale.NodeStatus
+	(*RelayStatus)(nil),           // 35: shale.RelayStatus
+	(*SatelliteStatus)(nil),       // 36: shale.SatelliteStatus
+	(*Unfed)(nil),                 // 37: shale.Unfed
+	(*RetainedShare)(nil),         // 38: shale.RetainedShare
+	(*Handoff)(nil),               // 39: shale.Handoff
+	(*LaminaRecord)(nil),          // 40: shale.LaminaRecord
+	(*CaptureEpochGrant)(nil),     // 41: shale.CaptureEpochGrant
+	(*TokenClaims)(nil),           // 42: shale.TokenClaims
+	(*LaminaStored)(nil),          // 43: shale.LaminaStored
+	(*LaminaDeleted)(nil),         // 44: shale.LaminaDeleted
+	(*LaminaMissing)(nil),         // 45: shale.LaminaMissing
+	(*Event)(nil),                 // 46: shale.Event
+	(*KeyEntry)(nil),              // 47: shale.KeyEntry
+	(*timestamppb.Timestamp)(nil), // 48: google.protobuf.Timestamp
 }
 var file_shale_common_proto_depIdxs = []int32{
 	0,  // 0: shale.LinkProfile.mode:type_name -> shale.UploadMode
-	46, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
-	46, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
-	46, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
-	15, // 4: shale.Starvation.blocked:type_name -> shale.RaiseBlocked
+	48, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
+	48, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
+	48, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
+	16, // 4: shale.Starvation.blocked:type_name -> shale.RaiseBlocked
 	1,  // 5: shale.RaiseBlocked.limit:type_name -> shale.RaiseLimit
-	46, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
-	16, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
-	46, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
-	17, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
-	46, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
-	12, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
-	11, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
-	16, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
-	46, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	48, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
+	17, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
+	48, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
+	18, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
+	48, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
+	13, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
+	12, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
+	17, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
+	48, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	3,  // 15: shale.RelayAssignment.live:type_name -> shale.LivePolicy
-	16, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
-	46, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	17, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
+	48, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	4,  // 18: shale.HostJoin.hardware_id_kind:type_name -> shale.HardwareIdKind
-	46, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
-	2,  // 20: shale.SourceReport.rate_control:type_name -> shale.RateControl
-	25, // 21: shale.ProducerStatus.sources:type_name -> shale.SourceReport
-	24, // 22: shale.ProducerStatus.load:type_name -> shale.HostLoad
-	46, // 23: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
-	27, // 24: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
-	21, // 25: shale.ProducerStatus.upload:type_name -> shale.UploadReport
-	5,  // 26: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
-	46, // 27: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
-	6,  // 28: shale.SinkReport.pressure:type_name -> shale.Pressure
-	28, // 29: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
-	46, // 30: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
-	46, // 31: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
-	30, // 32: shale.DeviceReport.smart:type_name -> shale.SmartSummary
-	46, // 33: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
-	46, // 34: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
-	24, // 35: shale.RelayStatus.load:type_name -> shale.HostLoad
-	46, // 36: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
-	24, // 37: shale.SatelliteStatus.load:type_name -> shale.HostLoad
-	36, // 38: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
-	35, // 39: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
-	7,  // 40: shale.Unfed.reason:type_name -> shale.UnfedReason
-	46, // 41: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
-	18, // 42: shale.Handoff.allocation:type_name -> shale.Allocation
-	8,  // 43: shale.LaminaRecord.state:type_name -> shale.RecordState
-	0,  // 44: shale.LaminaRecord.mode:type_name -> shale.UploadMode
-	46, // 45: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
-	46, // 46: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
-	9,  // 47: shale.TokenClaims.op:type_name -> shale.TokenOp
-	38, // 48: shale.TokenClaims.record:type_name -> shale.LaminaRecord
-	0,  // 49: shale.TokenClaims.mode:type_name -> shale.UploadMode
-	3,  // 50: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	46, // 51: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
-	46, // 52: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
-	39, // 53: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
-	46, // 54: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
-	46, // 55: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
-	46, // 56: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
-	38, // 57: shale.LaminaStored.record:type_name -> shale.LaminaRecord
-	46, // 58: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
-	10, // 59: shale.LaminaMissing.reason:type_name -> shale.MissingReason
-	46, // 60: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
-	41, // 61: shale.Event.stored:type_name -> shale.LaminaStored
-	42, // 62: shale.Event.deleted:type_name -> shale.LaminaDeleted
-	43, // 63: shale.Event.missing:type_name -> shale.LaminaMissing
-	64, // [64:64] is the sub-list for method output_type
-	64, // [64:64] is the sub-list for method input_type
-	64, // [64:64] is the sub-list for extension type_name
-	64, // [64:64] is the sub-list for extension extendee
-	0,  // [0:64] is the sub-list for field type_name
+	48, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
+	5,  // 20: shale.HostInterface.kind:type_name -> shale.HostInterfaceKind
+	48, // 21: shale.HostNetwork.date_observed:type_name -> google.protobuf.Timestamp
+	2,  // 22: shale.SourceReport.rate_control:type_name -> shale.RateControl
+	27, // 23: shale.ProducerStatus.sources:type_name -> shale.SourceReport
+	26, // 24: shale.ProducerStatus.load:type_name -> shale.HostLoad
+	48, // 25: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
+	29, // 26: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
+	22, // 27: shale.ProducerStatus.upload:type_name -> shale.UploadReport
+	6,  // 28: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
+	48, // 29: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
+	7,  // 30: shale.SinkReport.pressure:type_name -> shale.Pressure
+	30, // 31: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
+	48, // 32: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
+	48, // 33: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
+	32, // 34: shale.DeviceReport.smart:type_name -> shale.SmartSummary
+	48, // 35: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
+	48, // 36: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
+	26, // 37: shale.RelayStatus.load:type_name -> shale.HostLoad
+	48, // 38: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
+	26, // 39: shale.SatelliteStatus.load:type_name -> shale.HostLoad
+	38, // 40: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
+	37, // 41: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
+	8,  // 42: shale.Unfed.reason:type_name -> shale.UnfedReason
+	48, // 43: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
+	19, // 44: shale.Handoff.allocation:type_name -> shale.Allocation
+	9,  // 45: shale.LaminaRecord.state:type_name -> shale.RecordState
+	0,  // 46: shale.LaminaRecord.mode:type_name -> shale.UploadMode
+	48, // 47: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
+	48, // 48: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
+	10, // 49: shale.TokenClaims.op:type_name -> shale.TokenOp
+	40, // 50: shale.TokenClaims.record:type_name -> shale.LaminaRecord
+	0,  // 51: shale.TokenClaims.mode:type_name -> shale.UploadMode
+	3,  // 52: shale.TokenClaims.live:type_name -> shale.LivePolicy
+	48, // 53: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	48, // 54: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
+	41, // 55: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
+	48, // 56: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
+	48, // 57: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
+	48, // 58: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
+	40, // 59: shale.LaminaStored.record:type_name -> shale.LaminaRecord
+	48, // 60: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
+	11, // 61: shale.LaminaMissing.reason:type_name -> shale.MissingReason
+	48, // 62: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
+	43, // 63: shale.Event.stored:type_name -> shale.LaminaStored
+	44, // 64: shale.Event.deleted:type_name -> shale.LaminaDeleted
+	45, // 65: shale.Event.missing:type_name -> shale.LaminaMissing
+	66, // [66:66] is the sub-list for method output_type
+	66, // [66:66] is the sub-list for method input_type
+	66, // [66:66] is the sub-list for extension type_name
+	66, // [66:66] is the sub-list for extension extendee
+	0,  // [0:66] is the sub-list for field type_name
 }
 
 func init() { file_shale_common_proto_init() }
@@ -7513,7 +7818,7 @@ func file_shale_common_proto_init() {
 	if File_shale_common_proto != nil {
 		return
 	}
-	file_shale_common_proto_msgTypes[33].OneofWrappers = []any{
+	file_shale_common_proto_msgTypes[34].OneofWrappers = []any{
 		(*event_Stored)(nil),
 		(*event_Deleted)(nil),
 		(*event_Missing)(nil),
@@ -7523,8 +7828,8 @@ func file_shale_common_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_common_proto_rawDesc), len(file_shale_common_proto_rawDesc)),
-			NumEnums:      11,
-			NumMessages:   35,
+			NumEnums:      12,
+			NumMessages:   36,
 			NumExtensions: 0,
 			NumServices:   0,
 		},
