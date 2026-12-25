@@ -785,7 +785,12 @@ failing, the CP or every node out of reach), the producer buffers segments
 buffer is full, it drops the oldest unstored segment and reports it LOST.
 An allocation the CP refuses for good, a start further ahead than the
 horizon allows ([§10](02-data-model.md#10-time-semantics)), drops the
-segment at once: waiting would not change the answer.
+segment at once: waiting would not change the answer. A refusal for how the
+source or the producer stands with the CP (`FAILED_PRECONDITION`,
+`PERMISSION_DENIED`, `NOT_FOUND`: no ceiling negotiated yet, a managed source
+waiting for its starting ticket, a certificate changed a moment ago) can
+pass: the segment is kept and asked for again, and dropped once such refusals
+have lasted for `resume_timeout`.
 
 **The budget holds during an upload.** It is looked at whenever a segment
 opens or closes and every second, not only between two uploads: a node that

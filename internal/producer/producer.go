@@ -1511,7 +1511,9 @@ func (s *source) giveUp(seg *Segment) {
 // its upload too (enforceBudget). Only an allocation the CP refuses for
 // good ends a segment at once.
 func (p *Producer) uploads(ctx context.Context, s *source) error {
+	p.uploader.init()
 	var backoff time.Duration
+	refused := refusals{patience: p.uploader.Cfg.ResumeTimeout}
 	release := func() {}
 	defer func() { release() }()
 	for {
@@ -1554,7 +1556,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 				var err error
 				al, err = p.allocationFor(hctx, s, seg)
 				if err != nil {
-					if permanent(err) {
+					if refused.final(err) {
 						p.skip(ctx, s, seg, nil)
 						backoff = 0
 						continue
@@ -1566,6 +1568,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 					}
 					continue
 				}
+				refused.none()
 				s.mu.Lock()
 				s.headAlloc = al
 				s.mu.Unlock()
@@ -1600,7 +1603,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			var err error
 			al, err = p.allocationFor(hctx, s, seg)
 			if err != nil {
-				if permanent(err) {
+				if refused.final(err) {
 					p.drop(ctx, s, seg, "no allocation: "+err.Error())
 					backoff = 0
 					continue
@@ -1612,6 +1615,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 				}
 				continue
 			}
+			refused.none()
 			s.mu.Lock()
 			s.headAlloc = al
 			s.mu.Unlock()
@@ -1795,19 +1799,46 @@ func (s *source) hand(al *api.Allocation, slot int64) {
 }
 
 // permanent says an allocation error will not go away by asking again: the
-// CP refused the segment (a start further ahead than the horizon allows,
-// §10) or the slot holds it already.
+// CP refused the segment itself (a start further ahead than the horizon
+// allows, §10) or the slot holds it already.
 func permanent(err error) bool {
-	if errors.Is(err, errSlotStored) {
+	return errors.Is(err, errSlotStored) || status.Code(err) == codes.InvalidArgument
+}
+
+// refusals tells a refusal that passes from one that stays. FAILED_
+// PRECONDITION, PERMISSION_DENIED and NOT_FOUND are about how the source or
+// the producer stands with the CP just now, not about the segment: a
+// ceiling not negotiated yet, a managed source waiting for its starting
+// ticket, a row that moved under the write, the certificate changed a
+// moment before the connection. A segment whole in RAM is not dropped for
+// that. They are final once they have lasted for patience with no
+// allocation between.
+type refusals struct {
+	patience time.Duration
+	since    time.Time
+}
+
+// final says whether an allocation error ends the segment.
+func (r *refusals) final(err error) bool {
+	if permanent(err) {
 		return true
 	}
 	switch status.Code(err) {
-	case codes.InvalidArgument, codes.FailedPrecondition, codes.PermissionDenied, codes.NotFound:
-		return true
+	case codes.FailedPrecondition, codes.PermissionDenied, codes.NotFound:
+	default:
+		// The CP did not say: out of reach, or busy.
+		r.none()
+		return false
+	}
+	if r.since.IsZero() {
+		r.since = time.Now()
 	}
 
-	return false
+	return time.Since(r.since) > r.patience
 }
+
+// none is an answer that is no refusal.
+func (r *refusals) none() { r.since = time.Time{} }
 
 // nextBackoff doubles from a second to half a minute.
 func nextBackoff(d time.Duration) time.Duration {
