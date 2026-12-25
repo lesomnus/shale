@@ -256,6 +256,9 @@ const (
 
 // Producer is one producer process.
 type Producer struct {
+	// budgetMu is one look at the RAM budget at a time (enforceBudget).
+	budgetMu sync.Mutex
+
 	cfg   Config
 	log   *slog.Logger
 	agent *hostagent.Agent
@@ -416,6 +419,9 @@ type source struct {
 	headObj   []byte
 	headAlloc *api.Allocation
 	head      int64
+	// abort ends what the uploader is doing for the head, for the RAM
+	// budget to give it up while it is being sent (§16).
+	abort context.CancelFunc
 
 	// Per-second accounting for the heartbeat (§38.5, §38.6).
 	secBytes  [60]int64
@@ -1421,7 +1427,7 @@ func (s *source) frameRate() float64 {
 	return float64(sum) / 10
 }
 
-// enqueue hands a segment to the source's uploader, dropping the oldest
+// enqueue hands a segment to the source's uploader, giving up the oldest
 // unstored one when the RAM budget is exceeded (§16).
 func (p *Producer) enqueue(s *source, seg *Segment) {
 	s.mu.Lock()
@@ -1431,15 +1437,83 @@ func (p *Producer) enqueue(s *source, seg *Segment) {
 	case s.wake <- struct{}{}:
 	default:
 	}
+	p.enforceBudget()
+}
+
+// enforceBudget gives up the oldest unstored segments while what is held
+// exceeds the RAM budget (§16), whatever their uploads are doing: one to a
+// slow or silent node lasts resume_timeout for every candidate, and the
+// capture does not wait for it. Their bytes go at once; each source's
+// uploader counts and reports its own (uploads).
+//
+// Only a source that is behind gives any up: one with a closed segment
+// waiting behind another. A source that keeps up holds the segment it is
+// finishing and the one it records, which is what the budget must cover
+// anyway, and a brief excess does not cost it an upload about to be done.
+func (p *Producer) enforceBudget() {
+	p.budgetMu.Lock()
+	defer p.budgetMu.Unlock()
+	for p.overBudget() {
+		var from *source
+		var oldest *Segment
+		var began time.Time
+		for _, s := range p.retainedSources() {
+			seg := s.behind()
+			if seg == nil {
+				continue
+			}
+			if at, _ := seg.Span(); oldest == nil || at.Before(began) {
+				from, oldest, began = s, seg, at
+			}
+		}
+		if oldest == nil {
+			return
+		}
+		from.giveUp(oldest)
+	}
+}
+
+// behind is the source's oldest closed segment that holds bytes, when
+// another one waits behind it; nil when the source keeps up.
+func (s *source) behind() *Segment {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	var first *Segment
+	for _, seg := range s.pending {
+		if _, gone := seg.GivenUp(); gone || !seg.Closed() || seg.Held() == 0 {
+			continue
+		}
+		if first != nil {
+			return first
+		}
+		first = seg
+	}
+
+	return nil
+}
+
+// giveUp gives up a segment of the source for the RAM budget: the upload
+// of it ends, and its bytes go.
+func (s *source) giveUp(seg *Segment) {
+	s.mu.Lock()
+	seg.GiveUp()
+	if len(s.pending) > 0 && s.pending[0] == seg && s.abort != nil {
+		s.abort()
+	}
+	s.mu.Unlock()
+	seg.Discard()
 }
 
 // uploads is one source's upload worker: segments in order, one at a time.
 // A segment that could not be stored is kept and tried again after a
 // backoff, for as long as the RAM budget allows (§16): the oldest unstored
-// segment is the one dropped when the budget is exceeded. Only an
-// allocation the CP refuses for good ends a segment at once.
+// segment is the one dropped when the budget is exceeded, in the middle of
+// its upload too (enforceBudget). Only an allocation the CP refuses for
+// good ends a segment at once.
 func (p *Producer) uploads(ctx context.Context, s *source) error {
 	var backoff time.Duration
+	release := func() {}
+	defer func() { release() }()
 	for {
 		s.mu.Lock()
 		var seg *Segment
@@ -1457,6 +1531,14 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			continue
 		}
 
+		// What is done for this segment ends when the budget gives it up.
+		release()
+		hctx, cancel := context.WithCancel(ctx)
+		release = cancel
+		s.mu.Lock()
+		s.abort = cancel
+		s.mu.Unlock()
+
 		if seg.Dark() {
 			// A dark segment is held until it closes, in case the scene is
 			// lit meanwhile, then skipped (§38.10).
@@ -1470,7 +1552,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			}
 			if al == nil {
 				var err error
-				al, err = p.allocationFor(ctx, s, seg)
+				al, err = p.allocationFor(hctx, s, seg)
 				if err != nil {
 					if permanent(err) {
 						p.skip(ctx, s, seg, nil)
@@ -1479,7 +1561,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 					}
 					backoff = nextBackoff(backoff)
 					p.log.Warn("no allocation for a skipped segment; keeping it", "source", s.cfg.Alias, "started", seg.Started, "err", err.Error(), "retry_in", backoff.String())
-					if !sleep(ctx, backoff) {
+					if !sleep(hctx, backoff) && ctx.Err() != nil {
 						return nil
 					}
 					continue
@@ -1493,8 +1575,22 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			continue
 		}
 
+		p.enforceBudget()
+		if at, ok := seg.GivenUp(); ok {
+			// The budget gave it up, waiting or in the middle of its
+			// upload (§16). What was let go of it before is where it was
+			// let go to, and makes a lamina there (§12.2, §41.9).
+			if at > 0 {
+				p.cutShort(ctx, s, seg, al, at, errors.New("over the RAM budget"))
+			} else {
+				p.drop(ctx, s, seg, "over the RAM budget")
+			}
+			backoff = 0
+			continue
+		}
 		if p.overBudget() {
-			// The oldest unstored segment is this one: dropped (§16).
+			// No source is behind, and what they hold is more than the
+			// budget all the same: the segment about to go is dropped (§16).
 			p.drop(ctx, s, seg, "over the RAM budget")
 			backoff = 0
 			continue
@@ -1502,7 +1598,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 
 		if al == nil || !al.GetDateExpired().AsTime().After(p.now().Add(time.Minute)) {
 			var err error
-			al, err = p.allocationFor(ctx, s, seg)
+			al, err = p.allocationFor(hctx, s, seg)
 			if err != nil {
 				if permanent(err) {
 					p.drop(ctx, s, seg, "no allocation: "+err.Error())
@@ -1511,7 +1607,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 				}
 				backoff = nextBackoff(backoff)
 				p.log.Warn("no allocation; keeping the segment", "source", s.cfg.Alias, "started", seg.Started, "err", err.Error(), "retry_in", backoff.String())
-				if !sleep(ctx, backoff) {
+				if !sleep(hctx, backoff) && ctx.Err() != nil {
 					return nil
 				}
 				continue
@@ -1521,23 +1617,13 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			s.mu.Unlock()
 		}
 
-		res := p.uploader.Upload(ctx, al, seg)
+		res := p.uploader.Upload(hctx, al, seg)
 		if ctx.Err() != nil {
 			return nil
 		}
 		if res.Cut {
-			// The segment ends where its node has it (§12.2): off the
-			// queue and counted, but not reported lost, since the node
-			// makes an incomplete lamina of what it holds (§15). What
-			// the capture still writes into it goes nowhere.
-			seg.Discard()
-			s.mu.Lock()
-			s.finish(seg)
-			s.cut++
-			s.mu.Unlock()
+			p.cutShort(ctx, s, seg, al, seg.Released(), res.Err)
 			backoff = 0
-			p.log.Warn("cut short", "source", s.cfg.Alias, "key", al.GetLaminaKey(), "offset", seg.Released(), "err", res.Err)
-			p.m.segments.Add(ctx, 1, metric.WithAttributes(attribute.String("source", s.cfg.Alias), attribute.String("outcome", "cut")))
 			continue
 		}
 		if res.HandedOff {
@@ -1560,6 +1646,9 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			continue
 		}
 		if !res.Stored {
+			if _, ok := seg.GivenUp(); ok {
+				continue
+			}
 			if m := al.GetMaxLength(); res.TooLong && m > 0 && seg.Len() > m {
 				// No node takes it whole, and trying on would hold the
 				// queue. What a node kept of a live one is an incomplete
@@ -1576,7 +1665,7 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 			s.mu.Unlock()
 			backoff = nextBackoff(backoff)
 			p.log.Warn("not stored yet; keeping the segment", "source", s.cfg.Alias, "key", al.GetLaminaKey(), "err", res.Err, "retry_in", backoff.String())
-			if !sleep(ctx, backoff) {
+			if !sleep(hctx, backoff) && ctx.Err() != nil {
 				return nil
 			}
 			continue
@@ -1589,6 +1678,20 @@ func (p *Producer) uploads(ctx context.Context, s *source) error {
 		p.log.Info("stored", "source", s.cfg.Alias, "key", al.GetLaminaKey(), "bytes", seg.Len(), "attempts", res.Attempts)
 		p.m.segments.Add(ctx, 1, metric.WithAttributes(attribute.String("source", s.cfg.Alias), attribute.String("outcome", "stored")))
 	}
+}
+
+// cutShort ends a segment where its node, or the satellite, has it (§12.2,
+// §41.9): off the queue and counted, but not reported lost, since the node
+// makes an incomplete lamina of what it holds (§15). What the capture still
+// writes into it goes nowhere.
+func (p *Producer) cutShort(ctx context.Context, s *source, seg *Segment, al *api.Allocation, at int64, why error) {
+	seg.Discard()
+	s.mu.Lock()
+	s.finish(seg)
+	s.cut++
+	s.mu.Unlock()
+	p.log.Warn("cut short", "source", s.cfg.Alias, "key", al.GetLaminaKey(), "offset", at, "err", why)
+	p.m.segments.Add(ctx, 1, metric.WithAttributes(attribute.String("source", s.cfg.Alias), attribute.String("outcome", "cut")))
 }
 
 // drop gives a segment up: it leaves the queue, its lamina, if it has one,
@@ -1860,6 +1963,8 @@ func (p *Producer) ticks(ctx context.Context) error {
 			return nil
 		case <-t.C:
 		}
+		// A segment being recorded grows between two of enqueue's looks.
+		p.enforceBudget()
 		raise := false
 		now := p.now()
 		for _, s := range p.activeSources() {

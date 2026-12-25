@@ -17,7 +17,9 @@ import (
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/storage"
@@ -381,4 +383,86 @@ func TestUploadSilenceThroughTheSatellite(t *testing.T) {
 			require.Equal(t, via == ViaAuto, res.Stored, "%v", res.Err)
 		})
 	}
+}
+
+// noConn is a connection to a CP that is not there.
+func noConn(t *testing.T) *grpc.ClientConn {
+	conn, err := grpc.NewClient("127.0.0.1:1", grpc.WithTransportCredentials(insecure.NewCredentials()))
+	require.NoError(t, err)
+	t.Cleanup(func() { conn.Close() })
+
+	return conn
+}
+
+// uploading runs a source's uploader against one node until the test ends.
+func uploading(t *testing.T, buffer int64, h http.Handler) (*Producer, *source) {
+	t.Helper()
+	node := httptest.NewServer(h)
+	t.Cleanup(node.Close)
+	p, s, _ := dropRuntime(t)
+	p.cfg.Buffer = buffer
+	p.order = []*source{s}
+	p.cfg.Now = time.Now
+	p.uploader = &Uploader{Cfg: UploadConfig{ResumeTimeout: 2 * time.Minute}, Laminae: &failures{}, Log: p.log}
+	s.pending = nil
+	s.wake = make(chan struct{}, 1)
+	al := allocationAt(t, node.Listener.Addr().String(), "laminae/busy")
+	al.SetDateExpired(timestamppb.New(time.Now().Add(time.Hour)))
+	s.headAlloc = al
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { defer close(done); p.uploads(ctx, s) }()
+	t.Cleanup(func() { cancel(); <-done })
+
+	return p, s
+}
+
+// The RAM budget bounds what the producer holds (§16) while a node is busy
+// too: the oldest segments go, the one being uploaded first, and each is
+// counted lost.
+func TestBudgetWhileUploading(t *testing.T) {
+	const mb = 1 << 20
+	p, s := uploading(t, 4*mb, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set(storage.HdrRetryAfter, "1")
+		http.Error(w, "at the upload limit", http.StatusServiceUnavailable)
+	}))
+	// The allocation of the first segment is all there is; the drops do not
+	// ask for one.
+	p.conn.Store(noConn(t))
+	for range 40 {
+		p.enqueue(s, segmentOfSize(mb))
+		require.LessOrEqual(t, p.heldBytes(), p.cfg.Buffer, "at once, not when the upload is over")
+	}
+	require.Eventually(t, func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.lost == 36 && s.lostBytes == 36*mb && len(s.pending) == 4
+	}, 10*time.Second, 10*time.Millisecond, "the oldest are counted lost, the newest kept")
+}
+
+// A source that keeps up is finishing one segment and recording the next: a
+// budget those two exceed does not cost it the upload under way.
+func TestBudgetSparesAnUploadThatKeepsUp(t *testing.T) {
+	const mb = 1 << 20
+	taking := make(chan struct{})
+	p, s := uploading(t, 2*mb, http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		io.Copy(io.Discard, r.Body)
+		<-taking
+		w.Header().Set(storage.HdrUploadComplete, "?1")
+		w.WriteHeader(http.StatusCreated)
+	}))
+	p.conn.Store(noConn(t))
+	p.enqueue(s, segmentOfSize(2*mb))
+	next := NewSegment(time.Now(), bytes.Repeat([]byte{7}, mb))
+	p.enqueue(s, next)
+	p.enforceBudget()
+	close(taking)
+	require.Eventually(t, func() bool {
+		s.mu.Lock()
+		defer s.mu.Unlock()
+		return s.stored == 1
+	}, 10*time.Second, 10*time.Millisecond)
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	require.Zero(t, s.lost)
 }

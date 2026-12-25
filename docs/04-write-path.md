@@ -787,6 +787,19 @@ An allocation the CP refuses for good, a start further ahead than the
 horizon allows ([§10](02-data-model.md#10-time-semantics)), drops the
 segment at once: waiting would not change the answer.
 
+**The budget holds during an upload.** It is looked at whenever a segment
+opens or closes and every second, not only between two uploads: a node that
+is busy or silent holds one upload for `resume_timeout` and more. While it is
+exceeded, the oldest segments of the sources that are behind go, the one
+being sent first, whose upload ends there. A source is behind when a closed
+segment waits behind another. Each one counts as `lost` with the reason `over
+the RAM budget`, or as `cut` when its start had been let go to a node or a
+satellite ([§12.2](#122-resumable-part-uploads)). A source that keeps up is
+not cut off in the middle of an upload, so what is held can exceed the budget
+by the segment each such source is finishing and the one it records. If the
+budget is exceeded with no source behind, the next segment about to be sent
+is dropped instead: the buffer is too small for the fleet.
+
 Producer parameters:
 
 - upload mode: `live` or `buffered`
