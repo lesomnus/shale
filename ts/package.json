@@ -11,6 +11,7 @@
 		"preview": "vite preview",
 		"check": "tsc -p tsconfig.json",
 		"sandbox:build": "cd .. && mkdir -p ts/public && cp \"$(go env GOROOT)/lib/wasm/wasm_exec.js\" ts/public/ && GOOS=js GOARCH=wasm go build -tags grpcnotrace -o ts/public/app.wasm ./wasm",
+		"test": "node test/sei.mjs && node test/console.mjs && node test/navigate.mjs && node test/export-parts.mjs",
 		"test:sandbox": "node test/sandbox.mjs"
 	},
 	"dependencies": {

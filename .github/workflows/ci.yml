@@ -70,13 +70,35 @@ jobs:
       - name: console
         # The page the control plane embeds (§40.4): type-checked and built,
         # so what `go build` embeds below is a real one.
-        run: cd ts && npm ci --no-audit --no-fund && npm run build && node test/sei.mjs
+        run: cd ts && npm ci --no-audit --no-fund && npm run build
       - name: build
         run: go build ./...
       - name: sandbox compiles
         # The control plane as the page runs it (§40.3); nothing else builds
         # for js/wasm.
-        run: GOOS=js GOARCH=wasm go build -tags grpcnotrace -o /dev/null ./wasm
+        run: cd ts && npm run sandbox:build
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ${{ runner.temp }}/shale-ffmpeg
+          key: shale-ci-ffmpeg-btbn-n8.1.3-linux64-41e9c565594c3906
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: shale-ci-playwright-${{ hashFiles('ts/package-lock.json') }}
+      - name: ffmpeg and Chromium
+        # Not `--with-deps`: the runner has Chrome, and so what Chromium
+        # needs, and apt is what test-env keeps away from.
+        timeout-minutes: 10
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sh .github/scripts/ffmpeg.sh "$RUNNER_TEMP/shale-ffmpeg"
+          cd ts && npx playwright install --only-shell chromium
+      - name: console in a browser
+        # Every page over APIs the tests answer, then over the sandbox,
+        # which must record.
+        timeout-minutes: 15
+        run: cd ts && npm test && npm run test:sandbox
       - name: vet
         run: go vet ./...
   # Everything on SQLite.
