@@ -249,7 +249,7 @@ producer:
 | `encoder: auto` | the first that works on this host: `h264_v4l2m2m`, `h264_vaapi`, `h264_qsv`, `h264_nvenc`, else `libx264 -preset veryfast` with a warning about CPU |
 | `max_bitrate` | encoders with rate control (`libx264`, VAAPI, NVENC, QSV): capped VBR, `-maxrate <video ceiling> -bufsize <2 × ceiling>` around a quality target; encoders that only take a target (`h264_v4l2m2m`): CBR at `-b:v <video ceiling>`. The video ceiling is `max_bitrate` minus the audio bitrate for each audio track (two, unless the archive's is Opus), divided by 1.05 for the container and the muxer's slack, so the muxed stream stays under the ceiling |
 | `keyframe_interval` | `-g <fps × interval> -force_key_frames expr:gte(t,n_forced*<interval>)`, with the agreed interval ([§12.6](04-write-path.md#126-upload-profile-negotiation)), 2 s by default |
-| `audio` | two tracks ([§38.7](#387-live-output)): the archive's, and Opus beside it for live. A camera's own audio: `-map 0:v:0 -map 0:a:0? -map 0:a:0? -c:a:0 copy -c:a:1 libopus -b:a:1 <bitrate>`, with `-c:a:0 aac -b:a:0 <bitrate>` when `codec: aac`; a microphone (`device`): `-f alsa -i <device>` as a second input, mapped twice, `-c:a:0 aac`, where the device is ALSA's name (`alsa:hw:1`) or a path under `/dev/snd` (`alsa:/dev/snd/by-path/…`) resolved to its card (`hw:<card>,0`) at every start, since a card's number follows the order the USB devices came up in and identical webcams share one name; `codec: opus` is one track, `-c:a libopus -b:a <bitrate>`, since Opus is what live plays; `-an` for `none`, and for a USB camera without a microphone. Audio in a codec MP4 has no entry for, G.711 from an IP camera above all, makes the muxer refuse at start (`Could not find tag for codec pcm_mulaw`); that line on stderr restarts the capture once, encoding the audio as AAC, with a log line saying so. A source without `audio` takes `producer.audio` when it is set; that takes only `codec: none`, since a microphone is one source's and a codec that keeps sound is each source's choice. With `none` the audio's share is not added to the ceiling a source proposes |
+| `audio` | two tracks ([§38.7](#387-live-output)): the archive's, and Opus beside it for live. A camera's own audio: `-map 0:v:0 -map 0:a:0? -map 0:a:0? -c:a:0 copy -c:a:1 libopus -b:a:1 <bitrate>`, with `-c:a:0 aac -b:a:0 <bitrate>` when `codec: aac`; a microphone (`device`): `-f alsa -i <device>` as a second input, mapped twice, `-c:a:0 aac`, where the device is ALSA's name (`alsa:hw:1`) or a path under `/dev/snd` (`alsa:/dev/snd/by-path/…`) resolved to its card (`hw:<card>,0`) at every start, since a card's number follows the order the USB devices came up in and identical webcams share one name; `codec: opus` is one track, `-c:a libopus -b:a <bitrate>`, since Opus is what live plays; `-an` for `none`, and for a USB camera without a microphone. Audio in a codec MP4 has no entry for, G.711 from an IP camera above all, makes the muxer refuse at start (`Could not find tag for codec pcm_mulaw`); that line on stderr restarts the capture once, encoding the audio as AAC, with a log line saying so; the refused process is ended, not waited for (below). A source without `audio` takes `producer.audio` when it is set; that takes only `codec: none`, since a microphone is one source's and a codec that keeps sound is each source's choice. With `none` the audio's share is not added to the ceiling a source proposes |
 | output (fixed) | `-f mp4 -movflags frag_keyframe+empty_moov+default_base_moof -frag_duration <fragment_duration in µs> -`: fragmented MP4, every keyframe a fragment and none longer than `fragment_duration`, 200 ms by default ([§38.1](#381-inputs)). `h264_v4l2m2m` writes `-f mpegts -` instead, into a second ffmpeg (below). With the live output beside it ([§38.7](#387-live-output)): `-flags +global_header -f tee "[f=mp4:<the same>]pipe:1\|[f=mp4:<the same, frag_duration=30000>:onfail=ignore]pipe:3"`, every stream mapped |
 | `controls` | not ffmpeg: V4L2 controls set on the device through the ioctls `v4l2-ctl -c` uses, by v4l2-ctl's names, before every start of the capture, since a re-plugged camera forgets them. A control the device does not have, or a value outside its range, is a warning in the log and the rest are set |
 
@@ -294,7 +294,15 @@ holds the init segment until the first fragment, by when it is known. It
 costs a process and no CPU. The live output ([§38.7](#387-live-output)) is
 the second stage's, a second `-c copy` output to `pipe:3`. Either stage's stderr is read as
 one: the muxer's refusal of an audio codec restarts both with AAC, as it
-does the one-stage capture.
+does the one-stage capture. A first stage whose second ended is interrupted
+two seconds later, and the capture starts again.
+
+**A process that failed is ended.** ffmpeg from 7.0 on can hang as it stops
+on an error: one of its threads can set the demuxer going again just after
+all were told to stop, and the process then reads the camera for ever and
+writes nothing. So when ffmpeg refuses the audio or the live output, or
+says that one of its threads ended with an error, Shale interrupts it, and
+kills it after five seconds, instead of waiting for it to exit.
 
 **Controls worth setting.** A Logitech camera ships with
 `exposure_dynamic_framerate: 1` and halves its frame rate in low light to
@@ -620,6 +628,7 @@ keep the same decode times.
 | `extra_output_args`, or an `encoder_options` that speaks to the muxer (`movflags`, `flags`, …) | the recording's fragments: those options would not reach the tee, and the recording is not to change for live's sake |
 | `fragment_duration` of 30 ms or less | the recording's fragments, as short already |
 | an ffmpeg without the tee muxer, or an input whose packets the tee refuses (MPEG-TS copied in one stage) | the recording's fragments: the capture says so on stderr, is started again at once without a live output, logs a warning and does not ask again until the producer restarts |
+| a capture that does not keep running with a live output, whatever the reason: one that recorded nothing, or three in a row that ended within a minute | the recording's fragments, for one run: the next start goes without a live output, with a warning, and the one after asks for it again. An input ffmpeg could not open, a camera that is away, does not count |
 | live handed to a satellite, below | the recording's fragments, read out of the upload |
 
 Measured from a synthetic RTSP camera at 25 fps beginning to send a frame
@@ -631,8 +640,10 @@ of the shorter fragments cost the uplink about 60 kbit/s a camera with
 sound (8 KB/s, 30 fragments a second), and nothing in the store.
 
 **Live never holds the recording.** The live pipe is always read, whoever
-watches, and what the relay does not take in time is dropped, per source:
-beyond 128 fragments or 8 MiB waiting, or once a fragment has waited 2 s.
+watches and whatever takes it on: more than 8 MiB unread there ends live's
+stream, with a warning, and not the process. What the relay does not take
+in time is dropped, per source: beyond 128 fragments or 8 MiB waiting, or
+once a fragment has waited 2 s.
 After a drop nothing of that source is sent until its next key fragment,
 since a picture with a hole in it does not decode before that; live is what
 is new, and the recording has the rest. A live output that ends before its
