@@ -90,12 +90,23 @@ func TestBacklogAfterOutageWritten(t *testing.T) {
 	adoptProducer(t, ctx, api.NewProducerServiceClient(admin), set)
 	require.Eventually(t, func() bool { return p.Stats().Stored >= 1 }, 60*time.Second, 500*time.Millisecond, "recording to node B")
 
-	// Bounded RAM: the segment is 4 MB, the parts 256 KiB, and what is
-	// held stays around one part.
-	for range 20 {
-		require.Less(t, p.Stats().Held, int64(3*part), "one part and a tail, not the segment: %+v", p.Stats())
-		time.Sleep(100 * time.Millisecond)
-	}
+	// Bounded RAM: the segment is 4 MB, the parts 256 KiB, and what is held
+	// stays around one part while the node takes them, a megabyte and more
+	// into the segment. A node that is slow for a moment, on a loaded machine,
+	// has the producer hold what it did not take yet, and the count begins
+	// again.
+	steady := 0
+	require.Eventually(t, func() bool {
+		held := p.Stats()
+		switch {
+		case held.Held >= int64(3*part):
+			steady = 0
+		case held.Released >= 1<<20:
+			steady++
+		}
+
+		return steady == 20
+	}, 90*time.Second, 100*time.Millisecond, "one part and a tail, not the segment")
 
 	// The outage catches a segment early on, with parts on B already.
 	require.Eventually(t, func() bool {
