@@ -1033,6 +1033,12 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 	if err != nil {
 		return nil, err
 	}
+	// Nil is development mode's plaintext and nothing else: people sign in
+	// here, so without a certificate the listener does not open.
+	tlsCfg, err := s.tlsConfig()
+	if err != nil {
+		return nil, fmt.Errorf("the %s HTTP listener: %w", surfaceName(surface), err)
+	}
 	// Bound before the routes are made: in development a listener's origin
 	// is its own address, and a page's sign-in is made for its origin.
 	l, err := net.Listen("tcp", sc.Http.Addr)
@@ -1074,9 +1080,9 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 		h.Handle("/", console.Handler())
 	}
 
-	srv := &http.Server{Handler: fromBrowsers(h)}
-	if cfg, err := s.tlsConfig(); err == nil && cfg != nil {
-		srv.TLSConfig = cfg
+	srv := newHttpServer(h)
+	if tlsCfg != nil {
+		srv.TLSConfig = tlsCfg
 		go func() {
 			if err := srv.ServeTLS(l, "", ""); err != nil && !errors.Is(err, http.ErrServerClosed) {
 				log.From(ctx).ErrorContext(ctx, "http", slog.String("err", err.Error()))
@@ -1093,6 +1099,13 @@ func (s *Server) serveHttp(ctx context.Context, surface Surface, g *grpc.Server)
 	log.From(ctx).InfoContext(ctx, "http", slog.String("addr", l.Addr().String()))
 
 	return func() { srv.Close() }, nil
+}
+
+// newHttpServer is a surface's HTTP listener's server. The header timeout is
+// the other HTTP listeners' (a node's data plane, a relay, a satellite): a
+// connection that sends its headers a byte at a time is not held for good.
+func newHttpServer(h http.Handler) *http.Server {
+	return &http.Server{Handler: fromBrowsers(h), ReadHeaderTimeout: 30 * time.Second}
 }
 
 // HttpAddr is where a surface's HTTP listener is bound, or "" when it is
