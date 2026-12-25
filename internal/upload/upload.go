@@ -136,6 +136,11 @@ type Uploader struct {
 	// candidate.
 	Router Router
 	Hooks  Hooks
+	// LeaveForeign ends the upload at a key that holds bytes it never sent
+	// (Result.Foreign), for a caller that has the segment allocated a lamina
+	// of its own. Without it the lamina gets another attempt, whose file
+	// replaces what is there.
+	LeaveForeign bool
 }
 
 // Result is what became of a segment.
@@ -163,6 +168,11 @@ type Result struct {
 	// rather than took it, and the segment was uploaded as under
 	// `committed` (§41.9).
 	Passed bool
+	// Foreign says a node or a satellite holds bytes of the lamina that
+	// were never sent for this segment: what the producer recorded in the
+	// slot before it restarted (§12.5, §15). The lamina is theirs, and the
+	// segment needs one of its own. Nothing of the segment was stored.
+	Foreign bool
 	// Allocation is the last allocation the upload had: Reallocate and
 	// Renew replace the one it was given.
 	Allocation *api.Allocation
@@ -184,16 +194,17 @@ var (
 	// errSilent is a request the node neither read on nor answered for
 	// resume_timeout (§13).
 	errSilent = errors.New("the node neither took more of the request nor answered it within resume_timeout")
-	// errForeign is a key that holds bytes this producer never sent: an
+	// ErrForeign is a key that holds bytes this producer never sent: an
 	// earlier incarnation's upload of the same slot. They are not this
 	// segment's, so the attempt is given up and the lamina gets another
 	// (§12.5, §15).
-	errForeign = errors.New(core.ForeignBytesReason)
+	ErrForeign = errors.New(core.ForeignBytesReason)
 )
 
 // Sent is how far an earlier request for each key went, by key: bytes the
 // node may hold at that key that the upload did not send itself, and that
-// are its own all the same (a request a satellite passed through, §41.9).
+// are its own all the same (a request a satellite passed through, §41.9, or
+// an upload of the segment before this one). An upload adds what it sends.
 type Sent map[string]int64
 
 // Upload sends one segment: live while it grows, buffered once closed. It
@@ -207,6 +218,9 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 	began := time.Now()
 	res := Result{Allocation: al}
 	tried := map[string]bool{}
+	if sent == nil {
+		sent = Sent{}
+	}
 
 	for round := 0; round <= u.Cfg.PlacementRetries; round++ {
 		if al.GetCaptureEpoch() != seg.Epoch() {
@@ -221,7 +235,7 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 			tried[key] = true
 			res.Attempts++
 
-			err := u.attempt(ctx, al, cand, seg, sent[keyOf(al, cand)])
+			err := u.attempt(ctx, al, cand, seg, sent)
 			if err == nil {
 				res.Stored = true
 				if u.Hooks.Stored != nil {
@@ -246,6 +260,13 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 				// an incomplete lamina of that (§15).
 				u.Log.Warn("segment cut short at the node's offset", "key", al.GetLaminaKey(), "node", MustId(cand.GetNodeId()).String(), "offset", seg.Released(), "err", err.Error())
 				res.Cut, res.Err = true, err
+
+				return res
+			}
+			if u.LeaveForeign && errors.Is(err, ErrForeign) {
+				// Nothing failed: the attempt is the one that stored them, and
+				// the node makes a lamina of them by the abandon rule (§15).
+				res.Foreign, res.Err = true, err
 
 				return res
 			}
@@ -371,9 +392,9 @@ func (u *Uploader) failed(err error) {
 }
 
 // attempt is one target: same-target retries with resume until
-// resume_timeout passes without progress (§13). sentBefore is how far
-// requests sent before this upload went at the candidate's key.
-func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Candidate, seg Segment, sentBefore int64) error {
+// resume_timeout passes without progress (§13). sent has how far requests
+// sent before this upload went at the candidate's key, and is told of its.
+func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Candidate, seg Segment, sent Sent) error {
 	if _, _, err := u.route(cand); err != nil {
 		return err
 	}
@@ -389,7 +410,7 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 	var offset int64
 	// sentMax is the furthest byte this process sent for the key: a node
 	// offset beyond it is somebody else's bytes.
-	sentMax := sentBefore
+	sentMax := sent[key]
 	// Under `retain: written` a live segment goes in parts: each request
 	// ends after `part` bytes without completing, the node answers with
 	// what is durable, and those bytes are released (§12.2).
@@ -440,9 +461,10 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		url := base + "/" + key
 		sentBefore := sentMax
 		r := u.Put(ctx, url, viaSatellite, tok, al, seg, offset, part, nil)
-		status, newOffset, sent, complete, err := r.Status, r.Offset, r.Sent, r.Complete, r.Err
-		if offset+sent > sentMax {
-			sentMax = offset + sent
+		status, newOffset, carried, complete, err := r.Status, r.Offset, r.Sent, r.Complete, r.Err
+		if offset+carried > sentMax && !r.Whole() {
+			sentMax = offset + carried
+			sent[key] = sentMax
 		}
 		if ctx.Err() == nil && u.Router != nil {
 			switch {
@@ -472,6 +494,11 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		}
 		switch {
 		case status == http.StatusCreated || status == http.StatusOK:
+			if u.LeaveForeign && r.Whole() && offset == 0 && sentBefore == 0 {
+				// Complete before anything was sent there: another segment,
+				// which is not to be taken for this one's retry.
+				return ErrForeign
+			}
 			if r.Incomplete {
 				return errIncomplete
 			}
@@ -482,9 +509,9 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			// bytes below it are released and the next part follows, or
 			// the completing request once the segment has closed.
 			if newOffset < 0 || newOffset > sentMax {
-				return errForeign
+				return ErrForeign
 			}
-			stuck := !advanced(newOffset) && sent >= partAlign
+			stuck := !advanced(newOffset) && carried >= partAlign
 			offset = newOffset
 			seg.Release(offset)
 			if stuck {
@@ -504,7 +531,7 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 			// put our bytes there: one cut short after the node had them,
 			// whose offset a HEAD that failed, or a 503, did not bring back.
 			if newOffset > max(offset, sentBefore) {
-				return errForeign
+				return ErrForeign
 			}
 			if newOffset < 0 {
 				return errRefused
@@ -553,7 +580,7 @@ func (u *Uploader) attempt(ctx context.Context, al *api.Allocation, cand *api.Ca
 		}
 		if herr == nil {
 			if cur > sentMax {
-				return errForeign
+				return ErrForeign
 			}
 			if cur > offset {
 				offset = cur
@@ -612,6 +639,10 @@ type Reply struct {
 	Err        error
 	Resp       *http.Response
 }
+
+// Whole says the node refused the request whole and has nothing of what it
+// carried: a 409, or the 200 of a key complete already (§12.5).
+func (r Reply) Whole() bool { return r.Status == http.StatusConflict || r.Status == http.StatusOK }
 
 // Failure is what the log says of a satellite's failure.
 func (r Reply) Failure() error {

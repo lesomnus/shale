@@ -5,11 +5,14 @@ import (
 	"testing"
 	"time"
 
+	"github.com/lesomnus/payday/pdid"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/internal/ent/attempt"
+	"github.com/lesomnus/shale/internal/ent/lamina"
 	"github.com/lesomnus/shale/internal/token"
 )
 
@@ -235,4 +238,89 @@ func TestAttemptFromBeforeTheColumn(t *testing.T) {
 		require.Equal(t, api.AttemptState_ATTEMPT_STATE_DUPLICATE, f.attemptState(al.GetCandidates()[0].GetAttemptId()))
 		require.Equal(t, al.GetCandidates()[0].GetLaminaKey(), key(0), "replaced")
 	})
+}
+
+// What the camera delivered before the producer restarted is on a node, as
+// an incomplete lamina, and stays findable beside the segment after it, with
+// the gap between them (§15).
+func TestAuditRestartKeepsTheFootageBeforeIt(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		src := f.srcs[0]
+		first := f.slot(src)
+		before, err := f.allocateOne(src, first)
+		require.NoError(t, err)
+		f.now = first.Add(45 * time.Second)
+		again := first.Add(45 * time.Second)
+
+		// The look-ahead does not offer the restarted producer the slot's
+		// lamina, nor a second one.
+		ahead, err := f.core.Set().Allocate(f.ctx, api.SetAllocateRequest_builder{Ref: api.SetRef_builder{Id: f.set.GetId()}.Build()}.Build())
+		require.NoError(t, err)
+		require.NotEmpty(t, ahead.GetAllocations())
+		for _, al := range ahead.GetAllocations() {
+			require.NotEqual(t, before.GetLaminaId(), al.GetLaminaId())
+			if string(al.GetSourceId()) == string(src.GetId()) {
+				require.True(t, al.GetDateStarted().AsTime().After(f.now), "only slots to come: %s", al.GetDateStarted().AsTime())
+			}
+		}
+
+		after, err := f.allocateOne(src, again)
+		require.NoError(t, err)
+		require.NotEqual(t, before.GetLaminaId(), after.GetLaminaId())
+		retried, err := f.allocateOne(src, again)
+		require.NoError(t, err)
+		require.Equal(t, after.GetLaminaId(), retried.GetLaminaId(), "the same segment asked for again is one lamina")
+
+		// The abandon rule finalizes the first part, before or after the
+		// second is stored; some of it, at the source's rate.
+		f.commits(after, 1, again, 10<<20, false)
+		f.commits(before, 0, first, 5<<20, true)
+		rows, err := f.client.Lamina.Query().Where(lamina.SourceIdEQ(mustId(src.GetId()).Uuid()), lamina.StateEQ(int32(api.LaminaState_LAMINA_STATE_COMMITTED))).Order(lamina.ByDateStarted()).All(t.Context())
+		require.NoError(t, err)
+		require.Len(t, rows, 2)
+		require.True(t, rows[0].DateStarted.Equal(first) && rows[0].Incomplete)
+		require.True(t, rows[1].DateStarted.Equal(again) && !rows[1].Incomplete)
+		n, err := f.client.Attempt.Query().Where(attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_DUPLICATE))).Count(t.Context())
+		require.NoError(t, err)
+		require.Zero(t, n, "nothing is put away")
+
+		tl, err := f.core.Lamina().Timeline(f.ctx, api.LaminaTimelineRequest_builder{
+			Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateFrom: timestamppb.New(first), DateTo: timestamppb.New(again.Add(time.Second)),
+		}.Build())
+		require.NoError(t, err)
+		shown := tl.GetSources()[0]
+		require.Len(t, shown.GetLaminae(), 2)
+		require.Equal(t, before.GetLaminaId(), shown.GetLaminae()[0].GetLaminaId())
+		require.Equal(t, after.GetLaminaId(), shown.GetLaminae()[1].GetLaminaId())
+		require.Len(t, shown.GetGaps(), 1)
+		require.True(t, shown.GetGaps()[0].GetDateFrom().AsTime().After(first))
+		require.True(t, shown.GetGaps()[0].GetDateTo().AsTime().Equal(again))
+	})
+}
+
+// A segment that names the lamina it was given keeps it, however late in the
+// slot it began (a camera back half a minute into a slot whose allocation was
+// fetched ahead); one that does not is taken for another segment.
+func TestSegmentAskedForAgainNamesItsLamina(t *testing.T) {
+	f := newCapFixture(t)
+	src := f.srcs[0]
+	slot := f.slot(src)
+	ahead, err := f.allocateOne(src, slot)
+	require.NoError(t, err)
+	late := slot.Add(30 * time.Second)
+	f.now = late
+	ask := func(source *api.Source, mine, after []byte) []byte {
+		req := api.LaminaAllocateRequest_builder{Source: api.SourceRef_builder{Id: source.GetId()}.Build(), DateStarted: timestamppb.New(late), Lamina: api.LaminaRef_builder{Id: mine}.Build()}
+		if after != nil {
+			req.After = api.LaminaRef_builder{Id: after}.Build()
+		}
+		al, err := f.core.Lamina().Allocate(f.ctx, req.Build())
+		require.NoError(t, err)
+		require.NotEmpty(t, al.GetCandidates())
+		return al.GetLaminaId()
+	}
+	require.Equal(t, ahead.GetLaminaId(), ask(src, ahead.GetLaminaId(), nil))
+	require.NotEqual(t, ahead.GetLaminaId(), ask(f.srcs[1], ahead.GetLaminaId(), nil), "another source's is not answered")
+	require.NotEqual(t, ahead.GetLaminaId(), ask(src, pdid.New(DomLamina).Bytes(), nil), "nor one that is gone")
+	require.NotEqual(t, ahead.GetLaminaId(), ask(src, ahead.GetLaminaId(), ahead.GetLaminaId()), "`after` says it is another segment's")
 }

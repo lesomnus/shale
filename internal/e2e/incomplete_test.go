@@ -22,9 +22,8 @@ import (
 )
 
 // TestIncompleteIsReplaced is a producer that comes back to a lamina its
-// node closed without the tail (§12.5, §15): what the node has is not the
-// segment, so the producer does not take it for stored, the CP gives it
-// attempts for the same lamina, and the whole segment replaces the truncated
+// node closed without the tail (§12.5, §15): asked for again by the segment's
+// own start, the CP gives it attempts for the same lamina, and the whole segment replaces the truncated
 // one, here on the deployment's one sink. The node closes a live upload at
 // once when it runs over max_length, as it does after abandon_timeout.
 func TestIncompleteIsReplaced(t *testing.T) {
@@ -75,9 +74,13 @@ func TestIncompleteIsReplaced(t *testing.T) {
 	seg.Write(body)
 	seg.Close(started.Add(time.Minute))
 	up := &producer.Uploader{Cfg: producer.UploadConfig{ResumeTimeout: 5 * time.Second, PlacementRetries: 1}, Laminae: laminae, Log: slog.Default()}
-	res := up.Upload(ctx, al, seg)
+	again, err := laminae.Allocate(ctx, api.LaminaAllocateRequest_builder{
+		Source: api.SourceRef_builder{Id: src.GetId()}.Build(), DateStarted: timestamppb.New(started),
+	}.Build())
+	require.NoError(t, err)
+	require.Equal(t, al.GetLaminaId(), again.GetLaminaId())
+	res := up.Upload(ctx, again, seg)
 	require.True(t, res.Stored, "%v", res.Err)
-	require.True(t, res.Incomplete, "the first target said what it has is not the segment")
 
 	require.Eventually(t, func() bool { return !get().GetIncomplete() }, 10*time.Second, 100*time.Millisecond)
 	tl, err := laminae.Timeline(ctx, api.LaminaTimelineRequest_builder{

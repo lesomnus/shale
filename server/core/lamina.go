@@ -97,6 +97,15 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 		}
 		after = id
 	}
+	if len(req.GetLamina().GetId()) > 0 {
+		id, err := pdid.From(req.GetLamina().GetId())
+		if err != nil {
+			return nil, status.Errorf(codes.InvalidArgument, "lamina: %v", err)
+		}
+		if id != after {
+			a.lamina = id
+		}
+	}
 
 	var out *api.Allocation
 	managed, err := s.cameraHasBinding(ctx, src)

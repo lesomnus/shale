@@ -107,7 +107,7 @@ type Result = upload.Result
 func (u *Uploader) init() {
 	u.defaulted.Do(func() {
 		u.Cfg.defaults()
-		u.engine = &upload.Uploader{Cfg: u.Cfg.engine(), Laminae: u.Laminae, Log: u.Log, Written: u.Written, Router: linkRouter{u}}
+		u.engine = &upload.Uploader{Cfg: u.Cfg.engine(), Laminae: u.Laminae, Log: u.Log, Written: u.Written, Router: linkRouter{u}, LeaveForeign: true}
 		if u.m != nil {
 			m := u.m
 			u.engine.Hooks = upload.Hooks{
@@ -126,24 +126,25 @@ func (u *Uploader) init() {
 // or lost.
 func (u *Uploader) Upload(ctx context.Context, al *api.Allocation, seg *Segment) Result {
 	u.init()
-	var sent upload.Sent
+	if seg.sent == nil {
+		seg.sent = upload.Sent{}
+	}
 	if u.Accepted {
-		res, s, ok := u.handoff(ctx, al, seg)
+		res, ok := u.handoff(ctx, al, seg)
 		if ok {
 			return res
 		}
-		sent = s
 		if res.Passed {
 			// The satellite passed it through: the rest goes as under
 			// `committed`, and the result says so.
-			out := u.engine.UploadSent(ctx, al, seg, sent)
+			out := u.engine.UploadSent(ctx, al, seg, seg.sent)
 			out.Passed = true
 
 			return out
 		}
 	}
 
-	return u.engine.UploadSent(ctx, al, seg, sent)
+	return u.engine.UploadSent(ctx, al, seg, seg.sent)
 }
 
 // GiveUp reports a lamina the producer will not upload: it becomes LOST

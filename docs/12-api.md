@@ -275,7 +275,8 @@ service LaminaService {
   // (source, expected date_started): asking twice answers the same lamina.
   // A segment that begins after the slot's stored lamina ended, or after
   // the lamina named in `after`, is the slot's next segment and gets an
-  // lamina of its own (§12.1, §15).
+  // lamina of its own (§12.1, §15). So is one that begins seconds after the
+  // slot's PENDING lamina, unless `lamina` names that one as the segment's.
   rpc Allocate(LaminaAllocateRequest) returns (Allocation);
   // The next candidate after a failed attempt (§13).
   rpc Reallocate(LaminaReallocateRequest) returns (Allocation);

@@ -95,6 +95,8 @@ type allocCtx struct {
 	// lamina is the one the call is about, when it names it: the segment
 	// was given it before. Nil leaves it to the segment's start.
 	lamina pdid.Id
+	// ahead says the call is the look-ahead (SetService.Allocate).
+	ahead bool
 }
 
 // replaceable says whether a lamina still takes a segment: PENDING, or
@@ -352,7 +354,8 @@ func duplicateKeys(a *ent.Attempt, o *ent.Lamina, segment time.Duration) []strin
 
 // allocateSlot is one allocation: idempotent per (source, segment). `after`
 // is the lamina of the segment the producer says ended before this one,
-// or Nil.
+// or Nil. The look-ahead is answered nil for a slot it has nothing to offer
+// of: one that began a while ago.
 //
 // The rows it writes carry the set's site as the transaction reads it now
 // and holds it (heldSite), not as the set was read before the transaction:
@@ -416,6 +419,13 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 			existing = o
 		}
 	}
+	if a.ahead && a.now.After(slotStart.Add(slack)) && (existing == nil || existing.State == int32(api.LaminaState_LAMINA_STATE_PENDING)) {
+		// The slot's first segment is under way or was missed, and a segment
+		// that begins now asks for its own. The slot's PENDING lamina may
+		// hold what the producer sent before it restarted, which the next
+		// segment is not to replace (§15).
+		return nil, nil
+	}
 	named := false
 	if a.lamina != pdid.Nil {
 		o, err := s.ent(ctx).Lamina.Query().Where(lamina.IdEQ(a.lamina.Uuid()), lamina.SourceIdEQ(srcId.Uuid()), lamina.CaptureEpochEQ(captureEpoch)).WithSink().First(ctx)
@@ -433,6 +443,12 @@ func (s Core) allocateSlot(ctx context.Context, next api.Server, a *allocCtx, sr
 		// what a producer that restarted records next, and is not to put
 		// away the footage before it.
 		existing, truncated = nil, false
+	}
+	if !named && a.resend && existing != nil && existing.State == int32(api.LaminaState_LAMINA_STATE_PENDING) && started.After(existing.DateStarted.Add(slack)) {
+		// The slot's lamina is of a segment that began earlier than this
+		// one's first keyframe can explain: what a producer that restarted
+		// sent of it stays, and this one gets a lamina of its own (§15).
+		existing = nil
 	}
 	if !named && existing != nil && existing.State != int32(api.LaminaState_LAMINA_STATE_PENDING) && segmentAfter(existing, started, slack) {
 		// The slot's stored lamina ended before this segment began: the
@@ -773,6 +789,7 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 	if err != nil {
 		return nil, err
 	}
+	a.ahead = true
 	link := linkOf(set, a.bounds)
 	horizon := time.Duration(link.GetAllocationHorizonSeconds()) * time.Second
 	if h := time.Duration(req.GetHorizonSeconds()) * time.Second; h > 0 && h < horizon {
@@ -836,7 +853,9 @@ func (s coreSet) Allocate(ctx context.Context, req *api.SetAllocateRequest) (*ap
 				if err != nil {
 					return err
 				}
-				out = append(out, al)
+				if al != nil {
+					out = append(out, al)
+				}
 			}
 		}
 

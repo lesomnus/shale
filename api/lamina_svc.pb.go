@@ -3373,6 +3373,7 @@ type LaminaAllocateRequest struct {
 	xxx_hidden_DateStarted  *timestamppb.Timestamp `protobuf:"bytes,2,opt,name=date_started,json=dateStarted"`
 	xxx_hidden_After        *LaminaRef             `protobuf:"bytes,3,opt,name=after"`
 	xxx_hidden_CaptureEpoch string                 `protobuf:"bytes,4,opt,name=capture_epoch,json=captureEpoch"`
+	xxx_hidden_Lamina       *LaminaRef             `protobuf:"bytes,5,opt,name=lamina"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -3430,6 +3431,13 @@ func (x *LaminaAllocateRequest) GetCaptureEpoch() string {
 	return ""
 }
 
+func (x *LaminaAllocateRequest) GetLamina() *LaminaRef {
+	if x != nil {
+		return x.xxx_hidden_Lamina
+	}
+	return nil
+}
+
 func (x *LaminaAllocateRequest) SetSource(v *SourceRef) {
 	x.xxx_hidden_Source = v
 }
@@ -3444,6 +3452,10 @@ func (x *LaminaAllocateRequest) SetAfter(v *LaminaRef) {
 
 func (x *LaminaAllocateRequest) SetCaptureEpoch(v string) {
 	x.xxx_hidden_CaptureEpoch = v
+}
+
+func (x *LaminaAllocateRequest) SetLamina(v *LaminaRef) {
+	x.xxx_hidden_Lamina = v
 }
 
 func (x *LaminaAllocateRequest) HasSource() bool {
@@ -3467,6 +3479,13 @@ func (x *LaminaAllocateRequest) HasAfter() bool {
 	return x.xxx_hidden_After != nil
 }
 
+func (x *LaminaAllocateRequest) HasLamina() bool {
+	if x == nil {
+		return false
+	}
+	return x.xxx_hidden_Lamina != nil
+}
+
 func (x *LaminaAllocateRequest) ClearSource() {
 	x.xxx_hidden_Source = nil
 }
@@ -3477,6 +3496,10 @@ func (x *LaminaAllocateRequest) ClearDateStarted() {
 
 func (x *LaminaAllocateRequest) ClearAfter() {
 	x.xxx_hidden_After = nil
+}
+
+func (x *LaminaAllocateRequest) ClearLamina() {
+	x.xxx_hidden_Lamina = nil
 }
 
 type LaminaAllocateRequest_builder struct {
@@ -3490,6 +3513,11 @@ type LaminaAllocateRequest_builder struct {
 	// another lamina, whatever state the last one is in.
 	After        *LaminaRef
 	CaptureEpoch string
+	// The lamina this very segment was given before, when it is asked for
+	// again: the answer is that lamina while it takes the segment, however
+	// late in the slot the segment began (§12.1). Without it, a segment that
+	// begins later than the slot's PENDING lamina is another one.
+	Lamina *LaminaRef
 }
 
 func (b0 LaminaAllocateRequest_builder) Build() *LaminaAllocateRequest {
@@ -3500,6 +3528,7 @@ func (b0 LaminaAllocateRequest_builder) Build() *LaminaAllocateRequest {
 	x.xxx_hidden_DateStarted = b.DateStarted
 	x.xxx_hidden_After = b.After
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
+	x.xxx_hidden_Lamina = b.Lamina
 	return m0
 }
 
@@ -7157,12 +7186,13 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x0fLaminaWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12#\n" +
 	"\x05value\x18\x02 \x01(\v2\r.shale.LaminaR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xd4\x01\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xfe\x01\n" +
 	"\x15LaminaAllocateRequest\x12(\n" +
 	"\x06source\x18\x01 \x01(\v2\x10.shale.SourceRefR\x06source\x12=\n" +
 	"\fdate_started\x18\x02 \x01(\v2\x1a.google.protobuf.TimestampR\vdateStarted\x12&\n" +
 	"\x05after\x18\x03 \x01(\v2\x10.shale.LaminaRefR\x05after\x12*\n" +
-	"\rcapture_epoch\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\"=\n" +
+	"\rcapture_epoch\x18\x04 \x01(\tB\x05\xaa\x01\x02\b\x02R\fcaptureEpoch\x12(\n" +
+	"\x06lamina\x18\x05 \x01(\v2\x10.shale.LaminaRefR\x06lamina\"=\n" +
 	"\x17LaminaReallocateRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\"e\n" +
 	"\x12LaminaRenewRequest\x12\"\n" +
@@ -7460,114 +7490,115 @@ var file_shale_lamina_svc_g_proto_depIdxs = []int32{
 	41,  // 46: shale.LaminaAllocateRequest.source:type_name -> shale.SourceRef
 	44,  // 47: shale.LaminaAllocateRequest.date_started:type_name -> google.protobuf.Timestamp
 	4,   // 48: shale.LaminaAllocateRequest.after:type_name -> shale.LaminaRef
-	4,   // 49: shale.LaminaReallocateRequest.ref:type_name -> shale.LaminaRef
-	4,   // 50: shale.LaminaRenewRequest.ref:type_name -> shale.LaminaRef
-	17,  // 51: shale.LaminaRenewRequest.attempt:type_name -> shale.AttemptRef
-	4,   // 52: shale.LaminaReportAttemptRequest.ref:type_name -> shale.LaminaRef
-	17,  // 53: shale.LaminaReportAttemptRequest.attempt:type_name -> shale.AttemptRef
-	4,   // 54: shale.LaminaReportFailureRequest.ref:type_name -> shale.LaminaRef
-	4,   // 55: shale.LaminaSkipRequest.ref:type_name -> shale.LaminaRef
-	44,  // 56: shale.LaminaSkipRequest.date_ended:type_name -> google.protobuf.Timestamp
-	45,  // 57: shale.LaminaSkipRequest.reason:type_name -> shale.LaminaSkipReason
-	4,   // 58: shale.LaminaRescheduleRequest.ref:type_name -> shale.LaminaRef
-	40,  // 59: shale.LaminaRescheduleRequest.set:type_name -> shale.SetRef
-	41,  // 60: shale.LaminaRescheduleRequest.source:type_name -> shale.SourceRef
-	44,  // 61: shale.LaminaRescheduleRequest.date_from:type_name -> google.protobuf.Timestamp
-	44,  // 62: shale.LaminaRescheduleRequest.date_to:type_name -> google.protobuf.Timestamp
-	44,  // 63: shale.LaminaRescheduleRequest.date_expired:type_name -> google.protobuf.Timestamp
-	44,  // 64: shale.LaminaRescheduleRequest.date_deleted:type_name -> google.protobuf.Timestamp
-	40,  // 65: shale.LaminaTimelineRequest.set:type_name -> shale.SetRef
-	41,  // 66: shale.LaminaTimelineRequest.source:type_name -> shale.SourceRef
-	44,  // 67: shale.LaminaTimelineRequest.date_from:type_name -> google.protobuf.Timestamp
-	44,  // 68: shale.LaminaTimelineRequest.date_to:type_name -> google.protobuf.Timestamp
-	25,  // 69: shale.LaminaTimelineResponse.sources:type_name -> shale.TimelineSource
-	26,  // 70: shale.TimelineSource.laminae:type_name -> shale.TimelineLamina
-	27,  // 71: shale.TimelineSource.gaps:type_name -> shale.TimelineGap
-	44,  // 72: shale.TimelineLamina.date_started:type_name -> google.protobuf.Timestamp
-	44,  // 73: shale.TimelineLamina.date_ended:type_name -> google.protobuf.Timestamp
-	0,   // 74: shale.TimelineLamina.state:type_name -> shale.ReadState
-	54,  // 75: shale.TimelineLamina.endpoints:type_name -> shale.Endpoint
-	44,  // 76: shale.TimelineLamina.date_token_expired:type_name -> google.protobuf.Timestamp
-	44,  // 77: shale.TimelineGap.date_from:type_name -> google.protobuf.Timestamp
-	44,  // 78: shale.TimelineGap.date_to:type_name -> google.protobuf.Timestamp
-	1,   // 79: shale.TimelineGap.reason:type_name -> shale.GapReason
-	41,  // 80: shale.LaminaExportRequest.source:type_name -> shale.SourceRef
-	44,  // 81: shale.LaminaExportRequest.date_from:type_name -> google.protobuf.Timestamp
-	44,  // 82: shale.LaminaExportRequest.date_to:type_name -> google.protobuf.Timestamp
-	44,  // 83: shale.LaminaExportResponse.date_expired:type_name -> google.protobuf.Timestamp
-	38,  // 84: shale.AttemptAddRequest.tenant:type_name -> shale.TenantRef
-	39,  // 85: shale.AttemptAddRequest.site:type_name -> shale.SiteRef
-	4,   // 86: shale.AttemptAddRequest.lamina:type_name -> shale.LaminaRef
-	42,  // 87: shale.AttemptAddRequest.sink:type_name -> shale.SinkRef
-	55,  // 88: shale.AttemptAddRequest.node:type_name -> shale.NodeRef
-	56,  // 89: shale.AttemptAddRequest.state:type_name -> shale.AttemptState
-	44,  // 90: shale.AttemptAddRequest.date_created:type_name -> google.protobuf.Timestamp
-	44,  // 91: shale.AttemptAddRequest.date_expired:type_name -> google.protobuf.Timestamp
-	44,  // 92: shale.AttemptAddRequest.date_finished:type_name -> google.protobuf.Timestamp
-	17,  // 93: shale.AttemptGetRequest.ref:type_name -> shale.AttemptRef
-	32,  // 94: shale.AttemptGetRequest.select:type_name -> shale.AttemptSelect
-	47,  // 95: shale.AttemptSelect.tenant:type_name -> shale.TenantSelect
-	48,  // 96: shale.AttemptSelect.site:type_name -> shale.SiteSelect
-	5,   // 97: shale.AttemptSelect.lamina:type_name -> shale.LaminaSelect
-	51,  // 98: shale.AttemptSelect.sink:type_name -> shale.SinkSelect
-	57,  // 99: shale.AttemptSelect.node:type_name -> shale.NodeSelect
-	17,  // 100: shale.AttemptPatchRequest.ref:type_name -> shale.AttemptRef
-	56,  // 101: shale.AttemptPatchRequest.state:type_name -> shale.AttemptState
-	44,  // 102: shale.AttemptPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
-	44,  // 103: shale.AttemptPatchRequest.date_expired:type_name -> google.protobuf.Timestamp
-	44,  // 104: shale.AttemptPatchRequest.date_finished:type_name -> google.protobuf.Timestamp
-	37,  // 105: shale.AttemptListRequest.filters:type_name -> shale.AttemptFilter
-	32,  // 106: shale.AttemptListRequest.select:type_name -> shale.AttemptSelect
-	58,  // 107: shale.AttemptListResponse.items:type_name -> shale.Attempt
-	17,  // 108: shale.AttemptFilter.ref:type_name -> shale.AttemptRef
-	38,  // 109: shale.AttemptFilter.tenant:type_name -> shale.TenantRef
-	4,   // 110: shale.AttemptFilter.lamina:type_name -> shale.LaminaRef
-	42,  // 111: shale.AttemptFilter.sink:type_name -> shale.SinkRef
-	2,   // 112: shale.LaminaService.Add:input_type -> shale.LaminaAddRequest
-	3,   // 113: shale.LaminaService.Get:input_type -> shale.LaminaGetRequest
-	6,   // 114: shale.LaminaService.Patch:input_type -> shale.LaminaPatchRequest
-	4,   // 115: shale.LaminaService.Erase:input_type -> shale.LaminaRef
-	8,   // 116: shale.LaminaService.List:input_type -> shale.LaminaListRequest
-	11,  // 117: shale.LaminaService.Watch:input_type -> shale.LaminaWatchRequest
-	14,  // 118: shale.LaminaService.Allocate:input_type -> shale.LaminaAllocateRequest
-	15,  // 119: shale.LaminaService.Reallocate:input_type -> shale.LaminaReallocateRequest
-	16,  // 120: shale.LaminaService.Renew:input_type -> shale.LaminaRenewRequest
-	18,  // 121: shale.LaminaService.ReportAttempt:input_type -> shale.LaminaReportAttemptRequest
-	19,  // 122: shale.LaminaService.ReportFailure:input_type -> shale.LaminaReportFailureRequest
-	20,  // 123: shale.LaminaService.Skip:input_type -> shale.LaminaSkipRequest
-	21,  // 124: shale.LaminaService.Reschedule:input_type -> shale.LaminaRescheduleRequest
-	23,  // 125: shale.LaminaService.Timeline:input_type -> shale.LaminaTimelineRequest
-	28,  // 126: shale.LaminaService.Export:input_type -> shale.LaminaExportRequest
-	30,  // 127: shale.AttemptService.Add:input_type -> shale.AttemptAddRequest
-	31,  // 128: shale.AttemptService.Get:input_type -> shale.AttemptGetRequest
-	33,  // 129: shale.AttemptService.Patch:input_type -> shale.AttemptPatchRequest
-	17,  // 130: shale.AttemptService.Erase:input_type -> shale.AttemptRef
-	35,  // 131: shale.AttemptService.List:input_type -> shale.AttemptListRequest
-	53,  // 132: shale.LaminaService.Add:output_type -> shale.Lamina
-	53,  // 133: shale.LaminaService.Get:output_type -> shale.Lamina
-	53,  // 134: shale.LaminaService.Patch:output_type -> shale.Lamina
-	7,   // 135: shale.LaminaService.Erase:output_type -> shale.LaminaEraseResponse
-	9,   // 136: shale.LaminaService.List:output_type -> shale.LaminaListResponse
-	12,  // 137: shale.LaminaService.Watch:output_type -> shale.LaminaWatchResponse
-	59,  // 138: shale.LaminaService.Allocate:output_type -> shale.Allocation
-	59,  // 139: shale.LaminaService.Reallocate:output_type -> shale.Allocation
-	59,  // 140: shale.LaminaService.Renew:output_type -> shale.Allocation
-	58,  // 141: shale.LaminaService.ReportAttempt:output_type -> shale.Attempt
-	53,  // 142: shale.LaminaService.ReportFailure:output_type -> shale.Lamina
-	53,  // 143: shale.LaminaService.Skip:output_type -> shale.Lamina
-	22,  // 144: shale.LaminaService.Reschedule:output_type -> shale.LaminaRescheduleResponse
-	24,  // 145: shale.LaminaService.Timeline:output_type -> shale.LaminaTimelineResponse
-	29,  // 146: shale.LaminaService.Export:output_type -> shale.LaminaExportResponse
-	58,  // 147: shale.AttemptService.Add:output_type -> shale.Attempt
-	58,  // 148: shale.AttemptService.Get:output_type -> shale.Attempt
-	58,  // 149: shale.AttemptService.Patch:output_type -> shale.Attempt
-	34,  // 150: shale.AttemptService.Erase:output_type -> shale.AttemptEraseResponse
-	36,  // 151: shale.AttemptService.List:output_type -> shale.AttemptListResponse
-	132, // [132:152] is the sub-list for method output_type
-	112, // [112:132] is the sub-list for method input_type
-	112, // [112:112] is the sub-list for extension type_name
-	112, // [112:112] is the sub-list for extension extendee
-	0,   // [0:112] is the sub-list for field type_name
+	4,   // 49: shale.LaminaAllocateRequest.lamina:type_name -> shale.LaminaRef
+	4,   // 50: shale.LaminaReallocateRequest.ref:type_name -> shale.LaminaRef
+	4,   // 51: shale.LaminaRenewRequest.ref:type_name -> shale.LaminaRef
+	17,  // 52: shale.LaminaRenewRequest.attempt:type_name -> shale.AttemptRef
+	4,   // 53: shale.LaminaReportAttemptRequest.ref:type_name -> shale.LaminaRef
+	17,  // 54: shale.LaminaReportAttemptRequest.attempt:type_name -> shale.AttemptRef
+	4,   // 55: shale.LaminaReportFailureRequest.ref:type_name -> shale.LaminaRef
+	4,   // 56: shale.LaminaSkipRequest.ref:type_name -> shale.LaminaRef
+	44,  // 57: shale.LaminaSkipRequest.date_ended:type_name -> google.protobuf.Timestamp
+	45,  // 58: shale.LaminaSkipRequest.reason:type_name -> shale.LaminaSkipReason
+	4,   // 59: shale.LaminaRescheduleRequest.ref:type_name -> shale.LaminaRef
+	40,  // 60: shale.LaminaRescheduleRequest.set:type_name -> shale.SetRef
+	41,  // 61: shale.LaminaRescheduleRequest.source:type_name -> shale.SourceRef
+	44,  // 62: shale.LaminaRescheduleRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 63: shale.LaminaRescheduleRequest.date_to:type_name -> google.protobuf.Timestamp
+	44,  // 64: shale.LaminaRescheduleRequest.date_expired:type_name -> google.protobuf.Timestamp
+	44,  // 65: shale.LaminaRescheduleRequest.date_deleted:type_name -> google.protobuf.Timestamp
+	40,  // 66: shale.LaminaTimelineRequest.set:type_name -> shale.SetRef
+	41,  // 67: shale.LaminaTimelineRequest.source:type_name -> shale.SourceRef
+	44,  // 68: shale.LaminaTimelineRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 69: shale.LaminaTimelineRequest.date_to:type_name -> google.protobuf.Timestamp
+	25,  // 70: shale.LaminaTimelineResponse.sources:type_name -> shale.TimelineSource
+	26,  // 71: shale.TimelineSource.laminae:type_name -> shale.TimelineLamina
+	27,  // 72: shale.TimelineSource.gaps:type_name -> shale.TimelineGap
+	44,  // 73: shale.TimelineLamina.date_started:type_name -> google.protobuf.Timestamp
+	44,  // 74: shale.TimelineLamina.date_ended:type_name -> google.protobuf.Timestamp
+	0,   // 75: shale.TimelineLamina.state:type_name -> shale.ReadState
+	54,  // 76: shale.TimelineLamina.endpoints:type_name -> shale.Endpoint
+	44,  // 77: shale.TimelineLamina.date_token_expired:type_name -> google.protobuf.Timestamp
+	44,  // 78: shale.TimelineGap.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 79: shale.TimelineGap.date_to:type_name -> google.protobuf.Timestamp
+	1,   // 80: shale.TimelineGap.reason:type_name -> shale.GapReason
+	41,  // 81: shale.LaminaExportRequest.source:type_name -> shale.SourceRef
+	44,  // 82: shale.LaminaExportRequest.date_from:type_name -> google.protobuf.Timestamp
+	44,  // 83: shale.LaminaExportRequest.date_to:type_name -> google.protobuf.Timestamp
+	44,  // 84: shale.LaminaExportResponse.date_expired:type_name -> google.protobuf.Timestamp
+	38,  // 85: shale.AttemptAddRequest.tenant:type_name -> shale.TenantRef
+	39,  // 86: shale.AttemptAddRequest.site:type_name -> shale.SiteRef
+	4,   // 87: shale.AttemptAddRequest.lamina:type_name -> shale.LaminaRef
+	42,  // 88: shale.AttemptAddRequest.sink:type_name -> shale.SinkRef
+	55,  // 89: shale.AttemptAddRequest.node:type_name -> shale.NodeRef
+	56,  // 90: shale.AttemptAddRequest.state:type_name -> shale.AttemptState
+	44,  // 91: shale.AttemptAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	44,  // 92: shale.AttemptAddRequest.date_expired:type_name -> google.protobuf.Timestamp
+	44,  // 93: shale.AttemptAddRequest.date_finished:type_name -> google.protobuf.Timestamp
+	17,  // 94: shale.AttemptGetRequest.ref:type_name -> shale.AttemptRef
+	32,  // 95: shale.AttemptGetRequest.select:type_name -> shale.AttemptSelect
+	47,  // 96: shale.AttemptSelect.tenant:type_name -> shale.TenantSelect
+	48,  // 97: shale.AttemptSelect.site:type_name -> shale.SiteSelect
+	5,   // 98: shale.AttemptSelect.lamina:type_name -> shale.LaminaSelect
+	51,  // 99: shale.AttemptSelect.sink:type_name -> shale.SinkSelect
+	57,  // 100: shale.AttemptSelect.node:type_name -> shale.NodeSelect
+	17,  // 101: shale.AttemptPatchRequest.ref:type_name -> shale.AttemptRef
+	56,  // 102: shale.AttemptPatchRequest.state:type_name -> shale.AttemptState
+	44,  // 103: shale.AttemptPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	44,  // 104: shale.AttemptPatchRequest.date_expired:type_name -> google.protobuf.Timestamp
+	44,  // 105: shale.AttemptPatchRequest.date_finished:type_name -> google.protobuf.Timestamp
+	37,  // 106: shale.AttemptListRequest.filters:type_name -> shale.AttemptFilter
+	32,  // 107: shale.AttemptListRequest.select:type_name -> shale.AttemptSelect
+	58,  // 108: shale.AttemptListResponse.items:type_name -> shale.Attempt
+	17,  // 109: shale.AttemptFilter.ref:type_name -> shale.AttemptRef
+	38,  // 110: shale.AttemptFilter.tenant:type_name -> shale.TenantRef
+	4,   // 111: shale.AttemptFilter.lamina:type_name -> shale.LaminaRef
+	42,  // 112: shale.AttemptFilter.sink:type_name -> shale.SinkRef
+	2,   // 113: shale.LaminaService.Add:input_type -> shale.LaminaAddRequest
+	3,   // 114: shale.LaminaService.Get:input_type -> shale.LaminaGetRequest
+	6,   // 115: shale.LaminaService.Patch:input_type -> shale.LaminaPatchRequest
+	4,   // 116: shale.LaminaService.Erase:input_type -> shale.LaminaRef
+	8,   // 117: shale.LaminaService.List:input_type -> shale.LaminaListRequest
+	11,  // 118: shale.LaminaService.Watch:input_type -> shale.LaminaWatchRequest
+	14,  // 119: shale.LaminaService.Allocate:input_type -> shale.LaminaAllocateRequest
+	15,  // 120: shale.LaminaService.Reallocate:input_type -> shale.LaminaReallocateRequest
+	16,  // 121: shale.LaminaService.Renew:input_type -> shale.LaminaRenewRequest
+	18,  // 122: shale.LaminaService.ReportAttempt:input_type -> shale.LaminaReportAttemptRequest
+	19,  // 123: shale.LaminaService.ReportFailure:input_type -> shale.LaminaReportFailureRequest
+	20,  // 124: shale.LaminaService.Skip:input_type -> shale.LaminaSkipRequest
+	21,  // 125: shale.LaminaService.Reschedule:input_type -> shale.LaminaRescheduleRequest
+	23,  // 126: shale.LaminaService.Timeline:input_type -> shale.LaminaTimelineRequest
+	28,  // 127: shale.LaminaService.Export:input_type -> shale.LaminaExportRequest
+	30,  // 128: shale.AttemptService.Add:input_type -> shale.AttemptAddRequest
+	31,  // 129: shale.AttemptService.Get:input_type -> shale.AttemptGetRequest
+	33,  // 130: shale.AttemptService.Patch:input_type -> shale.AttemptPatchRequest
+	17,  // 131: shale.AttemptService.Erase:input_type -> shale.AttemptRef
+	35,  // 132: shale.AttemptService.List:input_type -> shale.AttemptListRequest
+	53,  // 133: shale.LaminaService.Add:output_type -> shale.Lamina
+	53,  // 134: shale.LaminaService.Get:output_type -> shale.Lamina
+	53,  // 135: shale.LaminaService.Patch:output_type -> shale.Lamina
+	7,   // 136: shale.LaminaService.Erase:output_type -> shale.LaminaEraseResponse
+	9,   // 137: shale.LaminaService.List:output_type -> shale.LaminaListResponse
+	12,  // 138: shale.LaminaService.Watch:output_type -> shale.LaminaWatchResponse
+	59,  // 139: shale.LaminaService.Allocate:output_type -> shale.Allocation
+	59,  // 140: shale.LaminaService.Reallocate:output_type -> shale.Allocation
+	59,  // 141: shale.LaminaService.Renew:output_type -> shale.Allocation
+	58,  // 142: shale.LaminaService.ReportAttempt:output_type -> shale.Attempt
+	53,  // 143: shale.LaminaService.ReportFailure:output_type -> shale.Lamina
+	53,  // 144: shale.LaminaService.Skip:output_type -> shale.Lamina
+	22,  // 145: shale.LaminaService.Reschedule:output_type -> shale.LaminaRescheduleResponse
+	24,  // 146: shale.LaminaService.Timeline:output_type -> shale.LaminaTimelineResponse
+	29,  // 147: shale.LaminaService.Export:output_type -> shale.LaminaExportResponse
+	58,  // 148: shale.AttemptService.Add:output_type -> shale.Attempt
+	58,  // 149: shale.AttemptService.Get:output_type -> shale.Attempt
+	58,  // 150: shale.AttemptService.Patch:output_type -> shale.Attempt
+	34,  // 151: shale.AttemptService.Erase:output_type -> shale.AttemptEraseResponse
+	36,  // 152: shale.AttemptService.List:output_type -> shale.AttemptListResponse
+	133, // [133:153] is the sub-list for method output_type
+	113, // [113:133] is the sub-list for method input_type
+	113, // [113:113] is the sub-list for extension type_name
+	113, // [113:113] is the sub-list for extension extendee
+	0,   // [0:113] is the sub-list for field type_name
 }
 
 func init() { file_shale_lamina_svc_g_proto_init() }
