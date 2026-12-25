@@ -18,18 +18,28 @@ import { Sites } from './sites.js'
 import { SurfacesProvider, useSurfaces, type Mode, type Opened } from './surface.js'
 import { Tokens } from './tokens.js'
 
+/** Route is the hash: its words, and what it says beside them after a `?`. */
+interface Route {
+	readonly parts: string[]
+	readonly query: string
+}
+
 /** useHash is the route: the hash, split on slashes. */
-function useHash(): string[] {
-	const read = (): string[] => location.hash.replace(/^#\/?/, '').split('/').filter((v) => v !== '')
-	const [parts, setParts] = useState(read)
+function useHash(): Route {
+	const read = (): Route => {
+		const [path, query] = location.hash.replace(/^#\/?/, '').split('?', 2)
+
+		return { parts: (path ?? '').split('/').filter((v) => v !== ''), query: query ?? '' }
+	}
+	const [route, setRoute] = useState(read)
 	useEffect(() => {
-		const on = (): void => setParts(read())
+		const on = (): void => setRoute(read())
 		window.addEventListener('hashchange', on)
 
 		return () => window.removeEventListener('hashchange', on)
 	}, [])
 
-	return parts
+	return route
 }
 
 const PAGES: ReadonlyArray<{ path: string; title: string }> = [
@@ -52,7 +62,7 @@ export function Console(props: { mode: Mode; initial: Partial<Record<'tenant' | 
 }
 
 function Shell(): ReactNode {
-	const parts = useHash()
+	const { parts, query } = useHash()
 	const page = parts[0] ?? 'cameras'
 	const s = useSurfaces()
 
@@ -77,10 +87,20 @@ function Shell(): ReactNode {
 			body = <Live set={parts[1]} />
 			break
 		case 'playback':
-			body = <Playback set={parts[1]} source={parts[2]} />
+			body = <Playback set={parts[1]} source={parts[2]} query={query} />
+			break
+		case 'cameras':
+			body = <Cameras />
 			break
 		default:
-			body = <Cameras />
+			body = (
+				<>
+					<h1>No such page</h1>
+					<p className="lede no-such">
+						The console has no page <code>{page.slice(0, 80)}</code>. The pages it has are in the menu; it begins at <a href="#/cameras">Cameras</a>.
+					</p>
+				</>
+			)
 	}
 
 	return (
@@ -91,7 +111,7 @@ function Shell(): ReactNode {
 					<small>{s.mode.kind === 'sandbox' ? 'sandbox' : 'console'}</small>
 				</div>
 				{PAGES.map((p) => (
-					<a key={p.path} href={`#/${p.path}`} className={page === p.path ? 'current' : ''}>
+					<a key={p.path} href={`#/${p.path}`} className={page === p.path ? 'current' : ''} {...(page === p.path ? { 'aria-current': 'page' as const } : {})}>
 						{p.title}
 					</a>
 				))}
