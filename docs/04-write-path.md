@@ -153,7 +153,9 @@ short CP outage. It adds no durable producer state:
   moves the attempt's expiry with the token's.
 - Renewal is before the TTL; after it there is a new attempt. The CP
   refuses to renew an attempt past its expiry or no longer `ALLOCATED`
-  (`FAILED_PRECONDITION`). The producer then neither tries the other
+  (`FAILED_PRECONDITION`). The same code can be about something passing, so
+  the producer goes on with the token it has, and asks again, until that
+  token runs out. If renewal is still refused then, the producer neither tries the other
   candidates, which were issued with the same TTL, nor reallocates: it asks
   for the slot again, which answers the same lamina with a new attempt
   ([§13](#13-retry-and-reallocation)). A segment whose bytes were already
