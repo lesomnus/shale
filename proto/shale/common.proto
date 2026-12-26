@@ -605,6 +605,17 @@ message Handoff {
   int64 abandon_timeout_ms = 3;
   int64 retry_after_cap_ms = 4;
   int32 placement_retries = 5;
+  // How long the producer's process has run as it sent this, in milliseconds,
+  // as LaminaAllocateRequest's; zero does not say. With it the satellite tells
+  // bytes a node has from an earlier process of the producer from the
+  // segment's own, and has the segment allocated a lamina of its own beside
+  // them, as the producer would have. Without it the segment's file replaces
+  // them.
+  int64 uptime_ms = 6;
+  // How far the producer itself sent the segment at each candidate's key
+  // before, by key: bytes a node may have there that are the segment's. Only
+  // keys that anything was sent for.
+  map<string, int64> sent = 7;
 }
 
 // RecordState is the upload state a lamina file's xattr records (§23.1).

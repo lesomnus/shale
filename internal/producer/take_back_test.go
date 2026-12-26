@@ -5,6 +5,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"strconv"
 	"sync"
 	"testing"
 
@@ -106,4 +107,27 @@ func TestOfferedSegmentIsTakenBack(t *testing.T) {
 			require.Equal(t, c.want, cp.back)
 		})
 	}
+}
+
+// A handoff says how long the producer has run and what it sent of the segment
+// itself, by which the satellite tells an earlier process's bytes from them
+// (§41.9, #431).
+func TestHandoffSaysWhoseBytes(t *testing.T) {
+	k := &keeper{}
+	var hd *api.Handoff
+	k.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		hd, _ = upload.DecodeHandoff(r.Header.Get(upload.HdrHandoff))
+		b, _ := io.ReadAll(r.Body)
+		w.Header().Set(upload.HdrAccepted, strconv.Itoa(len(b)))
+		w.WriteHeader(http.StatusAccepted)
+	}))
+	t.Cleanup(k.srv.Close)
+	u := accepting(t, k, 1<<20)
+	u.Uptime = func() int64 { return 1234 }
+	seg := closedSegment("a segment")
+	seg.sent = upload.Sent{"laminae/x": 4, "laminae/another": 9}
+	res := u.Upload(t.Context(), allocationAt(t, "127.0.0.1:1", "laminae/x"), seg)
+	require.True(t, res.HandedOff, "%+v", res)
+	require.EqualValues(t, 1234, hd.GetUptimeMs())
+	require.Equal(t, map[string]int64{"laminae/x": 4}, hd.GetSent())
 }

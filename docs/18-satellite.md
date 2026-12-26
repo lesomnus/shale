@@ -346,13 +346,15 @@ failures are in [§41.9](#419-retain-accepted).
   rows (`server/core/gatepolicy.go`). The producers it serves come in its
   heartbeat's answer.
 - Under `retain: accepted` it also records itself as a lamina's holder
-  (`SatelliteService.Accept`) and makes four of the producer's calls on the
-  lamina: `Renew`, `ReportAttempt`, `Reallocate` and `ReportFailure`
+  (`SatelliteService.Accept`) and makes five of the producer's calls on the
+  lamina: `Renew`, `ReportAttempt`, `Reallocate` and `ReportFailure`, and
+  `Allocate` for the one to follow a lamina it holds
   ([§41.9](#419-retain-accepted)). The CP takes them only for a lamina whose
   set's producer is assigned to that satellite at the time of the call, and
   makes them in that producer's name: the tokens they sign are issued to
   the producer, for its tenant, and what they write says it was the
-  satellite's call. It reads no tenant's rows and allocates nothing.
+  satellite's call. It reads no tenant's rows, and allocates nothing but a
+  lamina for a segment it already holds.
 - A put token is a bearer secret for one key on one node for a few minutes
   ([§33.2](10-security.md#332-access-tokens)). A satellite never stores one,
   never logs one, and only sends one on to the node it names. The handoff
@@ -570,7 +572,9 @@ HEAD /laminae/<key>   Shale-Retain: accepted
 - The **Handoff** is the whole allocation, every candidate with its token,
   the lamina, key, `max_length`, `date_started` and capture incarnation, and
   the producer's `resume_timeout`, the link's `abandon_timeout`, its
-  `retry_after_cap` and `placement_retries`. The satellite checks every
+  `retry_after_cap` and `placement_retries`; and how long its process has
+  run (`uptime_ms`) and how far it sent the segment itself at a candidate's
+  key before (`sent`). The satellite checks every
   candidate's token as it checks a request's (§41.3): a put token its node
   would take, issued to the calling producer, for this lamina, attempt and
   capture; and the request's own key is one of them. One that fails is
@@ -646,6 +650,18 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   `Reallocate` that fails is a round that failed.
   Then the segment is **given up** and reported LOST (`ReportFailure`), as
   a producer reports one it gives up ([§13](04-write-path.md#13-retry-and-reallocation)).
+- **Bytes of an earlier process of the producer** at the key
+  ([§12.5](04-write-path.md#125-idempotent-uploads)) stay a lamina of their own.
+  The satellite asks `LaminaService.Allocate` with `after`, the lamina it
+  holds, and the producer's uptime as it is by then, and the CP answers the
+  lamina it would answer the producer, with the producer's tokens, and records
+  the satellite as its holder; the satellite delivers the segment as that one
+  and releases the first. The producer is told nothing: the segment is handed
+  off as it was. Bytes within what the producer said it sent are the
+  segment's, and the delivery goes on from them. Where the CP refuses, one of
+  an earlier release or at the open-attempt cap, and for a producer that does
+  not say its uptime, the attempt fails and the segment's file, under another,
+  replaces what was there.
 - The satellite holds the whole segment until a node's `201`, never a part
   of it: a node that fails mid-delivery is followed by the next candidate
   from the start, as under `committed`.
@@ -664,12 +680,13 @@ out of the bytes it takes, as they come. Its delivery to the node, which
 reads the same bytes again later, possibly from the start for another
 candidate, feeds nothing.
 
-**Delegated calls.** `Renew`, `ReportAttempt`, `Reallocate` and
-`ReportFailure` are the producer's ([§35.4](12-api.md#354-tenant-api-custom-rpcs)). A
+**Delegated calls.** `Renew`, `ReportAttempt`, `Reallocate`,
+`ReportFailure` and `Allocate` are the producer's ([§35.4](12-api.md#354-tenant-api-custom-rpcs)). A
 satellite makes them on the cluster API, and the CP takes them only for a
 lamina whose set's producer is **assigned to that satellite now**; for any
 other it answers `PERMISSION_DENIED`, and for one its producer took back
-`FAILED_PRECONDITION`. They are made in that producer's name:
+`FAILED_PRECONDITION`. `Allocate` it takes only `after` a lamina the
+satellite is the holder of, for a segment of the same source. They are made in that producer's name:
 the tokens are issued to the producer for its tenant, a node's failure
 score counts against the producer's daily cap ([§27](09-operations.md#27-node--device--sink-health-and-quarantine)),
 and the attempt's reason says whose call it was: `satellite <alias>, for

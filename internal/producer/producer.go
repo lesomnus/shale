@@ -708,7 +708,7 @@ func (p *Producer) Run(ctx context.Context) error {
 		p.log.Warn("source catalog awaiting initial authorized state", "code", status.Code(err).String())
 	}
 
-	p.uploader = &Uploader{Cfg: p.cfg.Upload, Laminae: api.NewLaminaServiceClient(p.cp()), Log: p.log, Mode: p.agreed().mode, Written: p.cfg.Retain == RetainWritten, Accepted: p.cfg.Retain == RetainAccepted, Satellite: p.satellite, m: p.m}
+	p.uploader = &Uploader{Cfg: p.cfg.Upload, Laminae: api.NewLaminaServiceClient(p.cp()), Log: p.log, Mode: p.agreed().mode, Written: p.cfg.Retain == RetainWritten, Accepted: p.cfg.Retain == RetainAccepted, Satellite: p.satellite, Uptime: p.uptimeMs, m: p.m}
 	if p.uploader.Cfg.Client == nil {
 		// The data planes speak TLS from the same CA the producer pinned.
 		hc, err := p.agent.HTTPClient()

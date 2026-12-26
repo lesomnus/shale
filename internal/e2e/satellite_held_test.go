@@ -174,3 +174,53 @@ func TestSatelliteLetsGoOfWhatTheProducerUploads(t *testing.T) {
 	_, _, givenUp, _ := h.sat.Accepted()
 	require.Zero(t, givenUp)
 }
+
+// A satellite that finds an earlier process's bytes at the key it is to send
+// a segment to has the segment allocated a lamina of its own, in the
+// producer's name and as the producer would (§12.5, §41.9, #431): what was
+// recorded before the restart stays. Of a producer that does not say how long
+// its process has run, the segment replaces it, as before.
+func TestSatelliteDeliversBesideAnEarlierProcess(t *testing.T) {
+	c := start(t, noBuiltInSatellite)
+	ctx := t.Context()
+	h := c.handed(ctx)
+	old, body := make([]byte, 100_000), make([]byte, 2_000_000)
+	rand.Read(old)
+	rand.Read(body)
+	for i, up := range []time.Duration{time.Second, 0} {
+		started := time.Now().Add(-time.Duration(i+1) * time.Hour).Truncate(time.Millisecond)
+		al := h.allocate(ctx, started)
+		node := upload.EndpointURL(al.GetCandidates()[0].GetEndpoints()[0])
+		require.Equal(t, http.StatusNoContent, h.put(node, al, old, false, nil).StatusCode, "from before the restart")
+		known := map[string]bool{}
+		for _, o := range c.laminaeOf(ctx, h.set) {
+			known[string(o.GetId())] = true
+		}
+
+		resp := h.put("http://"+h.sat.Addr, al, body, true, api.Handoff_builder{Allocation: al, UptimeMs: up.Milliseconds()}.Build())
+		require.Equal(t, http.StatusAccepted, resp.StatusCode)
+		var stored *api.Lamina
+		require.Eventually(t, func() bool {
+			for _, o := range c.laminaeOf(ctx, h.set) {
+				if o.GetState() == api.LaminaState_LAMINA_STATE_COMMITTED && o.GetSize() == int64(len(body)) && (!known[string(o.GetId())] || string(o.GetId()) == string(al.GetLaminaId())) {
+					stored = o
+				}
+			}
+			return stored != nil
+		}, 30*time.Second, 100*time.Millisecond)
+		first := h.lamina(ctx, al.GetLaminaId())
+		if up == 0 {
+			require.Equal(t, al.GetLaminaId(), stored.GetId())
+			continue
+		}
+		require.NotEqual(t, al.GetLaminaId(), stored.GetId())
+		require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, first.GetState(), "its node makes an incomplete lamina of it")
+		for _, a := range c.attemptsOf(ctx, first) {
+			require.Equal(t, api.AttemptState_ATTEMPT_STATE_ALLOCATED, a.GetState(), "nothing failed: %s", a.GetFailureReason())
+		}
+		require.Equal(t, h.sat.Id().Bytes(), stored.GetSatellite().GetId())
+		require.Equal(t, started.UTC(), stored.GetDateStarted().AsTime())
+		require.Eventually(t, func() bool { return len(h.lamina(ctx, al.GetLaminaId()).GetSatellite().GetId()) == 0 }, 10*time.Second, 50*time.Millisecond, "the satellite is not the holder of what it does not hold")
+		require.Empty(t, h.sat.Held())
+	}
+}

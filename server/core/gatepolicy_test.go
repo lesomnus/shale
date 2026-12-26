@@ -381,7 +381,7 @@ func TestSatelliteHasOnlyItsOwnVerbs(t *testing.T) {
 		api.SatelliteService_Adopt_FullMethodName, api.SatelliteService_Assign_FullMethodName, api.SatelliteService_Patch_FullMethodName,
 		api.SatelliteService_Erase_FullMethodName, api.SatelliteService_List_FullMethodName,
 		api.NodeService_Resolve_FullMethodName, api.NodeService_Heartbeat_FullMethodName, api.RelayService_Heartbeat_FullMethodName,
-		api.ProducerService_List_FullMethodName, api.LaminaService_Allocate_FullMethodName, api.SigningKeyService_Rotate_FullMethodName,
+		api.ProducerService_List_FullMethodName, api.LaminaService_Skip_FullMethodName, api.SetService_Allocate_FullMethodName, api.SigningKeyService_Rotate_FullMethodName,
 	} {
 		require.Equal(t, codes.PermissionDenied, status.Code(cluster.May(ctx, gate.Call{Actor: sat, Action: m})), m)
 	}

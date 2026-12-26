@@ -13,6 +13,7 @@ import (
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
+	"github.com/lesomnus/shale/internal/token"
 )
 
 // handing is a producer that records capFixture's set through a satellite.
@@ -201,5 +202,102 @@ func TestSatelliteIsToldWhatWasTakenBack(t *testing.T) {
 		}
 		require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, h.row(taken).GetState())
 		require.NoError(t, h.givesUp(kept))
+	})
+}
+
+// A satellite that finds an earlier process's bytes in the way of a segment
+// it holds is allocated a lamina of its own for it, the one the producer would
+// have been, in the producer's name, and is recorded as its holder (§12.5,
+// §41.9, #431). It asks after a lamina it holds, of a producer it serves, and
+// for nothing else.
+func TestSatelliteAllocatesForItsProducer(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		h := newHanding(f)
+		f.now = f.slot(f.srcs[0]).Add(capSegment)
+		first := f.slot(f.srcs[0])
+		al := h.offered(first)
+		f.now = f.now.Add(2 * time.Second)
+		started := f.now
+		ask := func(by pdid.Id, edit func(*api.LaminaAllocateRequest)) (*api.Allocation, error) {
+			req := api.LaminaAllocateRequest_builder{
+				Source: api.SourceRef_builder{Id: f.srcs[0].GetId()}.Build(), DateStarted: timestamppb.New(started),
+				After: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), UptimeMs: 100,
+			}.Build()
+			if edit != nil {
+				edit(req)
+			}
+			v, err := f.core.Lamina().Allocate(as(by), req)
+			f.made()
+			return v, err
+		}
+		for name, c := range map[string]struct {
+			by   pdid.Id
+			edit func(*api.LaminaAllocateRequest)
+		}{
+			"another satellite": {pdid.New(DomSatellite), nil},
+			"after nothing":     {h.sat, func(r *api.LaminaAllocateRequest) { r.ClearAfter() }},
+		} {
+			_, err := ask(c.by, c.edit)
+			require.Equal(t, codes.PermissionDenied, status.Code(err), "%s: %v", name, err)
+		}
+		loose, err := h.asks(f.srcs[1], f.slot(f.srcs[1]), time.Hour, nil)
+		require.NoError(t, err)
+		_, err = ask(h.sat, func(r *api.LaminaAllocateRequest) { r.SetAfter(api.LaminaRef_builder{Id: loose.GetLaminaId()}.Build()) })
+		require.Equal(t, codes.PermissionDenied, status.Code(err), "one it does not hold")
+
+		own, err := ask(h.sat, func(r *api.LaminaAllocateRequest) {
+			// Whatever it says, the segment is of the source it holds it for.
+			r.SetSource(api.SourceRef_builder{Id: f.srcs[2].GetId()}.Build())
+		})
+		require.NoError(t, err)
+		require.NotEqual(t, al.GetLaminaId(), own.GetLaminaId())
+		require.Equal(t, f.srcs[0].GetId(), own.GetSourceId())
+		v := h.row(own)
+		require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, v.GetState())
+		require.Equal(t, h.sat.Bytes(), v.GetSatellite().GetId())
+		require.Equal(t, f.tenant.GetId(), v.GetTenant().GetId())
+		require.Len(t, own.GetCandidates(), Candidates)
+		for _, c := range own.GetCandidates() {
+			claims, err := token.Parse(c.GetToken())
+			require.NoError(t, err)
+			require.Equal(t, h.producer.Bytes(), claims.GetActor(), "the producer's token")
+			require.Equal(t, f.tenant.GetId(), claims.GetActorTenant())
+		}
+		again, err := ask(h.sat, nil)
+		require.NoError(t, err, "its answer was lost")
+		require.Equal(t, own.GetLaminaId(), again.GetLaminaId())
+		// The producer is given no other.
+		mine, err := f.core.Lamina().Allocate(f.ctx, api.LaminaAllocateRequest_builder{
+			Source: api.SourceRef_builder{Id: f.srcs[0].GetId()}.Build(), DateStarted: timestamppb.New(started),
+			After: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), UptimeMs: 100,
+		}.Build())
+		require.NoError(t, err)
+		require.Equal(t, own.GetLaminaId(), mine.GetLaminaId())
+
+		_, err = h.takeBack(h.producer, al)
+		require.NoError(t, err)
+		_, err = ask(h.sat, nil)
+		require.Equal(t, codes.FailedPrecondition, status.Code(err), "its producer uploads it")
+	})
+}
+
+// A satellite's report of foreign bytes says whose it was, and a sink where
+// they were is still not one that failed: with no other, the segment had
+// nowhere to go and was LOST (#431).
+func TestForeignBytesReportedForAProducer(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		h := newHanding(f)
+		f.now = f.slot(f.srcs[0]).Add(capSegment)
+		al := h.offered(f.slot(f.srcs[0]))
+		ref := api.LaminaRef_builder{Id: al.GetLaminaId()}.Build()
+		for _, c := range al.GetCandidates() {
+			_, err := f.core.Lamina().ReportAttempt(as(h.sat), api.LaminaReportAttemptRequest_builder{
+				Ref: ref, Attempt: api.AttemptRef_builder{Id: c.GetAttemptId()}.Build(), FailureReason: ForeignBytesReason,
+			}.Build())
+			require.NoError(t, err)
+		}
+		next, err := f.core.Lamina().Reallocate(as(h.sat), api.LaminaReallocateRequest_builder{Ref: ref}.Build())
+		require.NoError(t, err)
+		require.Len(t, next.GetCandidates(), 1)
 	})
 }

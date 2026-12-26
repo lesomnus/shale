@@ -13,6 +13,9 @@ import (
 	"time"
 
 	"github.com/lesomnus/payday/pdid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
 
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/storage"
@@ -200,6 +203,11 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 	if ok, why := p.retained.admit(caller, reserve); !ok {
 		return why, false
 	}
+	if p.deliveredAs(lamina, h) {
+		// Another segment's: the producer has this one allocated its own.
+		p.retained.free(caller, reserve)
+		return upload.PassRefused, false
+	}
 	if p.isUnsure(lamina) {
 		p.retained.free(caller, reserve)
 		return upload.PassUnrecorded, false
@@ -221,6 +229,9 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 		started = v
 	}
 	h.key, h.handoff, h.maxLen, h.started, h.charged = key, hd, c.GetMaxLength(), started, reserve
+	if up := hd.GetUptimeMs(); up > 0 {
+		h.began = time.Now().Add(-time.Duration(up) * time.Millisecond)
+	}
 	close(h.ready)
 	p.Log.Info("accepted", "producer", caller.String(), "key", key, "reserved", reserve)
 	go p.deliver(h)
@@ -234,7 +245,15 @@ func (p *Proxy) admit(w http.ResponseWriter, r *http.Request, h *held, caller pd
 // with, would be made LOST as the satellite restarts (§41.9). It asks until
 // it is answered. Until then the lamina is passed through.
 func (p *Proxy) disown(lamina pdid.Id, err error) {
-	if upload.Refused(err) || p.release == nil {
+	if !upload.Refused(err) {
+		p.letLamina(lamina)
+	}
+}
+
+// letLamina has the CP not keep the satellite as a lamina's holder, asking
+// until it is answered.
+func (p *Proxy) letLamina(lamina pdid.Id) {
+	if p.release == nil {
 		return
 	}
 	p.heldMu.Lock()
@@ -597,12 +616,21 @@ func (p *Proxy) deliver(h *held) {
 		Hooks:   upload.Hooks{Stands: h.heard},
 	}
 	eng.Cfg.Defaults()
+	// Bytes nobody of this process sent are an earlier one's, which only a
+	// producer that says how long it has run knows apart (§12.5).
+	eng.LeaveForeign = !h.began.IsZero()
 	al := h.handoff.GetAllocation()
 	var backoff time.Duration
 	// Progress is a byte more sent at some node than before, whatever others
 	// were sent earlier.
 	lastProgress, moved := time.Now(), int64(0)
 	sent := upload.Sent{}
+	if eng.LeaveForeign {
+		for k, n := range h.handoff.GetSent() {
+			sent[k] = n
+			moved += n
+		}
+	}
 	for {
 		res := eng.UploadSent(ctx, al, h, sent)
 		if res.Stored {
@@ -627,13 +655,29 @@ func (p *Proxy) deliver(h *held) {
 		if total > moved {
 			moved, lastProgress = total, time.Now()
 		}
+		if res.Foreign {
+			next, err := p.allocateOwn(ctx, h, al, sent[res.ForeignKey])
+			switch {
+			case err == nil:
+				p.Log.Info("the lamina holds what was recorded before a restart; the segment is delivered as its own", "key", h.key, "as", next.GetLaminaKey())
+				al, eng.LeaveForeign = next, false
+				continue
+			case errors.Is(err, errNotOwn) || upload.Refused(err) || status.Code(err) == codes.ResourceExhausted:
+				// As before satellites could ask: the segment's file replaces
+				// what is there, rather than go nowhere.
+				p.Log.Warn("no lamina of the segment's own", "key", h.key, "err", err.Error())
+				eng.LeaveForeign = false
+				continue
+			}
+			p.Log.Warn("allocate", "key", h.key, "err", err.Error())
+		}
 		if errors.Is(res.Err, upload.ErrExpired) {
 			// The attempts outlived their TTL unrenewed. A producer would
 			// ask for its slot again; the satellite asks for the next
 			// candidate. Without one, the CP away say, the segment is kept as
 			// after any round that failed, and the next round asks again.
 			rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
-			next, err := p.Laminae.Reallocate(rctx, api.LaminaReallocateRequest_builder{Ref: api.LaminaRef_builder{Id: h.lamina.Bytes()}.Build()}.Build())
+			next, err := p.Laminae.Reallocate(rctx, api.LaminaReallocateRequest_builder{Ref: api.LaminaRef_builder{Id: h.deliversAs().Bytes()}.Build()}.Build())
 			cancel()
 			if err != nil {
 				p.Log.Warn("reallocate", "key", h.key, "err", err.Error())
@@ -657,6 +701,58 @@ func (p *Proxy) deliver(h *held) {
 		case <-time.After(backoff):
 		}
 	}
+}
+
+// errNotOwn is a segment that gets no lamina of its own.
+var errNotOwn = errors.New("the lamina is the segment's own, or the answer is another's")
+
+// allocateOwn has a segment whose lamina holds bytes of an earlier process of
+// its producer allocated another, as the producer would have it (§12.5, §15).
+// Where the segment was sent to that key itself, sent bytes of it, what is
+// past them is somebody's who sends the same segment.
+func (p *Proxy) allocateOwn(ctx context.Context, h *held, al *api.Allocation, sent int64) (*api.Allocation, error) {
+	if sent > 0 {
+		return nil, errNotOwn
+	}
+	started, _ := h.Span()
+	rctx, cancel := context.WithTimeout(ctx, 10*time.Second)
+	defer cancel()
+	next, err := p.Laminae.Allocate(rctx, api.LaminaAllocateRequest_builder{
+		Source:       api.SourceRef_builder{Id: al.GetSourceId()}.Build(),
+		DateStarted:  timestamppb.New(started),
+		After:        api.LaminaRef_builder{Id: h.lamina.Bytes()}.Build(),
+		CaptureEpoch: al.GetCaptureEpoch(),
+		UptimeMs:     max(1, time.Since(h.began).Milliseconds()),
+	}.Build())
+	if err != nil {
+		return nil, err
+	}
+	id, err := pdid.From(next.GetLaminaId())
+	if err != nil || p.heldOf(id) != nil || p.deliveredAs(id, h) {
+		return nil, errNotOwn
+	}
+	if len(next.GetCandidates()) == 0 {
+		// Nowhere to send it, and its row names the satellite.
+		p.letLamina(id)
+		return nil, errNotOwn
+	}
+	h.setAs(id)
+	// Its row names the satellite, which holds nothing of it.
+	p.letLamina(h.lamina)
+
+	return next, nil
+}
+
+// deliveredAs says whether a segment other than h is delivered as a lamina
+// its producer did not hand over.
+func (p *Proxy) deliveredAs(lamina pdid.Id, h *held) bool {
+	for _, o := range p.admitted() {
+		if o != h && o.lamina != lamina && o.deliversAs() == lamina {
+			return true
+		}
+	}
+
+	return false
 }
 
 // giveUp lets a held segment go and reports it LOST, in the producer's name
@@ -687,7 +783,7 @@ func lostReason(why error) string {
 // reportLost reports a segment that was let go LOST, and forgets it.
 func (p *Proxy) reportLost(ctx context.Context, eng *upload.Uploader, h *held, reason string) {
 	p.Log.Warn("given up", "key", h.key, "bytes", h.Len(), "why", reason)
-	eng.GiveUp(context.WithoutCancel(ctx), h.lamina.Bytes(), h.key, reason)
+	eng.GiveUp(context.WithoutCancel(ctx), h.deliversAs().Bytes(), h.key, reason)
 	p.forget(h)
 }
 
@@ -722,7 +818,8 @@ func (p *Proxy) takenBack(laminae [][]byte) {
 		return
 	}
 	for _, h := range p.admitted() {
-		if !slices.ContainsFunc(laminae, func(b []byte) bool { return string(b) == string(h.lamina.Bytes()) }) {
+		as := h.deliversAs()
+		if !slices.ContainsFunc(laminae, func(b []byte) bool { return string(b) == string(h.lamina.Bytes()) || string(b) == string(as.Bytes()) }) {
 			continue
 		}
 		p.Log.Info("the producer uploads the segment itself; let go", "producer", h.producer.String(), "key", h.key)
@@ -730,6 +827,9 @@ func (p *Proxy) takenBack(laminae [][]byte) {
 			p.retained.free(h.producer, charged)
 		}
 		p.forget(h)
+		if as != h.lamina {
+			p.letLamina(as)
+		}
 	}
 }
 
@@ -856,6 +956,9 @@ func (p *Proxy) holding() [][]byte {
 		h.mu.Lock()
 		if h.aborted == nil {
 			out = append(out, h.lamina.Bytes())
+			if h.as != pdid.Nil {
+				out = append(out, h.as.Bytes())
+			}
 		}
 		h.mu.Unlock()
 	}

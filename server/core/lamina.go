@@ -53,6 +53,23 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 		return nil, err
 	}
 
+	who, tenant, by := f.Actor, f.Tenant, ""
+	if kindOf(f.Actor) == DomSatellite {
+		// In the name of the producer whose segment it holds (§41.9), and for
+		// that alone.
+		var before *api.Lamina
+		if before, who, tenant, by, err = s.heldBefore(ctx, f, req.GetAfter()); err != nil {
+			return nil, err
+		}
+		req = api.LaminaAllocateRequest_builder{
+			Source: api.SourceRef_builder{Id: before.GetSource().GetId()}.Build(), After: api.LaminaRef_builder{Id: before.GetId()}.Build(),
+			DateStarted: req.GetDateStarted(), CaptureEpoch: before.GetCaptureEpoch(), UptimeMs: req.GetUptimeMs(),
+		}.Build()
+		if req.GetDateStarted() == nil {
+			return nil, invalid("date_started", "the start of the segment the satellite holds")
+		}
+	}
+
 	src, err := s.Next().Source().Get(ctx, api.SourceGetRequest_builder{
 		Ref: req.GetSource(),
 	}.Build())
@@ -114,20 +131,78 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 		return nil, err
 	}
 	transaction := s.tx
-	if managed {
+	if managed || by != "" {
+		// A satellite's call is the producer's, authorized above (§41.9).
 		transaction = s.ownTx
 	}
 	err = transaction(ctx, func(ctx context.Context, next api.Server) error {
-		v, err := New(next, s.d).allocateSlot(ctx, next, a, src, t, after, f.Actor, f.Tenant, req.GetCaptureEpoch(), false)
+		if by != "" {
+			// The one it holds, before the attempts of any: its producer may
+			// have taken it back since it was read.
+			o, err := s.lockLamina(ctx, after.Uuid())
+			if err != nil {
+				return err
+			}
+			if o == nil || o.TakenBack || o.SatelliteId != f.Actor.Uuid() {
+				return errTakenBack
+			}
+		}
+		v, err := New(next, s.d).allocateSlot(ctx, next, a, src, t, after, who, tenant, req.GetCaptureEpoch(), false)
+		if err != nil {
+			return err
+		}
 		out = v
+		if by == "" {
+			return nil
+		}
 
-		return err
+		return s.holdAs(ctx, next, f.Actor, v)
 	})
 	if err != nil {
 		return nil, err
 	}
+	if by != "" {
+		s.d.log().Info("allocated for a producer: the slot's lamina holds what it recorded before it restarted", "by", by, "after", after.String(), "lamina", mustId(out.GetLaminaId()).String())
+	}
 
 	return out, nil
+}
+
+// heldBefore is the lamina a satellite holds a segment for and is not to store
+// it as, an earlier process of the producer having sent bytes for it (§12.5),
+// and who the satellite asks for (onBehalf).
+func (s Core) heldBefore(ctx context.Context, f *frame.Frame, ref *api.LaminaRef) (obj *api.Lamina, who, tenant pdid.Id, by string, err error) {
+	if len(ref.GetId()) == 0 {
+		return nil, pdid.Nil, pdid.Nil, "", status.Error(codes.PermissionDenied, "a satellite allocates only after a lamina it holds")
+	}
+	if obj, err = s.LaminaRow(ctx, ref); err != nil {
+		return nil, pdid.Nil, pdid.Nil, "", err
+	}
+	if who, tenant, by, err = s.onBehalf(ctx, f, obj); err != nil {
+		return nil, pdid.Nil, pdid.Nil, "", err
+	}
+	if string(obj.GetSatellite().GetId()) != string(f.Actor.Bytes()) {
+		return nil, pdid.Nil, pdid.Nil, "", status.Error(codes.PermissionDenied, "this satellite does not hold the lamina")
+	}
+
+	return obj, who, tenant, by, nil
+}
+
+// holdAs records a satellite as the holder of the lamina it was just
+// allocated, as Accept would.
+func (s Core) holdAs(ctx context.Context, own api.Server, sat pdid.Id, al *api.Allocation) error {
+	o, err := s.lockLamina(ctx, mustId(al.GetLaminaId()).Uuid())
+	if err != nil {
+		return err
+	}
+	if o == nil || o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) || o.TakenBack || !isZero(o.SatelliteId) && o.SatelliteId != sat.Uuid() {
+		return failed("the slot's lamina is not to be held")
+	}
+	_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+		Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), Satellite: api.SatelliteRef_builder{Id: sat.Bytes()}.Build(), DateUpdatedForce: z.Ptr(true),
+	}.Build())
+
+	return err
 }
 
 // LaminaRow reads a lamina through the wall.
@@ -234,7 +309,8 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		// A sink where the producer found an earlier incarnation's bytes
 		// at the key is not a sink that failed: a fresh attempt there has a
 		// fresh key (§12.5).
-		if t.State == int32(api.AttemptState_ATTEMPT_STATE_FAILED) && t.FailureReason == ForeignBytesReason {
+		// A satellite's report says whose it was before the reason (byWhom).
+		if t.State == int32(api.AttemptState_ATTEMPT_STATE_FAILED) && strings.HasSuffix(t.FailureReason, ForeignBytesReason) {
 			continue
 		}
 		used[pdid.Id(t.SinkId)] = true

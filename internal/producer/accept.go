@@ -68,14 +68,21 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 	if abandon <= 0 {
 		abandon = 5 * time.Minute
 	}
-	handoff, err := upload.EncodeHandoff(api.Handoff_builder{
+	sent := map[string]int64{}
+	for _, c := range cands {
+		if n := seg.sent[c.GetLaminaKey()]; n > 0 {
+			sent[c.GetLaminaKey()] = n
+		}
+	}
+	hd := api.Handoff_builder{
 		Allocation:       al,
 		ResumeTimeoutMs:  u.Cfg.ResumeTimeout.Milliseconds(),
 		AbandonTimeoutMs: abandon.Milliseconds(),
 		RetryAfterCapMs:  u.Cfg.RetryAfterCap.Milliseconds(),
 		PlacementRetries: int32(u.Cfg.PlacementRetries),
-	}.Build())
-	if err != nil {
+		Sent:             sent,
+	}.Build()
+	if _, err := upload.EncodeHandoff(hd); err != nil {
 		return res, false
 	}
 
@@ -142,8 +149,14 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 		}
 		edit := func(req *http.Request) {
 			req.Header.Set(upload.HdrRetain, upload.RetainAccepted)
-			if offset == 0 {
-				req.Header.Set(upload.HdrHandoff, handoff)
+			if offset > 0 {
+				return
+			}
+			if u.Uptime != nil {
+				hd.SetUptimeMs(u.Uptime())
+			}
+			if v, err := upload.EncodeHandoff(hd); err == nil {
+				req.Header.Set(upload.HdrHandoff, v)
 			}
 		}
 		r := u.engine.Put(ctx, base+"/"+key, true, tok, al, seg, offset, u.Cfg.AcceptPart, edit)

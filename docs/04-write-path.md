@@ -541,8 +541,9 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
   for a lamina of its own, naming the other as `after`
   ([§12.1](#121-flow)). The earlier file is finalized by the abandon rule
   as an incomplete lamina of its own ([§15](#15-partial-laminae)). The same
-  holds for a handoff to a satellite that already has bytes of the key
-  ([§41.9](18-satellite.md#419-retain-accepted)).
+  holds for a handoff to a satellite that already has bytes of the key, and
+  a satellite that finds them at the node does the same for the segment it
+  delivers ([§41.9](18-satellite.md#419-retain-accepted)).
 
 ### 12.6 Upload profile negotiation
 

@@ -449,8 +449,8 @@ service SatelliteService {
   rpc Accept(SatelliteAcceptRequest) returns (SatelliteAcceptResponse);
 }
 
-// A satellite also calls LaminaService.Renew, ReportAttempt, Reallocate and
-// ReportFailure on the cluster API, in the name of a producer assigned to
+// A satellite also calls LaminaService.Renew, ReportAttempt, Reallocate,
+// ReportFailure and, after a lamina it holds, Allocate on the cluster API, in the name of a producer assigned to
 // it, for that producer's laminae alone (§41.9).
 
 service DeviceService {
