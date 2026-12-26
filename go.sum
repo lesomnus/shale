@@ -122,8 +122,8 @@ github.com/lesomnus/payday v0.2.0 h1:NlUc6cREu8hlE19q4Mrsk25l/AO+h5lr0uhgrX+RMXg
 github.com/lesomnus/payday v0.2.0/go.mod h1:19yh4DmyCVPec34fEolwpgWEuZEih7Nfqdi6ZTpJ5VU=
 github.com/lesomnus/protobuf-patch v0.1.0 h1:6HKVXNr3/Fo0Jx1tWD2v0GszCPqtkVgqplc7/cNkzJs=
 github.com/lesomnus/protobuf-patch v0.1.0/go.mod h1:0sqL1bt/0v8atiVioyoJ25XQnZcn8zA9GYM1DvC4i5o=
-github.com/lesomnus/roster v0.1.2-0.20261225055827-91bbbd2d18b7 h1:XsHNvOj8KcSMoA6dxX9izAfsvo9D+tvqy2pnSu68X60=
-github.com/lesomnus/roster v0.1.2-0.20261225055827-91bbbd2d18b7/go.mod h1:XKlvcP1DsihBGn6Sl+a7faVuyac1A5Z7SYklVPP2kj4=
+github.com/lesomnus/roster v0.1.2-0.20261226175410-1297ccc0d438 h1:otxH/Z4KD2G1weYkxw62xNXAOVXZsReLn0iSl8aY9ws=
+github.com/lesomnus/roster v0.1.2-0.20261226175410-1297ccc0d438/go.mod h1:ba/372A7tOCB9ZpWS06wrXFfqZ+9CSAvm5Bw1gmCUSw=
 github.com/lesomnus/sqlite3-wasm v0.0.0-20260726134538-bebcaebf933e h1:S272MwPLsKMFJ7Xl75vVixiZ6QpN9tLuJXH4Q3GsKJk=
 github.com/lesomnus/sqlite3-wasm v0.0.0-20260726134538-bebcaebf933e/go.mod h1:OT2wkw6444ni+rf0+zlh9T8IQhOWy5x04ArBbqv3Lu0=
 github.com/lesomnus/xli v0.0.0-20261009121920-4ce270c7448c h1:C3QoREkgt4tivmakukKKPdfaVUZb5zy3gF+LOsMoybY=
