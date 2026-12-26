@@ -27,6 +27,7 @@ import (
 	"context"
 	"log"
 	"log/slog"
+	"slices"
 	"strings"
 	"time"
 
@@ -39,6 +40,7 @@ import (
 	"github.com/lesomnus/payday/config"
 	"github.com/lesomnus/payday/frame"
 	"github.com/lesomnus/payday/gate"
+	"github.com/lesomnus/payday/grpcx"
 
 	// SQLite in a worker of its own. The other driver runs the engine on
 	// wazero, which is a wasm runtime written in Go, so here it would be
@@ -73,7 +75,7 @@ func main() {
 	db := func(name string) config.DbConfig {
 		return config.DbConfig{Driver: "sqlite3-wasm", Dsn: "file:/" + name + "?vfs=memdb", MaxOpenConns: 4}
 	}
-	s, err := cmd.Build(ctx, cmd.Config{
+	c := cmd.Config{
 		Db: db("sandbox"),
 		// Named, because payday refuses a deployment that leaves it unsaid:
 		// `memory` is right for one replica and silently wrong for two.
@@ -86,7 +88,13 @@ func main() {
 		// Nothing is adopted on its own: adopting is what the console is
 		// for.
 		Control: cmd.ControlConfig{Names: []string{"sandbox"}},
-	})
+	}
+	// `cmd.Build` lifts payday's refusal of the general writes on both
+	// surfaces, in its own copy of the configuration. Said here too, for what
+	// the page's door closes below to be what a deployment closes.
+	c.Server.AllowGeneralWrites = true
+
+	s, err := cmd.Build(ctx, c)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -128,23 +136,39 @@ func main() {
 	// `Plain` believes what the caller writes, which is what a sandbox is:
 	// there is nobody else in the page to lie to.
 	gw := jsport.NewGateway()
-	srv := drpc.NewServer(gw,
-		drpc.ChainUnaryInterceptor(
-			busyAgain,
-			pdauth.InterceptorUnary(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
-			gate.Unary(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
-		),
-		drpc.ChainStreamInterceptor(
-			pdauth.InterceptorStream(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
-			gate.Stream(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
-		),
-	)
-	api.RegisterServer(srv, s.Walled)
+	asked := []grpc.UnaryServerInterceptor{
+		busyAgain,
+		pdauth.InterceptorUnary(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
+		gate.Unary(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
+	}
+
+	// One door of the server: the same services on the same `s`, so the same
+	// data, behind the unary chain it is given.
+	door := func(unary ...grpc.UnaryServerInterceptor) *drpc.Server {
+		srv := drpc.NewServer(gw,
+			drpc.ChainUnaryInterceptor(unary...),
+			drpc.ChainStreamInterceptor(
+				pdauth.InterceptorStream(pd.App, pdauth.Plain(), cmd.Resolver(s), core.Public),
+				gate.Stream(bothSurfaces{cluster: core.ClusterPolicy{ClusterTenant: s.ClusterTenant}}),
+			),
+		)
+		api.RegisterServer(srv, s.Walled)
+
+		return srv
+	}
+
+	// Two of them (payday's docs/conformance.md, "Doors"). `dev` is `box.dev`
+	// in the page, with `Patch` and `Apply` open whatever a deployment closes.
+	// The unnamed one, served below, is `box.transport`, which the console
+	// calls through: what `shale serve` serves. Shale serves `Patch`, and the
+	// gate policy says who may call it on which row, so today the two answer
+	// alike.
+	gw.Door("dev", door(asked...))
 
 	// Publishing the entry point is the readiness signal, so nothing may be
 	// published before the registration above is done -- and it blocks,
 	// because a main that returns takes the instance down.
-	log.Fatal(gw.Serve(ctx, srv))
+	log.Fatal(gw.Serve(ctx, door(append(slices.Clone(asked), grpcx.ClosedUnary(c.Server.Closed()))...)))
 }
 
 // bothSurfaces is the two gate policies on one transport, told apart by
