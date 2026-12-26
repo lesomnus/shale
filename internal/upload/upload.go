@@ -176,6 +176,8 @@ type Result struct {
 	// slot before it restarted (§12.5, §15). The lamina is theirs, and the
 	// segment needs one of its own. Nothing of the segment was stored.
 	Foreign bool
+	// ForeignKey is the key they are at.
+	ForeignKey string
 	// Allocation is the last allocation the upload had: Reallocate and
 	// Renew replace the one it was given.
 	Allocation *api.Allocation
@@ -269,7 +271,7 @@ func (u *Uploader) UploadSent(ctx context.Context, al *api.Allocation, seg Segme
 			if u.LeaveForeign && errors.Is(err, ErrForeign) {
 				// Nothing failed: the attempt is the one that stored them, and
 				// the node makes a lamina of them by the abandon rule (§15).
-				res.Foreign, res.Err = true, err
+				res.Foreign, res.ForeignKey, res.Err = true, keyOf(al, cand), err
 
 				return res
 			}

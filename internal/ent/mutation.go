@@ -8669,6 +8669,23 @@ func (m *LaminaMutation) OldCaptureEpoch(ctx context.Context) (v string, err err
 	return oldValue.CaptureEpoch, nil
 }
 
+// OldTakenBack returns the old "taken_back" field's value of the Lamina entity.
+// If the Lamina object wasn't provided to the builder, the object is fetched from the database.
+// An error is returned if the mutation operation is not UpdateOne, or the database query fails.
+func (m *LaminaMutation) OldTakenBack(ctx context.Context) (v bool, err error) {
+	if !m.Op().Is(OpUpdateOne) {
+		return v, errors.New("OldTakenBack is only allowed on UpdateOne operations")
+	}
+	if _, exists := m.Id(); !exists || m.oldValue == nil {
+		return v, errors.New("OldTakenBack requires an Id field in the mutation")
+	}
+	oldValue, err := m.oldValue(ctx)
+	if err != nil {
+		return v, fmt.Errorf("querying old value for OldTakenBack: %w", err)
+	}
+	return oldValue.TakenBack, nil
+}
+
 // OldTenantId returns the old "tenant_id" field's value of the Lamina entity.
 // If the Lamina object wasn't provided to the builder, the object is fetched from the database.
 // An error is returned if the mutation operation is not UpdateOne, or the database query fails.
@@ -8814,6 +8831,8 @@ func (m *LaminaMutation) OldField(ctx context.Context, name string) (ent.Value, 
 		return m.OldSkipReason(ctx)
 	case entlamina.FieldCaptureEpoch:
 		return m.OldCaptureEpoch(ctx)
+	case entlamina.FieldTakenBack:
+		return m.OldTakenBack(ctx)
 	case entlamina.FieldTenantId:
 		return m.OldTenantId(ctx)
 	case entlamina.FieldSiteId:

@@ -45333,6 +45333,7 @@ func resourceProjector(db *ent.Client, scope bare.Scope, guard resource.Guard, r
 				{Number: 29, Name: entLamina.FieldSkipReason, Type: 14, Nullable: false, Key: 0},
 				{Number: 30, Name: entLamina.FieldCaptureEpoch, Type: 9, Nullable: false, Key: 0},
 				{Number: 31, Name: entLamina.SatelliteColumn, Type: 64, Nullable: true, Key: 1},
+				{Number: 32, Name: entLamina.FieldTakenBack, Type: 8, Nullable: false, Key: 0},
 			}, v)
 			if err != nil {
 				return nil, err

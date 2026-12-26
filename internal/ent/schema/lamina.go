@@ -58,6 +58,9 @@ func (Lamina) Fields() []ent.Field {
 			Immutable().
 			Optional().
 			Default(""),
+		field.Bool("taken_back").
+			Optional().
+			Default(false),
 		field.Uuid("tenant_id").
 			Immutable(),
 		field.Uuid("site_id").

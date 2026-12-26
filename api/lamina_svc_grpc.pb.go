@@ -80,7 +80,10 @@ type LaminaServiceClient interface {
 	// (source, expected date_started): asking twice answers the same lamina.
 	// A segment that begins after the slot's stored lamina ended, or after
 	// the lamina named in `after`, is the slot's next segment and gets an
-	// lamina of its own (§12.1, §15).
+	// lamina of its own (§12.1, §15). A satellite asks for a segment it took
+	// from a producer assigned to it and found another's bytes in the way of:
+	// `after` is the lamina it holds, and it is the holder of the answer's too
+	// (§41.9).
 	Allocate(ctx context.Context, in *LaminaAllocateRequest, opts ...grpc.CallOption) (*Allocation, error)
 	// The next candidate after a failed attempt (§13).
 	Reallocate(ctx context.Context, in *LaminaReallocateRequest, opts ...grpc.CallOption) (*Allocation, error)
@@ -319,7 +322,10 @@ type LaminaServiceServer interface {
 	// (source, expected date_started): asking twice answers the same lamina.
 	// A segment that begins after the slot's stored lamina ended, or after
 	// the lamina named in `after`, is the slot's next segment and gets an
-	// lamina of its own (§12.1, §15).
+	// lamina of its own (§12.1, §15). A satellite asks for a segment it took
+	// from a producer assigned to it and found another's bytes in the way of:
+	// `after` is the lamina it holds, and it is the holder of the answer's too
+	// (§41.9).
 	Allocate(context.Context, *LaminaAllocateRequest) (*Allocation, error)
 	// The next candidate after a failed attempt (§13).
 	Reallocate(context.Context, *LaminaReallocateRequest) (*Allocation, error)

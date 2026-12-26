@@ -53,6 +53,23 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 		return nil, err
 	}
 
+	who, tenant, by := f.Actor, f.Tenant, ""
+	if kindOf(f.Actor) == DomSatellite {
+		// In the name of the producer whose segment it holds (§41.9), and for
+		// that alone.
+		var before *api.Lamina
+		if before, who, tenant, by, err = s.heldBefore(ctx, f, req.GetAfter()); err != nil {
+			return nil, err
+		}
+		req = api.LaminaAllocateRequest_builder{
+			Source: api.SourceRef_builder{Id: before.GetSource().GetId()}.Build(), After: api.LaminaRef_builder{Id: before.GetId()}.Build(),
+			DateStarted: req.GetDateStarted(), CaptureEpoch: before.GetCaptureEpoch(), UptimeMs: req.GetUptimeMs(),
+		}.Build()
+		if req.GetDateStarted() == nil {
+			return nil, invalid("date_started", "the start of the segment the satellite holds")
+		}
+	}
+
 	src, err := s.Next().Source().Get(ctx, api.SourceGetRequest_builder{
 		Ref: req.GetSource(),
 	}.Build())
@@ -114,20 +131,78 @@ func (s coreLamina) Allocate(ctx context.Context, req *api.LaminaAllocateRequest
 		return nil, err
 	}
 	transaction := s.tx
-	if managed {
+	if managed || by != "" {
+		// A satellite's call is the producer's, authorized above (§41.9).
 		transaction = s.ownTx
 	}
 	err = transaction(ctx, func(ctx context.Context, next api.Server) error {
-		v, err := New(next, s.d).allocateSlot(ctx, next, a, src, t, after, f.Actor, f.Tenant, req.GetCaptureEpoch(), false)
+		if by != "" {
+			// The one it holds, before the attempts of any: its producer may
+			// have taken it back since it was read.
+			o, err := s.lockLamina(ctx, after.Uuid())
+			if err != nil {
+				return err
+			}
+			if o == nil || o.TakenBack || o.SatelliteId != f.Actor.Uuid() {
+				return errTakenBack
+			}
+		}
+		v, err := New(next, s.d).allocateSlot(ctx, next, a, src, t, after, who, tenant, req.GetCaptureEpoch(), false)
+		if err != nil {
+			return err
+		}
 		out = v
+		if by == "" {
+			return nil
+		}
 
-		return err
+		return s.holdAs(ctx, next, f.Actor, v)
 	})
 	if err != nil {
 		return nil, err
 	}
+	if by != "" {
+		s.d.log().Info("allocated for a producer: the slot's lamina holds what it recorded before it restarted", "by", by, "after", after.String(), "lamina", mustId(out.GetLaminaId()).String())
+	}
 
 	return out, nil
+}
+
+// heldBefore is the lamina a satellite holds a segment for and is not to store
+// it as, an earlier process of the producer having sent bytes for it (§12.5),
+// and who the satellite asks for (onBehalf).
+func (s Core) heldBefore(ctx context.Context, f *frame.Frame, ref *api.LaminaRef) (obj *api.Lamina, who, tenant pdid.Id, by string, err error) {
+	if len(ref.GetId()) == 0 {
+		return nil, pdid.Nil, pdid.Nil, "", status.Error(codes.PermissionDenied, "a satellite allocates only after a lamina it holds")
+	}
+	if obj, err = s.LaminaRow(ctx, ref); err != nil {
+		return nil, pdid.Nil, pdid.Nil, "", err
+	}
+	if who, tenant, by, err = s.onBehalf(ctx, f, obj); err != nil {
+		return nil, pdid.Nil, pdid.Nil, "", err
+	}
+	if string(obj.GetSatellite().GetId()) != string(f.Actor.Bytes()) {
+		return nil, pdid.Nil, pdid.Nil, "", status.Error(codes.PermissionDenied, "this satellite does not hold the lamina")
+	}
+
+	return obj, who, tenant, by, nil
+}
+
+// holdAs records a satellite as the holder of the lamina it was just
+// allocated, as Accept would.
+func (s Core) holdAs(ctx context.Context, own api.Server, sat pdid.Id, al *api.Allocation) error {
+	o, err := s.lockLamina(ctx, mustId(al.GetLaminaId()).Uuid())
+	if err != nil {
+		return err
+	}
+	if o == nil || o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) || o.TakenBack || !isZero(o.SatelliteId) && o.SatelliteId != sat.Uuid() {
+		return failed("the slot's lamina is not to be held")
+	}
+	_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
+		Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), Satellite: api.SatelliteRef_builder{Id: sat.Bytes()}.Build(), DateUpdatedForce: z.Ptr(true),
+	}.Build())
+
+	return err
 }
 
 // LaminaRow reads a lamina through the wall.
@@ -140,7 +215,8 @@ func (s Core) LaminaRow(ctx context.Context, ref *api.LaminaRef) (*api.Lamina, e
 // onBehalf is who a call on a lamina is made for (§41.9): the caller, and
 // its tenant; or, for a satellite, the producer it acts for, which must
 // record the lamina's set and be assigned to it, and the lamina's tenant,
-// so the tokens and rows are the producer's as they would have been. by
+// so the tokens and rows are the producer's as they would have been. One the
+// producer took back is no satellite's to act on. by
 // names the satellite for the history the call leaves, empty otherwise.
 func (s Core) onBehalf(ctx context.Context, f *frame.Frame, obj *api.Lamina) (who, tenant pdid.Id, by string, err error) {
 	if kindOf(f.Actor) != DomSatellite {
@@ -153,6 +229,9 @@ func (s Core) onBehalf(ctx context.Context, f *frame.Frame, obj *api.Lamina) (wh
 	o, err := s.ent(ctx).Lamina.Get(ctx, mustId(obj.GetId()).Uuid())
 	if err != nil {
 		return pdid.Nil, pdid.Nil, "", err
+	}
+	if o.TakenBack {
+		return pdid.Nil, pdid.Nil, "", errTakenBack
 	}
 
 	return who, pdid.Id(o.TenantId), "satellite " + s.satelliteName(ctx, f.Actor), nil
@@ -230,7 +309,8 @@ func (s coreLamina) Reallocate(ctx context.Context, req *api.LaminaReallocateReq
 		// A sink where the producer found an earlier incarnation's bytes
 		// at the key is not a sink that failed: a fresh attempt there has a
 		// fresh key (§12.5).
-		if t.State == int32(api.AttemptState_ATTEMPT_STATE_FAILED) && t.FailureReason == ForeignBytesReason {
+		// A satellite's report says whose it was before the reason (byWhom).
+		if t.State == int32(api.AttemptState_ATTEMPT_STATE_FAILED) && strings.HasSuffix(t.FailureReason, ForeignBytesReason) {
 			continue
 		}
 		used[pdid.Id(t.SinkId)] = true
@@ -357,6 +437,16 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	if string(at.GetLamina().GetId()) != string(obj.GetId()) {
 		return nil, invalid("attempt", "not an attempt of this lamina")
 	}
+	if req.GetTakeBack() {
+		if err := s.takeBack(ctx, f, obj); err != nil {
+			return nil, err
+		}
+		// The attempts of a lamina that was lost with the satellite are open
+		// again.
+		if at, err = s.Next().Attempt().Get(ctx, api.AttemptGetRequest_builder{Ref: req.GetAttempt()}.Build()); err != nil {
+			return nil, err
+		}
+	}
 	if at.GetState() != api.AttemptState_ATTEMPT_STATE_ALLOCATED {
 		return nil, failed("attempt is %s", at.GetState())
 	}
@@ -428,6 +518,67 @@ func (s coreLamina) Renew(ctx context.Context, req *api.LaminaRenewRequest) (*ap
 	}
 	return out, nil
 }
+
+// takeBack makes a lamina the producer's own, which it had offered a satellite
+// and uploads itself (§41.9): it knows that, and whoever else is asked may be
+// gone. No satellite is the lamina's holder from then on, not one whose Accept
+// is still on its way either, and one that was has not lost it: LOST with it,
+// the lamina is PENDING again, and the attempts that failed with it are open.
+// One that a node has, or that the producer gave up itself, is left as it is.
+func (s coreLamina) takeBack(ctx context.Context, f *frame.Frame, obj *api.Lamina) error {
+	if kindOf(f.Actor) != DomProducer {
+		return status.Error(codes.PermissionDenied, "only the producer of a lamina takes it back from a satellite")
+	}
+	set, err := s.setOf(ctx, obj.GetSet().GetId())
+	if err != nil {
+		return err
+	}
+	if err := s.producerOwns(ctx, f.Actor, set); err != nil {
+		return err
+	}
+
+	return s.ownTx(ctx, func(ctx context.Context, own api.Server) error {
+		o, err := s.lockLamina(ctx, mustId(obj.GetId()).Uuid())
+		if err != nil || o == nil || o.TakenBack {
+			return err
+		}
+		patch := api.LaminaPatchRequest_builder{
+			Ref: api.LaminaRef_builder{Id: obj.GetId()}.Build(), TakenBack: z.Ptr(true), SatelliteNull: z.Ptr(true), DateUpdatedForce: z.Ptr(true),
+		}
+		switch {
+		case o.State == int32(api.LaminaState_LAMINA_STATE_PENDING):
+		case o.State == int32(api.LaminaState_LAMINA_STATE_LOST) && !isZero(o.SatelliteId) && o.DateFinished != nil:
+			failed, err := s.ent(ctx).Attempt.Query().
+				Where(attempt.LaminaIdEQ(o.Id), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_FAILED)), attempt.DateFinishedEQ(*o.DateFinished)).
+				Order(ent.Asc(attempt.FieldId)).
+				All(ctx)
+			if err != nil {
+				return err
+			}
+			for _, a := range failed {
+				if _, err := own.Attempt().Patch(ctx, api.AttemptPatchRequest_builder{
+					Ref:              api.AttemptRef_builder{Id: a.Id[:]}.Build(),
+					State:            z.Ptr(api.AttemptState_ATTEMPT_STATE_ALLOCATED),
+					FailureReason:    z.Ptr(""),
+					DateFinishedNull: z.Ptr(true),
+					DateUpdatedForce: z.Ptr(true),
+				}.Build()); err != nil {
+					return err
+				}
+			}
+			patch.State, patch.DateFinishedNull = z.Ptr(api.LaminaState_LAMINA_STATE_PENDING), z.Ptr(true)
+			s.d.log().Info("a lamina lost with its satellite is the producer's again", "lamina", mustId(obj.GetId()).String(), "producer", f.Actor.String())
+		default:
+			return nil
+		}
+		_, err = own.Lamina().Patch(ctx, patch.Build())
+
+		return err
+	})
+}
+
+// errTakenBack is a satellite's call on a lamina its producer uploads itself.
+var errTakenBack = status.Error(codes.FailedPrecondition, "the producer took the lamina back and uploads it itself")
 
 // ReportAttempt marks one attempt failed (§13). The lamina stays PENDING.
 func (s coreLamina) ReportAttempt(ctx context.Context, req *api.LaminaReportAttemptRequest) (*api.Attempt, error) {
@@ -520,6 +671,9 @@ func (s coreLamina) ReportFailure(ctx context.Context, req *api.LaminaReportFail
 		if held == nil || held.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
 			out, err = nx.Lamina().Get(ctx, api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: obj.GetId()}.Build()}.Build())
 			return err
+		}
+		if by != "" && held.TakenBack {
+			return errTakenBack
 		}
 		open, err := s.ent(ctx).Attempt.Query().
 			Where(attempt.LaminaIdEQ(mustId(obj.GetId()).Uuid()), attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED))).

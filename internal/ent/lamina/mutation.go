@@ -41,6 +41,7 @@ type Mutation struct {
 	skip_reason          *int32
 	addskip_reason       *int32
 	capture_epoch        *string
+	taken_back           *bool
 	clearedFields        map[string]struct{}
 	exprs                map[string]sql.Querier
 	tenant               *uuid.UUID
@@ -716,6 +717,42 @@ func (m *Mutation) ResetCaptureEpoch() {
 	delete(m.clearedFields, FieldCaptureEpoch)
 }
 
+// SetTakenBack sets the "taken_back" field.
+func (m *Mutation) SetTakenBack(b bool) {
+	m.taken_back = &b
+	delete(m.clearedFields, FieldTakenBack)
+	delete(m.exprs, FieldTakenBack)
+}
+
+// TakenBack returns the value of the "taken_back" field in the mutation.
+func (m *Mutation) TakenBack() (r bool, exists bool) {
+	v := m.taken_back
+	if v == nil {
+		return
+	}
+	return *v, true
+}
+
+// ClearTakenBack clears the value of the "taken_back" field.
+func (m *Mutation) ClearTakenBack() {
+	m.taken_back = nil
+	delete(m.exprs, FieldTakenBack)
+	m.clearedFields[FieldTakenBack] = struct{}{}
+}
+
+// TakenBackCleared returns if the "taken_back" field was cleared in this mutation.
+func (m *Mutation) TakenBackCleared() bool {
+	_, ok := m.clearedFields[FieldTakenBack]
+	return ok
+}
+
+// ResetTakenBack resets all changes to the "taken_back" field.
+func (m *Mutation) ResetTakenBack() {
+	m.taken_back = nil
+	delete(m.clearedFields, FieldTakenBack)
+	delete(m.exprs, FieldTakenBack)
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (m *Mutation) SetTenantId(u uuid.UUID) {
 	m.tenant = &u
@@ -1068,7 +1105,7 @@ func (m *Mutation) Type() string {
 // order to get all numeric fields that were incremented/decremented, call
 // AddedFields().
 func (m *Mutation) Fields() []string {
-	fields := make([]string, 0, 25)
+	fields := make([]string, 0, 26)
 	if m.lamina_key != nil || m.exprs[FieldLaminaKey] != nil {
 		fields = append(fields, FieldLaminaKey)
 	}
@@ -1125,6 +1162,9 @@ func (m *Mutation) Fields() []string {
 	}
 	if m.capture_epoch != nil {
 		fields = append(fields, FieldCaptureEpoch)
+	}
+	if m.taken_back != nil || m.exprs[FieldTakenBack] != nil {
+		fields = append(fields, FieldTakenBack)
 	}
 	if m.tenant != nil {
 		fields = append(fields, FieldTenantId)
@@ -1196,6 +1236,8 @@ func (m *Mutation) Field(name string) (ent.Value, bool) {
 		return m.SkipReason()
 	case FieldCaptureEpoch:
 		return m.CaptureEpoch()
+	case FieldTakenBack:
+		return m.TakenBack()
 	case FieldTenantId:
 		return m.TenantId()
 	case FieldSiteId:
@@ -1417,6 +1459,16 @@ func (m *Mutation) SetField(name string, value ent.Value) error {
 		}
 		m.SetCaptureEpoch(v)
 		return nil
+	case FieldTakenBack:
+		v, ok := value.(bool)
+		if !ok {
+			if e, ok := value.(sql.Querier); ok {
+				return m.SetFieldExpr(name, e)
+			}
+			return fmt.Errorf("unexpected type %T for field %s", value, name)
+		}
+		m.SetTakenBack(v)
+		return nil
 	case FieldTenantId:
 		v, ok := value.(uuid.UUID)
 		if !ok {
@@ -1537,6 +1589,8 @@ func (m *Mutation) SetFieldExpr(name string, expr sql.Querier) error {
 		m.ResetSkipReason()
 	case FieldCaptureEpoch:
 		return fmt.Errorf("field %s cannot be assigned an expression: it is immutable, and an expression is written only by an update", name)
+	case FieldTakenBack:
+		m.ResetTakenBack()
 	case FieldTenantId:
 		return fmt.Errorf("field %s cannot be assigned an expression: it holds an edge, which is set through the edge", name)
 	case FieldSiteId:
@@ -1620,6 +1674,9 @@ func (m *Mutation) ExprFields() []string {
 	}
 	if _, ok := m.exprs[FieldSkipReason]; ok {
 		fields = append(fields, FieldSkipReason)
+	}
+	if _, ok := m.exprs[FieldTakenBack]; ok {
+		fields = append(fields, FieldTakenBack)
 	}
 	return fields
 }
@@ -1743,6 +1800,9 @@ func (m *Mutation) ClearedFields() []string {
 	if m.FieldCleared(FieldCaptureEpoch) {
 		fields = append(fields, FieldCaptureEpoch)
 	}
+	if m.FieldCleared(FieldTakenBack) {
+		fields = append(fields, FieldTakenBack)
+	}
 	if m.FieldCleared(FieldSiteId) {
 		fields = append(fields, FieldSiteId)
 	}
@@ -1795,6 +1855,9 @@ func (m *Mutation) ClearField(name string) error {
 		return nil
 	case FieldCaptureEpoch:
 		m.ClearCaptureEpoch()
+		return nil
+	case FieldTakenBack:
+		m.ClearTakenBack()
 		return nil
 	case FieldSiteId:
 		m.ClearSiteId()
@@ -1869,6 +1932,9 @@ func (m *Mutation) ResetField(name string) error {
 		return nil
 	case FieldCaptureEpoch:
 		m.ResetCaptureEpoch()
+		return nil
+	case FieldTakenBack:
+		m.ResetTakenBack()
 		return nil
 	case FieldTenantId:
 		m.ResetTenantId()

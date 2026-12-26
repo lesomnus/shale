@@ -114,3 +114,24 @@ func TestRestartWithinSecondsGetsItsOwnLamina(t *testing.T) {
 		require.Equal(t, a.GetLaminaId(), b.GetLaminaId())
 	})
 }
+
+// A producer that says of every call that it has just started is not let off
+// the open-attempt cap (§12.1): what it left is another process's only as
+// often as a process can have started since (#431).
+func TestShortUptimeDoesNotEscapeTheCap(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		src := f.srcs[0]
+		began := f.slot(src)
+		f.now = began
+		limit := 2 * openAttemptCap(DefaultBounds(), DefaultHorizon, capSegment)
+		var err error
+		n := 0
+		for ; n < 200 && err == nil; n++ {
+			// Every one a segment of its own, as far as the starts tell.
+			f.now = f.now.Add(200 * time.Millisecond)
+			_, err = f.asks(src, f.now, time.Millisecond, nil)
+		}
+		require.Equal(t, codes.ResourceExhausted, status.Code(err), "after %d", n)
+		require.LessOrEqual(t, f.open(src), limit+Candidates*(2+int(f.now.Sub(began)/restartEvery)))
+	})
+}

@@ -614,6 +614,7 @@ func (s *Satellite) heartbeat(ctx context.Context) error {
 	s.introduced.Store(true)
 	p.assigned.set(resp.GetProducers())
 	s.live.set(resp.GetProducers())
+	p.takenBack(resp.GetTakenBack())
 	if resp.GetRenewCertificate() || s.agent.NeedsRenewal(time.Now()) {
 		if err := s.agent.Renew(ctx, conn, func(ctx context.Context, conn *grpc.ClientConn, csr []byte) ([]byte, []byte, error) {
 			v, err := api.NewSatelliteServiceClient(conn).RenewCertificate(ctx, api.SatelliteRenewCertificateRequest_builder{Csr: csr}.Build())

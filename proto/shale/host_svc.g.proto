@@ -1229,6 +1229,10 @@ message SatelliteHeartbeatResponse {
   // Every adopted producer assigned to this satellite; the whole list each
   // time, which replaces the last.
   repeated SatelliteProducer producers = 2;
+  // Of the laminae it said it holds, those their producer uploads itself after
+  // all, not having heard that they were taken (§41.9): it lets them go, with
+  // nothing said.
+  repeated bytes taken_back = 3;
 }
 
 // SatelliteProducer is one producer a satellite serves (§41.3): an mTLS

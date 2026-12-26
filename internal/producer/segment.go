@@ -67,6 +67,10 @@ type Segment struct {
 	// sent is how far requests of the segment went at each key they were
 	// sent to; its uploader's alone (§12.5).
 	sent upload.Sent
+	// back is the lamina the segment was offered to a satellite under and
+	// that is the producer's to upload after all, nil when there is none; its
+	// uploader's alone (§41.9).
+	back *takenBack
 }
 
 // Span is when the segment's data starts and, once closed, ends.

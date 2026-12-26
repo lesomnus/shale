@@ -290,6 +290,8 @@ service LaminaService {
   // The next candidate after a failed attempt (§13).
   rpc Reallocate(LaminaReallocateRequest) returns (Allocation);
   // A fresh token for an attempt still in progress on the same target (§12.1).
+  // With `take_back`, the lamina is also the producer's to upload and no
+  // satellite's (§41.9).
   rpc Renew(LaminaRenewRequest) returns (Allocation);
   // One attempt failed, with a reason; feeds health (§13, §27). The lamina
   // stays PENDING.
@@ -447,8 +449,8 @@ service SatelliteService {
   rpc Accept(SatelliteAcceptRequest) returns (SatelliteAcceptResponse);
 }
 
-// A satellite also calls LaminaService.Renew, ReportAttempt, Reallocate and
-// ReportFailure on the cluster API, in the name of a producer assigned to
+// A satellite also calls LaminaService.Renew, ReportAttempt, Reallocate,
+// ReportFailure and, after a lamina it holds, Allocate on the cluster API, in the name of a producer assigned to
 // it, for that producer's laminae alone (§41.9).
 
 service DeviceService {

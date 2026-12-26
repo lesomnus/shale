@@ -88,6 +88,9 @@ type Uploader struct {
 	// that may be fed from it where Cfg.LiveFeed says to (§41.8); nil is
 	// directly to the nodes.
 	Satellite *SatelliteLink
+	// Uptime is how long the producer's process has run, in milliseconds,
+	// which it tells the satellite with a segment (§41.9); nil does not say.
+	Uptime func() int64
 
 	// defaulted fills in what Cfg leaves out, once: every source's upload
 	// loop calls Upload, each from a goroutine of its own.
@@ -134,6 +137,7 @@ func (u *Uploader) Upload(ctx context.Context, al *api.Allocation, seg *Segment)
 		if ok {
 			return res
 		}
+		defer u.takeBack(ctx, seg)()
 		if res.Passed {
 			// The satellite passed it through: the rest goes as under
 			// `committed`, and the result says so.

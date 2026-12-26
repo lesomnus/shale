@@ -175,6 +175,10 @@ func init() {
 	laminaDescCaptureEpoch := laminaFields[19].Descriptor()
 	// entlamina.DefaultCaptureEpoch holds the default value on creation for the capture_epoch field.
 	entlamina.DefaultCaptureEpoch = laminaDescCaptureEpoch.Default.(string)
+	// laminaDescTakenBack is the schema descriptor for taken_back field.
+	laminaDescTakenBack := laminaFields[20].Descriptor()
+	// entlamina.DefaultTakenBack holds the default value on creation for the taken_back field.
+	entlamina.DefaultTakenBack = laminaDescTakenBack.Default.(bool)
 	nodeFields := schema.Node{}.Fields()
 	_ = nodeFields
 	// nodeDescJoin is the schema descriptor for join field.

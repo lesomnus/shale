@@ -159,6 +159,7 @@ type LaminaAddRequest struct {
 	xxx_hidden_SkipReason       LaminaSkipReason       `protobuf:"varint,29,opt,name=skip_reason,json=skipReason,enum=shale.LaminaSkipReason"`
 	xxx_hidden_CaptureEpoch     *string                `protobuf:"bytes,30,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_Satellite        *SatelliteRef          `protobuf:"bytes,31,opt,name=satellite"`
+	xxx_hidden_TakenBack        bool                   `protobuf:"varint,32,opt,name=taken_back,json=takenBack"`
 	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
 	XXX_presence                [1]uint32
 	unknownFields               protoimpl.UnknownFields
@@ -370,12 +371,19 @@ func (x *LaminaAddRequest) GetSatellite() *SatelliteRef {
 	return nil
 }
 
+func (x *LaminaAddRequest) GetTakenBack() bool {
+	if x != nil {
+		return x.xxx_hidden_TakenBack
+	}
+	return false
+}
+
 func (x *LaminaAddRequest) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
 	}
 	x.xxx_hidden_Id = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 26)
 }
 
 func (x *LaminaAddRequest) SetTenant(v *TenantRef) {
@@ -459,7 +467,7 @@ func (x *LaminaAddRequest) SetChecksum(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Checksum = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 26)
 }
 
 func (x *LaminaAddRequest) SetEpoch(v int64) {
@@ -468,16 +476,21 @@ func (x *LaminaAddRequest) SetEpoch(v int64) {
 
 func (x *LaminaAddRequest) SetSkipReason(v LaminaSkipReason) {
 	x.xxx_hidden_SkipReason = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 26)
 }
 
 func (x *LaminaAddRequest) SetCaptureEpoch(v string) {
 	x.xxx_hidden_CaptureEpoch = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 25)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 26)
 }
 
 func (x *LaminaAddRequest) SetSatellite(v *SatelliteRef) {
 	x.xxx_hidden_Satellite = v
+}
+
+func (x *LaminaAddRequest) SetTakenBack(v bool) {
+	x.xxx_hidden_TakenBack = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 25, 26)
 }
 
 func (x *LaminaAddRequest) HasId() bool {
@@ -599,6 +612,13 @@ func (x *LaminaAddRequest) HasSatellite() bool {
 	return x.xxx_hidden_Satellite != nil
 }
 
+func (x *LaminaAddRequest) HasTakenBack() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 25)
+}
+
 func (x *LaminaAddRequest) ClearId() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_Id = nil
@@ -671,6 +691,11 @@ func (x *LaminaAddRequest) ClearSatellite() {
 	x.xxx_hidden_Satellite = nil
 }
 
+func (x *LaminaAddRequest) ClearTakenBack() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 25)
+	x.xxx_hidden_TakenBack = false
+}
+
 type LaminaAddRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -699,6 +724,7 @@ type LaminaAddRequest_builder struct {
 	SkipReason       *LaminaSkipReason
 	CaptureEpoch     *string
 	Satellite        *SatelliteRef
+	TakenBack        *bool
 }
 
 func (b0 LaminaAddRequest_builder) Build() *LaminaAddRequest {
@@ -706,7 +732,7 @@ func (b0 LaminaAddRequest_builder) Build() *LaminaAddRequest {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.Id != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 26)
 		x.xxx_hidden_Id = b.Id
 	}
 	x.xxx_hidden_Tenant = b.Tenant
@@ -729,19 +755,23 @@ func (b0 LaminaAddRequest_builder) Build() *LaminaAddRequest {
 	x.xxx_hidden_DateCommitted = b.DateCommitted
 	x.xxx_hidden_DateFinished = b.DateFinished
 	if b.Checksum != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 26)
 		x.xxx_hidden_Checksum = b.Checksum
 	}
 	x.xxx_hidden_Epoch = b.Epoch
 	if b.SkipReason != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 26)
 		x.xxx_hidden_SkipReason = *b.SkipReason
 	}
 	if b.CaptureEpoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 25)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 26)
 		x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	}
 	x.xxx_hidden_Satellite = b.Satellite
+	if b.TakenBack != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 25, 26)
+		x.xxx_hidden_TakenBack = *b.TakenBack
+	}
 	return m0
 }
 
@@ -992,6 +1022,7 @@ type LaminaSelect struct {
 	xxx_hidden_SkipReason       bool                   `protobuf:"varint,29,opt,name=skip_reason,json=skipReason"`
 	xxx_hidden_CaptureEpoch     bool                   `protobuf:"varint,30,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_Satellite        *SatelliteSelect       `protobuf:"bytes,31,opt,name=satellite"`
+	xxx_hidden_TakenBack        bool                   `protobuf:"varint,32,opt,name=taken_back,json=takenBack"`
 	XXX_raceDetectHookData      protoimpl.RaceDetectHookData
 	XXX_presence                [1]uint32
 	unknownFields               protoimpl.UnknownFields
@@ -1205,9 +1236,16 @@ func (x *LaminaSelect) GetSatellite() *SatelliteSelect {
 	return nil
 }
 
+func (x *LaminaSelect) GetTakenBack() bool {
+	if x != nil {
+		return x.xxx_hidden_TakenBack
+	}
+	return false
+}
+
 func (x *LaminaSelect) SetAll(v bool) {
 	x.xxx_hidden_All = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 0, 27)
 }
 
 func (x *LaminaSelect) SetTenant(v *TenantSelect) {
@@ -1232,101 +1270,106 @@ func (x *LaminaSelect) SetSink(v *SinkSelect) {
 
 func (x *LaminaSelect) SetLaminaKey(v bool) {
 	x.xxx_hidden_LaminaKey = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 27)
 }
 
 func (x *LaminaSelect) SetState(v bool) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 7, 27)
 }
 
 func (x *LaminaSelect) SetDateUpdated(v bool) {
 	x.xxx_hidden_DateUpdated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 8, 27)
 }
 
 func (x *LaminaSelect) SetDateCreated(v bool) {
 	x.xxx_hidden_DateCreated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 27)
 }
 
 func (x *LaminaSelect) SetDateStarted(v bool) {
 	x.xxx_hidden_DateStarted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 27)
 }
 
 func (x *LaminaSelect) SetDateEnded(v bool) {
 	x.xxx_hidden_DateEnded = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 27)
 }
 
 func (x *LaminaSelect) SetEndedEstimated(v bool) {
 	x.xxx_hidden_EndedEstimated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 27)
 }
 
 func (x *LaminaSelect) SetSize(v bool) {
 	x.xxx_hidden_Size = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 13, 27)
 }
 
 func (x *LaminaSelect) SetIncomplete(v bool) {
 	x.xxx_hidden_Incomplete = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 14, 27)
 }
 
 func (x *LaminaSelect) SetDateExpired(v bool) {
 	x.xxx_hidden_DateExpired = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 27)
 }
 
 func (x *LaminaSelect) SetDateDeleted(v bool) {
 	x.xxx_hidden_DateDeleted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
 }
 
 func (x *LaminaSelect) SetDatesSynced(v bool) {
 	x.xxx_hidden_DatesSynced = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 27)
 }
 
 func (x *LaminaSelect) SetPlacementVersion(v bool) {
 	x.xxx_hidden_PlacementVersion = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 18, 27)
 }
 
 func (x *LaminaSelect) SetDateCommitted(v bool) {
 	x.xxx_hidden_DateCommitted = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 27)
 }
 
 func (x *LaminaSelect) SetDateFinished(v bool) {
 	x.xxx_hidden_DateFinished = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 20, 27)
 }
 
 func (x *LaminaSelect) SetChecksum(v bool) {
 	x.xxx_hidden_Checksum = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 27)
 }
 
 func (x *LaminaSelect) SetEpoch(v bool) {
 	x.xxx_hidden_Epoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 27)
 }
 
 func (x *LaminaSelect) SetSkipReason(v bool) {
 	x.xxx_hidden_SkipReason = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 27)
 }
 
 func (x *LaminaSelect) SetCaptureEpoch(v bool) {
 	x.xxx_hidden_CaptureEpoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 26)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 27)
 }
 
 func (x *LaminaSelect) SetSatellite(v *SatelliteSelect) {
 	x.xxx_hidden_Satellite = v
+}
+
+func (x *LaminaSelect) SetTakenBack(v bool) {
+	x.xxx_hidden_TakenBack = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 27)
 }
 
 func (x *LaminaSelect) HasAll() bool {
@@ -1511,6 +1554,13 @@ func (x *LaminaSelect) HasSatellite() bool {
 	return x.xxx_hidden_Satellite != nil
 }
 
+func (x *LaminaSelect) HasTakenBack() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 26)
+}
+
 func (x *LaminaSelect) ClearAll() {
 	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 0)
 	x.xxx_hidden_All = false
@@ -1635,6 +1685,11 @@ func (x *LaminaSelect) ClearSatellite() {
 	x.xxx_hidden_Satellite = nil
 }
 
+func (x *LaminaSelect) ClearTakenBack() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 26)
+	x.xxx_hidden_TakenBack = false
+}
+
 type LaminaSelect_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -1664,6 +1719,7 @@ type LaminaSelect_builder struct {
 	SkipReason       *bool
 	CaptureEpoch     *bool
 	Satellite        *SatelliteSelect
+	TakenBack        *bool
 }
 
 func (b0 LaminaSelect_builder) Build() *LaminaSelect {
@@ -1671,7 +1727,7 @@ func (b0 LaminaSelect_builder) Build() *LaminaSelect {
 	b, x := &b0, m0
 	_, _ = b, x
 	if b.All != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 0, 27)
 		x.xxx_hidden_All = *b.All
 	}
 	x.xxx_hidden_Tenant = b.Tenant
@@ -1680,82 +1736,86 @@ func (b0 LaminaSelect_builder) Build() *LaminaSelect {
 	x.xxx_hidden_Source = b.Source
 	x.xxx_hidden_Sink = b.Sink
 	if b.LaminaKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 27)
 		x.xxx_hidden_LaminaKey = *b.LaminaKey
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 7, 27)
 		x.xxx_hidden_State = *b.State
 	}
 	if b.DateUpdated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 8, 27)
 		x.xxx_hidden_DateUpdated = *b.DateUpdated
 	}
 	if b.DateCreated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 27)
 		x.xxx_hidden_DateCreated = *b.DateCreated
 	}
 	if b.DateStarted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 27)
 		x.xxx_hidden_DateStarted = *b.DateStarted
 	}
 	if b.DateEnded != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 27)
 		x.xxx_hidden_DateEnded = *b.DateEnded
 	}
 	if b.EndedEstimated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 27)
 		x.xxx_hidden_EndedEstimated = *b.EndedEstimated
 	}
 	if b.Size != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 13, 27)
 		x.xxx_hidden_Size = *b.Size
 	}
 	if b.Incomplete != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 14, 27)
 		x.xxx_hidden_Incomplete = *b.Incomplete
 	}
 	if b.DateExpired != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 27)
 		x.xxx_hidden_DateExpired = *b.DateExpired
 	}
 	if b.DateDeleted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
 		x.xxx_hidden_DateDeleted = *b.DateDeleted
 	}
 	if b.DatesSynced != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 27)
 		x.xxx_hidden_DatesSynced = *b.DatesSynced
 	}
 	if b.PlacementVersion != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 18, 27)
 		x.xxx_hidden_PlacementVersion = *b.PlacementVersion
 	}
 	if b.DateCommitted != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 27)
 		x.xxx_hidden_DateCommitted = *b.DateCommitted
 	}
 	if b.DateFinished != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 20, 27)
 		x.xxx_hidden_DateFinished = *b.DateFinished
 	}
 	if b.Checksum != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 27)
 		x.xxx_hidden_Checksum = *b.Checksum
 	}
 	if b.Epoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 27)
 		x.xxx_hidden_Epoch = *b.Epoch
 	}
 	if b.SkipReason != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 27)
 		x.xxx_hidden_SkipReason = *b.SkipReason
 	}
 	if b.CaptureEpoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 26)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 27)
 		x.xxx_hidden_CaptureEpoch = *b.CaptureEpoch
 	}
 	x.xxx_hidden_Satellite = b.Satellite
+	if b.TakenBack != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 27)
+		x.xxx_hidden_TakenBack = *b.TakenBack
+	}
 	return m0
 }
 
@@ -1788,6 +1848,7 @@ type LaminaPatchRequest struct {
 	xxx_hidden_SkipReason        LaminaSkipReason       `protobuf:"varint,58,opt,name=skip_reason,json=skipReason,enum=shale.LaminaSkipReason"`
 	xxx_hidden_Satellite         *SatelliteRef          `protobuf:"bytes,62,opt,name=satellite"`
 	xxx_hidden_SatelliteNull     bool                   `protobuf:"varint,63,opt,name=satellite_null,json=satelliteNull"`
+	xxx_hidden_TakenBack         bool                   `protobuf:"varint,64,opt,name=taken_back,json=takenBack"`
 	XXX_raceDetectHookData       protoimpl.RaceDetectHookData
 	XXX_presence                 [1]uint32
 	unknownFields                protoimpl.UnknownFields
@@ -2015,6 +2076,13 @@ func (x *LaminaPatchRequest) GetSatelliteNull() bool {
 	return false
 }
 
+func (x *LaminaPatchRequest) GetTakenBack() bool {
+	if x != nil {
+		return x.xxx_hidden_TakenBack
+	}
+	return false
+}
+
 func (x *LaminaPatchRequest) SetRef(v *LaminaRef) {
 	x.xxx_hidden_Ref = v
 }
@@ -2025,17 +2093,17 @@ func (x *LaminaPatchRequest) SetSink(v *SinkRef) {
 
 func (x *LaminaPatchRequest) SetSinkNull(v bool) {
 	x.xxx_hidden_SinkNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 2, 28)
 }
 
 func (x *LaminaPatchRequest) SetLaminaKey(v string) {
 	x.xxx_hidden_LaminaKey = &v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 3, 28)
 }
 
 func (x *LaminaPatchRequest) SetState(v LaminaState) {
 	x.xxx_hidden_State = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 4, 28)
 }
 
 func (x *LaminaPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
@@ -2044,7 +2112,7 @@ func (x *LaminaPatchRequest) SetDateUpdated(v *timestamppb.Timestamp) {
 
 func (x *LaminaPatchRequest) SetDateUpdatedForce(v bool) {
 	x.xxx_hidden_DateUpdatedForce = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 6, 28)
 }
 
 func (x *LaminaPatchRequest) SetDateStarted(v *timestamppb.Timestamp) {
@@ -2057,22 +2125,22 @@ func (x *LaminaPatchRequest) SetDateEnded(v *timestamppb.Timestamp) {
 
 func (x *LaminaPatchRequest) SetDateEndedNull(v bool) {
 	x.xxx_hidden_DateEndedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 9, 28)
 }
 
 func (x *LaminaPatchRequest) SetEndedEstimated(v bool) {
 	x.xxx_hidden_EndedEstimated = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 10, 28)
 }
 
 func (x *LaminaPatchRequest) SetSize(v int64) {
 	x.xxx_hidden_Size = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 11, 28)
 }
 
 func (x *LaminaPatchRequest) SetIncomplete(v bool) {
 	x.xxx_hidden_Incomplete = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 12, 28)
 }
 
 func (x *LaminaPatchRequest) SetDateExpired(v *timestamppb.Timestamp) {
@@ -2085,17 +2153,17 @@ func (x *LaminaPatchRequest) SetDateDeleted(v *timestamppb.Timestamp) {
 
 func (x *LaminaPatchRequest) SetDateDeletedNull(v bool) {
 	x.xxx_hidden_DateDeletedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 15, 28)
 }
 
 func (x *LaminaPatchRequest) SetDatesSynced(v bool) {
 	x.xxx_hidden_DatesSynced = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 16, 28)
 }
 
 func (x *LaminaPatchRequest) SetPlacementVersion(v int64) {
 	x.xxx_hidden_PlacementVersion = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 17, 28)
 }
 
 func (x *LaminaPatchRequest) SetDateCommitted(v *timestamppb.Timestamp) {
@@ -2104,7 +2172,7 @@ func (x *LaminaPatchRequest) SetDateCommitted(v *timestamppb.Timestamp) {
 
 func (x *LaminaPatchRequest) SetDateCommittedNull(v bool) {
 	x.xxx_hidden_DateCommittedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 19, 28)
 }
 
 func (x *LaminaPatchRequest) SetDateFinished(v *timestamppb.Timestamp) {
@@ -2113,7 +2181,7 @@ func (x *LaminaPatchRequest) SetDateFinished(v *timestamppb.Timestamp) {
 
 func (x *LaminaPatchRequest) SetDateFinishedNull(v bool) {
 	x.xxx_hidden_DateFinishedNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 21, 28)
 }
 
 func (x *LaminaPatchRequest) SetChecksum(v []byte) {
@@ -2121,17 +2189,17 @@ func (x *LaminaPatchRequest) SetChecksum(v []byte) {
 		v = []byte{}
 	}
 	x.xxx_hidden_Checksum = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 22, 28)
 }
 
 func (x *LaminaPatchRequest) SetEpoch(v int64) {
 	x.xxx_hidden_Epoch = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 23, 28)
 }
 
 func (x *LaminaPatchRequest) SetSkipReason(v LaminaSkipReason) {
 	x.xxx_hidden_SkipReason = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 24, 28)
 }
 
 func (x *LaminaPatchRequest) SetSatellite(v *SatelliteRef) {
@@ -2140,7 +2208,12 @@ func (x *LaminaPatchRequest) SetSatellite(v *SatelliteRef) {
 
 func (x *LaminaPatchRequest) SetSatelliteNull(v bool) {
 	x.xxx_hidden_SatelliteNull = v
-	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 27)
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 26, 28)
+}
+
+func (x *LaminaPatchRequest) SetTakenBack(v bool) {
+	x.xxx_hidden_TakenBack = v
+	protoimpl.X.SetPresent(&(x.XXX_presence[0]), 27, 28)
 }
 
 func (x *LaminaPatchRequest) HasRef() bool {
@@ -2332,6 +2405,13 @@ func (x *LaminaPatchRequest) HasSatelliteNull() bool {
 	return protoimpl.X.Present(&(x.XXX_presence[0]), 26)
 }
 
+func (x *LaminaPatchRequest) HasTakenBack() bool {
+	if x == nil {
+		return false
+	}
+	return protoimpl.X.Present(&(x.XXX_presence[0]), 27)
+}
+
 func (x *LaminaPatchRequest) ClearRef() {
 	x.xxx_hidden_Ref = nil
 }
@@ -2457,6 +2537,11 @@ func (x *LaminaPatchRequest) ClearSatelliteNull() {
 	x.xxx_hidden_SatelliteNull = false
 }
 
+func (x *LaminaPatchRequest) ClearTakenBack() {
+	protoimpl.X.ClearPresent(&(x.XXX_presence[0]), 27)
+	x.xxx_hidden_TakenBack = false
+}
+
 type LaminaPatchRequest_builder struct {
 	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
 
@@ -2523,6 +2608,7 @@ type LaminaPatchRequest_builder struct {
 	// "leave it alone", so no value could have meant NULL. It wins
 	// outright: setting both this and satellite clears.
 	SatelliteNull *bool
+	TakenBack     *bool
 }
 
 func (b0 LaminaPatchRequest_builder) Build() *LaminaPatchRequest {
@@ -2532,80 +2618,84 @@ func (b0 LaminaPatchRequest_builder) Build() *LaminaPatchRequest {
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Sink = b.Sink
 	if b.SinkNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 2, 28)
 		x.xxx_hidden_SinkNull = *b.SinkNull
 	}
 	if b.LaminaKey != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 3, 28)
 		x.xxx_hidden_LaminaKey = b.LaminaKey
 	}
 	if b.State != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 4, 28)
 		x.xxx_hidden_State = *b.State
 	}
 	x.xxx_hidden_DateUpdated = b.DateUpdated
 	if b.DateUpdatedForce != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 6, 28)
 		x.xxx_hidden_DateUpdatedForce = *b.DateUpdatedForce
 	}
 	x.xxx_hidden_DateStarted = b.DateStarted
 	x.xxx_hidden_DateEnded = b.DateEnded
 	if b.DateEndedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 9, 28)
 		x.xxx_hidden_DateEndedNull = *b.DateEndedNull
 	}
 	if b.EndedEstimated != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 10, 28)
 		x.xxx_hidden_EndedEstimated = *b.EndedEstimated
 	}
 	if b.Size != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 11, 28)
 		x.xxx_hidden_Size = *b.Size
 	}
 	if b.Incomplete != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 12, 28)
 		x.xxx_hidden_Incomplete = *b.Incomplete
 	}
 	x.xxx_hidden_DateExpired = b.DateExpired
 	x.xxx_hidden_DateDeleted = b.DateDeleted
 	if b.DateDeletedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 15, 28)
 		x.xxx_hidden_DateDeletedNull = *b.DateDeletedNull
 	}
 	if b.DatesSynced != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 16, 28)
 		x.xxx_hidden_DatesSynced = *b.DatesSynced
 	}
 	if b.PlacementVersion != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 17, 28)
 		x.xxx_hidden_PlacementVersion = *b.PlacementVersion
 	}
 	x.xxx_hidden_DateCommitted = b.DateCommitted
 	if b.DateCommittedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 19, 28)
 		x.xxx_hidden_DateCommittedNull = *b.DateCommittedNull
 	}
 	x.xxx_hidden_DateFinished = b.DateFinished
 	if b.DateFinishedNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 21, 28)
 		x.xxx_hidden_DateFinishedNull = *b.DateFinishedNull
 	}
 	if b.Checksum != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 22, 28)
 		x.xxx_hidden_Checksum = b.Checksum
 	}
 	if b.Epoch != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 23, 28)
 		x.xxx_hidden_Epoch = *b.Epoch
 	}
 	if b.SkipReason != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 24, 28)
 		x.xxx_hidden_SkipReason = *b.SkipReason
 	}
 	x.xxx_hidden_Satellite = b.Satellite
 	if b.SatelliteNull != nil {
-		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 27)
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 26, 28)
 		x.xxx_hidden_SatelliteNull = *b.SatelliteNull
+	}
+	if b.TakenBack != nil {
+		protoimpl.X.SetPresentNonAtomic(&(x.XXX_presence[0]), 27, 28)
+		x.xxx_hidden_TakenBack = *b.TakenBack
 	}
 	return m0
 }
@@ -3537,8 +3627,9 @@ type LaminaAllocateRequest_builder struct {
 	Lamina *LaminaRef
 	// How long the producer's process has run, in milliseconds; zero does not
 	// say. What was allocated before it began was another process's, which left
-	// its segments with it: that takes no part in the open-attempt cap, and a
-	// lamina that began by then is not given to a segment of this one (§12.1).
+	// its segments with it: that takes no part in the open-attempt cap, as far
+	// as a producer can crash that often, and a lamina that began by then is not
+	// given to a segment of this one (§12.1).
 	UptimeMs int64
 }
 
@@ -3624,11 +3715,12 @@ func (b0 LaminaReallocateRequest_builder) Build() *LaminaReallocateRequest {
 }
 
 type LaminaRenewRequest struct {
-	state              protoimpl.MessageState `protogen:"opaque.v1"`
-	xxx_hidden_Ref     *LaminaRef             `protobuf:"bytes,1,opt,name=ref"`
-	xxx_hidden_Attempt *AttemptRef            `protobuf:"bytes,2,opt,name=attempt"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Ref      *LaminaRef             `protobuf:"bytes,1,opt,name=ref"`
+	xxx_hidden_Attempt  *AttemptRef            `protobuf:"bytes,2,opt,name=attempt"`
+	xxx_hidden_TakeBack bool                   `protobuf:"varint,3,opt,name=take_back,json=takeBack"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *LaminaRenewRequest) Reset() {
@@ -3670,12 +3762,23 @@ func (x *LaminaRenewRequest) GetAttempt() *AttemptRef {
 	return nil
 }
 
+func (x *LaminaRenewRequest) GetTakeBack() bool {
+	if x != nil {
+		return x.xxx_hidden_TakeBack
+	}
+	return false
+}
+
 func (x *LaminaRenewRequest) SetRef(v *LaminaRef) {
 	x.xxx_hidden_Ref = v
 }
 
 func (x *LaminaRenewRequest) SetAttempt(v *AttemptRef) {
 	x.xxx_hidden_Attempt = v
+}
+
+func (x *LaminaRenewRequest) SetTakeBack(v bool) {
+	x.xxx_hidden_TakeBack = v
 }
 
 func (x *LaminaRenewRequest) HasRef() bool {
@@ -3705,6 +3808,12 @@ type LaminaRenewRequest_builder struct {
 
 	Ref     *LaminaRef
 	Attempt *AttemptRef
+	// The producer has the whole segment and uploads it itself, whatever a
+	// satellite it offered it to took of it (§41.9): no satellite is the
+	// lamina's holder from now on, one that restarted or gave it up has not lost
+	// it, and one that holds it lets it go. That stands whether or not the
+	// attempt can still be renewed.
+	TakeBack bool
 }
 
 func (b0 LaminaRenewRequest_builder) Build() *LaminaRenewRequest {
@@ -3713,6 +3822,7 @@ func (b0 LaminaRenewRequest_builder) Build() *LaminaRenewRequest {
 	_, _ = b, x
 	x.xxx_hidden_Ref = b.Ref
 	x.xxx_hidden_Attempt = b.Attempt
+	x.xxx_hidden_TakeBack = b.TakeBack
 	return m0
 }
 
@@ -7083,7 +7193,7 @@ var File_shale_lamina_svc_g_proto protoreflect.FileDescriptor
 
 const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\n" +
-	"\x18shale/lamina_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x12shale/common.proto\x1a\x16shale/host_svc.g.proto\x1a\x12shale/lamina.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x15shale/set_svc.g.proto\x1a\x16shale/site_svc.g.proto\x1a\x19shale/storage_svc.g.proto\"\x94\t\n" +
+	"\x18shale/lamina_svc.g.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\x12shale/common.proto\x1a\x16shale/host_svc.g.proto\x1a\x12shale/lamina.proto\x1a\x1fshale/payday/tenant_svc.g.proto\x1a\x15shale/set_svc.g.proto\x1a\x16shale/site_svc.g.proto\x1a\x19shale/storage_svc.g.proto\"\xb3\t\n" +
 	"\x10LaminaAddRequest\x12\x16\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@R\x02id\x12(\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x10.shale.TenantRefR\x06tenant\x12\"\n" +
@@ -7115,13 +7225,15 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\vskip_reason\x18\x1d \x01(\x0e2\x17.shale.LaminaSkipReasonR\n" +
 	"skipReason\x12#\n" +
 	"\rcapture_epoch\x18\x1e \x01(\tR\fcaptureEpoch\x121\n" +
-	"\tsatellite\x18\x1f \x01(\v2\x13.shale.SatelliteRefR\tsatellite\"c\n" +
+	"\tsatellite\x18\x1f \x01(\v2\x13.shale.SatelliteRefR\tsatellite\x12\x1d\n" +
+	"\n" +
+	"taken_back\x18  \x01(\bR\ttakenBack\"c\n" +
 	"\x10LaminaGetRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x12+\n" +
 	"\x06select\x18\x02 \x01(\v2\x13.shale.LaminaSelectR\x06select\",\n" +
 	"\tLaminaRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
-	"\x03key\"\x96\a\n" +
+	"\x03key\"\xb5\a\n" +
 	"\fLaminaSelect\x12\x10\n" +
 	"\x03all\x18\x01 \x01(\bR\x03all\x12+\n" +
 	"\x06tenant\x18\x02 \x01(\v2\x13.shale.TenantSelectR\x06tenant\x12%\n" +
@@ -7154,7 +7266,9 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\vskip_reason\x18\x1d \x01(\bR\n" +
 	"skipReason\x12#\n" +
 	"\rcapture_epoch\x18\x1e \x01(\bR\fcaptureEpoch\x124\n" +
-	"\tsatellite\x18\x1f \x01(\v2\x16.shale.SatelliteSelectR\tsatellite\"\xd0\t\n" +
+	"\tsatellite\x18\x1f \x01(\v2\x16.shale.SatelliteSelectR\tsatellite\x12\x1d\n" +
+	"\n" +
+	"taken_back\x18  \x01(\bR\ttakenBack\"\xef\t\n" +
 	"\x12LaminaPatchRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x12\"\n" +
 	"\x04sink\x18\x14 \x01(\v2\x0e.shale.SinkRefR\x04sink\x12\x1b\n" +
@@ -7187,7 +7301,9 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\vskip_reason\x18: \x01(\x0e2\x17.shale.LaminaSkipReasonR\n" +
 	"skipReason\x121\n" +
 	"\tsatellite\x18> \x01(\v2\x13.shale.SatelliteRefR\tsatellite\x12%\n" +
-	"\x0esatellite_null\x18? \x01(\bR\rsatelliteNull\"-\n" +
+	"\x0esatellite_null\x18? \x01(\bR\rsatelliteNull\x12\x1d\n" +
+	"\n" +
+	"taken_back\x18@ \x01(\bR\ttakenBack\"-\n" +
 	"\x13LaminaEraseResponse\x12\x16\n" +
 	"\x06erased\x18\x01 \x01(\bR\x06erased\"\xc8\x01\n" +
 	"\x11LaminaListRequest\x12-\n" +
@@ -7223,10 +7339,11 @@ const file_shale_lamina_svc_g_proto_rawDesc = "" +
 	"\x06lamina\x18\x05 \x01(\v2\x10.shale.LaminaRefR\x06lamina\x12\"\n" +
 	"\tuptime_ms\x18\x06 \x01(\x03B\x05\xaa\x01\x02\b\x02R\buptimeMs\"=\n" +
 	"\x17LaminaReallocateRequest\x12\"\n" +
-	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\"e\n" +
+	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\"\x89\x01\n" +
 	"\x12LaminaRenewRequest\x12\"\n" +
 	"\x03ref\x18\x01 \x01(\v2\x10.shale.LaminaRefR\x03ref\x12+\n" +
-	"\aattempt\x18\x02 \x01(\v2\x11.shale.AttemptRefR\aattempt\"-\n" +
+	"\aattempt\x18\x02 \x01(\v2\x11.shale.AttemptRefR\aattempt\x12\"\n" +
+	"\ttake_back\x18\x03 \x01(\bB\x05\xaa\x01\x02\b\x02R\btakeBack\"-\n" +
 	"\n" +
 	"AttemptRef\x12\x18\n" +
 	"\x02id\x18\x01 \x01(\fB\x06\xea\x82\x16\x02\x10@H\x00R\x02idB\x05\n" +
