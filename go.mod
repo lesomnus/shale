@@ -26,7 +26,7 @@ require (
 	github.com/lesomnus/otx v0.0.0-20261017184159-4cba7a26b155
 	github.com/lesomnus/payday v0.2.0
 	github.com/lesomnus/protobuf-patch v0.1.0
-	github.com/lesomnus/roster v0.1.2-0.20261226175410-1297ccc0d438
+	github.com/lesomnus/roster v0.1.2-0.20261226192045-8bd3ba233afa
 	github.com/lesomnus/sqlite3-wasm v0.0.0-20260726134538-bebcaebf933e
 	github.com/lesomnus/xli v0.0.0-20261009121920-4ce270c7448c
 	github.com/lesomnus/xli/cfg v0.1.4-0.20261123042429-3e6291b33598
