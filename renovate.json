@@ -21,6 +21,19 @@
         "github.com/lesomnus/roster/**"
       ],
       "enabled": false
+    },
+    {
+      "description": "pion/rtp stays on v1 while pion/webrtc does: v2.0.0 is a tag of July 2021 that upstream went back from, older than every v1 since 1.7.0, and webrtc, interceptor and srtp hand out and take v1's packets. Take this out when the pion/webrtc in go.mod requires github.com/pion/rtp/v2, and move both together.",
+      "matchManagers": [
+        "gomod"
+      ],
+      "matchPackageNames": [
+        "github.com/pion/rtp"
+      ],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "enabled": false
     }
   ],
   "vulnerabilityAlerts": {
