@@ -753,7 +753,10 @@ func openAttemptCap(b Bounds, horizon, duration time.Duration) int {
 // The attempts from before the caller's process began, when it says how long
 // it has run, are not counted: a process that ended left its segments with it,
 // and one that keeps crashing would otherwise use up the cap with a lamina a
-// time, and record nothing until those attempts expired.
+// time, and record nothing until those attempts expired. That it has just
+// started is only its word, so this lets off no more of them than processes
+// that kept crashing would have left since the oldest was made, a lamina each
+// every restartEvery; the rest count as its own.
 //
 // It only reads, so a refusal leaves the transaction as it was: the
 // look-ahead of SetService.Allocate stops there and keeps the rest.
@@ -765,12 +768,23 @@ func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source,
 		limit *= 2
 	}
 	open := []predicate.Attempt{attempt.StateEQ(int32(api.AttemptState_ATTEMPT_STATE_ALLOCATED)), attempt.DateExpiredGT(a.now), attempt.HasLaminaWith(of...)}
-	if !a.since.IsZero() {
-		open = append(open, attempt.DateCreatedGTE(a.since.UTC()))
-	}
 	n, err := s.ent(ctx).Attempt.Query().Where(open...).Count(ctx)
 	if err != nil {
 		return err
+	}
+	if n >= limit && !a.since.IsZero() {
+		before := append(open, attempt.DateCreatedLT(a.since.UTC()))
+		oldest, err := s.ent(ctx).Attempt.Query().Where(before...).Order(ent.Asc(attempt.FieldDateCreated)).First(ctx)
+		if err != nil && !ent.IsNotFound(err) {
+			return err
+		}
+		if err == nil {
+			others, err := s.ent(ctx).Attempt.Query().Where(before...).Count(ctx)
+			if err != nil {
+				return err
+			}
+			n -= min(others, Candidates*(1+int(a.now.Sub(oldest.DateCreated)/restartEvery)))
+		}
 	}
 	if n >= limit {
 		return &capError{source: src.GetAlias(), open: n, limit: limit, begun: begun}
@@ -778,6 +792,11 @@ func (s Core) capOpenAttempts(ctx context.Context, a *allocCtx, src *api.Source,
 
 	return nil
 }
+
+// restartEvery is how often a producer that keeps crashing comes back to ask
+// for a lamina, at most: its supervisor waits (5 s in the unit Shale ships),
+// and it asks once a camera gave it a keyframe.
+const restartEvery = 5 * time.Second
 
 // capError is a new lamina refused at the open-attempt cap (§12.1):
 // RESOURCE_EXHAUSTED to the caller of LaminaService.Allocate, and where a

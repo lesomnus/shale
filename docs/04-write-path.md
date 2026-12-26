@@ -106,7 +106,11 @@ short CP outage. It adds no durable producer state:
   ahead of it. The attempts made before the producer's process began
   (`uptime_ms`) are not counted: the segments they were for went with the
   process before it, and a producer that kept crashing would use up the cap
-  with them and record nothing until they expired.
+  with them and record nothing until they expired. The uptime is the
+  producer's word, so it lets off only what crashing can have left: three
+  attempts, a lamina's, for every 5 s since the oldest of them was made.
+  What is past that counts, and a producer that always says it has just
+  started is capped too.
 - **Look-ahead never crowds out a segment that exists.** A slot still
   ahead counts every open attempt against the cap, so the look-ahead
   takes only what is left. A slot that has begun counts only the open
