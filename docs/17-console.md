@@ -137,6 +137,10 @@ a Web Worker, calls over a message port instead of HTTP, and the CA and the
 key that wraps signing keys made in memory. It is the same server, the same
 generated services, the same wall and gate policies from the same schema
 (payday's `pd sandbox`, [client.md §2](https://github.com/lesomnus/payday/blob/main/docs/client.md)).
+`ts/src/sandbox-server.ts` names the module and the worker that run it. The
+console calls it as it calls `shale serve`; a second door, `box.dev`, has
+`Patch` and `Apply` open whatever a deployment closes, for a developer's tool
+or a test, and is on no real server.
 What a control plane has on the other side of a socket is played by
 `internal/sandbox`, through the same calls the real hosts make: two storage
 nodes with disks (one disk going bad, quarantined within a minute) and a

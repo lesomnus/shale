@@ -1,9 +1,9 @@
 /**
  * The whole app, in the page.
  *
- * Almost all of this is `@lesomnus/payday/sandbox`. What is left is the two
- * things payday cannot know: which services this app has, and where this app's
- * worker file is.
+ * Almost all of this is `@lesomnus/payday/sandbox`. What is left is what payday
+ * cannot know: which services this app has. Which server it is is
+ * `sandbox-server.ts` beside it.
  *
  * A reload is a fresh server: new instance, new database, nothing left over.
  * Somebody working on the front end starts no backend, migrates nothing, and
@@ -18,6 +18,7 @@
 import { start as open, type Load, type Sandbox as Instance } from '@lesomnus/payday/sandbox'
 
 import { app, type App } from './client.js'
+import { server } from './sandbox-server.js'
 
 /** Sandbox is this app, and the instance it is running inside. */
 export interface Sandbox {
@@ -34,6 +35,13 @@ export interface Sandbox {
 	 * refusal arriving with no status.
 	 */
 	readonly transport: Instance['transport']
+
+	/**
+	 * The same server by its other door, where `Patch` and `Apply` are open
+	 * whatever a deployment closes: for a developer's tool or a test's setup.
+	 * No real server has it, so nothing the console draws calls it.
+	 */
+	readonly dev: Instance['dev']
 
 	/** The wasm instance, for a page that wants to take it down. */
 	readonly sock: Instance['sock']
@@ -54,16 +62,10 @@ export interface Sandbox {
  *
  * See `Opts` in `@lesomnus/payday/sandbox` for `Load.total` being 0, and for
  * why the module is kept in the Cache API rather than the browser's own.
- *
- * The worker URL is resolved against **this** module rather than passed in,
- * because `sandbox-worker.ts` sits beside this file and a bundler rewrites
- * where it lands. It is this file's to know and not the package's: a default
- * inside `@lesomnus/payday` would resolve against `node_modules`.
  */
-export async function start(url = '/app.wasm', onProgress?: (v: Load) => void): Promise<Sandbox> {
+export async function start(onProgress?: (v: Load) => void): Promise<Sandbox> {
 	const box = await open({
-		url,
-		worker: new URL('./sandbox-worker.ts', import.meta.url),
+		server,
 
 		// Passed on rather than defaulted, because a sandbox with nowhere to
 		// draw has no use for the count.
@@ -77,6 +79,7 @@ export async function start(url = '/app.wasm', onProgress?: (v: Load) => void): 
 	return {
 		app: app(box.transport),
 		transport: box.transport,
+		dev: box.dev,
 		sock: box.sock,
 		close: box.close,
 	}

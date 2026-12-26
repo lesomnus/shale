@@ -45,7 +45,7 @@ async function boot(): Promise<void> {
 			// (§40.4) never starts a sandbox, and this keeps the SQLite and
 			// message-port machinery out of what it downloads.
 			const { start } = await import('./sandbox.js')
-			box = await start('/app.wasm', (v) => {
+			box = await start((v) => {
 				const mb = (n: number) => (n / 1048576).toFixed(0)
 				const text =
 					v.total > 0 && v.loaded >= v.total
