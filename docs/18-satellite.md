@@ -590,10 +590,15 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   answered. The lamina's row then names no satellite and takes none again
   (`taken_back`), a late `Accept` included, whether or not the satellite lives
   to release it. One that was made LOST with the satellite meanwhile is
-  `PENDING` again, with the attempts that failed with it. The producer does
+  `PENDING` again, with the attempts that failed with it. A satellite that
+  holds the segment all the same, its answer having been lost, is told so in
+  the answer to its next heartbeat (`taken_back`) and lets it go with nothing
+  said, and the CP takes no call of its on the lamina any more: the two would
+  send one segment to one key and end each other's requests. The producer does
   not offer that segment again. A producer or a CP of an earlier release does
   not do this: the row then names the satellite until it says otherwise, or
-  the lamina is lost with it as below.
+  the lamina is lost with it as below. A satellite of an earlier release goes
+  on until its producer has been silent for `resume_timeout`.
 - **`202` is a new outcome** beside stored, lost and cut: the segment is
   **handed off**. It leaves the producer's queue and its RAM, it is not the
   producer's to store or to report any more, and the producer counts it
@@ -663,7 +668,8 @@ candidate, feeds nothing.
 `ReportFailure` are the producer's ([§35.4](12-api.md#354-tenant-api-custom-rpcs)). A
 satellite makes them on the cluster API, and the CP takes them only for a
 lamina whose set's producer is **assigned to that satellite now**; for any
-other it answers `PERMISSION_DENIED`. They are made in that producer's name:
+other it answers `PERMISSION_DENIED`, and for one its producer took back
+`FAILED_PRECONDITION`. They are made in that producer's name:
 the tokens are issued to the producer for its tenant, a node's failure
 score counts against the producer's daily cap ([§27](09-operations.md#27-node--device--sink-health-and-quarantine)),
 and the attempt's reason says whose call it was: `satellite <alias>, for

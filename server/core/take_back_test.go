@@ -156,3 +156,50 @@ func TestTakeBackIsTheProducers(t *testing.T) {
 		require.Equal(t, api.LaminaState_LAMINA_STATE_LOST, h.row(al).GetState())
 	})
 }
+
+// A satellite that holds a segment whose producer never heard so, and uploads
+// it itself, is told at its next heartbeat, and may do nothing more about it
+// (§41.9, #431): the two would send one segment to one key.
+func TestSatelliteIsToldWhatWasTakenBack(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		h := newHanding(f)
+		f.now = f.slot(f.srcs[0]).Add(capSegment)
+		taken := h.offered(f.slot(f.srcs[0]))
+		f.now = f.now.Add(capSegment)
+		kept := h.offered(f.slot(f.srcs[0]))
+		beat := func() [][]byte {
+			t.Helper()
+			resp, err := f.core.Satellite().Heartbeat(as(h.sat), api.SatelliteHeartbeatRequest_builder{
+				Status: api.SatelliteStatus_builder{Incarnation: "one", Held: [][]byte{kept.GetLaminaId(), taken.GetLaminaId()}}.Build(),
+			}.Build())
+			require.NoError(t, err)
+			return resp.GetTakenBack()
+		}
+		require.Empty(t, beat())
+		_, err := h.takeBack(h.producer, taken)
+		require.NoError(t, err)
+		require.Equal(t, [][]byte{taken.GetLaminaId()}, beat())
+
+		sat, ref := as(h.sat), api.LaminaRef_builder{Id: taken.GetLaminaId()}.Build()
+		at := api.AttemptRef_builder{Id: taken.GetCandidates()[0].GetAttemptId()}.Build()
+		for name, call := range map[string]func() error{
+			"Renew": func() error {
+				_, err := f.core.Lamina().Renew(sat, api.LaminaRenewRequest_builder{Ref: ref, Attempt: at}.Build())
+				return err
+			},
+			"ReportAttempt": func() error {
+				_, err := f.core.Lamina().ReportAttempt(sat, api.LaminaReportAttemptRequest_builder{Ref: ref, Attempt: at, FailureReason: "x"}.Build())
+				return err
+			},
+			"Reallocate": func() error {
+				_, err := f.core.Lamina().Reallocate(sat, api.LaminaReallocateRequest_builder{Ref: ref}.Build())
+				return err
+			},
+			"ReportFailure": func() error { return h.givesUp(taken) },
+		} {
+			require.Equal(t, codes.FailedPrecondition, status.Code(call()), name)
+		}
+		require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, h.row(taken).GetState())
+		require.NoError(t, h.givesUp(kept))
+	})
+}

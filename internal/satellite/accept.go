@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -711,6 +712,28 @@ func (p *Proxy) finish(h *held, why string) {
 	p.letGo(h, why, false, nil)
 	p.forget(h)
 }
+
+// takenBack lets go the segments the CP says their producers upload themselves
+// after all, not having heard that they were taken (§41.9). They are the
+// producers' still, so nothing is said of them; two that send one segment to
+// one key would only end each other's requests.
+func (p *Proxy) takenBack(laminae [][]byte) {
+	if len(laminae) == 0 {
+		return
+	}
+	for _, h := range p.admitted() {
+		if !slices.ContainsFunc(laminae, func(b []byte) bool { return string(b) == string(h.lamina.Bytes()) }) {
+			continue
+		}
+		p.Log.Info("the producer uploads the segment itself; let go", "producer", h.producer.String(), "key", h.key)
+		if charged, ok := h.letGo(errTakenBack, false, nil); ok {
+			p.retained.free(h.producer, charged)
+		}
+		p.forget(h)
+	}
+}
+
+var errTakenBack = errors.New("the producer uploads the segment itself")
 
 // sweep lets go the segments whose producer stopped sending before they
 // ended (§41.9): silent for its resume_timeout, after which the producer

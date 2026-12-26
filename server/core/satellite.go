@@ -4,8 +4,10 @@ import (
 	"bytes"
 	"context"
 	"crypto/x509"
+	"slices"
 	"strings"
 	"time"
+	"uuid"
 
 	"github.com/lesomnus/z"
 	"go.opentelemetry.io/otel/attribute"
@@ -384,6 +386,9 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 		return nil, err
 	}
 	resp := api.SatelliteHeartbeatResponse_builder{Producers: producers}
+	if resp.TakenBack, err = s.takenBack(ctx, st.GetHeld()); err != nil {
+		return nil, err
+	}
 	if exp := v.GetDateCertExpired(); exp != nil && now.After(renewAt(v.GetDateAdopted(), exp)) {
 		resp.RenewCertificate = true
 	}
@@ -395,6 +400,29 @@ func (s coreSatellite) Heartbeat(ctx context.Context, req *api.SatelliteHeartbea
 	}
 
 	return resp.Build(), nil
+}
+
+// takenBack are those of the laminae a satellite says it holds that their
+// producers upload themselves (§41.9): it lets them go.
+func (s Core) takenBack(ctx context.Context, held [][]byte) ([][]byte, error) {
+	ids := make([]uuid.UUID, 0, len(held))
+	for _, b := range held {
+		if id, err := pdid.From(b); err == nil {
+			ids = append(ids, id.Uuid())
+		}
+	}
+	var out [][]byte
+	for page := range slices.Chunk(ids, lockPage) {
+		vs, err := s.ent(ctx).Lamina.Query().Where(lamina.IdIn(page...), lamina.TakenBackEQ(true)).Select(lamina.FieldId).All(ctx)
+		if err != nil {
+			return nil, err
+		}
+		for _, v := range vs {
+			out = append(out, pdid.Id(v.Id).Bytes())
+		}
+	}
+
+	return out, nil
 }
 
 // maxUnfedError bounds what a satellite says of a relay it cannot connect

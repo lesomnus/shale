@@ -264,3 +264,40 @@ func TestDeliveryBeginsWithTheAcknowledgement(t *testing.T) {
 	require.Eventually(t, func() bool { return r.proxy.delivered.Load() == 1 }, patience, 10*time.Millisecond)
 	require.EqualValues(t, 1, came.Load())
 }
+
+// A segment its producer uploads itself after all is let go at once, whether
+// it is being delivered or waits to be: nothing more of it goes to a node, and
+// it is neither given up nor LOST, being the producer's (§41.9, #431).
+func TestTakenBackIsLetGo(t *testing.T) {
+	n := newNode(t)
+	sending, ended := make(chan struct{}, 1), make(chan struct{}, 1)
+	n.srv.Config.Handler = http.HandlerFunc(func(_ http.ResponseWriter, r *http.Request) {
+		io.ReadFull(r.Body, make([]byte, 3))
+		sending <- struct{}{}
+		io.Copy(io.Discard, r.Body)
+		ended <- struct{}{}
+	})
+	r := newRig(t, 64<<20, 64<<10, n)
+	cp, _ := r.accepting(32 << 20)
+	p := r.producer(true)
+	al := r.allocation(p, pdid.New(9), []*node{n}, nil)
+	other := r.allocation(p, pdid.New(9), []*node{n}, nil)
+	hd := api.Handoff_builder{Allocation: al}.Build()
+	require.Equal(t, http.StatusNoContent, r.handoffPut(p, al, 0, []byte("abc"), false, 0, hd).StatusCode)
+	<-sending
+	require.Equal(t, http.StatusNoContent, r.handoffPut(p, other, 0, []byte("abc"), false, 0, api.Handoff_builder{Allocation: other}.Build()).StatusCode)
+
+	r.proxy.takenBack([][]byte{al.GetLaminaId(), pdid.New(9).Bytes(), []byte("?")})
+	select {
+	case <-ended:
+	case <-time.After(patience):
+		t.Fatal("still being sent")
+	}
+	require.Nil(t, r.proxy.heldOf(mustLamina(t, al)))
+	require.NotNil(t, r.proxy.heldOf(mustLamina(t, other)))
+	require.Zero(t, r.proxy.givenUp.Load())
+	_, failures := cp.reported()
+	require.Empty(t, failures)
+	used, _, _ := r.proxy.retained.usage()
+	require.EqualValues(t, 1<<20, used, "the other's alone")
+}
