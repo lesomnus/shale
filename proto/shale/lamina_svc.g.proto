@@ -121,6 +121,7 @@ message LaminaAddRequest {
   LaminaSkipReason skip_reason = 29;
   string capture_epoch = 30;
   SatelliteRef satellite = 31;
+  bool taken_back = 32;
 }
 
 message LaminaGetRequest {
@@ -161,6 +162,7 @@ message LaminaSelect {
   bool skip_reason = 29;
   bool capture_epoch = 30;
   SatelliteSelect satellite = 31;
+  bool taken_back = 32;
 }
 
 message LaminaPatchRequest {
@@ -227,6 +229,7 @@ message LaminaPatchRequest {
   // "leave it alone", so no value could have meant NULL. It wins
   // outright: setting both this and satellite clears.
   bool satellite_null = 63;
+  bool taken_back = 64;
 }
 
 message LaminaEraseResponse {
@@ -364,8 +367,9 @@ message LaminaAllocateRequest {
   LaminaRef lamina = 5;
   // How long the producer's process has run, in milliseconds; zero does not
   // say. What was allocated before it began was another process's, which left
-  // its segments with it: that takes no part in the open-attempt cap, and a
-  // lamina that began by then is not given to a segment of this one (§12.1).
+  // its segments with it: that takes no part in the open-attempt cap, as far
+  // as a producer can crash that often, and a lamina that began by then is not
+  // given to a segment of this one (§12.1).
   int64 uptime_ms = 6 [features.field_presence = IMPLICIT];
 }
 
@@ -376,6 +380,12 @@ message LaminaReallocateRequest {
 message LaminaRenewRequest {
   LaminaRef ref = 1;
   AttemptRef attempt = 2;
+  // The producer has the whole segment and uploads it itself, whatever a
+  // satellite it offered it to took of it (§41.9): no satellite is the
+  // lamina's holder from now on, one that restarted or gave it up has not lost
+  // it, and one that holds it lets it go. That stands whether or not the
+  // attempt can still be renewed.
+  bool take_back = 3 [features.field_presence = IMPLICIT];
 }
 
 message AttemptRef {

@@ -38,6 +38,10 @@ func (noLaminae) Reallocate(context.Context, *api.LaminaReallocateRequest, ...gr
 	return nil, status.Error(codes.Unavailable, "no CP")
 }
 
+func (noLaminae) Renew(context.Context, *api.LaminaRenewRequest, ...grpc.CallOption) (*api.Allocation, error) {
+	return nil, status.Error(codes.Unavailable, "no CP")
+}
+
 // allocationAt is an allocation of one candidate on a node at addr.
 func allocationAt(t *testing.T, addr, key string) *api.Allocation {
 	host, port, err := net.SplitHostPort(addr)

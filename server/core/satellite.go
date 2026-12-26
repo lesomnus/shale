@@ -927,6 +927,9 @@ func (s coreSatellite) Accept(ctx context.Context, req *api.SatelliteAcceptReque
 		if o.State != int32(api.LaminaState_LAMINA_STATE_PENDING) {
 			return failed("lamina is %s, not pending", api.LaminaState(o.State))
 		}
+		if o.TakenBack {
+			return errTakenBack
+		}
 		_, err = own.Lamina().Patch(ctx, api.LaminaPatchRequest_builder{
 			Ref:              api.LaminaRef_builder{Id: id.Bytes()}.Build(),
 			Satellite:        api.SatelliteRef_builder{Id: f.Actor.Bytes()}.Build(),

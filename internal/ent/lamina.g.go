@@ -81,6 +81,7 @@ func (e *Lamina) Proto() *api.Lamina {
 		r.SetId(v[:])
 		x.SetSatellite(r)
 	}
+	x.SetTakenBack(e.TakenBack)
 	return x
 }
 func (e *Attempt) Proto() *api.Attempt {

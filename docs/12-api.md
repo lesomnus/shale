@@ -290,6 +290,8 @@ service LaminaService {
   // The next candidate after a failed attempt (§13).
   rpc Reallocate(LaminaReallocateRequest) returns (Allocation);
   // A fresh token for an attempt still in progress on the same target (§12.1).
+  // With `take_back`, the lamina is also the producer's to upload and no
+  // satellite's (§41.9).
   rpc Renew(LaminaRenewRequest) returns (Allocation);
   // One attempt failed, with a reason; feeds health (§13, §27). The lamina
   // stays PENDING.

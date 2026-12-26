@@ -1,0 +1,158 @@
+package core
+
+import (
+	"testing"
+	"time"
+
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+	"google.golang.org/protobuf/types/known/timestamppb"
+
+	"github.com/lesomnus/payday/frame"
+	"github.com/lesomnus/payday/pdid"
+
+	"github.com/lesomnus/shale/api"
+)
+
+// handing is a producer that records capFixture's set through a satellite.
+type handing struct {
+	*capFixture
+	sat, producer pdid.Id
+}
+
+func newHanding(f *capFixture) *handing {
+	f.t.Helper()
+	h := &handing{capFixture: f, sat: pdid.New(DomSatellite), producer: pdid.New(DomProducer)}
+	_, err := f.sink.Satellite().Add(f.t.Context(), api.SatelliteAddRequest_builder{
+		Id: h.sat.Bytes(), Alias: "ours", HardwareId: "ours", State: api.HostState_HOST_STATE_ADOPTED, DateSeen: timestamppb.New(f.now),
+	}.Build())
+	require.NoError(f.t, err)
+	_, err = f.sink.Producer().Add(f.t.Context(), api.ProducerAddRequest_builder{
+		Id: h.producer.Bytes(), Tenant: f.tenant, Alias: "pi", HardwareId: "pi", State: api.HostState_HOST_STATE_ADOPTED,
+		Set: api.SetRef_builder{Id: f.set.GetId()}.Build(), Satellite: api.SatelliteRef_builder{Id: h.sat.Bytes()}.Build(),
+	}.Build())
+	require.NoError(f.t, err)
+	f.ctx = frame.Into(f.t.Context(), frame.New(h.producer, mustId(f.tenant.GetId()), frame.Whole()))
+
+	return h
+}
+
+// offered is a lamina the producer was given and the satellite is recorded
+// as the holder of.
+func (h *handing) offered(at time.Time) *api.Allocation {
+	h.t.Helper()
+	al, err := h.asks(h.srcs[0], at, time.Hour, nil)
+	require.NoError(h.t, err)
+	require.NoError(h.t, h.accept(al))
+
+	return al
+}
+
+func (h *handing) accept(al *api.Allocation) error {
+	_, err := h.core.Satellite().Accept(as(h.sat), api.SatelliteAcceptRequest_builder{LaminaId: al.GetLaminaId()}.Build())
+	return err
+}
+
+func (h *handing) takeBack(by pdid.Id, al *api.Allocation) (*api.Allocation, error) {
+	ctx := frame.Into(h.t.Context(), frame.New(by, mustId(h.tenant.GetId()), frame.Whole()))
+	return h.core.Lamina().Renew(ctx, api.LaminaRenewRequest_builder{
+		Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), Attempt: api.AttemptRef_builder{Id: al.GetCandidates()[0].GetAttemptId()}.Build(), TakeBack: true,
+	}.Build())
+}
+
+func (h *handing) row(al *api.Allocation) *api.Lamina {
+	h.t.Helper()
+	v, err := h.sink.Lamina().Get(h.t.Context(), api.LaminaGetRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build()}.Build())
+	require.NoError(h.t, err)
+
+	return v
+}
+
+func (h *handing) restarts() {
+	h.core.satelliteRestarted(h.t.Context(), h.sat, api.SatelliteStatus_builder{Incarnation: "one"}.Build(), api.SatelliteStatus_builder{Incarnation: "two"}.Build())
+}
+
+func (h *handing) givesUp(al *api.Allocation) error {
+	_, err := h.core.Lamina().ReportFailure(as(h.sat), api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), Reason: "x"}.Build())
+	return err
+}
+
+// A satellite recorded as a lamina's holder that died before the producer
+// heard so holds nothing of it, and it cannot say so any more. The producer,
+// which uploads it itself, does (§41.9, #431): the lamina is not the
+// satellite's to lose, whether that is said before the control plane finds
+// the satellite restarted or after.
+func TestTakenBackLaminaIsNotTheSatellitesToLose(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		h := newHanding(f)
+		ours := func(al *api.Allocation) {
+			t.Helper()
+			v := h.row(al)
+			require.Equal(t, api.LaminaState_LAMINA_STATE_PENDING, v.GetState())
+			require.Empty(t, v.GetSatellite().GetId())
+			require.Equal(t, codes.FailedPrecondition, status.Code(h.accept(al)), "an Accept that comes late")
+			next, err := h.asks(h.srcs[0], al.GetDateStarted().AsTime(), time.Hour, al.GetLaminaId())
+			require.NoError(t, err)
+			require.Equal(t, al.GetLaminaId(), next.GetLaminaId())
+			require.Len(t, next.GetCandidates(), Candidates)
+			require.Equal(t, al.GetCandidates()[0].GetLaminaKey(), next.GetCandidates()[0].GetLaminaKey(), "the attempts it uploads with")
+		}
+		started := func() time.Time {
+			f.now = f.now.Add(capSegment)
+			return f.slot(f.srcs[0])
+		}
+
+		// Before: nothing is lost with the satellite.
+		al := h.offered(started())
+		next, err := h.takeBack(h.producer, al)
+		require.NoError(t, err)
+		require.Equal(t, al.GetCandidates()[0].GetAttemptId(), next.GetCandidates()[0].GetAttemptId())
+		h.restarts()
+		ours(al)
+		_, err = h.takeBack(h.producer, al)
+		require.NoError(t, err, "said twice")
+		ours(al)
+
+		// After, and after the satellite gave it up itself.
+		for name, lose := range map[string]func(*api.Allocation){
+			"restarted": func(*api.Allocation) { h.restarts() },
+			"gave up":   func(al *api.Allocation) { require.NoError(t, h.givesUp(al)) },
+		} {
+			al := h.offered(started())
+			lose(al)
+			require.Equal(t, api.LaminaState_LAMINA_STATE_LOST, h.row(al).GetState(), name)
+			_, err = h.takeBack(h.producer, al)
+			require.NoError(t, err, name)
+			ours(al)
+		}
+	})
+}
+
+// Only the producer of the lamina takes it back, and what the producer gave
+// up itself, or a node has, stays so.
+func TestTakeBackIsTheProducers(t *testing.T) {
+	onCap(t, func(t *testing.T, f *capFixture) {
+		h := newHanding(f)
+		f.now = f.slot(f.srcs[0]).Add(capSegment)
+		al := h.offered(f.slot(f.srcs[0]))
+		for _, by := range []pdid.Id{h.sat, pdid.New(DomProducer), pdid.New(DomHolder)} {
+			_, err := h.takeBack(by, al)
+			require.Error(t, err)
+			require.Equal(t, h.sat.Bytes(), h.row(al).GetSatellite().GetId())
+		}
+		f.commits(al, 0, al.GetDateStarted().AsTime(), 1000, false)
+		_, err := h.takeBack(h.producer, al)
+		require.Error(t, err)
+		require.Equal(t, api.LaminaState_LAMINA_STATE_COMMITTED, h.row(al).GetState())
+
+		f.now = f.now.Add(capSegment)
+		al, err = h.asks(f.srcs[0], f.slot(f.srcs[0]), time.Hour, nil)
+		require.NoError(t, err)
+		_, err = h.core.Lamina().ReportFailure(f.ctx, api.LaminaReportFailureRequest_builder{Ref: api.LaminaRef_builder{Id: al.GetLaminaId()}.Build(), Reason: "x"}.Build())
+		require.NoError(t, err)
+		_, err = h.takeBack(h.producer, al)
+		require.Error(t, err)
+		require.Equal(t, api.LaminaState_LAMINA_STATE_LOST, h.row(al).GetState())
+	})
+}

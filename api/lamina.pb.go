@@ -213,6 +213,7 @@ type Lamina struct {
 	xxx_hidden_SkipReason       LaminaSkipReason       `protobuf:"varint,29,opt,name=skip_reason,json=skipReason,enum=shale.LaminaSkipReason"`
 	xxx_hidden_CaptureEpoch     string                 `protobuf:"bytes,30,opt,name=capture_epoch,json=captureEpoch"`
 	xxx_hidden_Satellite        *Satellite             `protobuf:"bytes,31,opt,name=satellite"`
+	xxx_hidden_TakenBack        bool                   `protobuf:"varint,32,opt,name=taken_back,json=takenBack"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -424,6 +425,13 @@ func (x *Lamina) GetSatellite() *Satellite {
 	return nil
 }
 
+func (x *Lamina) GetTakenBack() bool {
+	if x != nil {
+		return x.xxx_hidden_TakenBack
+	}
+	return false
+}
+
 func (x *Lamina) SetId(v []byte) {
 	if v == nil {
 		v = []byte{}
@@ -532,6 +540,10 @@ func (x *Lamina) SetCaptureEpoch(v string) {
 
 func (x *Lamina) SetSatellite(v *Satellite) {
 	x.xxx_hidden_Satellite = v
+}
+
+func (x *Lamina) SetTakenBack(v bool) {
+	x.xxx_hidden_TakenBack = v
 }
 
 func (x *Lamina) HasTenant() bool {
@@ -731,6 +743,10 @@ type Lamina_builder struct {
 	// (§41.9), set when it took them: the producer let them go, so what
 	// becomes of them is the satellite's, and a loss of them is its own.
 	Satellite *Satellite
+	// The producer said it uploads the lamina itself after it had offered it to
+	// a satellite (§41.9): no satellite is its holder again, and none acts on
+	// it. A default, so the column is added to a database that predates it.
+	TakenBack bool
 }
 
 func (b0 Lamina_builder) Build() *Lamina {
@@ -763,6 +779,7 @@ func (b0 Lamina_builder) Build() *Lamina {
 	x.xxx_hidden_SkipReason = b.SkipReason
 	x.xxx_hidden_CaptureEpoch = b.CaptureEpoch
 	x.xxx_hidden_Satellite = b.Satellite
+	x.xxx_hidden_TakenBack = b.TakenBack
 	return m0
 }
 
@@ -1121,7 +1138,7 @@ var File_shale_lamina_proto protoreflect.FileDescriptor
 
 const file_shale_lamina_proto_rawDesc = "" +
 	"\n" +
-	"\x12shale/lamina.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x10shale/host.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\x1a\x13shale/storage.proto\"\xf7\f\n" +
+	"\x12shale/lamina.proto\x12\x05shale\x1a\x1fgoogle/protobuf/timestamp.proto\x1a\torm.proto\x1a\fpayday.proto\x1a\x10shale/host.proto\x1a\x19shale/payday/tenant.proto\x1a\x0fshale/set.proto\x1a\x10shale/site.proto\x1a\x13shale/storage.proto\"\x9f\r\n" +
 	"\x06Lamina\x12\x1b\n" +
 	"\x02id\x18\x01 \x01(\fB\v\xea\x82\x16\a\x10@(\x01\x82\x01\x00R\x02id\x12-\n" +
 	"\x06tenant\x18\x02 \x01(\v2\r.shale.TenantB\x06\xf2\x82\x16\x02@\x01R\x06tenant\x12)\n" +
@@ -1155,7 +1172,9 @@ const file_shale_lamina_proto_rawDesc = "" +
 	"\vskip_reason\x18\x1d \x01(\x0e2\x17.shale.LaminaSkipReasonB\a\xea\x82\x16\x03\x82\x01\x00R\n" +
 	"skipReason\x12.\n" +
 	"\rcapture_epoch\x18\x1e \x01(\tB\t\xea\x82\x16\x05@\x01\x82\x01\x00R\fcaptureEpoch\x126\n" +
-	"\tsatellite\x18\x1f \x01(\v2\x10.shale.SatelliteB\x06\xf2\x82\x16\x028\x01R\tsatellite:\xdb\x02\xca\xfc\x15\xff\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
+	"\tsatellite\x18\x1f \x01(\v2\x10.shale.SatelliteB\x06\xf2\x82\x16\x028\x01R\tsatellite\x12&\n" +
+	"\n" +
+	"taken_back\x18  \x01(\bB\a\xea\x82\x16\x03\x82\x01\x00R\ttakenBack:\xdb\x02\xca\xfc\x15\xff\x01\x12\f\x82\x01\x00\x8a\x01\x00\x92\x01\x00\x9a\x01\x00\x1a,\x12\x04page\x1a\n" +
 	"\n" +
 	"\x06tenant\x10\x02\x1a\x10\n" +
 	"\fdate_created\x10\x0f\x1a\x06\n" +

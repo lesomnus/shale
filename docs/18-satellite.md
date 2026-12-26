@@ -582,6 +582,18 @@ HEAD /laminae/<key>   Shale-Retain: accepted
   One that was asked and did not answer may have recorded it, so the
   satellite takes nothing of that lamina and has the CP take it back
   (`release`), asking until it is answered.
+- **What the producer uploads itself is the producer's.** A producer that
+  offered a segment and goes on without the satellite, having heard nothing,
+  or that the CP did not record it (`unrecorded`), or that the satellite let
+  it go, says so to the CP: `LaminaService.Renew` with `take_back`, once
+  before it uploads, for 3 s at most, and beside the upload until it is
+  answered. The lamina's row then names no satellite and takes none again
+  (`taken_back`), a late `Accept` included, whether or not the satellite lives
+  to release it. One that was made LOST with the satellite meanwhile is
+  `PENDING` again, with the attempts that failed with it. The producer does
+  not offer that segment again. A producer or a CP of an earlier release does
+  not do this: the row then names the satellite until it says otherwise, or
+  the lamina is lost with it as below.
 - **`202` is a new outcome** beside stored, lost and cut: the segment is
   **handed off**. It leaves the producer's queue and its RAM, it is not the
   producer's to store or to report any more, and the producer counts it

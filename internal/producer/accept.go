@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 
 	"github.com/lesomnus/shale/api"
@@ -106,6 +107,19 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 
 		return res, true
 	}
+	// doubt says the satellite may have taken some of the segment, or be
+	// recorded as its holder, for all the producer was answered. leave goes on
+	// without it, and says so to the CP: it is not to deliver what the
+	// producer uploads, nor to lose it.
+	doubt := false
+	leave := func() (Result, bool) {
+		if doubt {
+			seg.back = &takenBack{lamina: al.GetLaminaId(), attempt: cand.GetAttemptId(), key: key}
+			seg.pass()
+		}
+
+		return res, false
+	}
 	lastProgress := time.Now()
 	for {
 		if ctx.Err() != nil {
@@ -117,14 +131,14 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			if seg.Released() > 0 {
 				return cut(err)
 			}
-			return res, false
+			return leave()
 		}
 		base, ok := u.Satellite.holder()
 		if !ok {
 			if seg.Released() > 0 {
 				return cut(errHolderGone)
 			}
-			return res, false
+			return leave()
 		}
 		edit := func(req *http.Request) {
 			req.Header.Set(upload.HdrRetain, upload.RetainAccepted)
@@ -144,6 +158,9 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			return res, true
 		}
 		accepted, holds := acceptedOf(r.Resp)
+		if !untaken(r) {
+			doubt = true
+		}
 		switch {
 		case r.Resp != nil && r.Resp.Header.Get(upload.HdrPass) != "":
 			// Passed through: the node's answer. The producer keeps the
@@ -163,7 +180,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 				return res, true
 			}
 
-			return res, false
+			return leave()
 		case r.Status == http.StatusAccepted && holds:
 			u.Satellite.succeeded()
 			if seg.Released() == 0 && accepted > sentBefore && !(seg.Closed() && accepted == seg.Len()) {
@@ -218,7 +235,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 				if seg.Released() > 0 {
 					return cut(errors.New("the satellite stayed full past resume_timeout"))
 				}
-				return res, false
+				return leave()
 			}
 			wait := u.engine.Cfg.RetryAfterCap
 			if r.Offset > 0 {
@@ -235,7 +252,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			u.Satellite.succeeded()
 			if seg.Released() == 0 {
 				u.Log.Info("the satellite did not take the segment; as under committed", "key", al.GetLaminaKey(), "status", r.Status, "why", r.Resp.Header.Get(upload.HdrSatellite))
-				return res, false
+				return leave()
 			}
 			return cut(fmt.Errorf("the satellite refused: %d", r.Status))
 		default:
@@ -261,7 +278,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			}
 			if held == 0 {
 				// It holds nothing: nothing ties the segment to it.
-				return res, false
+				return leave()
 			}
 			if held > max(sentMax, offset) && seg.Released() == 0 {
 				return foreign()
@@ -277,7 +294,7 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 		case seg.Released() == 0:
 			// Unreachable, and it holds nothing of ours: as under
 			// `committed`, wherever requests go now.
-			return res, false
+			return leave()
 		}
 		if time.Since(lastProgress) > u.Cfg.ResumeTimeout {
 			return cut(errHolderGone)
@@ -287,6 +304,68 @@ func (u *Uploader) handoff(ctx context.Context, al *api.Allocation, seg *Segment
 			return res, true
 		}
 	}
+}
+
+// untaken says whether an answer rules out that the satellite took any of a
+// segment it was offered: it passed the request through without asking the CP
+// to record it, or refused the request itself.
+func untaken(r upload.Reply) bool {
+	if r.Resp == nil {
+		return false
+	}
+	if why := r.Resp.Header.Get(upload.HdrPass); why != "" {
+		return why != upload.PassUnrecorded
+	}
+
+	return r.Status >= 400 && r.Status < 500 && r.Status != http.StatusConflict && r.Status != http.StatusGone
+}
+
+// takenBack is a lamina to be taken back from the satellite it was offered
+// to, by the attempt the producer uploads it with.
+type takenBack struct {
+	lamina, attempt []byte
+	key             string
+	told            atomic.Bool
+}
+
+// takeBackWait is how long an upload waits for the CP to hear that it is the
+// producer's before it begins, and asks on beside it.
+const takeBackWait = 3 * time.Second
+
+// takeBack tells the CP that a segment that was offered to the satellite is
+// the producer's to upload (§41.9): once before the upload, so that the
+// satellite is off it first where the CP can be asked, and then beside it
+// until the CP answers. A CP that does not know the field renews the attempt.
+// It answers what ends the asking.
+func (u *Uploader) takeBack(ctx context.Context, seg *Segment) context.CancelFunc {
+	b := seg.back
+	if b == nil || b.told.Load() || u.Laminae == nil {
+		return func() {}
+	}
+	ask := func(wait time.Duration) bool {
+		rctx, cancel := context.WithTimeout(ctx, wait)
+		defer cancel()
+		_, err := u.Laminae.Renew(rctx, api.LaminaRenewRequest_builder{
+			Ref: api.LaminaRef_builder{Id: b.lamina}.Build(), Attempt: api.AttemptRef_builder{Id: b.attempt}.Build(), TakeBack: true,
+		}.Build())
+		if err != nil && !upload.Refused(err) {
+			u.Log.Warn("the CP does not know yet that the segment is not the satellite's", "key", b.key, "err", err.Error())
+			return false
+		}
+		b.told.Store(true)
+
+		return true
+	}
+	if ask(takeBackWait) {
+		return func() {}
+	}
+	ctx, cancel := context.WithCancel(ctx)
+	go func() {
+		for wait := time.Second; sleep(ctx, wait) && !ask(10*time.Second); wait = min(2*wait, 30*time.Second) {
+		}
+	}()
+
+	return cancel
 }
 
 // acceptedOf is the offset an answer says the satellite holds below.

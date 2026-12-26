@@ -94,6 +94,10 @@ message Lamina {
   // (§41.9), set when it took them: the producer let them go, so what
   // becomes of them is the satellite's, and a loss of them is its own.
   Satellite satellite = 31 [(orm.edge) = {nullable: true}];
+  // The producer said it uploads the lamina itself after it had offered it to
+  // a satellite (§41.9): no satellite is its holder again, and none acts on
+  // it. A default, so the column is added to a database that predates it.
+  bool taken_back = 32 [(orm.field) = {default: ""}];
 
   option (orm.message) = {
     rpc: {add: {}, get: {}, patch: {}, erase: {}}

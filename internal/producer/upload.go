@@ -134,6 +134,7 @@ func (u *Uploader) Upload(ctx context.Context, al *api.Allocation, seg *Segment)
 		if ok {
 			return res
 		}
+		defer u.takeBack(ctx, seg)()
 		if res.Passed {
 			// The satellite passed it through: the rest goes as under
 			// `committed`, and the result says so.

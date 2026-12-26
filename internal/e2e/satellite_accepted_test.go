@@ -375,21 +375,38 @@ func TestSatelliteAcceptedLost(t *testing.T) {
 	// The satellite dies with them, and comes back as itself.
 	stop()
 	sat, _ = c.startSatelliteWith("sat", dir, nil)
-	require.Eventually(t, func() bool {
-		_, lost := c.heldBy(ctx, accSet, sat, api.LaminaState_LAMINA_STATE_LOST)
-		return len(lost) >= len(held)
-	}, 60*time.Second, 500*time.Millisecond, "what it held is LOST")
-	_, lost := c.heldBy(ctx, accSet, sat, api.LaminaState_LAMINA_STATE_LOST)
 	row, err := api.NewSatelliteServiceClient(c.dialCluster(c.operator())).Get(ctx, api.SatelliteGetRequest_builder{Ref: api.SatelliteRef_builder{Id: sat.Id().Bytes()}.Build()}.Build())
 	require.NoError(t, err)
-	for _, o := range lost {
-		require.Equal(t, sat.Id().Bytes(), o.GetSatellite().GetId(), "lost by the satellite")
-		reasons := ""
-		for _, a := range c.attemptsOf(ctx, o) {
-			reasons += a.GetFailureReason() + "; "
+	// The segment still being recorded may be one the producer was never told
+	// anything of was held: it has all of it, and takes it back.
+	lost, back := 0, 0
+	require.Eventually(t, func() bool {
+		lost, back = 0, 0
+		rows := map[string]*api.Lamina{}
+		for _, o := range c.laminaeOf(ctx, accSet) {
+			rows[string(o.GetId())] = o
 		}
-		require.Contains(t, reasons, "satellite "+row.GetAlias(), "the attempts say whose loss it is")
-	}
+		for _, id := range held {
+			o := rows[string(id)]
+			if o.GetTakenBack() {
+				back++
+				continue
+			}
+			if o.GetState() != api.LaminaState_LAMINA_STATE_LOST || string(o.GetSatellite().GetId()) != string(sat.Id().Bytes()) {
+				continue
+			}
+			reasons := ""
+			for _, a := range c.attemptsOf(ctx, o) {
+				reasons += a.GetFailureReason() + "; "
+			}
+			if strings.Contains(reasons, "satellite "+row.GetAlias()) {
+				lost++
+			}
+		}
+		return lost+back == len(held)
+	}, 60*time.Second, 500*time.Millisecond, "what it held is LOST by the satellite, and its attempts say so")
+	require.LessOrEqual(t, back, 1, "the one being recorded, no other")
+	require.Positive(t, lost)
 	require.Zero(t, accepting.Stats().Lost, "not the producer's loss")
 
 	// The node back: the producer under committed stores everything.

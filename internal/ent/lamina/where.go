@@ -151,6 +151,11 @@ func CaptureEpoch(v string) predicate.Lamina {
 	return predicate.Lamina(sql.FieldEQ(FieldCaptureEpoch, v))
 }
 
+// TakenBack applies equality check predicate on the "taken_back" field. It's identical to TakenBackEQ.
+func TakenBack(v bool) predicate.Lamina {
+	return predicate.Lamina(sql.FieldEQ(FieldTakenBack, v))
+}
+
 // TenantId applies equality check predicate on the "tenant_id" field. It's identical to TenantIdEQ.
 func TenantId(v uuid.UUID) predicate.Lamina {
 	return predicate.Lamina(sql.FieldEQ(FieldTenantId, v))
@@ -999,6 +1004,26 @@ func CaptureEpochEqualFold(v string) predicate.Lamina {
 // CaptureEpochContainsFold applies the ContainsFold predicate on the "capture_epoch" field.
 func CaptureEpochContainsFold(v string) predicate.Lamina {
 	return predicate.Lamina(sql.FieldContainsFold(FieldCaptureEpoch, v))
+}
+
+// TakenBackEQ applies the EQ predicate on the "taken_back" field.
+func TakenBackEQ(v bool) predicate.Lamina {
+	return predicate.Lamina(sql.FieldEQ(FieldTakenBack, v))
+}
+
+// TakenBackNEQ applies the NEQ predicate on the "taken_back" field.
+func TakenBackNEQ(v bool) predicate.Lamina {
+	return predicate.Lamina(sql.FieldNEQ(FieldTakenBack, v))
+}
+
+// TakenBackIsNil applies the IsNil predicate on the "taken_back" field.
+func TakenBackIsNil() predicate.Lamina {
+	return predicate.Lamina(sql.FieldIsNull(FieldTakenBack))
+}
+
+// TakenBackNotNil applies the NotNil predicate on the "taken_back" field.
+func TakenBackNotNil() predicate.Lamina {
+	return predicate.Lamina(sql.FieldNotNull(FieldTakenBack))
 }
 
 // TenantIdEQ applies the EQ predicate on the "tenant_id" field.
