@@ -5315,6 +5315,8 @@ type Handoff struct {
 	xxx_hidden_AbandonTimeoutMs int64                  `protobuf:"varint,3,opt,name=abandon_timeout_ms,json=abandonTimeoutMs"`
 	xxx_hidden_RetryAfterCapMs  int64                  `protobuf:"varint,4,opt,name=retry_after_cap_ms,json=retryAfterCapMs"`
 	xxx_hidden_PlacementRetries int32                  `protobuf:"varint,5,opt,name=placement_retries,json=placementRetries"`
+	xxx_hidden_UptimeMs         int64                  `protobuf:"varint,6,opt,name=uptime_ms,json=uptimeMs"`
+	xxx_hidden_Sent             map[string]int64       `protobuf:"bytes,7,rep,name=sent" protobuf_key:"bytes,1,opt,name=key" protobuf_val:"varint,2,opt,name=value"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -5379,6 +5381,20 @@ func (x *Handoff) GetPlacementRetries() int32 {
 	return 0
 }
 
+func (x *Handoff) GetUptimeMs() int64 {
+	if x != nil {
+		return x.xxx_hidden_UptimeMs
+	}
+	return 0
+}
+
+func (x *Handoff) GetSent() map[string]int64 {
+	if x != nil {
+		return x.xxx_hidden_Sent
+	}
+	return nil
+}
+
 func (x *Handoff) SetAllocation(v *Allocation) {
 	x.xxx_hidden_Allocation = v
 }
@@ -5397,6 +5413,14 @@ func (x *Handoff) SetRetryAfterCapMs(v int64) {
 
 func (x *Handoff) SetPlacementRetries(v int32) {
 	x.xxx_hidden_PlacementRetries = v
+}
+
+func (x *Handoff) SetUptimeMs(v int64) {
+	x.xxx_hidden_UptimeMs = v
+}
+
+func (x *Handoff) SetSent(v map[string]int64) {
+	x.xxx_hidden_Sent = v
 }
 
 func (x *Handoff) HasAllocation() bool {
@@ -5420,6 +5444,17 @@ type Handoff_builder struct {
 	AbandonTimeoutMs int64
 	RetryAfterCapMs  int64
 	PlacementRetries int32
+	// How long the producer's process has run as it sent this, in milliseconds,
+	// as LaminaAllocateRequest's; zero does not say. With it the satellite tells
+	// bytes a node has from an earlier process of the producer from the
+	// segment's own, and has the segment allocated a lamina of its own beside
+	// them, as the producer would have. Without it the segment's file replaces
+	// them.
+	UptimeMs int64
+	// How far the producer itself sent the segment at each candidate's key
+	// before, by key: bytes a node may have there that are the segment's. Only
+	// keys that anything was sent for.
+	Sent map[string]int64
 }
 
 func (b0 Handoff_builder) Build() *Handoff {
@@ -5431,6 +5466,8 @@ func (b0 Handoff_builder) Build() *Handoff {
 	x.xxx_hidden_AbandonTimeoutMs = b.AbandonTimeoutMs
 	x.xxx_hidden_RetryAfterCapMs = b.RetryAfterCapMs
 	x.xxx_hidden_PlacementRetries = b.PlacementRetries
+	x.xxx_hidden_UptimeMs = b.UptimeMs
+	x.xxx_hidden_Sent = b.Sent
 	return m0
 }
 
@@ -7541,7 +7578,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"producerId\x12\x14\n" +
 	"\x05bytes\x18\x02 \x01(\x03R\x05bytes\x12\x18\n" +
 	"\alaminae\x18\x03 \x01(\x05R\alaminae\x12\x14\n" +
-	"\x05share\x18\x04 \x01(\x03R\x05share\"\xf0\x01\n" +
+	"\x05share\x18\x04 \x01(\x03R\x05share\"\xf4\x02\n" +
 	"\aHandoff\x121\n" +
 	"\n" +
 	"allocation\x18\x01 \x01(\v2\x11.shale.AllocationR\n" +
@@ -7549,7 +7586,12 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x11resume_timeout_ms\x18\x02 \x01(\x03R\x0fresumeTimeoutMs\x12,\n" +
 	"\x12abandon_timeout_ms\x18\x03 \x01(\x03R\x10abandonTimeoutMs\x12+\n" +
 	"\x12retry_after_cap_ms\x18\x04 \x01(\x03R\x0fretryAfterCapMs\x12+\n" +
-	"\x11placement_retries\x18\x05 \x01(\x05R\x10placementRetries\"\xd7\x05\n" +
+	"\x11placement_retries\x18\x05 \x01(\x05R\x10placementRetries\x12\x1b\n" +
+	"\tuptime_ms\x18\x06 \x01(\x03R\buptimeMs\x12,\n" +
+	"\x04sent\x18\a \x03(\v2\x18.shale.Handoff.SentEntryR\x04sent\x1a7\n" +
+	"\tSentEntry\x12\x10\n" +
+	"\x03key\x18\x01 \x01(\tR\x03key\x12\x14\n" +
+	"\x05value\x18\x02 \x01(\x03R\x05value:\x028\x01\"\xd7\x05\n" +
 	"\fLaminaRecord\x12%\n" +
 	"\x0eformat_version\x18\x01 \x01(\x05R\rformatVersion\x12\x1b\n" +
 	"\ttenant_id\x18\x02 \x01(\fR\btenantId\x12\x17\n" +
@@ -7728,7 +7770,7 @@ const file_shale_common_proto_rawDesc = "" +
 	"\x18MISSING_REASON_ABANDONED\x10\x03B$Z\x1dgithub.com/lesomnus/shale/api\x92\x03\x02\b\x02b\beditionsp\xe8\a"
 
 var file_shale_common_proto_enumTypes = make([]protoimpl.EnumInfo, 12)
-var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 36)
+var file_shale_common_proto_msgTypes = make([]protoimpl.MessageInfo, 37)
 var file_shale_common_proto_goTypes = []any{
 	(UploadMode)(0),               // 0: shale.UploadMode
 	(RaiseLimit)(0),               // 1: shale.RaiseLimit
@@ -7778,81 +7820,83 @@ var file_shale_common_proto_goTypes = []any{
 	(*LaminaMissing)(nil),         // 45: shale.LaminaMissing
 	(*Event)(nil),                 // 46: shale.Event
 	(*KeyEntry)(nil),              // 47: shale.KeyEntry
-	(*timestamppb.Timestamp)(nil), // 48: google.protobuf.Timestamp
+	nil,                           // 48: shale.Handoff.SentEntry
+	(*timestamppb.Timestamp)(nil), // 49: google.protobuf.Timestamp
 }
 var file_shale_common_proto_depIdxs = []int32{
 	0,  // 0: shale.LinkProfile.mode:type_name -> shale.UploadMode
-	48, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
-	48, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
-	48, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
+	49, // 1: shale.ObservedRate.date_updated:type_name -> google.protobuf.Timestamp
+	49, // 2: shale.Starvation.date_reset:type_name -> google.protobuf.Timestamp
+	49, // 3: shale.Starvation.date_raised:type_name -> google.protobuf.Timestamp
 	16, // 4: shale.Starvation.blocked:type_name -> shale.RaiseBlocked
 	1,  // 5: shale.RaiseBlocked.limit:type_name -> shale.RaiseLimit
-	48, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
+	49, // 6: shale.RaiseBlocked.date_since:type_name -> google.protobuf.Timestamp
 	17, // 7: shale.Candidate.endpoints:type_name -> shale.Endpoint
-	48, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
+	49, // 8: shale.Allocation.date_started:type_name -> google.protobuf.Timestamp
 	18, // 9: shale.Allocation.candidates:type_name -> shale.Candidate
-	48, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
+	49, // 10: shale.Allocation.date_expired:type_name -> google.protobuf.Timestamp
 	13, // 11: shale.Allocation.profile:type_name -> shale.SegmentProfile
 	12, // 12: shale.Allocation.link:type_name -> shale.LinkProfile
 	17, // 13: shale.RelayAssignment.endpoints:type_name -> shale.Endpoint
-	48, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	49, // 14: shale.RelayAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	3,  // 15: shale.RelayAssignment.live:type_name -> shale.LivePolicy
 	17, // 16: shale.SatelliteAssignment.endpoints:type_name -> shale.Endpoint
-	48, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
+	49, // 17: shale.SatelliteAssignment.date_expired:type_name -> google.protobuf.Timestamp
 	4,  // 18: shale.HostJoin.hardware_id_kind:type_name -> shale.HardwareIdKind
-	48, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
+	49, // 19: shale.HostJoin.date_joined:type_name -> google.protobuf.Timestamp
 	23, // 20: shale.HostJoin.others:type_name -> shale.HostJoin
 	5,  // 21: shale.HostInterface.kind:type_name -> shale.HostInterfaceKind
-	48, // 22: shale.HostNetwork.date_observed:type_name -> google.protobuf.Timestamp
+	49, // 22: shale.HostNetwork.date_observed:type_name -> google.protobuf.Timestamp
 	2,  // 23: shale.SourceReport.rate_control:type_name -> shale.RateControl
 	27, // 24: shale.ProducerStatus.sources:type_name -> shale.SourceReport
 	26, // 25: shale.ProducerStatus.load:type_name -> shale.HostLoad
-	48, // 26: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
+	49, // 26: shale.ProducerStatus.date_reported:type_name -> google.protobuf.Timestamp
 	29, // 27: shale.ProducerStatus.admission:type_name -> shale.AdmissionWait
 	22, // 28: shale.ProducerStatus.upload:type_name -> shale.UploadReport
 	6,  // 29: shale.AdmissionWait.reason:type_name -> shale.AdmissionWaitReason
-	48, // 30: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
+	49, // 30: shale.AdmissionWait.date_since:type_name -> google.protobuf.Timestamp
 	7,  // 31: shale.SinkReport.pressure:type_name -> shale.Pressure
 	30, // 32: shale.SinkReport.capabilities:type_name -> shale.SinkCapabilities
-	48, // 33: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
-	48, // 34: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
+	49, // 33: shale.SinkReport.date_newest:type_name -> google.protobuf.Timestamp
+	49, // 34: shale.SmartSummary.date_read:type_name -> google.protobuf.Timestamp
 	32, // 35: shale.DeviceReport.smart:type_name -> shale.SmartSummary
-	48, // 36: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
-	48, // 37: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
+	49, // 36: shale.NodeStatus.date_reported:type_name -> google.protobuf.Timestamp
+	49, // 37: shale.RelayStatus.date_reported:type_name -> google.protobuf.Timestamp
 	26, // 38: shale.RelayStatus.load:type_name -> shale.HostLoad
-	48, // 39: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
+	49, // 39: shale.SatelliteStatus.date_reported:type_name -> google.protobuf.Timestamp
 	26, // 40: shale.SatelliteStatus.load:type_name -> shale.HostLoad
 	38, // 41: shale.SatelliteStatus.retained:type_name -> shale.RetainedShare
 	37, // 42: shale.SatelliteStatus.unfed:type_name -> shale.Unfed
 	8,  // 43: shale.Unfed.reason:type_name -> shale.UnfedReason
-	48, // 44: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
+	49, // 44: shale.Unfed.date_since:type_name -> google.protobuf.Timestamp
 	19, // 45: shale.Handoff.allocation:type_name -> shale.Allocation
-	9,  // 46: shale.LaminaRecord.state:type_name -> shale.RecordState
-	0,  // 47: shale.LaminaRecord.mode:type_name -> shale.UploadMode
-	48, // 48: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
-	48, // 49: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
-	10, // 50: shale.TokenClaims.op:type_name -> shale.TokenOp
-	40, // 51: shale.TokenClaims.record:type_name -> shale.LaminaRecord
-	0,  // 52: shale.TokenClaims.mode:type_name -> shale.UploadMode
-	3,  // 53: shale.TokenClaims.live:type_name -> shale.LivePolicy
-	48, // 54: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
-	48, // 55: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
-	41, // 56: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
-	48, // 57: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
-	48, // 58: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
-	48, // 59: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
-	40, // 60: shale.LaminaStored.record:type_name -> shale.LaminaRecord
-	48, // 61: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
-	11, // 62: shale.LaminaMissing.reason:type_name -> shale.MissingReason
-	48, // 63: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
-	43, // 64: shale.Event.stored:type_name -> shale.LaminaStored
-	44, // 65: shale.Event.deleted:type_name -> shale.LaminaDeleted
-	45, // 66: shale.Event.missing:type_name -> shale.LaminaMissing
-	67, // [67:67] is the sub-list for method output_type
-	67, // [67:67] is the sub-list for method input_type
-	67, // [67:67] is the sub-list for extension type_name
-	67, // [67:67] is the sub-list for extension extendee
-	0,  // [0:67] is the sub-list for field type_name
+	48, // 46: shale.Handoff.sent:type_name -> shale.Handoff.SentEntry
+	9,  // 47: shale.LaminaRecord.state:type_name -> shale.RecordState
+	0,  // 48: shale.LaminaRecord.mode:type_name -> shale.UploadMode
+	49, // 49: shale.TokenClaims.exp:type_name -> google.protobuf.Timestamp
+	49, // 50: shale.TokenClaims.iat:type_name -> google.protobuf.Timestamp
+	10, // 51: shale.TokenClaims.op:type_name -> shale.TokenOp
+	40, // 52: shale.TokenClaims.record:type_name -> shale.LaminaRecord
+	0,  // 53: shale.TokenClaims.mode:type_name -> shale.UploadMode
+	3,  // 54: shale.TokenClaims.live:type_name -> shale.LivePolicy
+	49, // 55: shale.TokenClaims.date_export_from:type_name -> google.protobuf.Timestamp
+	49, // 56: shale.TokenClaims.date_export_to:type_name -> google.protobuf.Timestamp
+	41, // 57: shale.TokenClaims.capture_epochs:type_name -> shale.CaptureEpochGrant
+	49, // 58: shale.LaminaStored.date_started:type_name -> google.protobuf.Timestamp
+	49, // 59: shale.LaminaStored.date_ended:type_name -> google.protobuf.Timestamp
+	49, // 60: shale.LaminaStored.date_committed:type_name -> google.protobuf.Timestamp
+	40, // 61: shale.LaminaStored.record:type_name -> shale.LaminaRecord
+	49, // 62: shale.LaminaDeleted.date_deleted:type_name -> google.protobuf.Timestamp
+	11, // 63: shale.LaminaMissing.reason:type_name -> shale.MissingReason
+	49, // 64: shale.LaminaMissing.date_observed:type_name -> google.protobuf.Timestamp
+	43, // 65: shale.Event.stored:type_name -> shale.LaminaStored
+	44, // 66: shale.Event.deleted:type_name -> shale.LaminaDeleted
+	45, // 67: shale.Event.missing:type_name -> shale.LaminaMissing
+	68, // [68:68] is the sub-list for method output_type
+	68, // [68:68] is the sub-list for method input_type
+	68, // [68:68] is the sub-list for extension type_name
+	68, // [68:68] is the sub-list for extension extendee
+	0,  // [0:68] is the sub-list for field type_name
 }
 
 func init() { file_shale_common_proto_init() }
@@ -7871,7 +7915,7 @@ func file_shale_common_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_common_proto_rawDesc), len(file_shale_common_proto_rawDesc)),
 			NumEnums:      12,
-			NumMessages:   36,
+			NumMessages:   37,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

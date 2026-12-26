@@ -50,6 +50,8 @@ const (
 	FieldSkipReason = "skip_reason"
 	// FieldCaptureEpoch holds the string denoting the capture_epoch field in the database.
 	FieldCaptureEpoch = "capture_epoch"
+	// FieldTakenBack holds the string denoting the taken_back field in the database.
+	FieldTakenBack = "taken_back"
 	// FieldTenantId holds the string denoting the tenant_id field in the database.
 	FieldTenantId = "tenant_id"
 	// FieldSiteId holds the string denoting the site_id field in the database.
@@ -142,6 +144,7 @@ var Columns = []string{
 	FieldEpoch,
 	FieldSkipReason,
 	FieldCaptureEpoch,
+	FieldTakenBack,
 	FieldTenantId,
 	FieldSiteId,
 	FieldSetId,
@@ -165,6 +168,8 @@ var (
 	DefaultSkipReason int32
 	// DefaultCaptureEpoch holds the default value on creation for the "capture_epoch" field.
 	DefaultCaptureEpoch string
+	// DefaultTakenBack holds the default value on creation for the "taken_back" field.
+	DefaultTakenBack bool
 )
 
 // OrderOption defines the ordering options for the Lamina queries.
@@ -263,6 +268,11 @@ func BySkipReason(opts ...sql.OrderTermOption) OrderOption {
 // ByCaptureEpoch orders the results by the capture_epoch field.
 func ByCaptureEpoch(opts ...sql.OrderTermOption) OrderOption {
 	return sql.OrderByField(FieldCaptureEpoch, opts...).ToFunc()
+}
+
+// ByTakenBack orders the results by the taken_back field.
+func ByTakenBack(opts ...sql.OrderTermOption) OrderOption {
+	return sql.OrderByField(FieldTakenBack, opts...).ToFunc()
 }
 
 // ByTenantId orders the results by the tenant_id field.

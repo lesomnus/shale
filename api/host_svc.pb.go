@@ -12226,6 +12226,7 @@ type SatelliteHeartbeatResponse struct {
 	state                       protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_RenewCertificate bool                   `protobuf:"varint,1,opt,name=renew_certificate,json=renewCertificate"`
 	xxx_hidden_Producers        *[]*SatelliteProducer  `protobuf:"bytes,2,rep,name=producers"`
+	xxx_hidden_TakenBack        [][]byte               `protobuf:"bytes,3,rep,name=taken_back,json=takenBack"`
 	unknownFields               protoimpl.UnknownFields
 	sizeCache                   protoimpl.SizeCache
 }
@@ -12271,12 +12272,23 @@ func (x *SatelliteHeartbeatResponse) GetProducers() []*SatelliteProducer {
 	return nil
 }
 
+func (x *SatelliteHeartbeatResponse) GetTakenBack() [][]byte {
+	if x != nil {
+		return x.xxx_hidden_TakenBack
+	}
+	return nil
+}
+
 func (x *SatelliteHeartbeatResponse) SetRenewCertificate(v bool) {
 	x.xxx_hidden_RenewCertificate = v
 }
 
 func (x *SatelliteHeartbeatResponse) SetProducers(v []*SatelliteProducer) {
 	x.xxx_hidden_Producers = &v
+}
+
+func (x *SatelliteHeartbeatResponse) SetTakenBack(v [][]byte) {
+	x.xxx_hidden_TakenBack = v
 }
 
 type SatelliteHeartbeatResponse_builder struct {
@@ -12286,6 +12298,10 @@ type SatelliteHeartbeatResponse_builder struct {
 	// Every adopted producer assigned to this satellite; the whole list each
 	// time, which replaces the last.
 	Producers []*SatelliteProducer
+	// Of the laminae it said it holds, those their producer uploads itself after
+	// all, not having heard that they were taken (§41.9): it lets them go, with
+	// nothing said.
+	TakenBack [][]byte
 }
 
 func (b0 SatelliteHeartbeatResponse_builder) Build() *SatelliteHeartbeatResponse {
@@ -12294,6 +12310,7 @@ func (b0 SatelliteHeartbeatResponse_builder) Build() *SatelliteHeartbeatResponse
 	_, _ = b, x
 	x.xxx_hidden_RenewCertificate = b.RenewCertificate
 	x.xxx_hidden_Producers = &b.Producers
+	x.xxx_hidden_TakenBack = b.TakenBack
 	return m0
 }
 
@@ -21456,10 +21473,12 @@ const file_shale_host_svc_g_proto_rawDesc = "" +
 	"interfaces\x18\x05 \x03(\v2\x14.shale.HostInterfaceR\n" +
 	"interfaces\x12,\n" +
 	"\x0eupload_address\x18\x06 \x01(\tB\x05\xaa\x01\x02\b\x02R\ruploadAddress\x12\x1f\n" +
-	"\aversion\x18\a \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\"\x88\x01\n" +
+	"\aversion\x18\a \x01(\tB\x05\xaa\x01\x02\b\x02R\aversion\"\xa7\x01\n" +
 	"\x1aSatelliteHeartbeatResponse\x122\n" +
 	"\x11renew_certificate\x18\x01 \x01(\bB\x05\xaa\x01\x02\b\x02R\x10renewCertificate\x126\n" +
-	"\tproducers\x18\x02 \x03(\v2\x18.shale.SatelliteProducerR\tproducers\"\x91\x01\n" +
+	"\tproducers\x18\x02 \x03(\v2\x18.shale.SatelliteProducerR\tproducers\x12\x1d\n" +
+	"\n" +
+	"taken_back\x18\x03 \x03(\fR\ttakenBack\"\x91\x01\n" +
 	"\x11SatelliteProducer\x12&\n" +
 	"\vproducer_id\x18\x01 \x01(\fB\x05\xaa\x01\x02\b\x02R\n" +
 	"producerId\x12&\n" +

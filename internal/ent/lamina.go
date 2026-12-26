@@ -62,6 +62,8 @@ type Lamina struct {
 	SkipReason int32 `json:"skip_reason,omitempty"`
 	// CaptureEpoch holds the value of the "capture_epoch" field.
 	CaptureEpoch string `json:"capture_epoch,omitempty"`
+	// TakenBack holds the value of the "taken_back" field.
+	TakenBack bool `json:"taken_back,omitempty"`
 	// TenantId holds the value of the "tenant_id" field.
 	TenantId uuid.UUID `json:"tenant_id,omitempty"`
 	// SiteId holds the value of the "site_id" field.
@@ -172,7 +174,7 @@ func (*Lamina) scanValues(columns []string) ([]any, error) {
 		switch columns[i] {
 		case entlamina.FieldChecksum:
 			values[i] = new([]byte)
-		case entlamina.FieldEndedEstimated, entlamina.FieldIncomplete, entlamina.FieldDatesSynced:
+		case entlamina.FieldEndedEstimated, entlamina.FieldIncomplete, entlamina.FieldDatesSynced, entlamina.FieldTakenBack:
 			values[i] = new(sql.NullBool)
 		case entlamina.FieldState, entlamina.FieldSize, entlamina.FieldPlacementVersion, entlamina.FieldEpoch, entlamina.FieldSkipReason:
 			values[i] = new(sql.NullInt64)
@@ -322,6 +324,12 @@ func (_m *Lamina) assignValues(columns []string, values []any) error {
 				return fmt.Errorf("unexpected type %T for field capture_epoch", values[i])
 			} else if value.Valid {
 				_m.CaptureEpoch = value.String
+			}
+		case entlamina.FieldTakenBack:
+			if value, ok := values[i].(*sql.NullBool); !ok {
+				return fmt.Errorf("unexpected type %T for field taken_back", values[i])
+			} else if value.Valid {
+				_m.TakenBack = value.Bool
 			}
 		case entlamina.FieldTenantId:
 			if value, ok := values[i].(*uuid.UUID); !ok {
@@ -489,6 +497,9 @@ func (_m *Lamina) String() string {
 	builder.WriteString(", ")
 	builder.WriteString("capture_epoch=")
 	builder.WriteString(_m.CaptureEpoch)
+	builder.WriteString(", ")
+	builder.WriteString("taken_back=")
+	builder.WriteString(fmt.Sprintf("%v", _m.TakenBack))
 	builder.WriteString(", ")
 	builder.WriteString("tenant_id=")
 	builder.WriteString(fmt.Sprintf("%v", _m.TenantId))

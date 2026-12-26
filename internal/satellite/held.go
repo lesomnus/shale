@@ -36,6 +36,8 @@ type held struct {
 	key     string
 	handoff *api.Handoff
 	maxLen  int64
+	// began is when the producer's process did, zero when it does not say.
+	began time.Time
 	// ready is closed once the entry is admitted, or failed to be; err
 	// says which.
 	ready chan struct{}
@@ -68,6 +70,27 @@ type held struct {
 	aborted   error
 	delivered bool
 	cancel    context.CancelFunc
+	// as is the lamina it is delivered as, where that is another than the one
+	// the producer handed over, which bytes of an earlier process of the
+	// producer have (§12.5).
+	as pdid.Id
+}
+
+// deliversAs is the lamina the segment is delivered as.
+func (h *held) deliversAs() pdid.Id {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.as != pdid.Nil {
+		return h.as
+	}
+
+	return h.lamina
+}
+
+func (h *held) setAs(id pdid.Id) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	h.as = id
 }
 
 var (

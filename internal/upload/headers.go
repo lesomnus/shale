@@ -5,6 +5,8 @@ import (
 	"errors"
 	"net/http"
 
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 
 	"github.com/lesomnus/shale/api"
@@ -120,4 +122,15 @@ func SatelliteFailure(viaSatellite bool, resp *http.Response, err error) bool {
 	}
 
 	return resp.Header.Get(HdrSatellite) == ReasonUnassigned
+}
+
+// Refused says whether an error is the CP's answer that it did not do what it
+// was asked, rather than no answer or one that asks for another try.
+func Refused(err error) bool {
+	switch status.Code(err) {
+	case codes.InvalidArgument, codes.NotFound, codes.PermissionDenied, codes.FailedPrecondition, codes.Unauthenticated, codes.Unimplemented:
+		return true
+	}
+
+	return false
 }

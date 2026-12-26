@@ -106,7 +106,11 @@ short CP outage. It adds no durable producer state:
   ahead of it. The attempts made before the producer's process began
   (`uptime_ms`) are not counted: the segments they were for went with the
   process before it, and a producer that kept crashing would use up the cap
-  with them and record nothing until they expired.
+  with them and record nothing until they expired. The uptime is the
+  producer's word, so it lets off only what crashing can have left: three
+  attempts, a lamina's, for every 5 s since the oldest of them was made.
+  What is past that counts, and a producer that always says it has just
+  started is capped too.
 - **Look-ahead never crowds out a segment that exists.** A slot still
   ahead counts every open attempt against the cap, so the look-ahead
   takes only what is left. A slot that has begun counts only the open
@@ -537,8 +541,9 @@ becomes an orphan, and orphans are reclaimed by GC ([§21.3](06-retention-gc.md#
   for a lamina of its own, naming the other as `after`
   ([§12.1](#121-flow)). The earlier file is finalized by the abandon rule
   as an incomplete lamina of its own ([§15](#15-partial-laminae)). The same
-  holds for a handoff to a satellite that already has bytes of the key
-  ([§41.9](18-satellite.md#419-retain-accepted)).
+  holds for a handoff to a satellite that already has bytes of the key, and
+  a satellite that finds them at the node does the same for the segment it
+  delivers ([§41.9](18-satellite.md#419-retain-accepted)).
 
 ### 12.6 Upload profile negotiation
 

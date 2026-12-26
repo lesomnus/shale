@@ -345,6 +345,26 @@ func (_u *LaminaUpdate) ClearSkipReason() *LaminaUpdate {
 	return _u
 }
 
+// SetTakenBack sets the "taken_back" field.
+func (_u *LaminaUpdate) SetTakenBack(v bool) *LaminaUpdate {
+	_u.mutation.SetTakenBack(v)
+	return _u
+}
+
+// SetNillableTakenBack sets the "taken_back" field if the given value is not nil.
+func (_u *LaminaUpdate) SetNillableTakenBack(v *bool) *LaminaUpdate {
+	if v != nil {
+		_u.SetTakenBack(*v)
+	}
+	return _u
+}
+
+// ClearTakenBack clears the value of the "taken_back" field.
+func (_u *LaminaUpdate) ClearTakenBack() *LaminaUpdate {
+	_u.mutation.ClearTakenBack()
+	return _u
+}
+
 // SetSinkId sets the "sink_id" field.
 func (_u *LaminaUpdate) SetSinkId(v uuid.UUID) *LaminaUpdate {
 	_u.mutation.SetSinkId(v)
@@ -617,6 +637,15 @@ func (_u *LaminaUpdate) sqlSave(ctx context.Context) (_node int, err error) {
 	}
 	if _u.mutation.CaptureEpochCleared() {
 		_spec.ClearField(entlamina.FieldCaptureEpoch, field.TypeString)
+	}
+	if value, ok := _u.mutation.TakenBack(); ok {
+		_spec.SetField(entlamina.FieldTakenBack, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldTakenBack); ok {
+		_spec.SetField(entlamina.FieldTakenBack, field.TypeBool, e)
+	}
+	if _u.mutation.TakenBackCleared() {
+		_spec.ClearField(entlamina.FieldTakenBack, field.TypeBool)
 	}
 	if _u.mutation.SinkCleared() {
 		edge := &sqlgraph.EdgeSpec{
@@ -1011,6 +1040,26 @@ func (_u *LaminaUpdateOne) ClearSkipReason() *LaminaUpdateOne {
 	return _u
 }
 
+// SetTakenBack sets the "taken_back" field.
+func (_u *LaminaUpdateOne) SetTakenBack(v bool) *LaminaUpdateOne {
+	_u.mutation.SetTakenBack(v)
+	return _u
+}
+
+// SetNillableTakenBack sets the "taken_back" field if the given value is not nil.
+func (_u *LaminaUpdateOne) SetNillableTakenBack(v *bool) *LaminaUpdateOne {
+	if v != nil {
+		_u.SetTakenBack(*v)
+	}
+	return _u
+}
+
+// ClearTakenBack clears the value of the "taken_back" field.
+func (_u *LaminaUpdateOne) ClearTakenBack() *LaminaUpdateOne {
+	_u.mutation.ClearTakenBack()
+	return _u
+}
+
 // SetSinkId sets the "sink_id" field.
 func (_u *LaminaUpdateOne) SetSinkId(v uuid.UUID) *LaminaUpdateOne {
 	_u.mutation.SetSinkId(v)
@@ -1313,6 +1362,15 @@ func (_u *LaminaUpdateOne) sqlSave(ctx context.Context) (_node *Lamina, err erro
 	}
 	if _u.mutation.CaptureEpochCleared() {
 		_spec.ClearField(entlamina.FieldCaptureEpoch, field.TypeString)
+	}
+	if value, ok := _u.mutation.TakenBack(); ok {
+		_spec.SetField(entlamina.FieldTakenBack, field.TypeBool, value)
+	}
+	if e, ok := _u.mutation.FieldExpr(entlamina.FieldTakenBack); ok {
+		_spec.SetField(entlamina.FieldTakenBack, field.TypeBool, e)
+	}
+	if _u.mutation.TakenBackCleared() {
+		_spec.ClearField(entlamina.FieldTakenBack, field.TypeBool)
 	}
 	if _u.mutation.SinkCleared() {
 		edge := &sqlgraph.EdgeSpec{

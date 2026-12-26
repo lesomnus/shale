@@ -215,6 +215,20 @@ func (_c *LaminaCreate) SetNillableCaptureEpoch(v *string) *LaminaCreate {
 	return _c
 }
 
+// SetTakenBack sets the "taken_back" field.
+func (_c *LaminaCreate) SetTakenBack(v bool) *LaminaCreate {
+	_c.mutation.SetTakenBack(v)
+	return _c
+}
+
+// SetNillableTakenBack sets the "taken_back" field if the given value is not nil.
+func (_c *LaminaCreate) SetNillableTakenBack(v *bool) *LaminaCreate {
+	if v != nil {
+		_c.SetTakenBack(*v)
+	}
+	return _c
+}
+
 // SetTenantId sets the "tenant_id" field.
 func (_c *LaminaCreate) SetTenantId(v uuid.UUID) *LaminaCreate {
 	_c.mutation.SetTenantId(v)
@@ -355,6 +369,12 @@ func (_c *LaminaCreate) defaults() {
 	if _, ok := _c.mutation.CaptureEpoch(); !ok {
 		v := entlamina.DefaultCaptureEpoch
 		_c.mutation.SetCaptureEpoch(v)
+	}
+	if _, ok := _c.mutation.TakenBack(); !ok {
+		if _, ok := _c.mutation.FieldExpr(entlamina.FieldTakenBack); !ok {
+			v := entlamina.DefaultTakenBack
+			_c.mutation.SetTakenBack(v)
+		}
 	}
 }
 
@@ -534,6 +554,10 @@ func (_c *LaminaCreate) createSpec() (*Lamina, *sqlgraph.CreateSpec) {
 	if value, ok := _c.mutation.CaptureEpoch(); ok {
 		_spec.SetField(entlamina.FieldCaptureEpoch, field.TypeString, value)
 		_node.CaptureEpoch = value
+	}
+	if value, ok := _c.mutation.TakenBack(); ok {
+		_spec.SetField(entlamina.FieldTakenBack, field.TypeBool, value)
+		_node.TakenBack = value
 	}
 	if nodes := _c.mutation.TenantIds(); len(nodes) > 0 {
 		edge := &sqlgraph.EdgeSpec{

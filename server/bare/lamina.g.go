@@ -334,6 +334,11 @@ func (st LaminaServiceServer) create(ctx context.Context, req *api.LaminaAddRequ
 			})
 		}
 	}
+	if req.HasTakenBack() {
+		q.SetTakenBack(req.GetTakenBack())
+	} else {
+		q.SetTakenBack(false)
+	}
 	return q, ds, nil
 }
 
@@ -520,6 +525,9 @@ func LaminaSelectedFields(m *api.LaminaSelect) []string {
 	if m.GetCaptureEpoch() {
 		vs = append(vs, entLamina.FieldCaptureEpoch)
 	}
+	if m.GetTakenBack() {
+		vs = append(vs, entLamina.FieldTakenBack)
+	}
 
 	return vs
 }
@@ -701,7 +709,7 @@ func LaminaGetKey(ctx context.Context, db *ent.Client, ref *api.LaminaRef) (uuid
 var laminaOrmEntity = ormpatch.MustEntityOf(api.File_shale_lamina_proto, "Lamina")
 
 var laminaPatchColumns = entpatch.Columns{
-	1: entLamina.FieldId, 2: entLamina.TenantColumn, 3: entLamina.SiteColumn, 8: entLamina.SetColumn, 9: entLamina.SourceColumn, 10: entLamina.SinkColumn, 11: entLamina.FieldLaminaKey, 12: entLamina.FieldState, 13: entLamina.FieldDateUpdated, 15: entLamina.FieldDateCreated, 16: entLamina.FieldDateStarted, 17: entLamina.FieldDateEnded, 18: entLamina.FieldEndedEstimated, 19: entLamina.FieldSize, 20: entLamina.FieldIncomplete, 21: entLamina.FieldDateExpired, 22: entLamina.FieldDateDeleted, 23: entLamina.FieldDatesSynced, 24: entLamina.FieldPlacementVersion, 25: entLamina.FieldDateCommitted, 26: entLamina.FieldDateFinished, 27: entLamina.FieldChecksum, 28: entLamina.FieldEpoch, 29: entLamina.FieldSkipReason, 30: entLamina.FieldCaptureEpoch, 31: entLamina.SatelliteColumn}
+	1: entLamina.FieldId, 2: entLamina.TenantColumn, 3: entLamina.SiteColumn, 8: entLamina.SetColumn, 9: entLamina.SourceColumn, 10: entLamina.SinkColumn, 11: entLamina.FieldLaminaKey, 12: entLamina.FieldState, 13: entLamina.FieldDateUpdated, 15: entLamina.FieldDateCreated, 16: entLamina.FieldDateStarted, 17: entLamina.FieldDateEnded, 18: entLamina.FieldEndedEstimated, 19: entLamina.FieldSize, 20: entLamina.FieldIncomplete, 21: entLamina.FieldDateExpired, 22: entLamina.FieldDateDeleted, 23: entLamina.FieldDatesSynced, 24: entLamina.FieldPlacementVersion, 25: entLamina.FieldDateCommitted, 26: entLamina.FieldDateFinished, 27: entLamina.FieldChecksum, 28: entLamina.FieldEpoch, 29: entLamina.FieldSkipReason, 30: entLamina.FieldCaptureEpoch, 31: entLamina.SatelliteColumn, 32: entLamina.FieldTakenBack}
 
 func (s LaminaServiceServer) key(ctx context.Context, db *ent.Client, ref *api.LaminaRef) (uuid.UUID, error) {
 	if ref.HasId() {

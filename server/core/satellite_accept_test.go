@@ -252,12 +252,12 @@ func TestSatelliteMayCallForItsProducers(t *testing.T) {
 	for _, m := range []string{
 		api.SatelliteService_Accept_FullMethodName,
 		api.LaminaService_Renew_FullMethodName, api.LaminaService_ReportAttempt_FullMethodName,
-		api.LaminaService_Reallocate_FullMethodName, api.LaminaService_ReportFailure_FullMethodName,
+		api.LaminaService_Reallocate_FullMethodName, api.LaminaService_ReportFailure_FullMethodName, api.LaminaService_Allocate_FullMethodName,
 	} {
 		require.NoError(t, p.May(context.Background(), gate.Call{Actor: sat, Action: m}), m)
 	}
 	for _, m := range []string{
-		api.LaminaService_Allocate_FullMethodName, api.LaminaService_Skip_FullMethodName, api.LaminaService_Get_FullMethodName,
+		api.LaminaService_Skip_FullMethodName, api.LaminaService_Get_FullMethodName,
 		api.LaminaService_List_FullMethodName, api.LaminaService_Patch_FullMethodName,
 	} {
 		require.Error(t, p.May(context.Background(), gate.Call{Actor: sat, Action: m}), m)
