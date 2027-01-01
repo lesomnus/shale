@@ -26,15 +26,15 @@ func presetHostConfig(t *testing.T) Config {
 	if err := os.WriteFile(token, []byte(testToken), 0600); err != nil {
 		t.Fatal(err)
 	}
-	session := filepath.Join(dir, "cp.session")
-	if err := os.WriteFile(session, []byte("shale_tenant=fixture-session"), 0600); err != nil {
+	key := filepath.Join(dir, "cp.key")
+	if err := os.WriteFile(key, []byte("rt_fixture-key-of-no-deployment-at-all"), 0600); err != nil {
 		t.Fatal(err)
 	}
 	return Config{
 		StateDir:  filepath.Join(dir, "state"),
 		Networks:  []Network{{ID: "lan", CIDRs: []string{"127.0.0.0/8"}}},
 		Providers: []ProviderConfig{{Name: "private", Directory: filepath.Join(dir, "secrets")}},
-		Targets:   []TargetConfig{{Scope: testScope(), Provider: "private", ConfigPath: filepath.Join(dir, "producer.yaml"), Restart: []string{"/bin/true"}, CP: ConnectionConfig{URL: "http://127.0.0.1:7500", SessionFile: session, AllowLoopbackHTTP: true}}},
+		Targets:   []TargetConfig{{Scope: testScope(), Provider: "private", ConfigPath: filepath.Join(dir, "producer.yaml"), Restart: []string{"/bin/true"}, CP: ConnectionConfig{URL: "http://127.0.0.1:7500", TokenFile: key, AllowLoopbackHTTP: true}}},
 		Clients:   []ClientConfig{{TokenFile: token, Scopes: []camera.EnrollmentScope{testScope()}}},
 	}
 }
