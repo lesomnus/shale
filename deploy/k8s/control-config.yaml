@@ -33,18 +33,18 @@ data:
       # # (CameraCredentialService.Resolve as a person): name them, and
       # # grant the method at roster, before anybody needs to.
       # operators:
-      #   tenant: hday
+      #   tenant: acme
       # oidc:
-      #   issuer: https://sso.hday.dev
+      #   issuer: https://sso.example.com
       #   client_id: shale
       #   client_secret: file:/run/shale/oidc/client-secret
-      #   tenant_origin: https://shale.hday.dev
-      #   cluster_origin: https://ops.shale.hday.dev
+      #   tenant_origin: https://shale.example.com
+      #   cluster_origin: https://ops.shale.example.com
       # # Where `shale auth login` signs a person in. README, "From a
       # # command line".
       # terminal:
       #   client_id: shale-cli
-      #   audience: urn:hday:api:shale
+      #   audience: urn:example:api:shale
       #   scopes: [openid, offline_access]
       # sso_only: true
     server:

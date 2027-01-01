@@ -245,16 +245,16 @@ next start and is recognized by its hardware identity
       # the account page; listing and ending need none (§33.1).
       # account: https://<the account app's name>
     operators:
-      tenant: hday                   # whose people operate the cluster
+      tenant: acme                   # whose people operate the cluster
     oidc:
-      issuer: https://sso.hday.dev
+      issuer: https://sso.example.com
       client_id: shale
       client_secret: file:/run/shale/oidc/client-secret
-      tenant_origin: https://shale.hday.dev
-      cluster_origin: https://ops.shale.hday.dev
+      tenant_origin: https://shale.example.com
+      cluster_origin: https://ops.shale.example.com
     terminal:                        # shale auth login
       client_id: shale-cli
-      audience: urn:hday:api:shale   # Shale's API at the issuer
+      audience: urn:example:api:shale   # Shale's API at the issuer
       scopes: [openid, offline_access]
     sso_only: true
   server:
@@ -263,21 +263,21 @@ next start and is recognized by its hardware identity
     http:
       addr: ":7403"
       allow_web: true
-      origins: [https://shale.hday.dev]
+      origins: [https://shale.example.com]
   ```
 
-  and for an operator's CLI, `client.addr: cp.shale.hday.dev:443`,
-  `client.web: https://shale.hday.dev`, `client.cluster_web:
-  https://ops.shale.hday.dev`, then `shale auth login` (`--device` over
+  and for an operator's CLI, `client.addr: cp.shale.example.com:443`,
+  `client.web: https://shale.example.com`, `client.cluster_web:
+  https://ops.shale.example.com`, then `shale auth login` (`--device` over
   SSH). The issuer's two clients: the console's, confidential
   (`client_secret_basic`, the authorization code grant), with
-  `https://shale.hday.dev/oidc/callback` and
-  `https://ops.shale.hday.dev/oidc/callback` as redirects and both origins'
+  `https://shale.example.com/oidc/callback` and
+  `https://ops.shale.example.com/oidc/callback` as redirects and both origins'
   `/` as where a sign-out comes back to; and the command line's, public, as
   `deploy/k8s/issuer-cli.json` registers it at Ory Hydra: the authorization
   code grant on `http://127.0.0.1/callback` and `http://[::1]/callback`
   (any port), the device grant and refresh, the scopes `openid` and
-  `offline_access`, and `urn:hday:api:shale` among its audiences, its access
+  `offline_access`, and `urn:example:api:shale` among its audiences, its access
   tokens JWTs.
 - **Upgrades** roll one Storage Node at a time. While a node is down, its
   laminae are UNAVAILABLE and placement skips it through missed heartbeats.
