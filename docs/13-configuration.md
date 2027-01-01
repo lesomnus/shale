@@ -95,7 +95,7 @@ deployment runs well on them, and changes them only for a reason.
 | Producer | `push_idle` | 30 s | — | producer | [§38.9](15-producer.md#389-pushed-sources-and-raw-frames) |
 | Producer | `audio` | absent: each camera's own audio | `{codec: none}` only | producer | [§38.3](15-producer.md#383-managed-capture) |
 | Producer | `demo` | 0 | how many sources of a picture and a tone ffmpeg draws for itself, beside `sources`; `--demo` on `serve producer` | producer | [§38.1](15-producer.md#381-inputs) |
-| Producer | a source's `kind` | `ts` | `ts`, `raw`; pushed sources only | producer | [§38.9](15-producer.md#389-pushed-sources-and-raw-frames) |
+| Producer | a source's `kind` | `mp4` | `mp4`, `raw`; pushed sources only | producer | [§38.9](15-producer.md#389-pushed-sources-and-raw-frames) |
 | Producer | a source's `controls` | none | V4L2 control names and values; set before every capture start | producer | [§38.3](15-producer.md#383-managed-capture) |
 | Producer | a source's `idle.dark_after` | none (absent: every segment stored); 10 min when `idle:` is given | how long the scene stays dark before its segments are skipped; sources the producer encodes only | producer | [§38.10](15-producer.md#3810-dark-scenes) |
 | Producer | a source's `idle.threshold` | 0.10 | luma, 0..1, at or below which a pixel is dark; a frame is dark at 98 % dark pixels | producer | [§38.10](15-producer.md#3810-dark-scenes) |

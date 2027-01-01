@@ -696,7 +696,7 @@ HEAD /sources/<alias>/frames   → Upload-Offset: cur, Upload-Complete: ?0 | ?1
   nothing for a while does not hold a lamina open, and its next record
   starts the next one.
 - What the bytes are is the source's `kind` in the producer's
-  configuration; the request does not say. `ts`, the default, is the
+  configuration; the request does not say. `mp4`, the default, is the
   contract of [§38.1](#381-inputs), cut at keyframes like a capture's
   stdout. `raw` is frames:
 
