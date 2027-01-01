@@ -13,6 +13,11 @@ import "shale/payday/holder.proto";
 // (§33.1, *A person's key for Shale*).
 
 service HolderService {
+  // Me is who the caller is, which a command line asks of the credential a
+  // person signed in with (§33.1). Every person may call it, on either
+  // surface they may call; a key may where its methods name it.
+  rpc Me(HolderMeRequest) returns (HolderMeResponse);
+
   // BeginKey begins making the caller a key for Shale: a terminal's
   // sign-in for one key at roster's account app (`auth.roster.account`).
   // The answer is where to send the caller's browser to say yes at the
@@ -55,6 +60,14 @@ message HolderKey {
   // a UUID. Empty is a key that reaches what its person reaches. The list
   // may since have been erased, and then the key reaches nothing.
   string scope = 7 [features.field_presence = IMPLICIT];
+}
+
+message HolderMeRequest {}
+
+// HolderMeResponse names the caller: `@tenant/alias`, as people write it.
+message HolderMeResponse {
+  string tenant = 1 [features.field_presence = IMPLICIT];
+  string alias = 2 [features.field_presence = IMPLICIT];
 }
 
 message HolderBeginKeyRequest {

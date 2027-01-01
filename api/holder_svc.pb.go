@@ -1967,6 +1967,121 @@ func (b0 HolderWatchItem_builder) Build() *HolderWatchItem {
 	return m0
 }
 
+type HolderMeRequest struct {
+	state         protoimpl.MessageState `protogen:"opaque.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *HolderMeRequest) Reset() {
+	*x = HolderMeRequest{}
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[13]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolderMeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolderMeRequest) ProtoMessage() {}
+
+func (x *HolderMeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[13]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+type HolderMeRequest_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+}
+
+func (b0 HolderMeRequest_builder) Build() *HolderMeRequest {
+	m0 := &HolderMeRequest{}
+	b, x := &b0, m0
+	_, _ = b, x
+	return m0
+}
+
+// HolderMeResponse names the caller: `@tenant/alias`, as people write it.
+type HolderMeResponse struct {
+	state             protoimpl.MessageState `protogen:"opaque.v1"`
+	xxx_hidden_Tenant string                 `protobuf:"bytes,1,opt,name=tenant"`
+	xxx_hidden_Alias  string                 `protobuf:"bytes,2,opt,name=alias"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
+}
+
+func (x *HolderMeResponse) Reset() {
+	*x = HolderMeResponse{}
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *HolderMeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*HolderMeResponse) ProtoMessage() {}
+
+func (x *HolderMeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+func (x *HolderMeResponse) GetTenant() string {
+	if x != nil {
+		return x.xxx_hidden_Tenant
+	}
+	return ""
+}
+
+func (x *HolderMeResponse) GetAlias() string {
+	if x != nil {
+		return x.xxx_hidden_Alias
+	}
+	return ""
+}
+
+func (x *HolderMeResponse) SetTenant(v string) {
+	x.xxx_hidden_Tenant = v
+}
+
+func (x *HolderMeResponse) SetAlias(v string) {
+	x.xxx_hidden_Alias = v
+}
+
+type HolderMeResponse_builder struct {
+	_ [0]func() // Prevents comparability and use of unkeyed literals for the builder.
+
+	Tenant string
+	Alias  string
+}
+
+func (b0 HolderMeResponse_builder) Build() *HolderMeResponse {
+	m0 := &HolderMeResponse{}
+	b, x := &b0, m0
+	_, _ = b, x
+	x.xxx_hidden_Tenant = b.Tenant
+	x.xxx_hidden_Alias = b.Alias
+	return m0
+}
+
 type HolderBeginKeyRequest struct {
 	state                  protoimpl.MessageState `protogen:"opaque.v1"`
 	xxx_hidden_Name        string                 `protobuf:"bytes,1,opt,name=name"`
@@ -1979,7 +2094,7 @@ type HolderBeginKeyRequest struct {
 
 func (x *HolderBeginKeyRequest) Reset() {
 	*x = HolderBeginKeyRequest{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[13]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1991,7 +2106,7 @@ func (x *HolderBeginKeyRequest) String() string {
 func (*HolderBeginKeyRequest) ProtoMessage() {}
 
 func (x *HolderBeginKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[13]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2103,7 +2218,7 @@ type HolderBeginKeyResponse struct {
 
 func (x *HolderBeginKeyResponse) Reset() {
 	*x = HolderBeginKeyResponse{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[14]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2115,7 +2230,7 @@ func (x *HolderBeginKeyResponse) String() string {
 func (*HolderBeginKeyResponse) ProtoMessage() {}
 
 func (x *HolderBeginKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[14]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2241,7 +2356,7 @@ type HolderPollKeyRequest struct {
 
 func (x *HolderPollKeyRequest) Reset() {
 	*x = HolderPollKeyRequest{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[15]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2253,7 +2368,7 @@ func (x *HolderPollKeyRequest) String() string {
 func (*HolderPollKeyRequest) ProtoMessage() {}
 
 func (x *HolderPollKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[15]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2301,7 +2416,7 @@ type HolderPollKeyResponse struct {
 
 func (x *HolderPollKeyResponse) Reset() {
 	*x = HolderPollKeyResponse{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[16]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2313,7 +2428,7 @@ func (x *HolderPollKeyResponse) String() string {
 func (*HolderPollKeyResponse) ProtoMessage() {}
 
 func (x *HolderPollKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[16]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2411,7 +2526,7 @@ type HolderListKeysRequest struct {
 
 func (x *HolderListKeysRequest) Reset() {
 	*x = HolderListKeysRequest{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[17]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2423,7 +2538,7 @@ func (x *HolderListKeysRequest) String() string {
 func (*HolderListKeysRequest) ProtoMessage() {}
 
 func (x *HolderListKeysRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[17]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2459,7 +2574,7 @@ type HolderListKeysResponse struct {
 
 func (x *HolderListKeysResponse) Reset() {
 	*x = HolderListKeysResponse{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[18]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2471,7 +2586,7 @@ func (x *HolderListKeysResponse) String() string {
 func (*HolderListKeysResponse) ProtoMessage() {}
 
 func (x *HolderListKeysResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[18]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2602,7 +2717,7 @@ type HolderKey struct {
 
 func (x *HolderKey) Reset() {
 	*x = HolderKey{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[19]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2614,7 +2729,7 @@ func (x *HolderKey) String() string {
 func (*HolderKey) ProtoMessage() {}
 
 func (x *HolderKey) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[19]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2783,7 +2898,7 @@ type HolderEndKeyRequest struct {
 
 func (x *HolderEndKeyRequest) Reset() {
 	*x = HolderEndKeyRequest{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[20]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2795,7 +2910,7 @@ func (x *HolderEndKeyRequest) String() string {
 func (*HolderEndKeyRequest) ProtoMessage() {}
 
 func (x *HolderEndKeyRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[20]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2844,7 +2959,7 @@ type HolderEndKeyResponse struct {
 
 func (x *HolderEndKeyResponse) Reset() {
 	*x = HolderEndKeyResponse{}
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[21]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -2856,7 +2971,7 @@ func (x *HolderEndKeyResponse) String() string {
 func (*HolderEndKeyResponse) ProtoMessage() {}
 
 func (x *HolderEndKeyResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[21]
+	mi := &file_shale_payday_holder_svc_g_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -2987,7 +3102,11 @@ const file_shale_payday_holder_svc_g_proto_rawDesc = "" +
 	"\x0fHolderWatchItem\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\fR\x02id\x12#\n" +
 	"\x05value\x18\x02 \x01(\v2\r.shale.HolderR\x05value\x12\x1d\n" +
-	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\xa8\x01\n" +
+	"\x06action\x18\x03 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06action\"\x11\n" +
+	"\x0fHolderMeRequest\"N\n" +
+	"\x10HolderMeResponse\x12\x1d\n" +
+	"\x06tenant\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x06tenant\x12\x1b\n" +
+	"\x05alias\x18\x02 \x01(\tB\x05\xaa\x01\x02\b\x02R\x05alias\"\xa8\x01\n" +
 	"\x15HolderBeginKeyRequest\x12\x19\n" +
 	"\x04name\x18\x01 \x01(\tB\x05\xaa\x01\x02\b\x02R\x04name\x12\x18\n" +
 	"\amethods\x18\x02 \x03(\tR\amethods\x12=\n" +
@@ -3036,21 +3155,22 @@ const file_shale_payday_holder_svc_g_proto_rawDesc = "" +
 	"\x18HOLDER_KEY_STATE_PENDING\x10\x01\x12\x19\n" +
 	"\x15HOLDER_KEY_STATE_MADE\x10\x02\x12\x1c\n" +
 	"\x18HOLDER_KEY_STATE_REFUSED\x10\x03\x12\x1b\n" +
-	"\x17HOLDER_KEY_STATE_LAPSED\x10\x042\xf1\x04\n" +
+	"\x17HOLDER_KEY_STATE_LAPSED\x10\x042\xa8\x05\n" +
 	"\rHolderService\x12-\n" +
 	"\x03Add\x12\x17.shale.HolderAddRequest\x1a\r.shale.Holder\x12-\n" +
 	"\x03Get\x12\x17.shale.HolderGetRequest\x1a\r.shale.Holder\x121\n" +
 	"\x05Patch\x12\x19.shale.HolderPatchRequest\x1a\r.shale.Holder\x125\n" +
 	"\x05Erase\x12\x10.shale.HolderRef\x1a\x1a.shale.HolderEraseResponse\x12;\n" +
 	"\x04List\x12\x18.shale.HolderListRequest\x1a\x19.shale.HolderListResponse\x12@\n" +
-	"\x05Watch\x12\x19.shale.HolderWatchRequest\x1a\x1a.shale.HolderWatchResponse0\x01\x12G\n" +
+	"\x05Watch\x12\x19.shale.HolderWatchRequest\x1a\x1a.shale.HolderWatchResponse0\x01\x125\n" +
+	"\x02Me\x12\x16.shale.HolderMeRequest\x1a\x17.shale.HolderMeResponse\x12G\n" +
 	"\bBeginKey\x12\x1c.shale.HolderBeginKeyRequest\x1a\x1d.shale.HolderBeginKeyResponse\x12D\n" +
 	"\aPollKey\x12\x1b.shale.HolderPollKeyRequest\x1a\x1c.shale.HolderPollKeyResponse\x12G\n" +
 	"\bListKeys\x12\x1c.shale.HolderListKeysRequest\x1a\x1d.shale.HolderListKeysResponse\x12A\n" +
 	"\x06EndKey\x12\x1a.shale.HolderEndKeyRequest\x1a\x1b.shale.HolderEndKeyResponseB\x1fZ\x1dgithub.com/lesomnus/shale/apib\beditionsp\xe8\a"
 
 var file_shale_payday_holder_svc_g_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_shale_payday_holder_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_shale_payday_holder_svc_g_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_shale_payday_holder_svc_g_proto_goTypes = []any{
 	(HolderKeyState)(0),            // 0: shale.HolderKeyState
 	(*HolderAddRequest)(nil),       // 1: shale.HolderAddRequest
@@ -3066,78 +3186,82 @@ var file_shale_payday_holder_svc_g_proto_goTypes = []any{
 	(*HolderWatchRequest)(nil),     // 11: shale.HolderWatchRequest
 	(*HolderWatchResponse)(nil),    // 12: shale.HolderWatchResponse
 	(*HolderWatchItem)(nil),        // 13: shale.HolderWatchItem
-	(*HolderBeginKeyRequest)(nil),  // 14: shale.HolderBeginKeyRequest
-	(*HolderBeginKeyResponse)(nil), // 15: shale.HolderBeginKeyResponse
-	(*HolderPollKeyRequest)(nil),   // 16: shale.HolderPollKeyRequest
-	(*HolderPollKeyResponse)(nil),  // 17: shale.HolderPollKeyResponse
-	(*HolderListKeysRequest)(nil),  // 18: shale.HolderListKeysRequest
-	(*HolderListKeysResponse)(nil), // 19: shale.HolderListKeysResponse
-	(*HolderKey)(nil),              // 20: shale.HolderKey
-	(*HolderEndKeyRequest)(nil),    // 21: shale.HolderEndKeyRequest
-	(*HolderEndKeyResponse)(nil),   // 22: shale.HolderEndKeyResponse
-	nil,                            // 23: shale.HolderAddRequest.LabelsEntry
-	nil,                            // 24: shale.HolderPatchRequest.LabelsEntry
-	nil,                            // 25: shale.HolderFilter.LabelsEntry
-	(*TenantRef)(nil),              // 26: shale.TenantRef
-	(*timestamppb.Timestamp)(nil),  // 27: google.protobuf.Timestamp
-	(*TenantSelect)(nil),           // 28: shale.TenantSelect
-	(*Holder)(nil),                 // 29: shale.Holder
-	(*durationpb.Duration)(nil),    // 30: google.protobuf.Duration
+	(*HolderMeRequest)(nil),        // 14: shale.HolderMeRequest
+	(*HolderMeResponse)(nil),       // 15: shale.HolderMeResponse
+	(*HolderBeginKeyRequest)(nil),  // 16: shale.HolderBeginKeyRequest
+	(*HolderBeginKeyResponse)(nil), // 17: shale.HolderBeginKeyResponse
+	(*HolderPollKeyRequest)(nil),   // 18: shale.HolderPollKeyRequest
+	(*HolderPollKeyResponse)(nil),  // 19: shale.HolderPollKeyResponse
+	(*HolderListKeysRequest)(nil),  // 20: shale.HolderListKeysRequest
+	(*HolderListKeysResponse)(nil), // 21: shale.HolderListKeysResponse
+	(*HolderKey)(nil),              // 22: shale.HolderKey
+	(*HolderEndKeyRequest)(nil),    // 23: shale.HolderEndKeyRequest
+	(*HolderEndKeyResponse)(nil),   // 24: shale.HolderEndKeyResponse
+	nil,                            // 25: shale.HolderAddRequest.LabelsEntry
+	nil,                            // 26: shale.HolderPatchRequest.LabelsEntry
+	nil,                            // 27: shale.HolderFilter.LabelsEntry
+	(*TenantRef)(nil),              // 28: shale.TenantRef
+	(*timestamppb.Timestamp)(nil),  // 29: google.protobuf.Timestamp
+	(*TenantSelect)(nil),           // 30: shale.TenantSelect
+	(*Holder)(nil),                 // 31: shale.Holder
+	(*durationpb.Duration)(nil),    // 32: google.protobuf.Duration
 }
 var file_shale_payday_holder_svc_g_proto_depIdxs = []int32{
-	26, // 0: shale.HolderAddRequest.tenant:type_name -> shale.TenantRef
-	23, // 1: shale.HolderAddRequest.labels:type_name -> shale.HolderAddRequest.LabelsEntry
-	27, // 2: shale.HolderAddRequest.date_created:type_name -> google.protobuf.Timestamp
+	28, // 0: shale.HolderAddRequest.tenant:type_name -> shale.TenantRef
+	25, // 1: shale.HolderAddRequest.labels:type_name -> shale.HolderAddRequest.LabelsEntry
+	29, // 2: shale.HolderAddRequest.date_created:type_name -> google.protobuf.Timestamp
 	3,  // 3: shale.HolderGetRequest.ref:type_name -> shale.HolderRef
 	5,  // 4: shale.HolderGetRequest.select:type_name -> shale.HolderSelect
 	4,  // 5: shale.HolderRef.slug:type_name -> shale.HolderRefBySlug
-	26, // 6: shale.HolderRefBySlug.tenant:type_name -> shale.TenantRef
-	28, // 7: shale.HolderSelect.tenant:type_name -> shale.TenantSelect
+	28, // 6: shale.HolderRefBySlug.tenant:type_name -> shale.TenantRef
+	30, // 7: shale.HolderSelect.tenant:type_name -> shale.TenantSelect
 	3,  // 8: shale.HolderPatchRequest.ref:type_name -> shale.HolderRef
-	24, // 9: shale.HolderPatchRequest.labels:type_name -> shale.HolderPatchRequest.LabelsEntry
-	27, // 10: shale.HolderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
+	26, // 9: shale.HolderPatchRequest.labels:type_name -> shale.HolderPatchRequest.LabelsEntry
+	29, // 10: shale.HolderPatchRequest.date_updated:type_name -> google.protobuf.Timestamp
 	10, // 11: shale.HolderListRequest.filters:type_name -> shale.HolderFilter
 	5,  // 12: shale.HolderListRequest.select:type_name -> shale.HolderSelect
-	29, // 13: shale.HolderListResponse.items:type_name -> shale.Holder
+	31, // 13: shale.HolderListResponse.items:type_name -> shale.Holder
 	3,  // 14: shale.HolderFilter.ref:type_name -> shale.HolderRef
-	26, // 15: shale.HolderFilter.tenant:type_name -> shale.TenantRef
-	25, // 16: shale.HolderFilter.labels:type_name -> shale.HolderFilter.LabelsEntry
+	28, // 15: shale.HolderFilter.tenant:type_name -> shale.TenantRef
+	27, // 16: shale.HolderFilter.labels:type_name -> shale.HolderFilter.LabelsEntry
 	10, // 17: shale.HolderWatchRequest.filters:type_name -> shale.HolderFilter
 	13, // 18: shale.HolderWatchResponse.items:type_name -> shale.HolderWatchItem
-	29, // 19: shale.HolderWatchItem.value:type_name -> shale.Holder
-	27, // 20: shale.HolderBeginKeyRequest.date_expired:type_name -> google.protobuf.Timestamp
-	30, // 21: shale.HolderBeginKeyResponse.interval:type_name -> google.protobuf.Duration
-	27, // 22: shale.HolderBeginKeyResponse.date_lapsed:type_name -> google.protobuf.Timestamp
+	31, // 19: shale.HolderWatchItem.value:type_name -> shale.Holder
+	29, // 20: shale.HolderBeginKeyRequest.date_expired:type_name -> google.protobuf.Timestamp
+	32, // 21: shale.HolderBeginKeyResponse.interval:type_name -> google.protobuf.Duration
+	29, // 22: shale.HolderBeginKeyResponse.date_lapsed:type_name -> google.protobuf.Timestamp
 	0,  // 23: shale.HolderPollKeyResponse.state:type_name -> shale.HolderKeyState
-	30, // 24: shale.HolderPollKeyResponse.interval:type_name -> google.protobuf.Duration
-	20, // 25: shale.HolderListKeysResponse.keys:type_name -> shale.HolderKey
-	30, // 26: shale.HolderListKeysResponse.remembered:type_name -> google.protobuf.Duration
-	27, // 27: shale.HolderKey.date_expired:type_name -> google.protobuf.Timestamp
-	27, // 28: shale.HolderKey.date_used:type_name -> google.protobuf.Timestamp
-	27, // 29: shale.HolderKey.date_created:type_name -> google.protobuf.Timestamp
-	30, // 30: shale.HolderEndKeyResponse.remembered:type_name -> google.protobuf.Duration
+	32, // 24: shale.HolderPollKeyResponse.interval:type_name -> google.protobuf.Duration
+	22, // 25: shale.HolderListKeysResponse.keys:type_name -> shale.HolderKey
+	32, // 26: shale.HolderListKeysResponse.remembered:type_name -> google.protobuf.Duration
+	29, // 27: shale.HolderKey.date_expired:type_name -> google.protobuf.Timestamp
+	29, // 28: shale.HolderKey.date_used:type_name -> google.protobuf.Timestamp
+	29, // 29: shale.HolderKey.date_created:type_name -> google.protobuf.Timestamp
+	32, // 30: shale.HolderEndKeyResponse.remembered:type_name -> google.protobuf.Duration
 	1,  // 31: shale.HolderService.Add:input_type -> shale.HolderAddRequest
 	2,  // 32: shale.HolderService.Get:input_type -> shale.HolderGetRequest
 	6,  // 33: shale.HolderService.Patch:input_type -> shale.HolderPatchRequest
 	3,  // 34: shale.HolderService.Erase:input_type -> shale.HolderRef
 	8,  // 35: shale.HolderService.List:input_type -> shale.HolderListRequest
 	11, // 36: shale.HolderService.Watch:input_type -> shale.HolderWatchRequest
-	14, // 37: shale.HolderService.BeginKey:input_type -> shale.HolderBeginKeyRequest
-	16, // 38: shale.HolderService.PollKey:input_type -> shale.HolderPollKeyRequest
-	18, // 39: shale.HolderService.ListKeys:input_type -> shale.HolderListKeysRequest
-	21, // 40: shale.HolderService.EndKey:input_type -> shale.HolderEndKeyRequest
-	29, // 41: shale.HolderService.Add:output_type -> shale.Holder
-	29, // 42: shale.HolderService.Get:output_type -> shale.Holder
-	29, // 43: shale.HolderService.Patch:output_type -> shale.Holder
-	7,  // 44: shale.HolderService.Erase:output_type -> shale.HolderEraseResponse
-	9,  // 45: shale.HolderService.List:output_type -> shale.HolderListResponse
-	12, // 46: shale.HolderService.Watch:output_type -> shale.HolderWatchResponse
-	15, // 47: shale.HolderService.BeginKey:output_type -> shale.HolderBeginKeyResponse
-	17, // 48: shale.HolderService.PollKey:output_type -> shale.HolderPollKeyResponse
-	19, // 49: shale.HolderService.ListKeys:output_type -> shale.HolderListKeysResponse
-	22, // 50: shale.HolderService.EndKey:output_type -> shale.HolderEndKeyResponse
-	41, // [41:51] is the sub-list for method output_type
-	31, // [31:41] is the sub-list for method input_type
+	14, // 37: shale.HolderService.Me:input_type -> shale.HolderMeRequest
+	16, // 38: shale.HolderService.BeginKey:input_type -> shale.HolderBeginKeyRequest
+	18, // 39: shale.HolderService.PollKey:input_type -> shale.HolderPollKeyRequest
+	20, // 40: shale.HolderService.ListKeys:input_type -> shale.HolderListKeysRequest
+	23, // 41: shale.HolderService.EndKey:input_type -> shale.HolderEndKeyRequest
+	31, // 42: shale.HolderService.Add:output_type -> shale.Holder
+	31, // 43: shale.HolderService.Get:output_type -> shale.Holder
+	31, // 44: shale.HolderService.Patch:output_type -> shale.Holder
+	7,  // 45: shale.HolderService.Erase:output_type -> shale.HolderEraseResponse
+	9,  // 46: shale.HolderService.List:output_type -> shale.HolderListResponse
+	12, // 47: shale.HolderService.Watch:output_type -> shale.HolderWatchResponse
+	15, // 48: shale.HolderService.Me:output_type -> shale.HolderMeResponse
+	17, // 49: shale.HolderService.BeginKey:output_type -> shale.HolderBeginKeyResponse
+	19, // 50: shale.HolderService.PollKey:output_type -> shale.HolderPollKeyResponse
+	21, // 51: shale.HolderService.ListKeys:output_type -> shale.HolderListKeysResponse
+	24, // 52: shale.HolderService.EndKey:output_type -> shale.HolderEndKeyResponse
+	42, // [42:53] is the sub-list for method output_type
+	31, // [31:42] is the sub-list for method input_type
 	31, // [31:31] is the sub-list for extension type_name
 	31, // [31:31] is the sub-list for extension extendee
 	0,  // [0:31] is the sub-list for field type_name
@@ -3160,7 +3284,7 @@ func file_shale_payday_holder_svc_g_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_shale_payday_holder_svc_g_proto_rawDesc), len(file_shale_payday_holder_svc_g_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   25,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
