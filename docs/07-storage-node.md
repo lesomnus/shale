@@ -117,6 +117,9 @@ which the node knows because it owns those descriptors. Its pressure state
 filesystem's real free space. Other tenants can fill a shared filesystem, so
 the second one remains a hard floor. Below the critical watermark the node
 refuses new uploads on the sink by itself ([§21.1](06-retention-gc.md#211-watermarks)).
+A `capacity` the node cannot read (`200Gi`, `50%`, a negative number) is
+refused at start, naming the sink: taken as none declared, the sink would
+count the whole filesystem as its own.
 
 **Which disk is at the path.** A mount point is a directory whether or not its
 disk is mounted, so a sink is what its label says
