@@ -105,6 +105,27 @@ sudo systemctl enable --now shale@storage
 The service user needs the `video` group for USB cameras and `audio` for
 microphones (the package adds both); `arecord -l` names the card.
 
+### Upgrading
+
+Installing a newer package over an older one replaces `/usr/bin/shale` and
+the unit, and restarts nothing: every running `shale@<role>` stays on the
+previous binary until it is restarted, and the postinst names each of them.
+
+```sh
+sudo dpkg -i shale_0.2.0_amd64.deb
+# shale: shale@storage.service runs the previous binary until: systemctl restart shale@storage.service
+sudo systemctl restart shale@storage
+```
+
+When is the operator's to say, because a restart is not free: a Storage
+Node's laminae are UNAVAILABLE while it is down and uploads go to the next
+candidate, so nodes go one at a time, and a producer's captures stop and
+start again with it. The Control Plane and the relays go before the hosts,
+as under Kubernetes
+([§34.5](../../docs/11-deployment.md#345-kubernetes)); a release that asks
+for more says so in its upgrade notes
+([§32](../../docs/09-operations.md#32-cli--processes)).
+
 ## A managed camera edge host
 
 For ONVIF cameras managed by the CP, use `/etc/shale/shale-edge.yaml.example`
