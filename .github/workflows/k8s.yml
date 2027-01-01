@@ -1,8 +1,8 @@
 # The Kubernetes deployment on a kind cluster (§34.5, #69): the manifests
 # of deploy/k8s applied as they are, with the image built here and roster's
 # address pointed at a roster on the runner (Shale runs none, §33.1); the
-# init job makes the Secret, the CLI signs in through port-forwards with the
-# passwords roster has and adopts the storage node and the relay, each for
+# init job makes the Secret, the CLI signs in at roster's account app with the
+# password roster has, calls through port-forwards and adopts the storage node and the relay, each for
 # the key its log prints (deploy/k8s/README.md, "Adopting the hosts"), and a
 # rolling restart of the storage DaemonSet leaves the sink attached. Beside
 # it `two-disks` (#129), on a cluster of its own: two Storage Nodes of two
@@ -87,6 +87,10 @@ jobs:
           sed -i 's/newTag: dev/newTag: ci/' deploy/k8s/kustomization.yaml
           sed -i "s|addr: roster-data.roster.svc.cluster.local:8080|addr: $ROSTER_ADDR|" deploy/k8s/control-config.yaml
           grep -qF "addr: $ROSTER_ADDR" deploy/k8s/control-config.yaml
+          # acme's people operate, and sign in from this machine's command
+          # line at the account app beside roster.
+          sed -i 's|^      roster:$|      operators: { tenant: acme }\n      terminal: { account: "http://127.0.0.1:8083" }\n&|' deploy/k8s/control-config.yaml
+          grep -qF "terminal: { account:" deploy/k8s/control-config.yaml
           kubectl apply -k deploy/k8s
           kubectl -n shale wait --for=condition=complete job/shale-init --timeout=300s
           kubectl -n shale rollout status deploy/shale-control --timeout=300s
@@ -100,9 +104,6 @@ jobs:
           kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
           # init made nobody: people and their passwords are roster's.
           kubectl -n shale logs job/shale-init | grep -F "nobody was made at roster"
-          OPS=$(cat "$RUNNER_TEMP/rosterd/cluster.pw")
-          ADMIN=$(cat "$RUNNER_TEMP/rosterd/acme.pw")
-          test -n "$OPS" && test -n "$ADMIN"
           echo "127.0.0.1 shale-cluster.shale.svc shale-control.shale.svc" | sudo tee -a /etc/hosts >/dev/null
           kubectl -n shale port-forward svc/shale-cluster 7401:7401 7403:7403 >/dev/null 2>&1 &
           kubectl -n shale port-forward svc/shale-control 7400:7400 7402:7402 >/dev/null 2>&1 &
@@ -110,8 +111,8 @@ jobs:
           printf 'client:\n  ca_file: ca.crt\n' > cli.yaml
           cli() { HOME=$PWD/home ./shale --config cli.yaml --addr https://shale-control.shale.svc:7400 --cluster-addr https://shale-cluster.shale.svc:7401 "$@"; }
           mkdir -p home
-          cli login --cluster --password "$OPS" @cluster/admin
-          cli login --password "$ADMIN" @acme/admin
+          cli auth login --user admin --password-file "$RUNNER_TEMP/rosterd/acme.pw"
+          cli auth status
           # The storage node and the relay joined and wait for the operator,
           # who adopts each for the key its own log prints (§33.4).
           adopt() { # kind workload

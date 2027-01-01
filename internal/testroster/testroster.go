@@ -59,6 +59,7 @@ import (
 	rostercli "github.com/lesomnus/roster/cli"
 	rostercmd "github.com/lesomnus/roster/cmd"
 	"github.com/lesomnus/roster/rstr"
+	"github.com/lesomnus/roster/server/keys"
 )
 
 // App is the alias Shale is installed under in each tenant, the holder
@@ -469,6 +470,33 @@ func (r *Roster) Exchange(ctx context.Context, tenant, app string, methods []str
 	}
 
 	return v.GetToken(), nil
+}
+
+// Mint is a key of somebody's for Shale, as a sign-in at a terminal
+// (`ApiKey.sign_in`) or not. Like rostertest's `SignInFor` it is written
+// below the ports: over the wire only somebody signed in at a browser says
+// that a key is their sign-in, and a key that names no method is written by
+// nobody else.
+func (r *Roster) Mint(t testing.TB, holder pdid.Id, signIn bool, methods ...string) string {
+	t.Helper()
+	ctx := t.Context()
+	h, err := r.Server.Ungated.Holder().Get(ctx, rstr.HolderGetRequest_builder{Ref: holderRef(holder)}.Build())
+	require.NoError(t, err)
+	tenant, err := pdid.From(h.GetTenant().GetId())
+	require.NoError(t, err)
+	token, sum, err := keys.Mint(keys.PrefixTenant)
+	require.NoError(t, err)
+	_, err = r.Server.Ungated.ApiKey().Add(ctx, rstr.ApiKeyAddRequest_builder{
+		Holder:  holderRef(holder),
+		App:     rstr.HolderRef_builder{Slug: rstr.HolderRefBySlug_builder{Alias: z.Ptr(App), Tenant: tenantRef(tenant)}.Build()}.Build(),
+		Alias:   fmt.Sprintf("minted-%x", sum[:6]),
+		Secret:  sum,
+		Methods: methods,
+		SignIn:  z.Ptr(signIn),
+	}.Build())
+	require.NoError(t, err)
+
+	return token
 }
 
 // SignOutEverywhere voids everything issued to somebody until now, by the

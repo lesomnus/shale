@@ -250,10 +250,12 @@ next start and is recognized by its hardware identity
       issuer: https://sso.hday.dev
       client_id: shale
       client_secret: file:/run/shale/oidc/client-secret
-      cli_client_id: shale-cli
-      audience: urn:hday:api:shale   # Shale's API at the issuer: the CLI's access tokens
       tenant_origin: https://shale.hday.dev
       cluster_origin: https://ops.shale.hday.dev
+    terminal:                        # shale auth login
+      client_id: shale-cli
+      audience: urn:hday:api:shale   # Shale's API at the issuer
+      scopes: [openid, offline_access]
     sso_only: true
   server:
     http: { addr: ":7402", allow_web: true }
@@ -266,17 +268,17 @@ next start and is recognized by its hardware identity
 
   and for an operator's CLI, `client.addr: cp.shale.hday.dev:443`,
   `client.web: https://shale.hday.dev`, `client.cluster_web:
-  https://ops.shale.hday.dev`, then `shale login --sso` (`--device` over
-  SSH), which keeps the login in `<user config dir>/shale/login.json`, and
-  `shale logout`. The issuer's two clients: the console's, confidential
+  https://ops.shale.hday.dev`, then `shale auth login` (`--device` over
+  SSH). The issuer's two clients: the console's, confidential
   (`client_secret_basic`, the authorization code grant), with
   `https://shale.hday.dev/oidc/callback` and
   `https://ops.shale.hday.dev/oidc/callback` as redirects and both origins'
-  `/` as where a sign-out comes back to; and the CLI's, public, with the
-  authorization code grant on `http://127.0.0.1/callback` and
-  `http://[::1]/callback` (any port), the device grant and refresh, the
-  scopes `openid` and `offline_access`, and `urn:hday:api:shale` among its
-  audiences, its access tokens JWTs of type `at+jwt`.
+  `/` as where a sign-out comes back to; and the command line's, public, as
+  `deploy/k8s/issuer-cli.json` registers it at Ory Hydra: the authorization
+  code grant on `http://127.0.0.1/callback` and `http://[::1]/callback`
+  (any port), the device grant and refresh, the scopes `openid` and
+  `offline_access`, and `urn:hday:api:shale` among its audiences, its access
+  tokens JWTs.
 - **Upgrades** roll one Storage Node at a time. While a node is down, its
   laminae are UNAVAILABLE and placement skips it through missed heartbeats.
   No data moves, so no disruption budget beyond "one at a time" is needed.

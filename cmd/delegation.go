@@ -77,8 +77,8 @@ func (c DelegationConfig) check(a AuthConfig) error {
 		if strings.TrimSpace(client) == "" || strings.TrimSpace(app) == "" {
 			return fmt.Errorf("auth.delegation.clients: %q: %q is not a client and an app", client, app)
 		}
-		if client == a.Oidc.Cli() {
-			return fmt.Errorf("auth.delegation.clients: %q is the CLI's client (auth.oidc.cli_client_id), whose tokens call as the person, not through an app", client)
+		if client == a.Terminal.ClientId {
+			return fmt.Errorf("auth.delegation.clients: %q is the CLI's client (auth.terminal.client_id), whose tokens call as the person, not through an app", client)
 		}
 	}
 
@@ -165,10 +165,9 @@ func (d delegations) AppOf(client string) (string, bool) {
 
 // followStanding ends the delegations of whoever roster says stopped being
 // in good standing (§33.8): signed out everywhere, suspended, erased; and
-// forgets what roster said of their keys for Shale, ending the streams
-// they opened with one (§33.1). Where roster cannot say it as it happens
-// -- a key not allowed the stream -- a delegation
-// lasts until it is renewed and roster is asked about the person, or until
+// forgets what roster said of them and of their keys for Shale, ending the
+// streams they opened with a bearer (§33.1). Where roster cannot say it as
+// it happens -- a key not allowed the stream -- a delegation lasts until it is renewed and roster is asked about the person, or until
 // it ends, and a key until roster is asked about it again
 // (`auth.operators.ttl`).
 func (s *Server) followStanding(ctx context.Context) error {
@@ -183,6 +182,7 @@ func (s *Server) followStanding(ctx context.Context) error {
 			why = "suspended at roster"
 		}
 		if s.keys != nil {
+			s.bearers.Recheck(v.Holder)
 			s.keys.drop(v.Holder)
 		}
 		if !delegations {

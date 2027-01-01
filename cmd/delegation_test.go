@@ -32,13 +32,12 @@ func TestDelegationPersons(t *testing.T) {
 // it is refused among `auth.delegation.clients`.
 func TestTheCliClientIsNoDelegationsClient(t *testing.T) {
 	a := AuthConfig{
-		Oidc:      sso.Config{Issuer: "https://issuer.example", CliClientId: "shale-cli"},
+		Oidc:      sso.Config{Issuer: "https://issuer.example"},
+		Terminal:  TerminalConfig{ClientId: "shale-cli", Audience: "urn:test:api:shale"},
 		Operators: identity.OperatorsConfig{Tenant: "acme", Reads: identity.ReadsGranted},
 	}
 	c := DelegationConfig{Audience: "urn:test:api:shale", Clients: map[string]string{"portal-client": "portal"}}
 	require.NoError(t, c.check(a))
 	c.Clients["shale-cli"] = "portal"
-	require.ErrorContains(t, c.check(a), "auth.oidc.cli_client_id")
-	a.Oidc.CliClientId, a.Oidc.DeviceClientId = "", "shale-cli"
-	require.ErrorContains(t, c.check(a), "auth.oidc.cli_client_id", "by its earlier name too")
+	require.ErrorContains(t, c.check(a), "auth.terminal.client_id")
 }

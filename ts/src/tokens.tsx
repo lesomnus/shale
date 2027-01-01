@@ -254,7 +254,7 @@ function Cameras(props: { seen: Seen; picked: Picked; pick: (p: Picked) => void 
 /** Made is a token, this once, with what a script writes. */
 function Made(props: { token: string; done: () => void }): ReactNode {
 	const [copied, setCopied] = useState<string | null>(null)
-	const line = `export SHALE_CLIENT_TOKEN=${props.token}`
+	const line = `export SHALE_TOKEN=${props.token}`
 	const copy = (v: string, what: string): void => {
 		navigator.clipboard.writeText(v).then(
 			() => setCopied(what),

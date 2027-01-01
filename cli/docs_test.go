@@ -17,14 +17,12 @@ import (
 	"time"
 
 	"github.com/lesomnus/xli"
-	"github.com/lesomnus/xli/arg"
 	"github.com/lesomnus/xli/flg"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/grpc"
 	"google.golang.org/protobuf/types/known/emptypb"
 
 	"github.com/lesomnus/payday/pdid"
-	"github.com/lesomnus/payday/slug"
 
 	"github.com/lesomnus/shale/cmd"
 )
@@ -33,8 +31,7 @@ import (
 // the command line a process has. A command that reaches an API reaches one
 // that answers nothing: what is checked is that the line is read, down to
 // the reference and the request it makes, and not what the control plane
-// says to it. `login --password @acme/admin`, which took the person for the
-// password, a bare alias where an identifier or an `@alias` goes, a flag
+// says to it. A bare alias where an identifier or an `@alias` goes, a flag
 // after the arguments and a request with a field that is not there were all
 // in the documents once, and each is what somebody types first.
 //
@@ -114,7 +111,7 @@ func TestACommandNobodyCanTypeIsFound(t *testing.T) {
 	isolate(t)
 	cli := newDocCli(t)
 	for _, line := range []string{
-		`shale login --password @acme/admin`,
+		`shale auth login @acme/admin`,
 		`shale node adopt <alias>`,
 		`shale producer adopt <producer> '{"set":{"alias":"<set>"}}'`,
 		`shale lamina reschedule <lamina> --expired <t> --reason <text>`,
@@ -184,7 +181,7 @@ func newDocCli(t *testing.T) *docCli {
 // apart are the commands that do something to this machine, or go on until
 // they are stopped: their line is read, and nothing of them is run.
 var apart = map[string]bool{
-	"init": true, "serve": true, "login": true, "logout": true, "camera": true, "config": true, "version": true,
+	"init": true, "serve": true, "auth": true, "camera": true, "config": true, "version": true,
 }
 
 func (v *docCli) typed(args []string) error {
@@ -196,14 +193,9 @@ func (v *docCli) typed(args []string) error {
 	x.Handler = xli.RequireSubcommand()
 	flags := map[string]string{}
 	stub(x, func(self *xli.Command) error {
-		path := self.Tree()
 		for _, name := range []string{"addr", "cluster-addr"} {
 			flags[name], _ = flg.Find[string](self, name)
 		}
-		if len(path) > 1 && path[1].Name == "login" {
-			return loginLine(self)
-		}
-
 		return nil
 	})
 	if err := v.run(x, args); err != nil {
@@ -265,22 +257,6 @@ func stub(x *xli.Command, f func(self *xli.Command) error) {
 		}
 		stub(sub, f)
 	}
-}
-
-func loginLine(self *xli.Command) error {
-	if v, _ := flg.Find[bool](self, "sso"); v {
-		return nil
-	}
-	who, _ := arg.Get[string](self, "WHO")
-	s, err := slug.Parse(who)
-	if err != nil {
-		return fmt.Errorf("WHO: %w", err)
-	}
-	if s.Tenant() == "" {
-		return errors.New("WHO: a person is @tenant/alias")
-	}
-
-	return nil
 }
 
 var (

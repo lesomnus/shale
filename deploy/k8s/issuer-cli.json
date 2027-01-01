@@ -1,0 +1,10 @@
+{
+  "client_id": "shale-cli",
+  "client_name": "shale auth login",
+  "token_endpoint_auth_method": "none",
+  "grant_types": ["authorization_code", "urn:ietf:params:oauth:grant-type:device_code", "refresh_token"],
+  "response_types": ["code"],
+  "scope": "openid offline offline_access",
+  "audience": ["urn:example:api:shale"],
+  "redirect_uris": ["https://shale.example.com/callback", "http://127.0.0.1/callback", "http://[::1]/callback"]
+}

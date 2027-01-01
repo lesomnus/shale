@@ -133,10 +133,8 @@ holds a credential.
   the call is refused as `UNAVAILABLE`, and the failure is remembered for
   5 s. Signing out (`DELETE /session`, `POST /oidc/logout`) clears the cookie in
   that browser; a copy of it elsewhere lasts until the person is signed out
-  everywhere at roster. Shale holds no password and no verifier. The `shale` CLI signs in the
-  same way (`shale login`) and keeps the session, a file per API address that
-  only its owner reads; `shale logout` removes it, for the tenant API and the
-  cluster API alike.
+  everywhere at roster. Shale holds no password and no verifier. A session is a browser's:
+  the CLI has a sign-in of its own, below.
 - **Signing in through the issuer (single sign-on).** A company whose people
   have no roster password -- they arrive at roster through their own
   directory (an Entra `Connection`), and roster with Ory Hydra in front is
@@ -153,7 +151,7 @@ holds a credential.
   | `GET /oidc/callback` | the cookie's `state` compared with the query's, the code exchanged with the verifier and the client secret (`client_secret_basic`), the `id_token` verified against the issuer's discovery document and JWKS -- signature, `iss`, `aud` (this client), expiry -- and its `nonce` compared. `sub` is the identity and nothing else: roster's `sub` is a `Holder.id`, looked up at roster in each tenant served here, with the key it serves it with (`HolderService.Get`); somebody in no tenant served here, or disabled, is refused. On the cluster listener the person must be an operator. Their rows are made or refreshed (`Provision`), and the session is minted, keeping the `id_token` for one thing: the logout hint |
   | `POST /oidc/logout` | **two hops**: this listener's session ends, then the browser goes to the issuer's `end_session_endpoint` with `id_token_hint` and `post_logout_redirect_uri` = this listener's origin plus `/`, so the issuer forgets the browser too and sends it back. Only a POST, and only from a page of this deployment: its `Origin` is this listener's, the tenant listener's (the console signs out of the cluster from there) or one `http.origins` names; or, with no `Origin`, the browser says the request is same-origin (`Sec-Fetch-Site`). Anything else is refused and ends nothing |
   | `GET /session/return?to=` | where a sign-in lands: on to `to`, an address on an origin this deployment answers at or names (`auth.oidc.*_origin`, `http.origins`), and on the cluster listener the console when `to` is empty |
-  | `GET /session`, `GET /session/ways` | who this browser's cookie names here; whether this listener takes a password, the issuer, and the CLI's client and audience |
+  | `GET /session`, `GET /session/ways` | who this browser's cookie names here; whether this listener takes a password, and the issuer |
 
   A sign-in is not an open redirect: the issuer sends a browser back only to
   this listener's own paths, and `/session/return` only to this
@@ -166,33 +164,54 @@ holds a credential.
   required: a listener's origin is what it is configured to be, never what a
   request says it is.
 
-  **The CLI** holds no secret, so it signs in with a public client
-  (`auth.oidc.cli_client_id`) through payday's terminal sign-in
-  (`authoidc.Terminal`): `shale login --sso` asks the control plane for the
-  issuer, the client and the audience (`GET /session/ways`), then runs the
-  authorization code flow with PKCE through a browser and a loopback
-  redirect -- or, with `--device` or where no browser can open, the device
-  grant (RFC 8628), printing the address and the code to confirm in any
-  browser. It keeps what the issuer hands it in a login file only its owner
-  reads (`<user config dir>/shale/login.json`, mode 0600, or
-  `client.login_file`), refreshes it as it runs out, and presents **the
-  access token** on every call, over TLS only. The control plane takes it as
-  a bearer token only when it is an access token (`typ` `at+jwt`) of this
-  issuer, for Shale's API (`auth.oidc.audience`), issued to the CLI's
-  client, with an id and an expiry; an ID token, a token for another API or
-  another client's token is refused. Ory Hydra types every token it signs
-  `JWT`, access tokens too, and no setting of it changes that:
-  **`auth.oidc.untyped_access_token`** takes such an access token as well,
-  here and where an app starts a delegation (§33.8), held to everything
-  above and refused besides where its audience holds its own client or it
-  carries `nonce` or `at_hash`, which only an ID token does (payday's
-  `authoidc.Config.UntypedAccessToken`). The audience is then what tells
-  the two apart, so Shale's API must be no client's id at the issuer; the
-  control plane refuses to start where it is one of the clients it knows,
-  the console's, the CLI's or an app's. `sub` is mapped as above, and the
-  person is held to their standing on every call: a token issued before
-  they were signed out everywhere is refused. It is **operators only** for
-  now: anybody else is refused. `shale logout` forgets the login file.
+- **Signing in from a command line.** `shale auth login`, `logout` and
+  `status` are roster's commands (roster's `authcmd`). A person answers
+  there what the identity service asks, a password and a second proof, or
+  says yes in a browser, on this machine or, by an address and a code, on
+  any other. Either is between them and the identity service, and Shale is
+  handed no password. Where it is, is the deployment's to say
+  (`auth.terminal`), and both HTTP listeners answer it, to anybody, at
+  `GET /.well-known/roster-terminal`; a deployment that says nowhere
+  answers 404, and nobody signs in to it from a command line.
+
+  | `auth.terminal` | where a person signs in | what the CLI then holds |
+  |---|---|---|
+  | `client_id` and `audience`, with `auth.oidc.issuer` | the issuer: the device grant (RFC 8628), answered at the terminal or, with `--device`, in a browser anywhere; or, with `--browser`, the authorization code flow with PKCE through a loopback redirect | an access token for Shale's API, and a refresh token it is renewed with |
+  | `account` | roster's account app, signed in there | a **sign-in key** of roster's for Shale (`rt_`), which lasts 90 days unless `--days` says otherwise |
+
+  With both, a person signs in at the issuer, and at the account app for
+  what the issuer has no way to say: a sign-in narrowed to some methods
+  (`--allow METHOD`, and `--allow read` for the basics below). What is
+  kept is in the person's configuration directory (`<user config
+  dir>/shale`), in files of its own for each deployment, which only they
+  read. It is sent as `Authorization: Bearer` over TLS, or in plaintext to
+  this machine alone. `shale auth logout` ends it where it was made, the
+  issuer or roster, and takes it off the machine.
+  `auth.sso_only` is about Shale's own sign-in: the account app takes a
+  password of a tenant's people where the tenant lets it, which Shale's log
+  says of each such tenant at start.
+
+  Both APIs read the bearer after the session cookie and before the
+  certificate (roster's `relying.Api`, `internal/identity/bearer.go`). An
+  access token is taken when it is this issuer's, signed, unexpired, for
+  Shale's API (`auth.terminal.audience`) and issued to the command line's
+  client (`auth.terminal.client_id`): an ID token, a token for another API
+  and another client's token are refused. One typed `JWT` is taken as one
+  typed `at+jwt` is, since Ory Hydra types every token so, and the audience
+  is then what tells it from an ID token: the control plane refuses to
+  start where Shale's API is called what a client is, the console's, the
+  command line's or an app's. `sub` is a `Holder.id` at roster, as the
+  console's is.
+
+  **Who it is, is the person**: what they may do is what their roles let
+  them, as in the console, and the cluster API asks besides that they are
+  an operator. Their standing is asked on every call, and **signed out
+  everywhere** at roster ends what was issued before it, access tokens and
+  sign-in keys alike, with the streams opened with them. A sign-in
+  narrowed to some methods is held to them on the tenant API, and the
+  cluster API takes none. A method of `HolderService`'s, `Me`, answers who
+  a call is made as, `shale auth status` among them, to anybody the API
+  takes.
 - **A person's key for Shale** is for a script. roster mints it the
   person, **for the app Shale** (`ApiKey.app`), with some of Shale's
   methods they hold there and an end if they give one: on the console's
@@ -201,11 +220,10 @@ holds a credential.
   sign-in naming the app (`roster sign-in --app shale`, where the
   deployment turned `account.terminal` on). It is ended at roster too: on
   the *Tokens* page, on the account page's *revoke*, by the person, or by
-  Shale's administrators there. The tenant API takes it as `Authorization: Bearer rt_…`, read
-  after the session cookie and before the certificate; it is told apart by
-  its prefix before anything is asked of roster, and any other bearer goes
-  the way it went, to the next credential or to nobody. The cluster API
-  does not take one.
+  Shale's administrators there. The tenant API takes it as `Authorization: Bearer rt_…`;
+  it is told apart by its prefix before anything is asked of roster. The
+  cluster API takes none that names methods, only a command line's whole
+  sign-in, above.
 
   | credential | minted by | ended by | checked |
   |---|---|---|---|

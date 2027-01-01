@@ -2,11 +2,10 @@
 // sign in through (§33.1): roster with Ory Hydra in front, in the
 // deployment it is written for.
 //
-// The sign-ins themselves are payday's: a page signs in with
-// `authoidc.Page` on each HTTP listener, which ends in the same session
-// cookie a password mints, and the CLI with `authoidc.Terminal`, which keeps
-// an access token for Shale's API and presents it on every call. This
-// package turns `auth.oidc` into what those take.
+// The sign-in itself is payday's: a page signs in with `authoidc.Page` on
+// each HTTP listener, which ends in the same session cookie a password
+// mints. This package turns `auth.oidc` into what that takes. A command line
+// signs in at the same issuer by `auth.terminal`, which is `cmd`'s.
 //
 // Identity is `sub` and nothing else (`authoidc.Subject`'s rule). roster's
 // `sub` is a `Holder.id`, globally unique, which is what Shale's own Holder
@@ -41,20 +40,8 @@ type Config struct {
 	// itself, as `auth.roster.keys` is. Sent as HTTP Basic, which is what the
 	// client must be registered with (`client_secret_basic`).
 	ClientSecret string `yaml:"client_secret"`
-	// CliClientId is the CLI's client: a public one (no secret), with the
-	// authorization code grant on a loopback redirect, the device grant of
-	// RFC 8628, and refresh. Empty is no single sign-on from the CLI.
-	CliClientId string `yaml:"cli_client_id"`
-	// DeviceClientId is CliClientId by the name it had while the CLI signed
-	// in with the device grant alone; CliClientId wins when both are set.
-	DeviceClientId string `yaml:"device_client_id"`
-	// Audience is what the issuer calls Shale's API: the `aud` of the
-	// access tokens the CLI presents. `auth.delegation.audience` when
-	// empty.
-	Audience string `yaml:"audience"`
 	// UntypedAccessToken takes an access token typed `JWT` as well as one
-	// typed at+jwt, on every path that reads one: the CLI's, and an app's
-	// delegation. Ory Hydra, roster's issuer, types every token it signs
+	// typed at+jwt where an app starts a delegation. Ory Hydra, roster's issuer, types every token it signs
 	// `JWT`, and no setting of it changes that. What then tells an access
 	// token from an ID token is the audience (payday's
 	// `authoidc.Config.UntypedAccessToken`), so Shale's API must be no
@@ -77,15 +64,6 @@ type Config struct {
 
 // On says whether single sign-on is configured.
 func (c Config) On() bool { return c.Issuer != "" }
-
-// Cli is the CLI's client at the issuer, "" for none.
-func (c Config) Cli() string {
-	if c.CliClientId != "" {
-		return c.CliClientId
-	}
-
-	return c.DeviceClientId
-}
 
 // Path is where each HTTP listener mounts a page's sign-in: `/oidc/login`,
 // `/oidc/callback` and `/oidc/logout`.

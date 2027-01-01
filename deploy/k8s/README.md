@@ -97,7 +97,7 @@ kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64
 kubectl -n shale port-forward svc/shale-cluster 7401:7401 7403:7403 &
 echo "127.0.0.1 shale-cluster.shale.svc" | sudo tee -a /etc/hosts
 cluster() { shale --config cli.yaml --cluster-addr https://shale-cluster.shale.svc:7401 "$@"; }
-cluster login --cluster @cluster/admin          # asks for the password
+cluster auth login                              # as an operator ("From a command line", below)
 
 kubectl -n shale logs -l app=shale-storage | grep 'waiting for adoption'   # each node's key
 kubectl -n shale logs deploy/shale-relay | grep 'waiting for adoption'
@@ -156,7 +156,7 @@ start. At roster, its operator:
    ```
 
    `/roster.VouchService/Verify` is what checks a password
-   (`shale login @tenant/alias`, the console's sign-in), and
+   (the console's sign-in), and
    `/roster.HolderService/Add`, added where wanted, lets `shale holder add`
    make people there; a deployment that signs everybody in through a
    company's issuer needs neither ([below](#signing-in-through-a-companys-issuer)).
@@ -341,12 +341,13 @@ made:
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
 export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:30400
-shale login @acme/admin                        # asks for the password; keeps the session
+shale auth login                               # asks how, and who
 shale set ls
 ```
 
-`@acme/admin` is a person of a tenant that installed Shale at roster, with
-the password roster has for them ([roster](#roster)); the cluster's
+Who signs in is a person of a tenant that installed Shale at roster
+([roster](#roster)), where [From a command line](#from-a-command-line)
+says; the cluster's
 operators are people of `auth.operators.tenant`, or of the `cluster`
 tenant where that is not set.
 
@@ -504,10 +505,9 @@ front (§33.1), Shale takes no password:
    `<both origins>/oidc/callback`, sign-outs back to `<both origins>/`)
    and the CLI's (public; authorization code on `http://127.0.0.1/callback`
    and `http://[::1]/callback`, device grant, refresh, `offline_access`;
-   Shale's API among its audiences, `auth.oidc.audience`, with JWT access
-   tokens of type `at+jwt` -- or, from Ory Hydra, which types them `JWT`,
-   `auth.oidc.untyped_access_token: true`, with the API named something no
-   client is called). People's keys for Shale, for their scripts
+   Shale's API among its audiences, `auth.terminal.audience`, named
+   something no client is called, with JWT access tokens;
+   [From a command line](#from-a-command-line)). People's keys for Shale, for their scripts
    ([§33.1](../../docs/10-security.md#331-trust-model)), need nothing more
    to be taken, listed and ended: `/payday.TokenService/Introspect` in
    `--allow` is how Shale checks one, and `--serves` binds Shale's holder
@@ -551,7 +551,45 @@ front (§33.1), Shale takes no password:
    one (7403) at the operators' name.
 4. **`shale init --k8s-secret shale-control`** as before.
 
-Then `https://<console>/` offers *Sign in with SSO*, and an operator's CLI
-signs in with `shale login --sso`, signs out with `shale logout` (with `client.web` and
-`client.cluster_web` naming the two listeners).
+Then `https://<console>/` offers *Sign in with SSO*, and a command line
+signs in as below.
+
+### From a command line
+
+`shale auth login` asks the deployment where a person signs in, and
+`control-config.yaml` says it, in `auth.terminal`
+([§33.1](../../docs/10-security.md#331-trust-model)). Nobody signs in from a
+command line until it does. Either, or both:
+
+- **At the issuer.** Register the command line's client there, public, and
+  name it and Shale's API:
+
+  ```sh
+  hydra import client --endpoint <Hydra's admin API> deploy/k8s/issuer-cli.json
+  ```
+
+  ```yaml
+  auth:
+    terminal:
+      client_id: shale-cli
+      audience: urn:example:api:shale
+      scopes: [openid, offline_access]
+  ```
+
+  The file's `https://shale.example.com/callback` is an address of the
+  tenant's own at roster, which is how roster's sign-in page knows whose
+  people a client without a page signs in: put the console's name there.
+  Nothing is served at it.
+- **At roster's account app**, with no issuer, or for a sign-in narrowed to
+  some methods (`--allow`): roster's operator turns `account.terminal: true`
+  on, and `auth.terminal.account` is the account app's address as a person's
+  machine reaches it, at a name roster serves the tenant at. It is one
+  tenant's, and signs in that tenant's people: for operators to sign in
+  there too, they are people of it (`auth.operators.tenant`), and otherwise
+  they have the console.
+
+Shale asks roster about what it is then sent with
+`/payday.TokenService/Introspect` and `/roster.HolderService/Get`, both in
+`--allow` [above](#roster). Where an Ingress is in front, the CLI is told
+the two listeners: `client.web` and `client.cluster_web`.
 

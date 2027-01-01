@@ -45,6 +45,8 @@ import (
 	"github.com/lesomnus/payday/watch"
 	"github.com/lesomnus/payday/web"
 
+	"github.com/lesomnus/roster/terminal"
+
 	"github.com/lesomnus/shale/api"
 	"github.com/lesomnus/shale/internal/ent"
 	"github.com/lesomnus/shale/internal/hostagent"
@@ -141,10 +143,11 @@ type Server struct {
 	// oidcClient is the client `auth.oidc`'s issuer is called with: nil
 	// for the system's roots, one trusting `auth.oidc.ca_file` otherwise.
 	oidcClient *http.Client
-	// terminal reads the access token the CLI presents (`auth.oidc`'s
-	// `cli_client_id`), on either surface; nil when the CLI does not sign
-	// in through the issuer.
-	terminal auth.Handler
+	// terminal is where people sign in from a command line
+	// (`auth.terminal`), and bearers reads what they present after: an
+	// access token of the issuer's or a key of roster's.
+	terminal terminal.Way
+	bearers  *identity.Bearers
 	// delegationAccess reads the access token an app hands over for the
 	// person it views for (§33.8); nil when no app does.
 	delegationAccess auth.Handler
@@ -321,6 +324,10 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		db.Close()
 		return nil, err
 	}
+	if s.terminal, err = c.Auth.way(); err != nil {
+		db.Close()
+		return nil, err
+	}
 	if c.Auth.Oidc.On() {
 		if s.oidcClient, err = c.Auth.Oidc.HTTPClient(); err != nil {
 			db.Close()
@@ -481,9 +488,9 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 		s.Spin = append(s.Spin, core.TrailSweep(pd.TrailStore(client), policy, leader))
 	}
 
-	// Who is calling: a session cookie, on the tenant API a person's key
-	// for Shale, the certificate, and in development the plain header
-	// (§33.1). Sessions are sealed into the cookie under a
+	// Who is calling: a session cookie, a person's key for Shale, the
+	// command line's access token, the certificate, and in development the
+	// plain header (§33.1). Sessions are sealed into the cookie under a
 	// key derived from the KEK, so every CP process reads them alike -- one
 	// key per surface, so a cookie one listener minted opens nothing on the
 	// other whatever name it is presented under.
@@ -507,36 +514,34 @@ func Build(ctx context.Context, c Config) (*Server, error) {
 			}
 			s.Sessions[surface] = authsession.New(sealed, opts...)
 		}
-		if c.Auth.Oidc.On() && c.Auth.Oidc.Cli() != "" {
-			if aud := c.Auth.apiAudience(); aud == "" {
-				slog.Warn("sso: auth.oidc.cli_client_id is set and nothing says what the issuer calls Shale's API (auth.oidc.audience), so the CLI does not sign in through the issuer")
-			} else {
-				h, err := newAccess(ctx, c.Auth.Oidc.Issuer, aud, c.Auth.Oidc.UntypedAccessToken, s.oidcClient)
-				if err != nil {
-					db.Close()
-					return nil, err
-				}
-				s.terminal = s.terminalHandler(h, c.Auth.Oidc.Cli())
-			}
-		}
 	}
 	if s.Identity != nil {
-		s.keys = newKeys(s.Identity, c.Auth.Operators.Ttl)
+		v := identity.BearerConfig{Issuer: s.terminal.Issuer, Audience: s.terminal.Audience, ClientId: s.terminal.ClientId, Http: s.oidcClient}
+		if s.bearers, err = s.Identity.Bearers(ctx, v); err != nil {
+			db.Close()
+			return nil, err
+		}
+		s.keys = newKeys(s.bearers, c.Auth.Operators.Ttl)
 	}
 	for _, surface := range []Surface{SurfaceTenant, SurfaceCluster} {
 		var hs []auth.Handler
 		if ss := s.Sessions[surface]; ss != nil {
 			hs = append(hs, s.sessionHandler(ss))
 		}
-		if surface == SurfaceTenant && s.keys != nil {
+		if s.keys != nil {
 			// `Authorization: Bearer rt_…`, a key roster minted a person
 			// for Shale; anything else goes on to the handlers after it.
-			hs = append(hs, s.keys.handler())
+			h := s.keys.handler()
+			if surface == SurfaceCluster {
+				h = whole(h)
+			}
+			hs = append(hs, h)
 		}
-		if s.terminal != nil {
-			// `Authorization: Bearer <JWT>`, the CLI's access token; a
-			// bearer of another shape goes on to the handlers after it.
-			hs = append(hs, s.terminal)
+		if s.terminal.Issuer != "" {
+			// `Authorization: Bearer <JWT>`, the command line's access
+			// token; a bearer of another shape goes on to the handlers
+			// after it.
+			hs = append(hs, s.tokenHandler())
 		}
 		hs = append(hs, auth.MTls())
 		if c.IsDev() {
@@ -1070,6 +1075,9 @@ func (s *Server) listenHttp(ctx context.Context, surface Surface, g *grpc.Server
 	s.httpMu.Lock()
 	s.httpAddrs[surface] = l.Addr().String()
 	s.httpMu.Unlock()
+	// Where a person signs in from a command line (§33.1); 404 where nothing
+	// is said, and never the console's page.
+	h.Handle(terminal.WayPath, s.terminal.Handler())
 	// Signing in and out (§33.1).
 	if sessions != nil {
 		h.Handle("POST /session", sessions.Serve(s.login(surface)))

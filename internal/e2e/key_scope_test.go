@@ -39,7 +39,7 @@ import (
 // the list is gone. A key that carries a list carries only what a list
 // confines, at BeginKey and at the door; a list names only what its person
 // sees; a key that carries none is as before; and the command line, with
-// SHALE_CLIENT_TOKEN set to a narrowed key, lists within the list.
+// SHALE_TOKEN set to a narrowed key, lists within the list.
 func TestKeyNarrowedToCameras(t *testing.T) {
 	c := start(t, func(c *cmd.Config) {
 		c.Auth.Operators = identity.OperatorsConfig{Tenant: "acme", Ttl: standingTtl}
@@ -326,7 +326,7 @@ func TestKeyNarrowedToCameras(t *testing.T) {
 	require.Equal(t, []string{"door", "gate-a", "gate-b", "yard"}, aliases(allKey), "a key that carries none is as before")
 
 	// From a script.
-	t.Setenv("SHALE_CLIENT_TOKEN", mixedKey)
+	t.Setenv("SHALE_TOKEN", mixedKey)
 	var out bytes.Buffer
 	x := cli.Cmd(&cmd.Config{})
 	x.Writer, x.ErrWriter = &out, &out

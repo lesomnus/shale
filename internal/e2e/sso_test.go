@@ -8,8 +8,6 @@ import (
 	"net/http"
 	"net/http/cookiejar"
 	"net/url"
-	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -22,12 +20,10 @@ import (
 	"google.golang.org/grpc/metadata"
 	"google.golang.org/grpc/status"
 
-	"github.com/lesomnus/payday/auth/authoidc"
 	"github.com/lesomnus/payday/auth/authoidc/oidctest"
 	"github.com/lesomnus/payday/pdid"
 
 	"github.com/lesomnus/shale/api"
-	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/identity"
 )
@@ -85,8 +81,7 @@ func ssoCluster(t *testing.T, opts ...func(*cmd.Config)) (*cluster, *oidctest.Is
 		c.Auth.Oidc.Issuer = is.URL
 		c.Auth.Oidc.ClientId = pageClient
 		c.Auth.Oidc.ClientSecret = pageSecret
-		c.Auth.Oidc.CliClientId = cliClient
-		c.Auth.Oidc.Audience = shaleApi
+		c.Auth.Terminal = cmd.TerminalConfig{ClientId: cliClient, Audience: shaleApi}
 		c.Auth.SsoOnly = true
 	}}, opts...)...)
 	var tenant, clusterHttp string
@@ -113,13 +108,12 @@ func TestSsoBrowser(t *testing.T) {
 	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
 
-	// How one signs in here: the issuer, and no password; the CLI's client
-	// and what its tokens are for.
+	// How one signs in here: the issuer, and no password.
 	resp, b := get(t, http.DefaultClient, tenant+"/session/ways")
 	require.Equal(t, http.StatusOK, resp.StatusCode)
 	var ways cmd.Ways
 	require.NoError(t, json.Unmarshal(b, &ways))
-	require.Equal(t, cmd.Ways{Password: false, Sso: true, Issuer: is.URL, Login: "/oidc/login", CliClientId: cliClient, Audience: shaleApi}, ways)
+	require.Equal(t, cmd.Ways{Password: false, Sso: true, Issuer: is.URL, Login: "/oidc/login"}, ways)
 	body, _ := json.Marshal(map[string]string{"tenant": "acme", "alias": "admin", "password": "anything"})
 	resp, err = http.Post(tenant+"/session", "application/json", bytes.NewReader(body))
 	require.NoError(t, err)
@@ -279,165 +273,17 @@ func TestWaysNamesTheClusterListener(t *testing.T) {
 	var ways cmd.Ways
 	require.NoError(t, json.Unmarshal(b, &ways))
 	require.Equal(t, "https://ops.shale.example", ways.Cluster)
-	require.Empty(t, ways.CliClientId, "no client for the CLI")
-}
-
-// keptAccess is the access token a login file keeps.
-func keptAccess(t *testing.T, file string) (access, id string) {
-	t.Helper()
-	b, err := os.ReadFile(file)
-	require.NoError(t, err)
-	var v struct {
-		Access string `json:"access_token"`
-		Id     string `json:"id_token"`
-	}
-	require.NoError(t, json.Unmarshal(b, &v))
-
-	return v.Access, v.Id
-}
-
-// The CLI signs a person in through the issuer with payday's terminal
-// sign-in (§33.1) and presents the access token it keeps, for Shale's API,
-// on every call to either surface, as operators only. What the API takes
-// is that access token: issued to the CLI's client, for Shale's API, of
-// the access-token type. An ID token is no credential, whatever its
-// audience says, and neither is a token issued to an app's client, which
-// views on a person's behalf through a delegation and does not call as
-// them; and there is no route that trades a token for a session.
-func TestSsoCli(t *testing.T) {
-	c, is, tenant, clusterBase := ssoCluster(t)
-	ctx := context.Background()
-	admin, err := c.running.CP.Identity.Lookup(ctx, "acme", "admin")
-	require.NoError(t, err)
-	bob, err := c.roster.AddPerson(ctx, "acme", "bob", "Bob")
-	require.NoError(t, err)
-	cfg, login, calls, bearer := cliSignIns(t, c, is, tenant, clusterBase)
-	tconn, err := grpc.NewClient(c.running.TenantAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	defer tconn.Close()
-
-	// Somebody who is not an operator signs in at the issuer, and calls
-	// nothing with it.
-	te, ce := calls(login(bob.Id))
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "operators only")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "operators only")
-
-	// An operator calls both surfaces with the one login.
-	tok := login(admin.Id)
-	te, ce = calls(tok)
-	require.NoError(t, te)
-	require.NoError(t, ce)
-	_, err = api.NewSetServiceClient(tconn).Add(bearer(tok), api.SetAddRequest_builder{Tenant: api.TenantRef_builder{Alias: z.Ptr("acme")}.Build(), Alias: "from-cli"}.Build())
-	require.NoError(t, err)
-
-	// An access token typed `JWT`, as Ory Hydra signs every one, is no
-	// credential without `auth.oidc.untyped_access_token`
-	// (TestSsoHydraAccessTokens).
-	is.UntypedAccessToken(true)
-	te, ce = calls(login(admin.Id))
-	is.UntypedAccessToken(false)
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "typed JWT")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "typed JWT")
-	tok = login(admin.Id)
-
-	// The ID token of that same sign-in is not a credential.
-	_, id := keptAccess(t, cfg.Client.LoginFile)
-	te, ce = calls(id)
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "an ID token")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an ID token")
-
-	// Nor is an ID token whose audience is Shale's API and which names the
-	// CLI's client and an identifier, as one an issuer issued to a client
-	// registered under the API's name would: it is not of the access-token
-	// type.
-	is.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
-	is.Claims(map[string]any{"client_id": cliClient, "jti": "an-id-token"})
-	apiIdToken := tokensFor(t, is, shaleApi, admin.Id.String(), "").Id
-	is.Claims(nil)
-	te, ce = calls(apiIdToken)
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "an ID token for the API's audience")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an ID token for the API's audience")
-
-	// Nor is an access token for Shale's API issued to an app's client.
-	te, ce = calls(accessToken(t, is, portalClient, admin.Id.String(), shaleApi))
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "an app's token")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "an app's token")
-
-	// Nor one of the CLI's for another API.
-	te, ce = calls(accessToken(t, is, cliClient, admin.Id.String(), otherApi))
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "another API's token")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "another API's token")
-
-	// And no listener trades a token for a session.
-	for _, base := range []string{tenant, clusterBase} {
-		b, _ := json.Marshal(map[string]string{"id_token": id})
-		resp, err := http.Post(base+"/sso/token", "application/json", bytes.NewReader(b))
-		require.NoError(t, err)
-		resp.Body.Close()
-		require.Empty(t, resp.Cookies(), base)
-		require.NotEqual(t, http.StatusNoContent, resp.StatusCode, base)
-	}
-}
-
-// cliSignIns signs people in as the CLI does, through the device grant,
-// into one login file, and calls a method of each surface with the access
-// token that file keeps.
-func cliSignIns(t *testing.T, c *cluster, is *oidctest.Issuer, tenant, clusterBase string) (
-	cfg *cmd.Config,
-	login func(who pdid.Id) string,
-	calls func(tok string) (tenantErr, clusterErr error),
-	bearer func(tok string) context.Context,
-) {
-	t.Helper()
-	ctx := context.Background()
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-	v := *c.cfg
-	cfg = &v
-	cfg.Client.Addr, cfg.Client.Web = "http://"+c.running.TenantAddr, tenant
-	cfg.Client.ClusterAddr, cfg.Client.ClusterWeb = "http://"+c.running.ClusterAddr, clusterBase
-	cfg.Client.LoginFile = filepath.Join(t.TempDir(), "shale", "login.json")
-	is.ApproveAfter(1)
-	login = func(who pdid.Id) string {
-		t.Helper()
-		is.SignInAs(who.String())
-		var out bytes.Buffer
-		require.NoError(t, cli.LoginSso(ctx, cfg, &out, authoidc.LoginOptions{Device: true}))
-		info, err := os.Stat(cfg.Client.LoginFile)
-		require.NoError(t, err)
-		require.Equal(t, os.FileMode(0o600), info.Mode().Perm())
-		access, _ := keptAccess(t, cfg.Client.LoginFile)
-
-		return access
-	}
-	tconn, err := grpc.NewClient(c.running.TenantAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	t.Cleanup(func() { tconn.Close() })
-	cconn, err := grpc.NewClient(c.running.ClusterAddr, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	require.NoError(t, err)
-	t.Cleanup(func() { cconn.Close() })
-	bearer = func(tok string) context.Context {
-		return metadata.AppendToOutgoingContext(ctx, "authorization", "Bearer "+tok)
-	}
-	calls = func(tok string) (tenantErr, clusterErr error) {
-		_, tenantErr = api.NewSetServiceClient(tconn).List(bearer(tok), api.SetListRequest_builder{}.Build())
-		_, clusterErr = api.NewNodeServiceClient(cconn).List(bearer(tok), api.NodeListRequest_builder{}.Build())
-		return
-	}
-
-	return cfg, login, calls, bearer
 }
 
 // Ory Hydra types every token it signs `JWT`, access tokens too, and
-// `auth.oidc.untyped_access_token` takes such an access token wherever one
-// is read (§33.1, §33.8): the CLI's on every call, as operators only, and a
-// person's that an app starts a delegation with. It is held to all else an
+// `auth.oidc.untyped_access_token` takes such an access token where an app
+// starts a delegation with a person's (§33.8). It is held to all else an
 // access token is: an ID token is still none -- not even one addressed to
 // Shale's API, as an issuer would issue a client registered under the API's
-// name, which carries the nonce only an ID token does -- and neither is an
-// app's token called with, nor the CLI's for another API. A token typed
+// name, which carries the nonce only an ID token does. A token typed
 // at+jwt is taken as before.
 func TestSsoHydraAccessTokens(t *testing.T) {
-	c, is, tenant, clusterBase := ssoCluster(t, func(c *cmd.Config) {
+	c, is, _, _ := ssoCluster(t, func(c *cmd.Config) {
 		c.Auth.Oidc.UntypedAccessToken = true
 		c.Auth.Delegation = cmd.DelegationConfig{
 			Audience: shaleApi,
@@ -448,35 +294,12 @@ func TestSsoHydraAccessTokens(t *testing.T) {
 	is.UntypedAccessToken(true)
 	ctx := context.Background()
 	id := c.roster
-	admin, err := id.Lookup(ctx, "acme", "admin")
-	require.NoError(t, err)
 	bob, err := id.AddPerson(ctx, "acme", "bob", "Bob")
 	require.NoError(t, err)
-	cfg, login, calls, _ := cliSignIns(t, c, is, tenant, clusterBase)
-
-	// The CLI: an operator calls both surfaces, and nobody else either.
-	te, ce := calls(login(admin.Id))
-	require.NoError(t, te)
-	require.NoError(t, ce)
-	_, idToken := keptAccess(t, cfg.Client.LoginFile)
-	te, ce = calls(login(bob.Id))
-	require.Equal(t, codes.Unauthenticated, status.Code(te), "operators only")
-	require.Equal(t, codes.Unauthenticated, status.Code(ce), "operators only")
-
-	refused := func(tok, why string) {
-		t.Helper()
-		te, ce := calls(tok)
-		require.Equal(t, codes.Unauthenticated, status.Code(te), why)
-		require.Equal(t, codes.Unauthenticated, status.Code(ce), why)
-	}
-	refused(idToken, "an ID token")
-	refused(accessToken(t, is, portalClient, admin.Id.String(), shaleApi), "an app's token")
-	refused(accessToken(t, is, cliClient, admin.Id.String(), otherApi), "another API's token")
 	is.Register(oidctest.Client{Id: shaleApi, Redirects: []string{appRedirect}})
 	is.Claims(map[string]any{"client_id": cliClient, "jti": "an-id-token"})
-	apiIdToken := tokensFor(t, is, shaleApi, admin.Id.String(), "").Id
+	apiIdToken := tokensFor(t, is, shaleApi, bob.Id.String(), "").Id
 	is.Claims(nil)
-	refused(apiIdToken, "an ID token for the API's audience")
 
 	// An app starts a delegation with the person's token of that shape.
 	portal, err := id.AddPerson(ctx, "acme", "portal", "Portal")
@@ -505,10 +328,7 @@ func TestSsoHydraAccessTokens(t *testing.T) {
 	err = start(apiIdToken)
 	require.Equal(t, codes.Unauthenticated, status.Code(err), "an ID token for the API's audience")
 
-	// And a token typed at+jwt, on both paths, as before.
+	// And a token typed at+jwt, as before.
 	is.UntypedAccessToken(false)
-	te, ce = calls(login(admin.Id))
-	require.NoError(t, te)
-	require.NoError(t, ce)
 	require.NoError(t, start(accessToken(t, is, portalClient, bob.Id.String(), shaleApi)))
 }

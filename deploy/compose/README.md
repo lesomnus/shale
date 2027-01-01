@@ -41,18 +41,20 @@ person of the `cluster` tenant, or of `auth.operators.tenant`:
 docker compose logs shale | grep 'waiting for adoption'     # alias and key of each
 cluster() { docker compose exec shale shale --config /etc/shale/shale.yaml \
     --cluster-addr https://127.0.0.1:7401 "$@"; }
-cluster login --cluster @cluster/admin          # asks for the password
+cluster auth login --device                     # as an operator ("Using it", below)
 cluster node pending
 cluster node adopt @<alias> '{"key_fingerprint":"sha256:<as the log prints>"}'
 cluster relay adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'
 cluster satellite adopt @<alias> '{"key_fingerprint":"sha256:<...>"}'
 ```
 
-or on the console's *Hosts* page. Their state is in the volume, so this is
-done again only if the volume is lost. `auto_adopt: true` under `control:`
-skips it, and adopts whatever else joins too: anyone who reaches `Join` on the
-cluster API becomes a host of the cluster, which here listens on the
-container's loopback alone.
+or on the console's *Hosts* page, where the operator signs in with a password.
+The account app a command line signs in at is one tenant's, so this way in is
+for operators of that tenant (`auth.operators.tenant`). Their state is in the
+volume, so this is done again only if the volume is lost. `auto_adopt: true`
+under `control:` skips it, and adopts whatever else joins too: anyone who
+reaches `Join` on the cluster API becomes a host of the cluster, which here
+listens on the container's loopback alone.
 
 ## Using it
 
@@ -77,13 +79,15 @@ own is not
 docker compose cp shale:/var/lib/shale/control/ca.crt ./ca.crt
 ```
 
-The CLI from the same image, signed in as a person of a tenant that
-installed Shale, with the password roster has for them (§33.1):
+The CLI from the same image, signed in as a person of a tenant that installed
+Shale, at roster's account app (§33.1). Its operator turns `account.terminal:
+true` on, and `SHALE_ACCOUNT`, set before `up`, is its address as the
+container and a browser both reach it, `https://account.example.com`:
 
 ```sh
 docker compose exec shale shale --config /etc/shale/shale.yaml \
     --addr https://127.0.0.1:7400 --cluster-addr https://127.0.0.1:7401 \
-    login @acme/admin                 # asks for the password
+    auth login --device               # prints the address and the code
 docker compose exec shale shale --config /etc/shale/shale.yaml \
     --addr https://127.0.0.1:7400 set ls
 ```

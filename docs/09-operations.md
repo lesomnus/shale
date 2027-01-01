@@ -549,20 +549,29 @@ was served as is INFO.
 The binary is also the CLI. payday generates `get`, `ls`, `watch`, `add`,
 `patch`, and `erase` for each entity where the schema declares them, and rows
 are named by ID or slug ([§35.1](12-api.md#351-conventions)). The CLI signs
-in as a person (`shale login`) and keeps a session.
+in as a person (`shale auth login`), once for both APIs, and keeps the
+sign-in for that deployment ([§33.1](10-security.md#331-trust-model)). It
+signs in at the tenant API's HTTP listener, `client.web`, or at the
+cluster API's where `client.cluster_addr` or `client.cluster_web` is the
+only address it is given.
+
+`shale` exits 0 when it did what it was asked, 2 for a line it cannot read,
+4 when it was refused or nobody is signed in, 5 when there is no such row,
+6 when something is in the way, 7 when nobody answered, and 1 otherwise.
 
 A script calls the tenant API with a person's key for Shale instead
 ([§33.1](10-security.md#331-trust-model)): made by its person on the
 console's *Tokens* page, or minted at roster for the app Shale with the
 methods the script calls -- on roster's account page, or `roster me
-issue-key --app shale` -- and handed to the CLI as `client.token`,
-in the file or as `SHALE_CLIENT_TOKEN`, which is sent as `Authorization:
-Bearer` on every call. There is no `--token` flag: a flag is in the shell's
-history and the process list, and the variable is not. The cluster API does
-not take a key.
+issue-key --app shale` -- and handed to the CLI as `SHALE_TOKEN`, which is
+sent as `Authorization: Bearer` on every call, over whatever sign-in is
+kept; or kept for the deployment, from standard input, with `shale auth
+login --with-token`. There is no `--token` flag: a flag is in the shell's
+history and the process list, and the variable is not. The cluster API
+takes no key that names methods.
 
 ```bash
-export SHALE_CLIENT_TOKEN=rt_…             # from a secret store, not the command line
+export SHALE_TOKEN=rt_…                    # from a secret store, not the command line
 shale --addr https://shale.example:7400 source ls
 shale --addr https://shale.example:7400 lamina timeline '{"source":{"id":"<source>"},"dateFrom":"<t>","dateTo":"<t>"}'
 ```
@@ -624,9 +633,9 @@ stays, for other tokens to carry.
 shale init [--if-needed] [--k8s-secret s] # CA, CP certificate, signing key; nobody: people are roster's (§33.1); again: what a failed one left out
 shale serve control|cluster|storage|producer|reader|relay|all [--dev <dir>]
 shale serve producer --demo 3              # three cameras ffmpeg draws for itself (§38.1)
-shale login [--cluster] [--password p] @tenant/alias # sign in as a person; keeps a session
-shale login --sso [--device|--no-browser]  # sign in through the issuer (§33.1); keeps the login, operators only
-shale logout                               # forgets the sessions kept here, and the issuer's login
+shale auth login [--device] [--allow <method>]   # sign in as a person (§33.1)
+shale auth status                          # as whom, and whether the deployment still takes it
+shale auth logout                          # ends the sign-in, here and where it was made
 
 # Every entity has the generated verbs the schema declares: get|ls|watch|add|
 # patch|erase. Flags come before arguments. A custom verb takes a REF where

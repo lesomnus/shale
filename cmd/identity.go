@@ -250,7 +250,11 @@ func RosterAway(err error) bool {
 // It waits for a roster that does not answer, saying so: only a deployment
 // that has not served yet has to ask, and it would come back to the same
 // question. One that refuses is an error.
+//
+// Before that it says what of `auth.sso_only` roster undoes, as far as a
+// roster that answers can be asked.
 func (s *Server) Prepare(ctx context.Context) error {
+	s.checkPasswords(ctx)
 	if !s.ClusterTenant.IsZero() || s.Identity == nil {
 		return nil
 	}

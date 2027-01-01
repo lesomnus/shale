@@ -121,9 +121,6 @@ type ClientConfig struct {
 	// As is who the CLI calls as with the plain header, development only:
 	// `@tenant/alias`.
 	As string `yaml:"as"`
-	// Token is sent as `Authorization: Bearer` on every call: a person's
-	// key for Shale (`rt_…`, §33.1), which the tenant API takes.
-	Token string `yaml:"token"`
 	// CaFile is the CA to verify the CP against; the state directory's
 	// bundle when empty.
 	CaFile string `yaml:"ca_file"`
@@ -134,9 +131,6 @@ type ClientConfig struct {
 	// the CP's CA.
 	Web        string `yaml:"web"`
 	ClusterWeb string `yaml:"cluster_web"`
-	// LoginFile is where `shale login --sso` keeps the login:
-	// `<user config dir>/shale/login.json` when empty.
-	LoginFile string `yaml:"login_file"`
 }
 
 // ControlConfig is the Control Plane's own settings.
@@ -405,9 +399,10 @@ type AuthConfig struct {
 	// tenant names at roster -- is believed (§33.1).
 	Company identity.CompanyConfig `yaml:"company"`
 	// Oidc is the issuer people sign in through (§33.1): each HTTP listener
-	// is a relying party of it, and the CLI signs operators in with its
-	// device flow.
+	// is a relying party of it.
 	Oidc sso.Config `yaml:"oidc"`
+	// Terminal is where people sign in from a command line (§33.1).
+	Terminal TerminalConfig `yaml:"terminal"`
 	// SsoOnly refuses a password: `POST /session` with one is answered
 	// with a refusal, and the console draws only the issuer's button.
 	// Requires `auth.oidc`.

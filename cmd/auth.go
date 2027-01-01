@@ -26,9 +26,9 @@ import (
 // Resolver turns a claim into the frame a request is served in.
 //
 // Two kinds of principal exist (§33.1): people, who are Holders and arrive
-// with a session, a key of theirs for Shale, or, in development, a plain
-// header; and hosts, whose certificate names their row. A host is served
-// only while its row is adopted and records the serial of the certificate
+// with a session, the command line's access token, a key of theirs for
+// Shale, or, in development, a plain header; and hosts, whose certificate
+// names their row. A host is served only while its row is adopted and records the serial of the certificate
 // it presented, which is how an erased host or a replaced certificate is
 // refused without a revocation list (§33.4).
 //
@@ -91,8 +91,8 @@ func resolve(ctx context.Context, s *Server, id auth.Identity) (*frame.Frame, er
 
 	switch k.Domain() {
 	case core.DomHolder:
-		if id.Authority == authorityKey {
-			return keyFrame(ctx, s, k, id)
+		if id.Authority == authorityRoster {
+			return bearerFrame(ctx, s, k, id)
 		}
 
 		return holderFrame(ctx, own, api.HolderRef_builder{Id: k.Bytes()}.Build())
@@ -127,8 +127,8 @@ func holderFrame(ctx context.Context, own api.Server, ref *api.HolderRef) (*fram
 	return frame.New(actor, tenant, frame.Grant{}).WithRow(v), nil
 }
 
-// keyFrame is the person a key of theirs for Shale names (§33.1), resolved
-// to Shale's own row as a sign-in resolves them: somebody arriving for the
+// bearerFrame is the person a key of theirs for Shale, or the command line's
+// access token, names (§33.1), resolved to Shale's own row as a sign-in resolves them: somebody arriving for the
 // first time gets their rows now, read from roster as Shale in the tenant
 // roster answered the key in, since `Introspect` says who by identifier
 // and not by name; somebody roster has suspended is refused as at a
@@ -150,7 +150,7 @@ func holderFrame(ctx context.Context, own api.Server, ref *api.HolderRef) (*fram
 // nothing that is kept per person (`Sites.Of`, `identity.Operators`, the
 // standing of sessions) may hold it, what [keys] keeps is per key, and
 // the list is remembered by its own identifier.
-func keyFrame(ctx context.Context, s *Server, k pdid.Id, id auth.Identity) (*frame.Frame, error) {
+func bearerFrame(ctx context.Context, s *Server, k pdid.Id, id auth.Identity) (*frame.Frame, error) {
 	own := s.Ungated
 	ref := api.HolderRef_builder{Id: k.Bytes()}.Build()
 	f, err := holderFrame(ctx, own, ref)
@@ -159,7 +159,7 @@ func keyFrame(ctx context.Context, s *Server, k pdid.Id, id auth.Identity) (*fra
 	}
 	tenant, err := pdid.Parse(id.TenantId)
 	if err != nil {
-		return nil, fmt.Errorf("%w: roster named no tenant for the key: %s", auth.ErrNoCredential, err)
+		return nil, fmt.Errorf("%w: roster named no tenant for the bearer: %s", auth.ErrNoCredential, err)
 	}
 	p, err := s.Identity.PersonIn(ctx, tenant, k)
 	if err != nil {
