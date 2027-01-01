@@ -66,7 +66,7 @@ func logout(ctx context.Context, c *cmd.Config, out io.Writer) error {
 
 	// The issuer is the control plane's to name, so one that does not
 	// answer leaves the login here to be removed and nobody to tell.
-	t, err := terminalOf(c)(ctx)
+	t, err := terminalOf(ctx, c)
 	if err != nil {
 		if rerr := os.Remove(file); rerr != nil && !errors.Is(rerr, os.ErrNotExist) {
 			return rerr

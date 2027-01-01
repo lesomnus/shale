@@ -79,8 +79,6 @@ func NewCmdLogin(c *cmd.Config) *xli.Command {
 		Handler: xli.OnRun(func(ctx context.Context, self *xli.Command, _ xli.Next) error {
 			cluster, _ := flg.Find[bool](self, "cluster")
 			if v, _ := flg.Find[bool](self, "sso"); v {
-				// As payday's `pdcmd.NewCmdLogin` signs in; `shale login`
-				// is also the password's, so it is not mounted as is.
 				device, _ := flg.Find[bool](self, "device")
 				noBrowser, _ := flg.Find[bool](self, "no-browser")
 				if err := LoginSso(ctx, c, self.ErrWriter, authoidc.LoginOptions{Device: device || authoidc.Headless(), NoBrowser: noBrowser}); err != nil {
