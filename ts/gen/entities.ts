@@ -8,536 +8,278 @@
  * run time -- and implements reading, writing, normalizing and reconciling
  * once, for every entity there is.
  *
+ * What the ORM's schema says of an entity is in `entities.g.ts`; what is added
+ * here is payday's.
+ *
  * @module
  */
 
 import type { EntityDesc } from '@lesomnus/payday/store'
 
-import { AccessSchema } from './shale/payday/access_pb.js'
-import { AddressPolicySchema, PlacementPolicySchema, SigningKeySchema, UploadPolicySchema } from './shale/policy_pb.js'
-import { ArchivedSchema } from './shale/payday/archived_pb.js'
-import { AttemptSchema, LaminaSchema } from './shale/lamina_pb.js'
-import { AuditSchema } from './shale/payday/audit_pb.js'
-import { CameraAssignmentSchema, CameraBindingSchema, CameraDeviceSchema, CameraJobSchema, CameraNetworkSchema } from './shale/camera_pb.js'
-import { CameraCredentialSchema } from './shale/camera_credential_pb.js'
-import { CameraCredentialVersionSchema } from './shale/camera_credential_version_pb.js'
-import { CameraPolicySchema } from './shale/camera_policy_pb.js'
-import { CameraPresetSchema } from './shale/camera_preset_pb.js'
-import { CameraWorkerSchema } from './shale/camera_worker_pb.js'
-import { CertificateAuthoritySchema } from './shale/certificate_authority_pb.js'
-import { DelegationSchema } from './shale/delegation_pb.js'
-import { DeviceSchema, SinkSchema } from './shale/storage_pb.js'
-import { HolderSchema } from './shale/payday/holder_pb.js'
-import { NodeSchema, ProducerSchema, ReaderSchema, RelaySchema, SatelliteSchema } from './shale/host_pb.js'
-import { OutboxSchema } from './shale/payday/outbox_pb.js'
-import { OwedSchema } from './shale/payday/owed_pb.js'
-import { ReachSchema } from './shale/reach_pb.js'
-import { RowSealSchema } from './shale/payday/rowseal_pb.js'
-import { SetSchema, SourceSchema } from './shale/set_pb.js'
-import { SiteSchema } from './shale/site_pb.js'
-import { SiteMemberSchema } from './shale/member_pb.js'
-import { StoreMarkSchema } from './shale/payday/storemark_pb.js'
-import { TenantSchema } from './shale/payday/tenant_pb.js'
-import { AccessService } from './shale/payday/access_svc_pb.js'
-import { AddressPolicyService, PlacementPolicyService, SigningKeyService, UploadPolicyService } from './shale/policy_svc_pb.js'
-import { ArchivedService } from './shale/payday/archived_svc_pb.js'
-import { AttemptService, LaminaService } from './shale/lamina_svc_pb.js'
-import { AuditService } from './shale/payday/audit_svc_pb.js'
-import { CameraAssignmentService, CameraBindingService, CameraDeviceService, CameraJobService, CameraNetworkService } from './shale/camera_svc_pb.js'
-import { CameraCredentialService } from './shale/camera_credential_svc_pb.js'
-import { CameraCredentialVersionService } from './shale/camera_credential_version_svc_pb.js'
-import { CameraPolicyService } from './shale/camera_policy_svc_pb.js'
-import { CameraPresetService } from './shale/camera_preset_svc_pb.js'
-import { CameraWorkerService } from './shale/camera_worker_svc_pb.js'
-import { CertificateAuthorityService } from './shale/certificate_authority_svc_pb.js'
-import { DelegationService } from './shale/delegation_svc_pb.js'
-import { DeviceService, SinkService } from './shale/storage_svc_pb.js'
-import { HolderService } from './shale/payday/holder_svc_pb.js'
-import { NodeService, ProducerService, ReaderService, RelayService, SatelliteService } from './shale/host_svc_pb.js'
-import { OutboxService } from './shale/payday/outbox_svc_pb.js'
-import { OwedService } from './shale/payday/owed_svc_pb.js'
-import { ReachService } from './shale/reach_svc_pb.js'
-import { RowSealService } from './shale/payday/rowseal_svc_pb.js'
-import { SetService, SourceService } from './shale/set_svc_pb.js'
-import { SiteService } from './shale/site_svc_pb.js'
-import { SiteMemberService } from './shale/member_svc_pb.js'
-import { StoreMarkService } from './shale/payday/storemark_svc_pb.js'
-import { TenantService } from './shale/payday/tenant_svc_pb.js'
+import * as orm from './entities.g.js'
 
 /** shale.Access, as the store holds it. */
 export const Access = {
-	typeName: "shale.Access",
-	schema: AccessSchema,
+	...orm.Access,
 	domain: 6,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "actorTenantId", "subjects"],
-	service: AccessService,
 } as const satisfies EntityDesc
 
 /** shale.AddressPolicy, as the store holds it. */
 export const AddressPolicy = {
-	typeName: "shale.AddressPolicy",
-	schema: AddressPolicySchema,
+	...orm.AddressPolicy,
 	domain: 21,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	secrets: ["dnsTsigSecret"],
-	service: AddressPolicyService,
+	alias: 'alias',
+	secrets: ['dnsTsigSecret'],
 } as const satisfies EntityDesc
 
 /** shale.Archived, as the store holds it. */
 export const Archived = {
-	typeName: "shale.Archived",
-	schema: ArchivedSchema,
+	...orm.Archived,
 	domain: 5,
-	version: "dateUpdated",
-	key: "id",
-	ids: ["id"],
-	service: ArchivedService,
 } as const satisfies EntityDesc
 
 /** shale.Attempt, as the store holds it. */
 export const Attempt = {
-	typeName: "shale.Attempt",
-	schema: AttemptSchema,
+	...orm.Attempt,
 	domain: 10,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "lamina", to: "shale.Lamina" }, { field: "sink", to: "shale.Sink" }, { field: "node", to: "shale.Node" }],
-	key: "id",
-	ids: ["id"],
-	service: AttemptService,
 } as const satisfies EntityDesc
 
 /** shale.Audit, as the store holds it. */
 export const Audit = {
-	typeName: "shale.Audit",
-	schema: AuditSchema,
+	...orm.Audit,
 	domain: 3,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "callerId", "callerTenantId", "objectId", "actorTenantId", "counterpartTenantId"],
-	service: AuditService,
 } as const satisfies EntityDesc
 
 /** shale.CameraAssignment, as the store holds it. */
 export const CameraAssignment = {
-	typeName: "shale.CameraAssignment",
-	schema: CameraAssignmentSchema,
+	...orm.CameraAssignment,
 	domain: 28,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "network", to: "shale.CameraNetwork" }, { field: "set", to: "shale.Set" }, { field: "producer", to: "shale.Producer" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id", "workerId"],
-	service: CameraAssignmentService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraBinding, as the store holds it. */
 export const CameraBinding = {
-	typeName: "shale.CameraBinding",
-	schema: CameraBindingSchema,
+	...orm.CameraBinding,
 	domain: 29,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "assignment", to: "shale.CameraAssignment" }, { field: "device", to: "shale.CameraDevice" }, { field: "source", to: "shale.Source" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: CameraBindingService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraCredential, as the store holds it. */
 export const CameraCredential = {
-	typeName: "shale.CameraCredential",
-	schema: CameraCredentialSchema,
+	...orm.CameraCredential,
 	domain: 32,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "device", to: "shale.CameraDevice" }, { field: "binding", to: "shale.CameraBinding" }],
-	key: "id",
-	ids: ["id"],
-	service: CameraCredentialService,
 } as const satisfies EntityDesc
 
 /** shale.CameraCredentialVersion, as the store holds it. */
 export const CameraCredentialVersion = {
-	typeName: "shale.CameraCredentialVersion",
-	schema: CameraCredentialVersionSchema,
+	...orm.CameraCredentialVersion,
 	domain: 33,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "credential", to: "shale.CameraCredential" }],
-	key: "id",
-	ids: ["id"],
-	secrets: ["sealedEnvelope", "importTag", "requestHash", "prepareTag"],
-	service: CameraCredentialVersionService,
+	secrets: ['sealedEnvelope', 'importTag', 'requestHash', 'prepareTag'],
 } as const satisfies EntityDesc
 
 /** shale.CameraDevice, as the store holds it. */
 export const CameraDevice = {
-	typeName: "shale.CameraDevice",
-	schema: CameraDeviceSchema,
+	...orm.CameraDevice,
 	domain: 27,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "network", to: "shale.CameraNetwork" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id", "activeJobId"],
-	service: CameraDeviceService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraJob, as the store holds it. */
 export const CameraJob = {
-	typeName: "shale.CameraJob",
-	schema: CameraJobSchema,
+	...orm.CameraJob,
 	domain: 30,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "binding", to: "shale.CameraBinding" }, { field: "assignment", to: "shale.CameraAssignment" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id", "leaseOwner"],
-	service: CameraJobService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraNetwork, as the store holds it. */
 export const CameraNetwork = {
-	typeName: "shale.CameraNetwork",
-	schema: CameraNetworkSchema,
+	...orm.CameraNetwork,
 	domain: 26,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id", "activePolicyId"],
-	service: CameraNetworkService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraPolicy, as the store holds it. */
 export const CameraPolicy = {
-	typeName: "shale.CameraPolicy",
-	schema: CameraPolicySchema,
+	...orm.CameraPolicy,
 	domain: 41,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "network", to: "shale.CameraNetwork" }, { field: "preset", to: "shale.CameraPreset" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: CameraPolicyService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraPreset, as the store holds it. */
 export const CameraPreset = {
-	typeName: "shale.CameraPreset",
-	schema: CameraPresetSchema,
+	...orm.CameraPreset,
 	domain: 40,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: CameraPresetService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CameraWorker, as the store holds it. */
 export const CameraWorker = {
-	typeName: "shale.CameraWorker",
-	schema: CameraWorkerSchema,
+	...orm.CameraWorker,
 	domain: 31,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: CameraWorkerService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.CertificateAuthority, as the store holds it. */
 export const CertificateAuthority = {
-	typeName: "shale.CertificateAuthority",
-	schema: CertificateAuthoritySchema,
+	...orm.CertificateAuthority,
 	domain: 42,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	secrets: ["privateKey"],
-	service: CertificateAuthorityService,
+	alias: 'alias',
+	secrets: ['privateKey'],
 } as const satisfies EntityDesc
 
 /** shale.Delegation, as the store holds it. */
 export const Delegation = {
-	typeName: "shale.Delegation",
-	schema: DelegationSchema,
+	...orm.Delegation,
 	domain: 25,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "holder", to: "shale.Holder" }],
-	key: "id",
-	ids: ["id"],
-	secrets: ["secretHash"],
-	service: DelegationService,
+	secrets: ['secretHash'],
 } as const satisfies EntityDesc
 
 /** shale.Device, as the store holds it. */
 export const Device = {
-	typeName: "shale.Device",
-	schema: DeviceSchema,
+	...orm.Device,
 	domain: 13,
-	version: "dateUpdated",
-	refs: [{ field: "node", to: "shale.Node" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: DeviceService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Holder, as the store holds it. */
 export const Holder = {
-	typeName: "shale.Holder",
-	schema: HolderSchema,
+	...orm.Holder,
 	domain: 2,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: HolderService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Lamina, as the store holds it. */
 export const Lamina = {
-	typeName: "shale.Lamina",
-	schema: LaminaSchema,
+	...orm.Lamina,
 	domain: 9,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "set", to: "shale.Set" }, { field: "source", to: "shale.Source" }, { field: "sink", to: "shale.Sink" }, { field: "satellite", to: "shale.Satellite" }],
-	key: "id",
-	ids: ["id"],
-	service: LaminaService,
 } as const satisfies EntityDesc
 
 /** shale.Node, as the store holds it. */
 export const Node = {
-	typeName: "shale.Node",
-	schema: NodeSchema,
+	...orm.Node,
 	domain: 12,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: NodeService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Outbox, as the store holds it. */
 export const Outbox = {
-	typeName: "shale.Outbox",
-	schema: OutboxSchema,
+	...orm.Outbox,
 	domain: 4,
-	key: "id",
-	ids: ["id", "tenantId", "actorId", "objectId"],
-	service: OutboxService,
 } as const satisfies EntityDesc
 
 /** shale.Owed, as the store holds it. */
 export const Owed = {
-	typeName: "shale.Owed",
-	schema: OwedSchema,
+	...orm.Owed,
 	domain: 254,
-	key: "id",
-	ids: ["id", "object", "heldBy"],
-	service: OwedService,
 } as const satisfies EntityDesc
 
 /** shale.PlacementPolicy, as the store holds it. */
 export const PlacementPolicy = {
-	typeName: "shale.PlacementPolicy",
-	schema: PlacementPolicySchema,
+	...orm.PlacementPolicy,
 	domain: 16,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: PlacementPolicyService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Producer, as the store holds it. */
 export const Producer = {
-	typeName: "shale.Producer",
-	schema: ProducerSchema,
+	...orm.Producer,
 	domain: 22,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "set", to: "shale.Set" }, { field: "relay", to: "shale.Relay" }, { field: "satellite", to: "shale.Satellite" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: ProducerService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Reach, as the store holds it. */
 export const Reach = {
-	typeName: "shale.Reach",
-	schema: ReachSchema,
+	...orm.Reach,
 	domain: 44,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "holder", to: "shale.Holder" }],
-	key: "id",
-	ids: ["id"],
-	service: ReachService,
 } as const satisfies EntityDesc
 
 /** shale.Reader, as the store holds it. */
 export const Reader = {
-	typeName: "shale.Reader",
-	schema: ReaderSchema,
+	...orm.Reader,
 	domain: 23,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: ReaderService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Relay, as the store holds it. */
 export const Relay = {
-	typeName: "shale.Relay",
-	schema: RelaySchema,
+	...orm.Relay,
 	domain: 24,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: RelayService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.RowSeal, as the store holds it. */
 export const RowSeal = {
-	typeName: "shale.RowSeal",
-	schema: RowSealSchema,
+	...orm.RowSeal,
 	domain: 255,
-	key: "id",
-	ids: ["id", "tenantId"],
-	service: RowSealService,
 } as const satisfies EntityDesc
 
 /** shale.Satellite, as the store holds it. */
 export const Satellite = {
-	typeName: "shale.Satellite",
-	schema: SatelliteSchema,
+	...orm.Satellite,
 	domain: 43,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: SatelliteService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Set, as the store holds it. */
 export const Set = {
-	typeName: "shale.Set",
-	schema: SetSchema,
+	...orm.Set,
 	domain: 7,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: SetService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.SigningKey, as the store holds it. */
 export const SigningKey = {
-	typeName: "shale.SigningKey",
-	schema: SigningKeySchema,
+	...orm.SigningKey,
 	domain: 15,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	secrets: ["privateKey"],
-	service: SigningKeyService,
+	alias: 'alias',
+	secrets: ['privateKey'],
 } as const satisfies EntityDesc
 
 /** shale.Sink, as the store holds it. */
 export const Sink = {
-	typeName: "shale.Sink",
-	schema: SinkSchema,
+	...orm.Sink,
 	domain: 14,
-	version: "dateUpdated",
-	refs: [{ field: "node", to: "shale.Node" }, { field: "device", to: "shale.Device" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id", "reportedBy"],
-	service: SinkService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.Site, as the store holds it. */
 export const Site = {
-	typeName: "shale.Site",
-	schema: SiteSchema,
+	...orm.Site,
 	domain: 19,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: SiteService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.SiteMember, as the store holds it. */
 export const SiteMember = {
-	typeName: "shale.SiteMember",
-	schema: SiteMemberSchema,
+	...orm.SiteMember,
 	domain: 20,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "holder", to: "shale.Holder" }, { field: "reader", to: "shale.Reader" }],
-	key: "id",
-	ids: ["id"],
-	service: SiteMemberService,
 } as const satisfies EntityDesc
 
 /** shale.Source, as the store holds it. */
 export const Source = {
-	typeName: "shale.Source",
-	schema: SourceSchema,
+	...orm.Source,
 	domain: 8,
-	version: "dateUpdated",
-	refs: [{ field: "tenant", to: "shale.Tenant" }, { field: "site", to: "shale.Site" }, { field: "set", to: "shale.Set" }],
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: SourceService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.StoreMark, as the store holds it. */
 export const StoreMark = {
-	typeName: "shale.StoreMark",
-	schema: StoreMarkSchema,
+	...orm.StoreMark,
 	domain: 253,
-	key: "id",
-	ids: ["id"],
-	service: StoreMarkService,
 } as const satisfies EntityDesc
 
 /** shale.Tenant, as the store holds it. */
 export const Tenant = {
-	typeName: "shale.Tenant",
-	schema: TenantSchema,
+	...orm.Tenant,
 	domain: 1,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: TenantService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** shale.UploadPolicy, as the store holds it. */
 export const UploadPolicy = {
-	typeName: "shale.UploadPolicy",
-	schema: UploadPolicySchema,
+	...orm.UploadPolicy,
 	domain: 18,
-	version: "dateUpdated",
-	alias: "alias",
-	key: "id",
-	ids: ["id"],
-	service: UploadPolicyService,
+	alias: 'alias',
 } as const satisfies EntityDesc
 
 /** Every entity of this app, which is what a store is opened over. */

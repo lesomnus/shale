@@ -12,7 +12,6 @@ import (
 	"google.golang.org/grpc"
 
 	"github.com/lesomnus/payday/auth/authoidc"
-	"github.com/lesomnus/payday/pdcmd"
 
 	"github.com/lesomnus/shale/cmd"
 )
@@ -41,33 +40,31 @@ func loginFile(c *cmd.Config) (string, error) {
 
 // terminalOf is the CLI's sign-in through the issuer, as the control plane
 // describes it.
-func terminalOf(c *cmd.Config) pdcmd.TerminalOf {
-	return func(ctx context.Context) (*authoidc.Terminal, error) {
-		cluster := c.Client.Addr == "" && c.Client.ClusterAddr != ""
-		ways, err := waysOf(ctx, c, apiAddr(c, cluster), cluster)
-		if err != nil {
-			return nil, err
-		}
-		if !ways.Sso || ways.Issuer == "" {
-			return nil, errors.New("this deployment has no single sign-on: sign in with `shale login @tenant/alias`")
-		}
-		if ways.CliClientId == "" {
-			return nil, errors.New("this deployment's single sign-on has no client for the CLI (auth.oidc.cli_client_id and auth.oidc.audience)")
-		}
-		file, err := loginFile(c)
-		if err != nil {
-			return nil, err
-		}
-
-		return authoidc.NewTerminal(authoidc.TerminalConfig{Issuer: ways.Issuer, ClientId: ways.CliClientId, Audience: ways.Audience, File: file})
+func terminalOf(ctx context.Context, c *cmd.Config) (*authoidc.Terminal, error) {
+	cluster := c.Client.Addr == "" && c.Client.ClusterAddr != ""
+	ways, err := waysOf(ctx, c, apiAddr(c, cluster), cluster)
+	if err != nil {
+		return nil, err
 	}
+	if !ways.Sso || ways.Issuer == "" {
+		return nil, errors.New("this deployment has no single sign-on: sign in with `shale login @tenant/alias`")
+	}
+	if ways.CliClientId == "" {
+		return nil, errors.New("this deployment's single sign-on has no client for the CLI (auth.oidc.cli_client_id and auth.oidc.audience)")
+	}
+	file, err := loginFile(c)
+	if err != nil {
+		return nil, err
+	}
+
+	return authoidc.NewTerminal(authoidc.TerminalConfig{Issuer: ways.Issuer, ClientId: ways.CliClientId, Audience: ways.Audience, File: file})
 }
 
 // LoginSso signs in through the issuer and keeps the login. A session a
 // password sign-in kept for the configured addresses is forgotten, so the
 // commands after present the login rather than it.
 func LoginSso(ctx context.Context, c *cmd.Config, out io.Writer, o authoidc.LoginOptions) error {
-	t, err := terminalOf(c)(ctx)
+	t, err := terminalOf(ctx, c)
 	if err != nil {
 		return err
 	}
@@ -96,7 +93,7 @@ func keptLogin(c *cmd.Config) grpc.DialOption {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), webTimeout)
 	defer cancel()
-	t, err := terminalOf(c)(ctx)
+	t, err := terminalOf(ctx, c)
 	if err != nil {
 		return nil
 	}
