@@ -399,14 +399,22 @@ func storageConfig(c *cmd.Config) (storage.Config, error) {
 		}
 	}
 	cfg.Limits = storage.DefaultLimits
-	if v, err := storage.ParseCapacity(sc.PartSize); err == nil && v > 0 {
+	// A size that does not parse is refused, as a satellite's is: falling
+	// back to the default would hide the typo.
+	if v, err := storageSize("storage.part_size", sc.PartSize); err != nil {
+		return cfg, err
+	} else if v > 0 {
 		cfg.Limits.PartSize = int(v)
 	}
-	if v, err := storage.ParseCapacity(sc.PartBufferPool); err == nil && v > 0 {
+	if v, err := storageSize("storage.part_buffer_pool", sc.PartBufferPool); err != nil {
+		return cfg, err
+	} else if v > 0 {
 		cfg.Limits.PartBufferPool = v
 	}
 	cfg.Limits.Buffered = sc.Buffered
-	if v, err := storage.ParseCapacity(sc.ReadChunk); err == nil && v > 0 {
+	if v, err := storageSize("storage.read_chunk", sc.ReadChunk); err != nil {
+		return cfg, err
+	} else if v > 0 {
 		cfg.Limits.ReadChunk = int(v)
 	}
 	if sc.ReadBacklog > 0 {
@@ -425,21 +433,49 @@ func storageConfig(c *cmd.Config) (storage.Config, error) {
 		cfg.Limits.SessionsPerActor = sc.SessionsPerActor
 	}
 	cfg.Marks = storage.DefaultWatermarks
-	if sc.WatermarkCritical > 0 {
-		cfg.Marks.Critical = sc.WatermarkCritical
+	for _, m := range []struct {
+		key string
+		v   float64
+		to  *float64
+	}{
+		{"storage.watermark_critical", sc.WatermarkCritical, &cfg.Marks.Critical},
+		{"storage.watermark_low", sc.WatermarkLow, &cfg.Marks.Low},
+		{"storage.watermark_target", sc.WatermarkTarget, &cfg.Marks.Target},
+	} {
+		if m.v == 0 {
+			continue
+		}
+		// Fractions of capacity (§21.1): 5, meant as 5%, would never be met.
+		if !(m.v > 0 && m.v < 1) {
+			return cfg, fmt.Errorf("%s: %v is not a fraction between 0 and 1", m.key, m.v)
+		}
+		*m.to = m.v
 	}
-	if sc.WatermarkLow > 0 {
-		cfg.Marks.Low = sc.WatermarkLow
+	if cfg.Marks.Critical > cfg.Marks.Low || cfg.Marks.Low > cfg.Marks.Target {
+		return cfg, fmt.Errorf("storage: watermarks critical %v, low %v, target %v are not in that order", cfg.Marks.Critical, cfg.Marks.Low, cfg.Marks.Target)
 	}
-	if sc.WatermarkTarget > 0 {
-		cfg.Marks.Target = sc.WatermarkTarget
-	}
-	for _, s := range sc.Sinks {
-		capacity, _ := storage.ParseCapacity(s.Capacity)
+	for i, s := range sc.Sinks {
+		// A capacity that does not parse is not "none declared": the sink
+		// would count the whole filesystem as its own (§22.2).
+		capacity, err := storageSize(fmt.Sprintf("storage.sinks[%d] (%s): capacity", i, s.Path), s.Capacity)
+		if err != nil {
+			return cfg, err
+		}
 		cfg.Sinks = append(cfg.Sinks, storage.SinkConfig{Path: s.Path, Capacity: capacity, Device: s.Device, ReadAhead: s.ReadAhead, DeviceWorkers: s.DeviceWorkers})
 	}
 
 	return cfg, nil
+}
+
+// storageSize reads one of the node's sizes: zero when the key is absent,
+// and an error naming the key for what is not a size or is negative.
+func storageSize(key, v string) (int64, error) {
+	n, err := storage.ParseCapacity(v)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%s: %q is not a size", key, v)
+	}
+
+	return n, nil
 }
 
 // http3On reads `storage.http3`: off unless it says on (§35.6). On, the
