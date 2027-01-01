@@ -25,6 +25,7 @@ const (
 	HolderService_Erase_FullMethodName    = "/shale.HolderService/Erase"
 	HolderService_List_FullMethodName     = "/shale.HolderService/List"
 	HolderService_Watch_FullMethodName    = "/shale.HolderService/Watch"
+	HolderService_Me_FullMethodName       = "/shale.HolderService/Me"
 	HolderService_BeginKey_FullMethodName = "/shale.HolderService/BeginKey"
 	HolderService_PollKey_FullMethodName  = "/shale.HolderService/PollKey"
 	HolderService_ListKeys_FullMethodName = "/shale.HolderService/ListKeys"
@@ -71,6 +72,10 @@ type HolderServiceClient interface {
 	// as a change that happened while it was being read -- and that is harmless,
 	// since each is the whole row.
 	Watch(ctx context.Context, in *HolderWatchRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[HolderWatchResponse], error)
+	// Me is who the caller is, which a command line asks of the credential a
+	// person signed in with (§33.1). Every person may call it, on either
+	// surface they may call; a key may where its methods name it.
+	Me(ctx context.Context, in *HolderMeRequest, opts ...grpc.CallOption) (*HolderMeResponse, error)
 	// BeginKey begins making the caller a key for Shale: a terminal's
 	// sign-in for one key at roster's account app (`auth.roster.account`).
 	// The answer is where to send the caller's browser to say yes at the
@@ -167,6 +172,16 @@ func (c *holderServiceClient) Watch(ctx context.Context, in *HolderWatchRequest,
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HolderService_WatchClient = grpc.ServerStreamingClient[HolderWatchResponse]
 
+func (c *holderServiceClient) Me(ctx context.Context, in *HolderMeRequest, opts ...grpc.CallOption) (*HolderMeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(HolderMeResponse)
+	err := c.cc.Invoke(ctx, HolderService_Me_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *holderServiceClient) BeginKey(ctx context.Context, in *HolderBeginKeyRequest, opts ...grpc.CallOption) (*HolderBeginKeyResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(HolderBeginKeyResponse)
@@ -247,6 +262,10 @@ type HolderServiceServer interface {
 	// as a change that happened while it was being read -- and that is harmless,
 	// since each is the whole row.
 	Watch(*HolderWatchRequest, grpc.ServerStreamingServer[HolderWatchResponse]) error
+	// Me is who the caller is, which a command line asks of the credential a
+	// person signed in with (§33.1). Every person may call it, on either
+	// surface they may call; a key may where its methods name it.
+	Me(context.Context, *HolderMeRequest) (*HolderMeResponse, error)
 	// BeginKey begins making the caller a key for Shale: a terminal's
 	// sign-in for one key at roster's account app (`auth.roster.account`).
 	// The answer is where to send the caller's browser to say yes at the
@@ -291,6 +310,9 @@ func (UnimplementedHolderServiceServer) List(context.Context, *HolderListRequest
 }
 func (UnimplementedHolderServiceServer) Watch(*HolderWatchRequest, grpc.ServerStreamingServer[HolderWatchResponse]) error {
 	return status.Error(codes.Unimplemented, "method Watch not implemented")
+}
+func (UnimplementedHolderServiceServer) Me(context.Context, *HolderMeRequest) (*HolderMeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method Me not implemented")
 }
 func (UnimplementedHolderServiceServer) BeginKey(context.Context, *HolderBeginKeyRequest) (*HolderBeginKeyResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BeginKey not implemented")
@@ -426,6 +448,24 @@ func _HolderService_Watch_Handler(srv interface{}, stream grpc.ServerStream) err
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type HolderService_WatchServer = grpc.ServerStreamingServer[HolderWatchResponse]
 
+func _HolderService_Me_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(HolderMeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(HolderServiceServer).Me(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: HolderService_Me_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(HolderServiceServer).Me(ctx, req.(*HolderMeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _HolderService_BeginKey_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(HolderBeginKeyRequest)
 	if err := dec(in); err != nil {
@@ -524,6 +564,10 @@ var HolderService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "List",
 			Handler:    _HolderService_List_Handler,
+		},
+		{
+			MethodName: "Me",
+			Handler:    _HolderService_Me_Handler,
 		},
 		{
 			MethodName: "BeginKey",

@@ -39,9 +39,9 @@ import (
 //	GET  /session/return?to=    on to a page of this deployment's, after a sign-in
 //
 // The cluster listener signs in operators only; the tenant listener signs
-// in anybody of a tenant this deployment serves. The CLI signs in through
-// the issuer on its own (`authoidc.Terminal`) and presents an access token
-// for Shale's API on every call (cmd/oidc.go).
+// in anybody of a tenant this deployment serves. A command line signs in at
+// the issuer or at roster's account app, and presents what it was given
+// there on every call (cmd/terminal.go).
 
 // pathReturn is where a sign-in through one listener sends the browser on
 // to a page of this deployment's on another origin: the console, which is
@@ -275,18 +275,14 @@ func (s *Server) pageRefused(surface Surface, own string) func(http.ResponseWrit
 	}
 }
 
-// Ways is how one signs in here, which the console and the CLI read before
-// drawing a form or starting a sign-in. Nothing in it is a secret.
+// Ways is how a browser signs in here, which the console reads before
+// drawing a form. Nothing in it is a secret. How a command line does is
+// `auth.terminal` (cmd/terminal.go).
 type Ways struct {
 	Password bool   `json:"password"`
 	Sso      bool   `json:"sso"`
 	Issuer   string `json:"issuer,omitempty"`
 	Login    string `json:"login,omitempty"`
-	// CliClientId is the CLI's client at the issuer, and Audience what the
-	// access tokens it presents are for; an empty CliClientId is no single
-	// sign-on from the CLI.
-	CliClientId string `json:"cli_client_id,omitempty"`
-	Audience    string `json:"audience,omitempty"`
 	// Cluster is where the cluster API's HTTP listener answers browsers, when
 	// that is not this listener's host one port up -- an Ingress in front
 	// (§40.4). The console asks for it before it opens the operators' half.
@@ -297,9 +293,6 @@ func (s *Server) ways(w http.ResponseWriter, _ *http.Request) {
 	v := Ways{Password: s.passwordOn() && s.Identity != nil}
 	if s.cfg.Auth.Oidc.On() && s.Kek != nil {
 		v.Sso, v.Issuer, v.Login = true, s.cfg.Auth.Oidc.Issuer, sso.PathLogin
-		if s.terminal != nil {
-			v.CliClientId, v.Audience = s.cfg.Auth.Oidc.Cli(), s.cfg.Auth.apiAudience()
-		}
 	}
 	v.Cluster = s.cfg.Auth.Oidc.ClusterOrigin
 	writeJson(w, http.StatusOK, v)
@@ -374,8 +367,8 @@ func (s *Server) who(surface Surface, w http.ResponseWriter, r *http.Request) {
 // otherwise, on the cluster surface, whether they are of the cluster
 // tenant, and on the tenant surface, yes.
 //
-// This is who signs in to the cluster surface -- by password or through the
-// issuer -- and the CLI, and whom the console shows as an operator. The
+// This is who signs in to the cluster surface in a browser -- by password or
+// through the issuer -- and whom the console shows as an operator. The
 // cluster policy asks the same of every call there (§33.1), so a session
 // that reached the cluster surface some other way is no wider; on the
 // tenant surface a narrower grant is still a grant, decided per method.

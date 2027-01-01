@@ -58,14 +58,13 @@ type ClientConfig struct {
 }
 
 type ConnectionConfig struct {
-	URL       string `json:"url" yaml:"url"`
-	CAFile    string `json:"ca_file,omitempty" yaml:"ca_file,omitempty"`
-	CertFile  string `json:"cert_file,omitempty" yaml:"cert_file,omitempty"`
-	KeyFile   string `json:"key_file,omitempty" yaml:"key_file,omitempty"`
-	TokenFile string `json:"token_file,omitempty" yaml:"token_file,omitempty"`
-	// SessionFile is a CLI-saved tenant session cookie for CP gRPC calls.
-	// Worker HTTP connections use their own bearer tokens instead.
-	SessionFile       string `json:"session_file,omitempty" yaml:"session_file,omitempty"`
+	URL      string `json:"url" yaml:"url"`
+	CAFile   string `json:"ca_file,omitempty" yaml:"ca_file,omitempty"`
+	CertFile string `json:"cert_file,omitempty" yaml:"cert_file,omitempty"`
+	KeyFile  string `json:"key_file,omitempty" yaml:"key_file,omitempty"`
+	// TokenFile holds the bearer token: a worker's own, or for the CP a key
+	// of roster's for Shale, read again for each call.
+	TokenFile         string `json:"token_file,omitempty" yaml:"token_file,omitempty"`
 	AllowLoopbackHTTP bool   `json:"allow_loopback_http" yaml:"allow_loopback_http"`
 }
 type VendorConfig struct {
@@ -310,9 +309,6 @@ func validateConnection(c ConnectionConfig) (*url.URL, error) {
 }
 
 func connectionHTTP(c ConnectionConfig) (*http.Client, string, error) {
-	if c.SessionFile != "" {
-		return nil, "", camera.ErrInvalid
-	}
 	if _, err := validateConnection(c); err != nil {
 		return nil, "", err
 	}
@@ -330,7 +326,7 @@ func connectionHTTP(c ConnectionConfig) (*http.Client, string, error) {
 
 func connectionGRPC(c ConnectionConfig) (*grpc.ClientConn, error) {
 	methods := 0
-	for _, configured := range []bool{c.SessionFile != "", c.TokenFile != "", c.CertFile != "" || c.KeyFile != ""} {
+	for _, configured := range []bool{c.TokenFile != "", c.CertFile != "" || c.KeyFile != ""} {
 		if configured {
 			methods++
 		}
@@ -355,28 +351,28 @@ func connectionGRPC(c ConnectionConfig) (*grpc.ClientConn, error) {
 		transport = insecure.NewCredentials()
 	}
 	options := []grpc.DialOption{grpc.WithTransportCredentials(transport)}
-	if c.SessionFile != "" {
-		if _, err := readSession(c.SessionFile); err != nil {
+	if c.TokenFile != "" {
+		if _, err := ReadToken(c.TokenFile); err != nil {
 			return nil, err
 		}
-		options = append(options, grpc.WithPerRPCCredentials(sessionCredential{Path: c.SessionFile, Secure: u.Scheme != "http"}))
-	} else if c.TokenFile != "" {
-		token, err := ReadToken(c.TokenFile)
-		if err != nil {
-			return nil, err
-		}
-		options = append(options, grpc.WithPerRPCCredentials(bearerCredential{Token: token, Secure: u.Scheme != "http"}))
+		options = append(options, grpc.WithPerRPCCredentials(bearerCredential{Path: c.TokenFile, Secure: u.Scheme != "http"}))
 	}
 	return grpc.NewClient(u.Host, options...)
 }
 
 type bearerCredential struct {
-	Token  string
+	Path   string
 	Secure bool
 }
 
 func (b bearerCredential) GetRequestMetadata(context.Context, ...string) (map[string]string, error) {
-	return map[string]string{"authorization": "Bearer " + b.Token}, nil
+	// A key replaced at the same path takes effect without restarting the host.
+	// A removed, public or malformed file stops the next call.
+	token, err := ReadToken(b.Path)
+	if err != nil {
+		return nil, err
+	}
+	return map[string]string{"authorization": "Bearer " + token}, nil
 }
 func (b bearerCredential) RequireTransportSecurity() bool { return b.Secure }
 

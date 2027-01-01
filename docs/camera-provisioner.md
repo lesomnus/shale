@@ -59,7 +59,7 @@ targets:
     cp:
       url: https://shale.example:7400
       ca_file: /etc/shale/ca.pem
-      session_file: /etc/shale/provisioner-cp.session
+      token_file: /etc/shale/provisioner-cp.key
 clients:
   - token_file: /etc/shale/provisioner-operator.token
     scopes: [*assignment]
@@ -72,30 +72,25 @@ does not impersonate the Producer. The Producer creates/reuses its Source
 through its normal adopted identity. Partial or forbidden alias enumeration is
 an error, not evidence that an alias is free.
 
-Sign the provisioner identity in to the **tenant** API with `shale --addr
-https://shale.example:7400 login @tenant/provisioner`. The CLI stores the complete
-`__Host-shale_tenant=…` cookie pair in its private user configuration directory
-(`$XDG_CONFIG_HOME/shale/session-https___shale.example_7400`, or
-`~/.config/shale/session-https___shale.example_7400`). Securely copy that file to
-the example `session_file`, owned by the provisioner service account with mode
-`0600`, or point `session_file` directly to the CLI's saved file. Keep the complete
-pair, including its name, with at most one final newline. A development CP uses
-`shale_tenant` instead. A cluster session, bare cookie value, bearer token, cookie
-jar, or `Set-Cookie` header is not a tenant session file.
+Give the provisioner a person's **key for Shale** (`rt_…`,
+[§33.1](10-security.md#331-trust-model)), made by its person on the console's
+*Tokens* page, or with `roster me issue-key --app shale`, and naming the
+methods it calls: `/shale.ProducerService/Get`, `/shale.SetService/Get`,
+`/shale.SourceService/List`, `/shale.SourceService/Live` and
+`/shale.LaminaService/List`. Put it in the example `token_file`, owned by the
+provisioner service account with mode `0600`, with at most one final newline.
 
-The provisioner rereads the file for each CP call, so a renewed login at the same
-path takes effect without restarting it. The CP verifies the sealed session,
-expiry and the person's current standing; an invalid or expired session cannot
-complete provisioning. Sign in again when it expires (currently 24 hours) and
-resume the existing job. This session is a provisioner control credential; it is
-separate from camera passwords and the standalone host/worker bearer tokens.
+The provisioner rereads the file for each CP call, so a key replaced at the same
+path takes effect without restarting it. The CP asks roster about the key and the
+person's current standing; a key ended, past its end, or whose person was
+suspended or signed out everywhere cannot complete provisioning. Put another in
+its place and resume the existing job. This key is a provisioner control
+credential; it is separate from camera passwords and the standalone host/worker
+bearer tokens.
 
-Choose exactly one CP authentication method: `session_file`, `token_file` for an
-endpoint that explicitly supports that bearer credential, or the matching
-`cert_file`/`key_file` pair for an appropriately authorized mTLS identity. Current
-Shale person sign-in uses the session file; putting its contents in `token_file`
-does not authenticate it. Combining methods is refused. Worker HTTP connections
-accept their configured bearer token and reject `session_file`. Plain HTTP is
+Choose exactly one CP authentication method: `token_file`, or the matching
+`cert_file`/`key_file` pair for an appropriately authorized mTLS identity.
+Combining them is refused. Plain HTTP is
 available only with `allow_loopback_http: true` and a loopback CP URL.
 
 The assigned Producer must also be able to resolve the exact streaming versions

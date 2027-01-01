@@ -9,8 +9,6 @@ import (
 	"context"
 	"crypto/x509"
 	"errors"
-	"net"
-	"net/url"
 	"os"
 	"path/filepath"
 	"slices"
@@ -22,7 +20,6 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
-	"google.golang.org/grpc/metadata"
 
 	"github.com/lesomnus/payday/auth"
 	"github.com/lesomnus/payday/pdcmd"
@@ -51,7 +48,8 @@ const protoPackage = "shale"
 // loader is here rather than in `cmd` because a file and an environment
 // are a process's; the sandbox writes its `Config` out whole.
 func Cmd(c *cmd.Config) *xli.Command {
-	l := cfg.New(cmd.Name, c)
+	// SHALE_TOKEN is the sign-in's (`shale auth`), and no field's.
+	l := cfg.New(cmd.Name, c, cfg.Reads(strings.TrimPrefix(tokenEnv, "SHALE_")))
 
 	// `version` needs no configuration, and is what somebody runs to ask a
 	// deployment whose configuration is wrong what build it is.
@@ -74,8 +72,7 @@ func Cmd(c *cmd.Config) *xli.Command {
 			cfg.NewCmdConfig(l),
 			NewCmdInit(c),
 			NewCmdServe(c, l),
-			NewCmdLogin(c),
-			NewCmdLogout(c),
+			NewCmdAuth(c),
 			NewCmdLive(c),
 			NewCmdCamera(),
 		},
@@ -342,19 +339,7 @@ type connector struct {
 }
 
 func (r *connector) Connect(ctx context.Context) (pdcmd.Conn, func(), error) {
-	addr := r.c.Client.Addr
-	if r.cluster {
-		addr = r.c.Client.ClusterAddr
-	}
-	if addr == "" {
-		if r.cluster {
-			addr = "127.0.0.1:7401"
-		} else {
-			addr = "127.0.0.1:7400"
-		}
-	}
-
-	conn, err := dial(r.c, addr)
+	conn, err := dial(r.c, apiAddr(r.c, r.cluster))
 	if err != nil {
 		return nil, nil, err
 	}
@@ -362,60 +347,39 @@ func (r *connector) Connect(ctx context.Context) (pdcmd.Conn, func(), error) {
 	return adoptConn{conn, os.Stderr}, func() { conn.Close() }, nil
 }
 
-// dial opens a connection as the CLI: plaintext with the plain header when
-// the address says http, else TLS against the CP's CA.
+// dial opens a connection as the CLI: with the plain header when
+// `client.as` says who, which is development's, and otherwise as whoever is
+// signed in (`shale auth`).
 func dial(c *cmd.Config, addr string) (*grpc.ClientConn, error) {
-	orig := addr
-	plain := false
-	if strings.Contains(addr, "://") {
-		u, err := url.Parse(addr)
+	if c.Client.As != "" {
+		target, plain, err := targetOf(addr)
 		if err != nil {
 			return nil, err
 		}
-		plain = u.Scheme == "http"
-		addr = u.Host
+
+		return open(c, target, plain, auth.Inject(auth.PlainProvider(c.Client.As))...)
 	}
-	if _, _, err := net.SplitHostPort(addr); err != nil {
-		addr = net.JoinHostPort(addr, "7400")
+	a, err := authOf(c)
+	if err != nil {
+		return nil, err
 	}
 
-	var opts []grpc.DialOption
-	if plain {
-		opts = append(opts, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	} else {
+	return dialAs(c, addr, a.Credentials())
+}
+
+// open opens a connection to an API: in plaintext, or over TLS against the
+// CP's CA.
+func open(c *cmd.Config, target string, plain bool, opts ...grpc.DialOption) (*grpc.ClientConn, error) {
+	creds := insecure.NewCredentials()
+	if !plain {
 		pool, err := caPool(c)
 		if err != nil {
 			return nil, err
 		}
-		creds := credentials.NewClientTLSFromCert(pool, "")
-		opts = append(opts, grpc.WithTransportCredentials(creds))
-	}
-	switch {
-	case c.Client.As != "":
-		opts = append(opts, auth.Inject(auth.PlainProvider(c.Client.As))...)
-	case c.Client.Token != "":
-		opts = append(opts, auth.Inject(auth.BearerProvider(c.Client.Token))...)
-	default:
-		if cookie := savedSession(orig); cookie != "" {
-			opts = append(opts, auth.Inject(cookieProvider(cookie))...)
-		} else if !plain {
-			// The login `shale login --sso` kept, whose access token is
-			// sent over TLS alone.
-			if o := keptLogin(c); o != nil {
-				opts = append(opts, o)
-			}
-		}
+		creds = credentials.NewClientTLSFromCert(pool, "")
 	}
 
-	return grpc.NewClient(addr, opts...)
-}
-
-// cookieProvider sends a session cookie as the `cookie` metadata the
-// session handler reads.
-func cookieProvider(cookie string) auth.Provider {
-	return auth.ProviderFunc(func(ctx context.Context) context.Context {
-		return metadata.AppendToOutgoingContext(ctx, "cookie", cookie)
-	})
+	return grpc.NewClient(target, append(opts, grpc.WithTransportCredentials(creds))...)
 }
 
 // caPool is the CA the control plane is verified against, alone.

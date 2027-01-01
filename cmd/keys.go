@@ -29,15 +29,15 @@ import (
 // sign-in, which acts as them here, narrowed to some of Shale's methods
 // they hold, with an end if it has one. The tenant API takes it as
 // `Authorization: Bearer rt_…`. roster is asked who it is as Shale
-// (`TokenService/Introspect`, [identity.Store.Key]); the call is then held
+// (`TokenService/Introspect`, [identity.Bearers.Key]); the call is then held
 // to the key's methods by payday's interceptor and to what the person may
 // do by the gate, as a session's is.
 
-// authorityKey is the [auth.Identity.Authority] of a caller a person's key
-// admitted: what tells the resolver that the holder it names may be
-// somebody arriving for the first time, whose rows are made as at a first
-// sign-in.
-const authorityKey = "roster-key"
+// authorityRoster is the [auth.Identity.Authority] of a caller whose bearer
+// roster vouched for, a key of theirs or the issuer's access token: what
+// tells the resolver that the holder it names may be somebody arriving for
+// the first time, whose rows are made as at a first sign-in.
+const authorityRoster = "roster"
 
 // keysRetry is how long a failure to ask roster about a key is
 // remembered, as for a session's standing.
@@ -107,7 +107,7 @@ type keyEntry struct {
 	err error
 }
 
-func newKeys(id *identity.Store, ttl time.Duration) *keys {
+func newKeys(id *identity.Bearers, ttl time.Duration) *keys {
 	if ttl <= 0 {
 		ttl = identity.OperatorsTtl
 	}
@@ -161,16 +161,22 @@ func (k *keys) lookup(ctx context.Context, token string) (auth.Identity, error) 
 		return auth.Identity{}, fmt.Errorf("%w: roster named nobody: %w", identity.ErrNoKey, err)
 	}
 	id := e.id
-	k.mu.Lock()
-	stop, ok := k.stops[holder]
-	if !ok {
-		stop = make(chan struct{})
-		k.stops[holder] = stop
-	}
-	k.mu.Unlock()
-	id.Changed = stop
+	id.Changed = k.stop(holder)
 
 	return id, nil
+}
+
+// stop is the channel [keys.drop] closes for a person.
+func (k *keys) stop(holder pdid.Id) chan struct{} {
+	k.mu.Lock()
+	defer k.mu.Unlock()
+	v, ok := k.stops[holder]
+	if !ok {
+		v = make(chan struct{})
+		k.stops[holder] = v
+	}
+
+	return v
 }
 
 // keep remembers an answer; the lock is held.
@@ -238,13 +244,15 @@ func (k *keys) handler() auth.Handler {
 		}
 		id, err := k.lookup(ctx, token)
 		if err != nil {
-			if errors.Is(err, auth.ErrUnavailable) {
-				return auth.Identity{}, fmt.Errorf("%s: %w", auth.BearerScheme, err)
+			if errors.Is(err, identity.ErrNoKey) {
+				return auth.Identity{}, fmt.Errorf("%s: %w", auth.BearerScheme, auth.ErrUnknownToken)
 			}
 
-			return auth.Identity{}, fmt.Errorf("%s: %w", auth.BearerScheme, auth.ErrUnknownToken)
+			// As it is: roster's word on the person, whose reason a command
+			// line reads, or a roster that could not be asked.
+			return auth.Identity{}, err
 		}
-		id.Method, id.Authority = auth.MethodBearer, authorityKey
+		id.Method, id.Authority = auth.MethodBearer, authorityRoster
 
 		return id, nil
 	})

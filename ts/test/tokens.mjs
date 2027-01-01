@@ -67,7 +67,7 @@ await until('.token code', 'no token shown after make')
 const token = (await page.textContent('.token code')) ?? ''
 if (!token.startsWith('rt_')) await fail(`the token shown is not a key: ${token.slice(0, 3)}…`)
 const shown = (await page.textContent('.token')) ?? ''
-if (!shown.includes(`export SHALE_CLIENT_TOKEN=${token}`)) await fail('the line a script writes is not shown')
+if (!shown.includes(`export SHALE_TOKEN=${token}`)) await fail('the line a script writes is not shown')
 if (!shown.includes('only time it is shown')) await fail('the page does not say it is not shown again')
 await page.click('.token button.primary')
 if ((await page.evaluate(() => navigator.clipboard.readText())) !== token) await fail('copy did not copy the token')

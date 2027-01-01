@@ -211,6 +211,20 @@ func (s coreHolder) ownCaller(ctx context.Context) (tenant, holder pdid.Id, meth
 	return f.Tenant, f.Actor, f.Authentication.Method, nil
 }
 
+// Me is who the caller is, by the names their row goes by.
+func (s coreHolder) Me(ctx context.Context, _ *api.HolderMeRequest) (*api.HolderMeResponse, error) {
+	f, err := actor(ctx)
+	if err != nil {
+		return nil, err
+	}
+	v, ok := f.Row.(*api.Holder)
+	if !ok {
+		return nil, status.Error(codes.PermissionDenied, "the caller is no person")
+	}
+
+	return api.HolderMeResponse_builder{Tenant: v.GetTenant().GetAlias(), Alias: v.GetAlias()}.Build(), nil
+}
+
 // BeginKey begins making the caller a key for Shale; see the top of this
 // file.
 func (s coreHolder) BeginKey(ctx context.Context, req *api.HolderBeginKeyRequest) (*api.HolderBeginKeyResponse, error) {

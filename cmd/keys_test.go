@@ -76,7 +76,7 @@ func TestPersonsKeyAtTheDoor(t *testing.T) {
 	require.NoError(t, err)
 	require.Equal(t, bob.String(), id.Id)
 	require.Equal(t, auth.MethodBearer, id.Method)
-	require.Equal(t, authorityKey, id.Authority)
+	require.Equal(t, authorityRoster, id.Authority)
 	require.True(t, id.Grant.Allows("/shale.SetService/List"))
 	require.False(t, id.Grant.Allows("/shale.LaminaService/List"))
 	_, err = call("Bearer pd_other", "Bearer rt_two")
@@ -160,6 +160,14 @@ func TestPersonsKeyAtTheDoor(t *testing.T) {
 	now = now.Add(keysRetry)
 	_, err = call("Bearer rt_carol")
 	require.NoError(t, err)
+
+	// What roster says of the person is said on as it is, for a command line
+	// to read the reason of.
+	now = now.Add(time.Minute)
+	out := auth.Refusal("signed out everywhere")
+	down = out
+	_, err = call("Bearer rt_carol")
+	require.ErrorIs(t, err, out)
 }
 
 // A key with a stream open is asked about again each time what roster

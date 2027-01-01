@@ -14,6 +14,8 @@ import (
 	"os/signal"
 	"syscall"
 
+	"github.com/lesomnus/payday/pdcmd"
+
 	"github.com/lesomnus/shale/cli"
 	"github.com/lesomnus/shale/cmd"
 )
@@ -28,6 +30,6 @@ func main() {
 	var c cmd.Config
 	if err := cli.Cmd(&c).Run(ctx, os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "shale:", err)
-		os.Exit(1)
+		os.Exit(pdcmd.ExitCode(err))
 	}
 }

@@ -80,14 +80,14 @@ func TestPersonsKey(t *testing.T) {
 	require.NoError(t, err, "made at the first arrival, as at a first sign-in")
 	require.Equal(t, "bob", h.GetAlias())
 
-	// And from a script: the command line sends `client.token` as the
-	// bearer, here from the environment.
+	// And from a script: the command line sends the token in
+	// SHALE_TOKEN.
 	shale := func(args ...string) error {
 		x := cli.Cmd(&cmd.Config{})
 		x.Writer, x.ErrWriter = io.Discard, io.Discard
 		return x.Run(ctx, append([]string{"--addr", "http://" + c.running.TenantAddr}, args...))
 	}
-	t.Setenv("SHALE_CLIENT_TOKEN", two)
+	t.Setenv("SHALE_TOKEN", two)
 	require.NoError(t, shale("set", "ls"))
 	require.Equal(t, codes.PermissionDenied, status.Code(shale("lamina", "ls")))
 

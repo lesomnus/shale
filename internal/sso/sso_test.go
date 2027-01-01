@@ -53,9 +53,3 @@ func TestDevOrigin(t *testing.T) {
 	require.Equal(t, "http://[::1]:7403", sso.DevOrigin("[::1]:7403"))
 	require.Equal(t, "http://127.0.0.1:7403", sso.DevOrigin("[::]:7403"))
 }
-
-// The CLI's client by its earlier name.
-func TestCliClient(t *testing.T) {
-	require.Equal(t, "shale-cli", sso.Config{DeviceClientId: "shale-cli"}.Cli())
-	require.Equal(t, "cli", sso.Config{DeviceClientId: "shale-cli", CliClientId: "cli"}.Cli())
-}

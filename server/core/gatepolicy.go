@@ -479,7 +479,7 @@ func (p TenantPolicy) May(ctx context.Context, c gate.Call) error {
 			return denied(m, "not something a reader does")
 		}
 	case DomHolder:
-		if ownKeys[m] || ownReaches(m) {
+		if m == api.HolderService_Me_FullMethodName || ownKeys[m] || ownReaches(m) {
 			return nil
 		}
 		if p.Operators != nil {

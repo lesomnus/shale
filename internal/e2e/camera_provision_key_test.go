@@ -17,8 +17,8 @@ import (
 	"github.com/lesomnus/shale/api"
 	cameramodel "github.com/lesomnus/shale/camera"
 	"github.com/lesomnus/shale/camera/credential"
-	"github.com/lesomnus/shale/cmd"
 	"github.com/lesomnus/shale/internal/cameratest"
+	"github.com/lesomnus/shale/internal/identity"
 	"github.com/lesomnus/shale/internal/producer"
 	"github.com/lesomnus/shale/internal/provisionhost"
 	"github.com/lesomnus/shale/provision"
@@ -30,7 +30,7 @@ import (
 // an already authenticated gRPC connection into RPCAuthority. The restart is
 // deliberately refused: reaching a manifest write proves CP assignment and
 // tenant-wide alias checks passed, without a second Producer lifecycle here.
-func TestCameraProvisionerUsesCPSession(t *testing.T) {
+func TestCameraProvisionerUsesAPersonsKey(t *testing.T) {
 	for _, name := range []string{"ffmpeg", "ffprobe"} {
 		if _, err := exec.LookPath(name); err != nil {
 			t.Skip(name + " unavailable")
@@ -73,42 +73,28 @@ func TestCameraProvisionerUsesCPSession(t *testing.T) {
 		scope.SiteID = id(set.GetSite().GetId())
 	}
 
-	const password = "camera provision session fixture"
-	require.NoError(t, c.roster.SetPassword(ctx, "acme", "admin", password))
-	require.NoError(t, c.roster.SetPassword(ctx, "cluster", "ops", password))
-	tenantBase, clusterBase := httpBases(t, c)
-	code, value := signIn(t, tenantBase, "acme", "admin", password)
-	require.Equal(t, http.StatusNoContent, code)
-	require.NotEmpty(t, value)
-	code, clusterValue := signIn(t, clusterBase, "cluster", "ops", password)
-	require.Equal(t, http.StatusNoContent, code)
-	require.NotEmpty(t, clusterValue)
-
-	sessions := c.running.CP.Sessions[cmd.SurfaceTenant]
-	old, err := sessions.Read(ctx, value)
-	require.NoError(t, err)
-	old.Expires = time.Now().Add(-time.Minute)
-	_, expired, err := sessions.Mint(ctx, old)
-	require.NoError(t, err)
-	invalid := "A" + value[1:]
-	if invalid == value {
-		invalid = "B" + value[1:]
+	// The provisioner calls as a person of the tenant, with a key that names
+	// what it reads there and nothing else (docs/camera-provisioner.md).
+	reads := []string{
+		api.ProducerService_Get_FullMethodName, api.SetService_Get_FullMethodName,
+		api.SourceService_List_FullMethodName, api.SourceService_Live_FullMethodName,
+		api.LaminaService_List_FullMethodName,
 	}
+	value, _, err := c.roster.IssueKey(ctx, "acme", "admin", "provisioner", identity.Agent, reads, time.Time{})
+	require.NoError(t, err)
+	ended, endedId, err := c.roster.IssueKey(ctx, "acme", "admin", "ended", identity.Agent, reads, time.Time{})
+	require.NoError(t, err)
+	require.NoError(t, c.roster.EndKey(ctx, "acme", "admin", endedId))
 
 	profile := cameramodel.MediaProfile{Token: "main", Name: "Main", Codec: "h264", Width: 160, Height: 90, FPS: 10, Bitrate: 1_000_000, GOP: 10, StreamURI: cameratest.ServeRTSP(t)}
 	device := cameratest.ServeONVIF(t, profile)
 	for _, test := range []struct {
 		name, value string
 		accepted    bool
-		asBearer    bool
 	}{
 		{name: "valid", value: value, accepted: true},
-		{name: "cookie_as_bearer", value: value, asBearer: true},
-		{name: "tampered", value: invalid},
-		{name: "expired", value: expired.Value},
-		// Even renamed to the expected cookie, a session sealed by the cluster
-		// surface cannot authenticate to the tenant surface.
-		{name: "cluster_session", value: clusterValue},
+		{name: "ended", value: ended},
+		{name: "nobodys", value: "rt_fixture-key-number-one-of-nobody"},
 	} {
 		t.Run(test.name, func(t *testing.T) {
 			dir := t.TempDir()
@@ -122,15 +108,12 @@ func TestCameraProvisionerUsesCPSession(t *testing.T) {
 			configPath := filepath.Join(dir, "producer.yaml")
 			before := []byte("producer:\n  credentials:\n    provider: cameras\n    directory: " + secrets + "\n  sources:\n    - alias: unrelated\n      input: push\n      format: h264\n      fps: 30\n      max_bitrate: 2Mbps\n")
 			require.NoError(t, os.WriteFile(configPath, before, 0600))
-			sessionPath := filepath.Join(dir, "cp.session")
-			require.NoError(t, os.WriteFile(sessionPath, []byte("shale_tenant="+test.value+"\n"), 0600))
+			keyPath := filepath.Join(dir, "cp.key")
+			require.NoError(t, os.WriteFile(keyPath, []byte(test.value+"\n"), 0600))
 			const workerToken = "camera-provisioner-worker-token-32-bytes"
 			workerPath := filepath.Join(dir, "worker.token")
 			require.NoError(t, os.WriteFile(workerPath, []byte(workerToken), 0600))
-			cp := provisionhost.ConnectionConfig{URL: "http://" + c.running.TenantAddr, SessionFile: sessionPath, AllowLoopbackHTTP: true}
-			if test.asBearer {
-				cp.SessionFile, cp.TokenFile = "", sessionPath
-			}
+			cp := provisionhost.ConnectionConfig{URL: "http://" + c.running.TenantAddr, TokenFile: keyPath, AllowLoopbackHTTP: true}
 			built, err := provisionhost.Build(provisionhost.Config{
 				StateDir:  filepath.Join(dir, "state"),
 				Networks:  []provisionhost.Network{{ID: "lan", CIDRs: []string{"127.0.0.0/8"}}},
@@ -163,11 +146,11 @@ func TestCameraProvisionerUsesCPSession(t *testing.T) {
 			after, err := os.ReadFile(configPath)
 			require.NoError(t, err)
 			if test.accepted {
-				require.Contains(t, string(after), "session-main", "valid CP session must pass assignment/alias checks and deploy before the intentional restart refusal")
+				require.Contains(t, string(after), "session-main", "a valid key must pass assignment/alias checks and deploy before the intentional restart refusal")
 			} else {
 				require.Equal(t, string(before), string(after), "invalid CP authentication must fail before changing the capture manifest")
 			}
-			require.False(t, strings.Contains(response.Body.String(), test.value), "session material must not enter checkpoints")
+			require.False(t, strings.Contains(response.Body.String(), test.value), "key material must not enter checkpoints")
 		})
 	}
 }

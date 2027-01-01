@@ -15,7 +15,8 @@ import (
 func TestCheckUntyped(t *testing.T) {
 	base := func() AuthConfig {
 		return AuthConfig{
-			Oidc:       sso.Config{Issuer: "https://issuer.example", ClientId: "shale", CliClientId: "shale-cli", Audience: "urn:test:api:shale", UntypedAccessToken: true},
+			Oidc:       sso.Config{Issuer: "https://issuer.example", ClientId: "shale", UntypedAccessToken: true},
+			Terminal:   TerminalConfig{ClientId: "shale-cli", Audience: "urn:test:api:shale"},
 			Operators:  identity.OperatorsConfig{Tenant: "acme"},
 			Delegation: DelegationConfig{Audience: "urn:test:api:shale", Clients: map[string]string{"portal-client": "portal"}},
 		}
@@ -23,14 +24,9 @@ func TestCheckUntyped(t *testing.T) {
 	require.NoError(t, base().checkUntyped())
 
 	for name, bend := range map[string]func(*AuthConfig){
-		"the console's": func(a *AuthConfig) { a.Oidc.Audience = "shale" },
-		"the CLI's":     func(a *AuthConfig) { a.Oidc.Audience = "shale-cli" },
-		"the CLI's, by its old name": func(a *AuthConfig) {
-			a.Oidc.CliClientId, a.Oidc.DeviceClientId, a.Oidc.Audience = "", "shale-device", "shale-device"
-		},
-		"an app's":                       func(a *AuthConfig) { a.Oidc.Audience = "portal-client" },
-		"an app's, as the delegations'":  func(a *AuthConfig) { a.Delegation.Audience = "portal-client" },
-		"the console's, by the fallback": func(a *AuthConfig) { a.Oidc.Audience, a.Delegation.Audience = "", "shale" },
+		"the console's": func(a *AuthConfig) { a.Delegation.Audience = "shale" },
+		"the CLI's":     func(a *AuthConfig) { a.Delegation.Audience = "shale-cli" },
+		"an app's":      func(a *AuthConfig) { a.Delegation.Audience = "portal-client" },
 	} {
 		a := base()
 		bend(&a)

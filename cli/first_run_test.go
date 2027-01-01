@@ -18,44 +18,15 @@ import (
 	"github.com/lesomnus/shale/cmd"
 )
 
-// Signing out takes what a password sign-in kept, on both APIs, and says so
-// where there is nothing to take (§33.1).
-func TestLogoutForgetsPasswordSessions(t *testing.T) {
-	isolate(t)
-	t.Setenv("XDG_CONFIG_HOME", t.TempDir())
-
-	c := cmd.Config{}
-	c.Client.Addr = "http://127.0.0.1:1"
-	c.Client.ClusterAddr = "http://127.0.0.1:2"
-	var files []string
-	for _, cluster := range []bool{false, true} {
-		p, err := sessionFile(apiAddr(&c, cluster))
-		require.NoError(t, err)
-		require.NoError(t, os.MkdirAll(filepath.Dir(p), 0o700))
-		require.NoError(t, os.WriteFile(p, []byte("x"), 0o600))
-		files = append(files, p)
-	}
-
-	var out bytes.Buffer
-	require.NoError(t, logout(context.Background(), &c, &out))
-	for _, p := range files {
-		require.NoFileExists(t, p)
-	}
-	require.Contains(t, out.String(), "signed out of http://127.0.0.1:1")
-	require.Contains(t, out.String(), "signed out of http://127.0.0.1:2")
-
-	out.Reset()
-	require.NoError(t, logout(context.Background(), &c, &out))
-	require.Equal(t, "not signed in\n", out.String())
-}
-
 // A variable the configuration names itself is read; one nothing names is
-// still reported, which is how a mistyped one is found.
+// still reported, which is how a mistyped one is found. The sign-in's own
+// (`shale auth`) is read, though no field is.
 func TestUnreadVariablesAreThoseTheFileDoesNotName(t *testing.T) {
 	isolate(t)
 	t.Setenv("SHALE_ROSTER_ADDR", "roster.example.com:443")
 	t.Setenv("SHALE_COMMENTED", "x")
 	t.Setenv("SHALE_MISTYPED", "x")
+	t.Setenv("SHALE_TOKEN", "x")
 	path := filepath.Join(t.TempDir(), "shale.yaml")
 	require.NoError(t, os.WriteFile(path, []byte(
 		"auth:\n  roster:\n    addr: ${env:SHALE_ROSTER_ADDR}\n# ${env:SHALE_COMMENTED}\n"), 0o600))
@@ -68,6 +39,7 @@ func TestUnreadVariablesAreThoseTheFileDoesNotName(t *testing.T) {
 	require.NoError(t, x.Run(context.Background(), []string{"--config", path, "config"}))
 	require.Equal(t, "roster.example.com:443", c.Auth.Roster.Addr)
 	require.NotContains(t, out.String(), "SHALE_ROSTER_ADDR"+unreadMark)
+	require.NotContains(t, out.String(), "SHALE_TOKEN"+unreadMark)
 	require.Contains(t, out.String(), "SHALE_COMMENTED"+unreadMark)
 	require.Contains(t, out.String(), "SHALE_MISTYPED"+unreadMark)
 }

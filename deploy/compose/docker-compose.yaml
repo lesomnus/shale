@@ -56,6 +56,9 @@ services:
       SHALE_ROSTER_ADDR: ${SHALE_ROSTER_ADDR:?roster's address}
       # `true` for a roster in plaintext, on a network that is yours alone.
       SHALE_AUTH_ROSTER_INSECURE: ${SHALE_ROSTER_INSECURE:-false}
+      # roster's account app as a browser reaches it, where `shale auth
+      # login` signs a person in (README); unset, nobody does.
+      SHALE_AUTH_TERMINAL_ACCOUNT: ${SHALE_ACCOUNT:-}
       # What producers are told to dial for uploads: the host's address,
       # since 7410 is published there.
       SHALE_STORAGE_ADVERTISE: ${SHALE_ADVERTISE:-}

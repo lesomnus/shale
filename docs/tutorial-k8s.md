@@ -116,18 +116,19 @@ kubectl -n shale logs job/shale-init      # the CA fingerprint, and the tenants 
 
 Keep the CA fingerprint; every producer wants it. People and their
 passwords are roster's ([the README's "roster"](../deploy/k8s/README.md#roster)).
-Sign in from a machine that reaches a node:
+Sign in from a machine that reaches a node, once `auth.terminal` says where
+([the README's "From a command line"](../deploy/k8s/README.md#from-a-command-line)):
 
 ```sh
 kubectl -n shale get secret shale-control -o jsonpath='{.data.ca\.crt}' | base64 -d > ca.crt
 export SHALE_CLIENT_CA_FILE=$PWD/ca.crt SHALE_CLIENT_ADDR=https://10.1.2.74:30400
-shale login @acme/admin                   # asks for the password; keeps the session
+shale auth login                          # as @acme/admin
 ```
 
 Nodes, relays and sinks are the cluster API's, which this deployment does not
 expose: `SHALE_CLIENT_CLUSTER_ADDR` names it, through the port-forward of
 [the README's "Adopting the hosts"](../deploy/k8s/README.md#adopting-the-hosts),
-and one of the cluster's operators signs in to it with `shale login --cluster`.
+and takes the same sign-in, where its person is one of the cluster's operators.
 
 The node joins by itself and waits to be adopted, for the key its log
 prints; so does the relay:
