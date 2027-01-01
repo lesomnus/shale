@@ -1,6 +1,8 @@
 #!/bin/sh
 # The service user and its directories (§34.3). Nothing is started: which
 # roles a machine runs is an operator's `systemctl enable --now shale@<role>`.
+# Nothing is restarted on an upgrade either; the instances left on the
+# previous binary are named.
 set -e
 case "$1" in
   configure)
@@ -18,6 +20,14 @@ case "$1" in
     fi
     if [ -d /run/systemd/system ]; then
       systemctl daemon-reload || true
+      # An upgrade ($2 is the version configured before) replaces the binary
+      # under the running instances and restarts none: a producer's restart
+      # cuts its recording, so when is the operator's to say.
+      if [ -n "$2" ]; then
+        for u in $(systemctl list-units --plain --no-legend --state=active 'shale@*' 2>/dev/null | awk '{print $1}'); do
+          echo "shale: $u runs the previous binary until: systemctl restart $u"
+        done
+      fi
     fi
     ;;
 esac

@@ -92,6 +92,7 @@ class PackageContentTest(unittest.TestCase):
                     for script in ("postinst", "prerm"):
                         self.assertEqual((control / script).read_bytes(),
                                          (ROOT / "deploy/deb" / script).read_bytes())
+                    self.check_upgrade_notice(control / "postinst", directory / f"{architecture}-bin")
                     self.check_guide_links(extracted / "usr/share/doc/shale")
 
                     output = directory / f"rendered-{architecture}"
@@ -116,6 +117,41 @@ class PackageContentTest(unittest.TestCase):
                     self.assertIn("dhcp-option=option:ntp-server,192.168.250.1\n", dhcp)
                     chrony = (output / "shale-camera-lan.chrony.conf").read_text()
                     self.assertIn("\nallow 192.168.250.0/24\n", chrony)
+
+    def check_upgrade_notice(self, postinst, tools):
+        """An upgrade names the instances it left on the previous binary, and only an upgrade."""
+        tools.mkdir()
+        calls = tools / "calls"
+        stubs = {
+            "getent": "exit 0\n",
+            "adduser": "exit 0\n",
+            "install": "exit 0\n",
+            "systemctl": (
+                f'echo "$*" >> "{calls}"\n'
+                'case "$1" in list-units)\n'
+                '  echo "shale@storage.service loaded active running Shale storage"\n'
+                '  echo "shale@relay.service   loaded active running Shale relay";;\n'
+                "esac\n"
+            ),
+        }
+        for name, body in stubs.items():
+            (tools / name).write_text("#!/bin/sh\n" + body)
+            (tools / name).chmod(0o755)
+        environment = dict(os.environ, PATH=f"{tools}{os.pathsep}{os.environ['PATH']}")
+        systemd = Path("/run/systemd/system").is_dir()
+
+        fresh = self.command("sh", str(postinst), "configure", "", env=environment).stdout
+        self.assertNotIn("previous binary", fresh)
+        upgrade = self.command("sh", str(postinst), "configure", "0.0.0", env=environment).stdout
+        if not systemd:
+            self.assertNotIn("previous binary", upgrade)
+            return
+        for unit in ("shale@storage.service", "shale@relay.service"):
+            self.assertIn(f"shale: {unit} runs the previous binary until: systemctl restart {unit}\n",
+                          upgrade)
+        # Named, not restarted: a producer's restart is the operator's to time.
+        self.assertNotIn("restart", calls.read_text())
+        self.assertNotIn("stop", calls.read_text())
 
     def check_guide_links(self, documents):
         count = 0
